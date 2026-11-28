@@ -1443,7 +1443,7 @@ if (moreBtn) moreBtn.onclick = () => {
 
 // Reset: put everything back the way it is when the page first loads
 function resetAll() {
-  state.fallT = -1; w0.disabled = false; applyFall(0);
+  state.fallT = -1; w0.disabled = false; pos.disabled = false; applyFall(0);
   { const fm = document.getElementById('fallMsg'); if (fm) fm.style.display = 'none'; }
   // pose: arms and leg fully out, immediately
   state.s = 0; setTarget(0); pos.value = 0; applyPose(0);
@@ -1562,7 +1562,7 @@ function frame() {
     state.s += Math.sign(d) * Math.min(Math.abs(d), rate * dt);
     applyPose(state.s);
     if (ENABLE_FALL && state.fallT < 0 && state.w > 0 && state.w < FALL_W && state.t > 0.2) {
-      state.fallT = 0; w0.disabled = true; const fm = document.getElementById('fallMsg'); if (fm) fm.style.display = 'block';
+      state.fallT = 0; w0.disabled = true; pos.disabled = true; const fm = document.getElementById('fallMsg'); if (fm) fm.style.display = 'block';
     }
     if (state.fallT >= 0) {
       state.fallT += dt;
