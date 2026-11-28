@@ -1167,7 +1167,14 @@ function applyFall(f) {
   ankleF.quaternion.slerp(sitPose.ankle, g);
   skater.rotation.x = -0.26 * f;                 // leans back
   skater.position.y = SKATER_BASE_Y - 0.8 * f;   // and sits down on the ice
+  // never through the ice: find the lowest parts of her body and lift her just enough to keep them on top
+  pivot.updateMatrixWorld(true);
+  let lift = 0;
+  for (const [obj, clear] of fallCheckPts) { obj.getWorldPosition(_fp); lift = Math.max(lift, clear - _fp.y); }
+  if (lift > 0) skater.position.y += lift;
 }
+const _fp = new THREE.Vector3();
+let fallCheckPts = [];   // [object, how far above the ice it must stay]; filled once the body is built
 function applyPose(s) {
   const e = s * s * (3 - 2 * s); // smoothstep
   const set = (limb, key) => {
@@ -1217,6 +1224,14 @@ const footTip = new THREE.Object3D(); footTip.position.set(0, -0.045 * SKATE_SCA
 const footTipS = new THREE.Object3D(); footTipS.position.set(0, -0.06, 0.12); legS.end.add(footTipS);
 const handL = new THREE.Object3D(); handL.position.y = -0.04; armL.end.add(handL);
 const handR = new THREE.Object3D(); handR.position.y = -0.04; armR.end.add(handR);
+// points that must stay above the ice when she falls (skate blades are about 11 cm below the ankle)
+{
+  const seat = new THREE.Object3D(); seat.position.set(0, 0.84, -0.09); skater.add(seat);
+  const heelS = new THREE.Object3D(); heelS.position.set(0, -0.1, -0.05); legS.end.add(heelS);
+  const heelF = new THREE.Object3D(); heelF.position.set(0, -0.1, -0.05); ankleF.add(heelF);
+  fallCheckPts = [[seat, 0.02], [legS.joint, 0.05], [legF.joint, 0.05], [legS.end, 0.06], [ankleF, 0.06],
+                  [heelS, 0.01], [heelF, 0.01], [footTip, 0.03], [footTipS, 0.03], [handL, 0.02], [handR, 0.02]];
+}
 function computeI() {
   pivot.updateMatrixWorld(true);
   pivotInv.copy(pivot.matrixWorld).invert();
