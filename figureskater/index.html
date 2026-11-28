@@ -106,6 +106,7 @@
   body.phone.landscape #controls{top:0;left:auto;width:min(340px, 46%);max-height:100%;border-radius:14px 0 0 14px}
   body.phone.landscape #leftCol{max-height:calc(100% - 44px)}
   #err{position:absolute;inset:0;display:none;align-items:center;justify-content:center;text-align:center;padding:30px;color:var(--muted)}
+input[type=range]:disabled{opacity:.4;cursor:not-allowed}
 </style>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -1364,7 +1365,7 @@ pos.oninput = () => {
 };
 pos.onpointerdown = () => state.dragging = true;
 window.addEventListener('pointerup', () => state.dragging = false);
-w0.oninput = () => { w0Val.textContent = parseFloat(w0.value).toFixed(1) + ' rev/s'; restart(); };
+w0.oninput = () => { if (state.fallT >= 0) return; w0Val.textContent = parseFloat(w0.value).toFixed(1) + ' rev/s'; restart(); };
 const btnPlay = $('btnPlay');
 btnPlay.onclick = () => { state.running = !state.running; btnPlay.textContent = state.running ? 'Pause' : 'Play'; };
 document.querySelectorAll('#speedRow button').forEach(b => b.onclick = () => {
@@ -1442,7 +1443,7 @@ if (moreBtn) moreBtn.onclick = () => {
 
 // Reset: put everything back the way it is when the page first loads
 function resetAll() {
-  state.fallT = -1; applyFall(0);
+  state.fallT = -1; w0.disabled = false; applyFall(0);
   { const fm = document.getElementById('fallMsg'); if (fm) fm.style.display = 'none'; }
   // pose: arms and leg fully out, immediately
   state.s = 0; setTarget(0); pos.value = 0; applyPose(0);
@@ -1561,7 +1562,7 @@ function frame() {
     state.s += Math.sign(d) * Math.min(Math.abs(d), rate * dt);
     applyPose(state.s);
     if (ENABLE_FALL && state.fallT < 0 && state.w > 0 && state.w < FALL_W && state.t > 0.2) {
-      state.fallT = 0; const fm = document.getElementById('fallMsg'); if (fm) fm.style.display = 'block';
+      state.fallT = 0; w0.disabled = true; const fm = document.getElementById('fallMsg'); if (fm) fm.style.display = 'block';
     }
     if (state.fallT >= 0) {
       state.fallT += dt;
