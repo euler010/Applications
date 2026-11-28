@@ -78,6 +78,8 @@
   #graphBox{padding:8px 10px 6px}
   #graph{width:100%;height:190px;display:block}
   .phoneOnly{display:none}
+  #fallMsg{position:absolute;left:50%;top:70px;transform:translateX(-50%);display:none;pointer-events:none;
+    background:rgba(14,24,40,.86);border:1px solid var(--line);border-radius:10px;padding:10px 16px;font-size:15px;color:var(--text)}
   /* ---------- phones: rearranged for touch ---------- */
   body.phone #stage{background:#0e1c30}
   body.phone .phoneOnly{display:block}
@@ -159,7 +161,7 @@
   </div>
   <div style="margin-top:8px">
     <div class="lab">Starting spin (arms out) <b id="w0Val">1.0 rev/s</b></div>
-    <input id="w0" type="range" min="0.2" max="2" step="0.1" value="1.0">
+    <input id="w0" type="range" min="0.3" max="2" step="0.1" value="1.0">
   </div>
   <div class="hint">Shortcut: press <b>Space</b> to switch between Out and In.</div>
 
@@ -191,6 +193,7 @@
 
 
 
+<div id="fallMsg">She slowed below 0.3 rev/s and lost her balance! Press <b>Reset</b> to try again.</div>
 </div><!-- /stage -->
 
 <script type="module">
@@ -1122,6 +1125,37 @@ pivot.position.set(0, 0, 0);
 scene.remove(skater); pivot.add(skater);
 
 const tmpQ = new THREE.Quaternion();
+// ---------- Falling: if her spin drops below 0.3 rev/s she loses her balance and sits down on the ice ----------
+const ENABLE_FALL = false, FALL_W = 0.3 * 2 * Math.PI;
+const SKATER_BASE_Y = skater.position.y;
+const legSStand = [legS.root.quaternion.clone(), legS.joint.quaternion.clone(), legS.end.quaternion.clone()];
+const sitPose = {   // directions in her own (leaned-back) frame: legs forward along the ice, hands on the ice behind her
+  armL: limbQuats(v(0.3, -0.6, -0.75), v(0.15, -0.8, -0.5)),
+  armR: limbQuats(v(-0.3, -0.6, -0.75), v(-0.15, -0.8, -0.5)),
+  legF: limbQuats(v(0.12, -0.25, 1), v(0.05, -0.45, 1)),
+  legS: limbQuats(v(-0.12, -0.25, 1), v(-0.05, -0.45, 1)),
+  ankle: new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), -0.35),   // toes up, resting on the heels
+};
+function fallCurve(u) {      // drops like a fall (speeding up), then a small settle after landing
+  if (u <= 1) return u * u;
+  const t = u - 1; return 1 - 0.05 * Math.sin(t * 9) * Math.exp(-t * 5);
+}
+function applyFall(f) {
+  if (f <= 0) {
+    legS.root.quaternion.copy(legSStand[0]); legS.joint.quaternion.copy(legSStand[1]); legS.end.quaternion.copy(legSStand[2]);
+    skater.rotation.x = 0; skater.position.y = SKATER_BASE_Y; return;
+  }
+  const g = Math.min(f, 1);
+  for (const [limb, key] of [[armL, 'armL'], [armR, 'armR'], [legF, 'legF']]) {
+    limb.root.quaternion.slerp(sitPose[key][0], g); limb.joint.quaternion.slerp(sitPose[key][1], g);
+  }
+  legS.root.quaternion.slerpQuaternions(legSStand[0], sitPose.legS[0], g);
+  legS.joint.quaternion.slerpQuaternions(legSStand[1], sitPose.legS[1], g);
+  legS.end.quaternion.slerpQuaternions(legSStand[2], sitPose.ankle, g);
+  ankleF.quaternion.slerp(sitPose.ankle, g);
+  skater.rotation.x = -0.26 * f;                 // leans back
+  skater.position.y = SKATER_BASE_Y - 0.8 * f;   // and sits down on the ice
+}
 function applyPose(s) {
   const e = s * s * (3 - 2 * s); // smoothstep
   const set = (limb, key) => {
@@ -1268,7 +1302,7 @@ function clearTrails() { trailHand.userData.pts.length = 0; trailFoot.userData.p
 // ---------- State ----------
 const state = {
   s: 0, target: 0, transition: 1.5, // seconds (simulated) for full in/out
-  angle: 0, L: 0, I: 1, w: 0, running: true, timeScale: 1, friction: false, tauF: 0.8,
+  angle: 0, L: 0, I: 1, w: 0, running: true, fallT: -1, timeScale: 1, friction: false, tauF: 0.8,
   t: 0, hist: [], dragging: false,
 };
 applyPose(0);
@@ -1381,6 +1415,8 @@ if (moreBtn) moreBtn.onclick = () => {
 
 // Reset: put everything back the way it is when the page first loads
 function resetAll() {
+  state.fallT = -1; applyFall(0);
+  { const fm = document.getElementById('fallMsg'); if (fm) fm.style.display = 'none'; }
   // pose: arms and leg fully out, immediately
   state.s = 0; setTarget(0); pos.value = 0; applyPose(0);
   // starting spin 1.0 rev/s, spin angle back to zero
@@ -1497,6 +1533,14 @@ function frame() {
     const d = state.target - state.s;
     state.s += Math.sign(d) * Math.min(Math.abs(d), rate * dt);
     applyPose(state.s);
+    if (ENABLE_FALL && state.fallT < 0 && state.w > 0 && state.w < FALL_W && state.t > 0.2) {
+      state.fallT = 0; const fm = document.getElementById('fallMsg'); if (fm) fm.style.display = 'block';
+    }
+    if (state.fallT >= 0) {
+      state.fallT += dt;
+      applyFall(fallCurve(state.fallT / 0.6));
+      if (state.fallT > 0.6) state.L *= Math.exp(-dt / 0.5);   // sitting on the ice, she slides to a stop
+    }
 
     state.I = computeI();
     if (state.friction && state.L > 0) state.L = Math.max(0, state.L - state.tauF * dt);
