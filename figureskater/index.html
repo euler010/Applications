@@ -1126,7 +1126,7 @@ scene.remove(skater); pivot.add(skater);
 
 const tmpQ = new THREE.Quaternion();
 // ---------- Falling: if her spin drops below 0.3 rev/s she loses her balance and sits down on the ice ----------
-const ENABLE_FALL = false, FALL_W = 0.3 * 2 * Math.PI;
+const ENABLE_FALL = true, FALL_W = 0.3 * 2 * Math.PI;
 const SKATER_BASE_Y = skater.position.y;
 const legSStand = [legS.root.quaternion.clone(), legS.joint.quaternion.clone(), legS.end.quaternion.clone()];
 const sitPose = {   // directions in her own (leaned-back) frame: legs forward along the ice, hands on the ice behind her
