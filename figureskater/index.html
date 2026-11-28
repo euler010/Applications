@@ -161,7 +161,7 @@
   </div>
   <div style="margin-top:8px">
     <div class="lab">Starting spin (arms out) <b id="w0Val">1.0 rev/s</b></div>
-    <input id="w0" type="range" min="0.3" max="2" step="0.1" value="1.0">
+    <input id="w0" type="range" min="0.4" max="2" step="0.1" value="1.0">
   </div>
   <div class="hint">Shortcut: press <b>Space</b> to switch between Out and In.</div>
 
@@ -728,7 +728,7 @@ const skirt = makeDrape(0, 1, skirtMat, 0, true);
 const hemBand = makeDrape(0.93, 1.0, mat.accent, 0.003);
 const skirtTheta = new Float32Array(SKIRT_K).fill(0.15);
 const _hip = new THREE.Vector3(), _knee = new THREE.Vector3(), _P = new THREE.Vector3(), _Q = new THREE.Vector3(), _D = new THREE.Vector3();
-const stripR = new Float32Array(SKIRT_NS + 1), stripY = new Float32Array(SKIRT_NS + 1);
+const stripR = new Float32Array(SKIRT_NS + 1), stripY = new Float32Array(SKIRT_NS + 1), stripLen = new Float32Array(SKIRT_NS + 1);
 let legSegs = [];
 function thighProfile(u) {          // thigh radius (leotard surface) a fraction u of the way from hip to knee
   const [r0, rm, r1, mid] = LEG_SHAPE.a, ss = x => x * x * (3 - 2 * x);
@@ -793,10 +793,17 @@ function updateSkirt(omega, dt = 1) {
       }
       r = nr; y = ny; stripR[j] = r; stripY[j] = y;
     }
-    // place both meshes' vertices in this column along the strip
+    // the fabric has a fixed length: measure along the strip as built (going over a leg uses some of it up)
+    stripLen[0] = 0;
+    for (let j = 1; j <= NS; j++) stripLen[j] = stripLen[j - 1] + Math.hypot(stripR[j] - stripR[j - 1], stripY[j] - stripY[j - 1]);
+    const fabric = total;                                   // waist-to-hem length of the fabric
+    // place both meshes' vertices in this column along the strip, by distance along the fabric
     for (const [tt, RR, YY, isSkirt] of [[tS, R0, Y, true], [tB, Rb, Yb, false]]) {
+      let j = 0;
       for (let row = 0; row <= SK_H; row++) {
-        const i = row * C + col, f = tt[i] * NS, j0 = Math.min(NS - 1, Math.floor(f)), w = f - j0;
+        const i = row * C + col, want = Math.min(tt[i] * fabric, stripLen[NS]);
+        while (j < NS - 1 && stripLen[j + 1] < want) j++;
+        const seg = stripLen[j + 1] - stripLen[j], w = seg > 0 ? Math.min(1, Math.max(0, (want - stripLen[j]) / seg)) : 0, j0 = j;
         let rr = stripR[j0] + (stripR[j0 + 1] - stripR[j0]) * w;
         const yy = stripY[j0] + (stripY[j0 + 1] - stripY[j0]) * w;
         const skt = Math.max(0, (tt[i] * total - fit) / SKIRT_LEN);
