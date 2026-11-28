@@ -734,7 +734,7 @@ function thighProfile(u) {          // thigh radius (leotard surface) a fraction
   const [r0, rm, r1, mid] = LEG_SHAPE.a, ss = x => x * x * (3 - 2 * x);
   const bulge = Math.max(LEG_SHAPE.aBack, LEG_SHAPE.aFront.amt);
   return (u < mid ? r0 + (rm - r0) * ss(u / mid) : rm + (r1 - rm) * ss((u - mid) / (1 - mid)))
-         * (1 + bulge * Math.exp(-Math.pow((u - 0.45) / 0.25, 2))) + 0.004;
+         * (1 + 1.3 * bulge * Math.exp(-Math.pow((u - 0.5) / 0.3, 2))) + 0.004;   // a little extra over the muscles
 }
 function legGap(x, y, z, extra) {   // how far inside a thigh this point is (≤ 0 means outside)
   _P.set(x, y, z); let worst = 0;
@@ -810,7 +810,7 @@ function updateSkirt(omega, dt = 1) {
         rr += foldAmp * Math.pow(skt, 1.5) * Math.sin(9 * ph + foldPhase);
         RR[i] = rr; YY[i] = yy;
         if (isSkirt) {   // safety net: how far a point is still inside a leg (only below the fitted part)
-          const gap = legGap(rr * Math.sin(ph), yy, rr * Math.cos(ph), 0.006);
+          const gap = legGap(rr * Math.sin(ph), yy, rr * Math.cos(ph), 0.01);
           PUSH[i] = Math.max(0, gap);
         }
       }
