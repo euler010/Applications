@@ -193,7 +193,7 @@
 
 
 
-<div id="fallMsg">She slowed below 0.3 rev/s and lost her balance! Press <b>Reset</b> to try again.</div>
+<div id="fallMsg">She slowed and lost her balance! Press <b>Reset</b> to try again.</div>
 </div><!-- /stage -->
 
 <script type="module">
@@ -772,7 +772,12 @@ function updateSkirt(omega, dt = 1) {
   for (let col = 0; col <= SK_R; col++) {
     const ph = skirt.userData.phi[col];
     // fitted part: lies on her hips (2 mm off the surface)
-    for (let j = 0; j <= NF; j++) { const yy = TOP_Y - fit * j / NF; stripR[j] = hipClear(ph, yy) - 0.002; stripY[j] = yy; }
+    for (let j = 0; j <= NF; j++) {
+      const yy = TOP_Y - fit * j / NF; let rr = hipClear(ph, yy) - 0.002;
+      // if a thigh comes out through her hips (e.g. legs forward when she sits on the ice), lie over it
+      for (let tries = 0; tries < 40 && legGap(rr * Math.sin(ph), yy, rr * Math.cos(ph), 0.004) > 0; tries++) rr += 0.004;
+      stripR[j] = rr; stripY[j] = yy;
+    }
     // hanging part: near the seam it follows the hips and curves out to its hanging angle over 6 cm;
     // if a step would go into a leg, that piece tilts outward until it slides over the leg (draping)
     let r = stripR[NF], y = stripY[NF];
@@ -798,7 +803,7 @@ function updateSkirt(omega, dt = 1) {
         rr += foldAmp * Math.pow(skt, 1.5) * Math.sin(9 * ph + foldPhase);
         RR[i] = rr; YY[i] = yy;
         if (isSkirt) {   // safety net: how far a point is still inside a leg (only below the fitted part)
-          const gap = skt > 0.03 ? legGap(rr * Math.sin(ph), yy, rr * Math.cos(ph), 0.006) : 0;
+          const gap = legGap(rr * Math.sin(ph), yy, rr * Math.cos(ph), 0.006);
           PUSH[i] = Math.max(0, gap);
         }
       }
