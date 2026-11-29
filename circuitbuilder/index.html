@@ -1637,7 +1637,7 @@ function loadExample(name) {
   els = list.map(([t, x1, y1, x2, y2, pr]) => makeEl(t, x1, y1, x2, y2, pr || {}));
   edges = new Set(); strokes = [];
   zoom = 1; cell = baseCell;
-  setMode('build'); fitView(true); updateMyBox();
+  setMode('build'); fitView(true, false, true); updateMyBox();
 }
 document.querySelectorAll('[data-ex]').forEach(b => b.addEventListener('click', () => loadExample(b.dataset.ex)));
 $('btnClear').addEventListener('click', () => { if (!els.length && !edges.size && !strokes.length) return; pushUndo(); els = []; edges = new Set(); strokes = []; viewingExample = false; editingWires = false; zoom = 1; cell = baseCell; ox = oy = 0; setMode('draw'); updateMyBox(); });
