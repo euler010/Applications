@@ -418,7 +418,7 @@ function fmtV(V) { const a = Math.abs(V); return a < 1e-4 ? '0 V' : sig(a) + ' V
 const meterVal = e => e.type === 'ammeter' ? -e.I : -e.V;     // meters: + terminal is end 2
 function meterText(e) {
   let v = meterVal(e);
-  if (e.type === 'ammeter') { if (Math.abs(v) < 1e-6) v = 0; if (Math.abs(v) > 1000) return (v < 0 ? '−' : '') + '>1000 A'; }
+  if (e.type === 'ammeter') { if (Math.abs(v) < 1e-6) v = 0; if (Math.abs(v) > 1000) return '> 1000 A'; }
   else if (Math.abs(v) < 1e-4) v = 0;
   return sig(v).replace('-', '−') + (e.type === 'ammeter' ? ' A' : ' V');
 }
@@ -1166,6 +1166,9 @@ function findSplice(el, g) {
   }
   return best;
 }
+const midG = el => ({gx: (el.x1 + el.x2) / 2, gy: (el.y1 + el.y2) / 2});
+// a part joins a wire if the pointer is near it OR the part itself lands on it (e.g. a bulb grabbed by its glass)
+const findSpliceFor = (el, g) => findSplice(el, g) || findSplice(el, midG(el));
 function splicedCopy(el, sp) {
   const w = sp.w, dot = (el.x2 - el.x1) * (w.x2 - w.x1) + (el.y2 - el.y1) * (w.y2 - w.y1);
   return Object.assign({}, el, dot >= 0 ? {x1: sp.ax, y1: sp.ay, x2: sp.bx, y2: sp.by}   // keeps battery/meter polarity
@@ -1206,7 +1209,7 @@ function connectsAt(e, x, y) {
   return els.some(o => o !== e && (isEndOf(o, x, y) || onWire(o, x, y)));
 }
 function attachEnds(e) {
-  if (e.type === 'ammeter') {           // both ends on one wire → the meter replaces that stretch (in series)
+  if (e.type !== 'voltmeter' && e.type !== 'wire') {   // both ends on one wire → the part replaces that stretch (in series)
     const w = els.find(o => o !== e && onWire(o, e.x1, e.y1) && onWire(o, e.x2, e.y2));
     if (w) {
       const L = Math.hypot(w.x2 - w.x1, w.y2 - w.y1);
@@ -1293,7 +1296,7 @@ cv.addEventListener('pointermove', ev => {
     const dx = Math.round(g.gx - drag.g0.gx), dy = Math.round(g.gy - drag.g0.gy);
     if (e.x1 !== o.x1 + dx || e.y1 !== o.y1 + dy) { e.x1 = o.x1 + dx; e.y1 = o.y1 + dy; e.x2 = o.x2 + dx; e.y2 = o.y2 + dy; solve(); }
     cv.style.cursor = CUR.move;
-    spliceHint = findSplice(e, g);
+    spliceHint = findSpliceFor(e, g);
     side.classList.toggle('trash', ev.clientX > side.getBoundingClientRect().left);
   }
 });
@@ -1318,8 +1321,8 @@ function endDrag(ev) {
   }
   if (d.kind === 'body') {
     if (ev.clientX > side.getBoundingClientRect().left) { removeEl(d.el, false, false); return; }
-    const sp = findSplice(d.el, toGrid(ev));
-    if (sp) applySplice(d.el, sp);
+    const sp = findSpliceFor(d.el, toGrid(ev));
+    if (sp) applySplice(d.el, sp); else attachEnds(d.el);
     solve(); select(d.el); refit();
   } else if (d.kind === 'end') { attachEnds(d.el); solve(); select(d.el); refit(); }
 }
@@ -1340,7 +1343,7 @@ function rotate(e) {
   const mx = Math.round((e.x1 + e.x2) / 2), my = Math.round((e.y1 + e.y2) / 2);
   const r = (x, y) => [mx - (y - my), my + (x - mx)];
   [e.x1, e.y1] = r(e.x1, e.y1); [e.x2, e.y2] = r(e.x2, e.y2);
-  solve(); placePop();
+  attachEnds(e); solve(); placePop();
 }
 function reverse(e) { pushUndo(); [e.x1, e.y1, e.x2, e.y2] = [e.x2, e.y2, e.x1, e.y1]; solve(); placePop(); }
 
@@ -1389,7 +1392,7 @@ function startPaletteDrag(ev, type) {
     const x1 = Math.round(gx - 1), y = Math.round(gy);
     Object.assign(ghost.el, {x1, y1: y, x2: x1 + 2, y2: y});
     ghost.g = {gx, gy};
-    spliceHint = ghost.onCanvas && ghost.moved ? findSplice(ghost.el, ghost.g) : null;
+    spliceHint = ghost.onCanvas && ghost.moved ? findSpliceFor(ghost.el, ghost.g) : null;
   };
   const move = e2 => { if (Math.hypot(e2.clientX - start.x, e2.clientY - start.y) > 6) ghost.moved = true; place(e2); };
   const up = e2 => {
@@ -1399,10 +1402,10 @@ function startPaletteDrag(ev, type) {
     if (!ghost) return;
     place(e2);
     let el = null, sp = null;
-    if (ghost.moved && ghost.onCanvas) { el = ghost.el; sp = findSplice(el, ghost.g); }
+    if (ghost.moved && ghost.onCanvas) { el = ghost.el; sp = findSpliceFor(el, ghost.g); }
     else if (!ghost.moved) el = placeFree(ghost.el);
     ghost = null; spliceHint = null;
-    if (el) { pushUndo(); els.push(el); if (sp) applySplice(el, sp); select(el); solve(); refit(); }
+    if (el) { pushUndo(); els.push(el); if (sp) applySplice(el, sp); else attachEnds(el); select(el); solve(); refit(); }
   };
   window.addEventListener('pointermove', move);
   window.addEventListener('pointerup', up);
