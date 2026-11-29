@@ -875,7 +875,7 @@ function fitView(force, animate, snug) {   // snug: fill the screen with a small
   const xs = [], ys = [];
   for (const e of els) {
     xs.push(e.x1, e.x2); ys.push(e.y1, e.y2);
-    if (e.type === 'ammeter' || e.type === 'bulb') {   // ammeter readout / bulb glass stick out to the sides
+    if (e.type === 'ammeter' || e.type === 'bulb' || (e.type === 'voltmeter' && !vmOffset(e))) {   // meter readouts / bulb glass stick out to the sides
       const L = Math.hypot(e.x2 - e.x1, e.y2 - e.y1) || 1, nx = -(e.y2 - e.y1) / L, ny = (e.x2 - e.x1) / L, mx = (e.x1 + e.x2) / 2, my = (e.y1 + e.y2) / 2;
       for (const sg of [1, -1]) { xs.push(mx + nx * sg * 1.15); ys.push(my + ny * sg * 1.15); }
     }
@@ -919,6 +919,8 @@ function updateZoomBtns() {
   document.getElementById('zIn').disabled = zoom >= drawZoomMax - 1e-3 || !!morph;
   document.getElementById('zOut').disabled = zoom <= MIN_ZOOM + 1e-3 || !!morph;
 }
+// after an edit: if anything now pokes past the margin, glide to a fit with the same margin all round
+function refit() { if (appMode === 'build') fitView(false, true, true); }
 function stepView(dt) {
   if (!viewTarget) return;
   const t = viewTarget, k = 1 - Math.exp(-dt * 9);
@@ -1314,8 +1316,8 @@ function endDrag(ev) {
     if (ev.clientX > side.getBoundingClientRect().left) { removeEl(d.el, false, false); return; }
     const sp = findSplice(d.el, toGrid(ev));
     if (sp) applySplice(d.el, sp);
-    solve(); select(d.el);
-  } else if (d.kind === 'end') { attachEnds(d.el); solve(); select(d.el); }
+    solve(); select(d.el); refit();
+  } else if (d.kind === 'end') { attachEnds(d.el); solve(); select(d.el); refit(); }
 }
 cv.addEventListener('pointerup', endDrag);
 cv.addEventListener('pointercancel', endDrag);
@@ -1396,7 +1398,7 @@ function startPaletteDrag(ev, type) {
     if (ghost.moved && ghost.onCanvas) { el = ghost.el; sp = findSplice(el, ghost.g); }
     else if (!ghost.moved) el = placeFree(ghost.el);
     ghost = null; spliceHint = null;
-    if (el) { pushUndo(); els.push(el); if (sp) applySplice(el, sp); select(el); solve(); }
+    if (el) { pushUndo(); els.push(el); if (sp) applySplice(el, sp); select(el); solve(); refit(); }
   };
   window.addEventListener('pointermove', move);
   window.addEventListener('pointerup', up);
@@ -1553,7 +1555,7 @@ function undo() {
   els = u.els.map(copyEl); edges = new Set(u.edges); strokes = u.strokes.map(st => st.map(p => ({x: p.x, y: p.y})));
   editingWires = u.editingWires; viewingExample = u.viewingExample; savedMine = u.savedMine;
   lastPropKey = null;
-  setMode(u.mode); fitView(false, true); updateMyBox();
+  setMode(u.mode); fitView(false, true, true); updateMyBox();
 }
 function setMode(m) {
   appMode = m; drag = null; hover = null; spliceHint = null; hidePop();
