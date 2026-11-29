@@ -1352,7 +1352,7 @@ window.addEventListener('keydown', ev => {
 });
 
 // ---------- palette ----------
-const PAL = ['battery', 'resistor', 'bulb', 'switch', 'fuse', 'ammeter', 'voltmeter'];
+const PAL = ['bulb', 'resistor', 'battery', 'switch', 'voltmeter', 'ammeter', 'fuse'];
 const palette = $('palette');
 for (const t of PAL) {
   const d = document.createElement('div');
@@ -1430,7 +1430,7 @@ function select(e) {
   if (!e || appMode !== 'build') { sel = null; selSec.style.display = 'none'; return; }
   selSec.style.display = '';
   let h = `<div class="title">${NAMES[e.type]}</div>`;
-  if (e.type === 'battery') h += slider('EMF', 'emf', 0.5, 24, 0.5, 'V', e) + slider('Internal resistance', 'rint', 0, 5, 0.1, 'Ω', e);
+  if (e.type === 'battery') h += slider('EMF', 'emf', 0.5, 120, 0.5, 'V', e) + slider('Internal resistance', 'rint', 0, 5, 0.1, 'Ω', e);
   if (e.type === 'resistor' || e.type === 'bulb') h += slider('Resistance', 'R', 1, 100, 1, 'Ω', e);
   if (e.type === 'fuse') h += slider('Rating (max current)', 'rating', 0.5, 10, 0.5, 'A', e);
   if (e.type === 'ammeter') h += `<div class="help" style="margin-top:.4rem">Ideal ammeter (≈ 0 Ω). Place it <b>in series</b>. Reads the current entering its + terminal.</div>`;
@@ -1474,7 +1474,7 @@ function updateReadings() {
 const POP = {
   resistor: {prop: 'R', label: 'Resistance', min: 1, max: 100, step: 1, unit: 'Ω'},
   bulb: {prop: 'R', label: 'Resistance', min: 1, max: 100, step: 1, unit: 'Ω'},
-  battery: {prop: 'emf', label: 'EMF', min: 0.5, max: 24, step: 0.5, unit: 'V'},
+  battery: {prop: 'emf', label: 'EMF', min: 0.5, max: 120, step: 0.5, unit: 'V'},
   fuse: {prop: 'rating', label: 'Fuse rating', min: 0.5, max: 10, step: 0.5, unit: 'A'}
 };
 const pop = $('pop');
