@@ -408,6 +408,9 @@
         passengerDeckRatio: 0.0 // 0.0 = front (bow), 1.0 = back (stern)
       },
 
+      // Swimming animation phases (radians); advance only while playing
+      swimPhase: { turtle: 0, fish: 0 },
+
       boatLengthMeters: 9.5,
       boatWidthMeters: 2.8,
 
@@ -1024,6 +1027,29 @@
       ctx.translate(x, y);
       if (!facingWest) ctx.scale(-1, 1);
 
+      // Flippers (drawn beneath the shell). Front pair sweeps together; rear pair kicks in opposite phase.
+      const tPhase = state.swimPhase.turtle;
+      const frontSwing = 0.5 * Math.sin(tPhase);
+      const rearSwing = 0.3 * Math.sin(tPhase + Math.PI);
+      const flippers = [
+        // [centre x, centre y, radius x, radius y, base angle, swing]
+        [-8, -11, 7, 3.5,  Math.PI / 4, frontSwing],
+        [ 8, -11, 6, 3,   -Math.PI / 4, rearSwing],
+        [-8,  11, 7, 3.5, -Math.PI / 4, -frontSwing],
+        [ 8,  11, 6, 3,    Math.PI / 4, -rearSwing],
+      ];
+      ctx.fillStyle = '#047857';
+      flippers.forEach(([cx, cy, rx, ry, baseAngle, swing]) => {
+        const px = cx * 0.55, py = cy * 0.55; // pivot just inside the shell edge
+        ctx.save();
+        ctx.translate(px, py);
+        ctx.rotate(swing);
+        ctx.beginPath();
+        ctx.ellipse(cx - px, cy - py, rx, ry, baseAngle, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      });
+
       // Shell
       ctx.fillStyle = '#065f46';
       ctx.beginPath();
@@ -1042,16 +1068,7 @@
       // Head
       ctx.fillStyle = '#059669';
       ctx.beginPath();
-      ctx.arc(-20, 0, 6, 0, Math.PI * 2);
-      ctx.fill();
-
-      // Flippers
-      ctx.fillStyle = '#047857';
-      ctx.beginPath();
-      ctx.ellipse(-8, -11, 7, 3.5, Math.PI / 4, 0, Math.PI * 2);
-      ctx.ellipse(8, -11, 6, 3, -Math.PI / 4, 0, Math.PI * 2);
-      ctx.ellipse(-8, 11, 7, 3.5, -Math.PI / 4, 0, Math.PI * 2);
-      ctx.ellipse(8, 11, 6, 3, Math.PI / 4, 0, Math.PI * 2);
+      ctx.arc(-20 - 0.8 * Math.sin(2 * tPhase), 0, 6, 0, Math.PI * 2); // slight head bob with each stroke
       ctx.fill();
       ctx.restore();
 
@@ -1132,6 +1149,8 @@
       ctx.save();
       ctx.translate(x, y);
       if (!facingWest) ctx.scale(-1, 1);
+      const fPhase = state.swimPhase.fish;
+      ctx.rotate(0.05 * Math.sin(fPhase + Math.PI)); // gentle body sway, opposite the tail
 
       // Bright Pink Fish Body Gradient
       const fishGrad = ctx.createLinearGradient(-16, 0, 16, 0);
@@ -1146,18 +1165,22 @@
       ctx.lineWidth = 1.2;
       ctx.stroke();
 
-      // Fish Tail
+      // Fish Tail (beats about where it joins the body)
+      ctx.save();
+      ctx.translate(13, 0);
+      ctx.rotate(0.4 * Math.sin(fPhase));
       ctx.beginPath();
-      ctx.moveTo(13, 0);
-      ctx.lineTo(24, -9);
-      ctx.lineTo(19, 0);
-      ctx.lineTo(24, 9);
+      ctx.moveTo(0, 0);
+      ctx.lineTo(11, -9);
+      ctx.lineTo(6, 0);
+      ctx.lineTo(11, 9);
       ctx.closePath();
       ctx.fillStyle = '#fb7185';
       ctx.fill();
       ctx.strokeStyle = '#be123c';
       ctx.lineWidth = 1;
       ctx.stroke();
+      ctx.restore();
 
       // Dorsal Fin
       ctx.beginPath();
@@ -1444,6 +1467,17 @@
     });
 
     let lastTime = performance.now();
+    // Stroke rate grows with how hard each animal swims through the water (its speed relative to the river).
+    // Driven by real time x the speed setting (not the 0.25 sim scale) so strokes look natural.
+    function advanceSwimPhases(dtReal) {
+      const turtleThroughWater = Math.abs(state.velocities.turtle - state.velocities.river);
+      const fishThroughWater = Math.abs(state.velocities.fish - state.velocities.river);
+      const turtleHz = 0.5 + 0.35 * turtleThroughWater; // slow, deliberate flipper strokes
+      const fishHz = 0.8 + 0.45 * fishThroughWater;      // quicker tail beats
+      state.swimPhase.turtle = (state.swimPhase.turtle + 2 * Math.PI * turtleHz * dtReal) % (2 * Math.PI);
+      state.swimPhase.fish = (state.swimPhase.fish + 2 * Math.PI * fishHz * dtReal) % (2 * Math.PI);
+    }
+
     function animateLoop(now) {
       const deltaSec = Math.min((now - lastTime) / 1000, 0.1);
       lastTime = now;
@@ -1458,6 +1492,7 @@
 
       if (state.isPlaying) {
         stepPhysics(deltaSec * BASE_SIM_SPEED * state.speedMultiplier);
+        advanceSwimPhases(deltaSec * state.speedMultiplier);
       }
 
       drawSimulation();
