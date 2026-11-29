@@ -79,6 +79,10 @@
     padding:.6rem 1.2rem;font-size:1.15rem;border-radius:.6rem;display:none;box-shadow:0 6px 20px rgba(220,38,38,.35);pointer-events:none;
     animation:pulse 1s infinite}
   @keyframes pulse{50%{opacity:.75}}
+  #btnLock.on{background:var(--ink);border-color:var(--ink);color:#fff}
+  #btnLock svg{width:1em;height:1em;vertical-align:-.12em;margin-right:.35em}
+  #side{user-select:none;-webkit-user-select:none}
+  #side input{user-select:text;-webkit-user-select:text}
   #myBox{display:none;margin-top:.75rem;background:#eef4ff;border:1px solid #c7d7fe;border-radius:.6rem;padding:.6rem .75rem}
   #myBox p{margin:0 0 .5rem;font-size:.95rem;color:var(--ink);line-height:1.4}
   #myBox button{width:100%}
@@ -108,11 +112,11 @@
     </div>
 
     <div class="sec">
-      <div class="steps">
-        <div class="step" id="st1"><i>1</i>Draw wires</div>
-        <div class="step" id="st2"><i>2</i>Add parts</div>
+      <div class="btns" style="margin:0 0 .7rem">
+        <button class="b" id="btnEdit" style="display:none">← Edit wires</button>
+        <button class="b" id="btnUndo">↶ Undo</button>
+        <button class="b" id="btnLock" style="display:none"></button>
       </div>
-      <div class="btns" style="margin:0 0 .7rem"><button class="b" id="btnUndo">↶ Undo</button></div>
       <div id="drawTools">
         <div class="seg" id="toolSeg">
           <button data-tool="free" class="on">Freehand</button>
@@ -123,9 +127,6 @@
           <button class="b danger" id="btnClearWires">Clear wires</button>
         </div>
         <button class="b primary big" id="btnCreate">Create circuit →</button>
-      </div>
-      <div id="buildTools" style="display:none">
-        <button class="b" id="btnEdit">← Edit wires</button>
       </div>
     </div>
 
@@ -209,7 +210,8 @@ let cell = 50, W = 0, H = 0, cols = 0, rows = 0, dpr = 1;
 let baseCell = 50, zoom = 1, ox = 0, oy = 0;   // view: zoom and pan (pixels)
 let viewTarget = null;
 let editingWires = false;
-let endHint = null;                             // where a dragged meter end will connect                      // step 1 reopened via Edit wires: show snap dots                          // smooth glide to a new view
+let endHint = null;
+let locked = false;                             // Lock: circuit is view-only                             // where a dragged meter end will connect                      // step 1 reopened via Edit wires: show snap dots                          // smooth glide to a new view
 let drag = null, ghost = null, pops = [], spliceHint = null, hover = null;
 
 const $ = id => document.getElementById(id);
@@ -774,7 +776,7 @@ function renderBuild(c, s, dt) {
   for (const e of els) drawSymbol(c, e, P(e, 1), P(e, 2), s);
   for (const e of els) drawLabels(c, e);
 
-  if (sel && sel.type !== 'wire') for (const end of [1, 2]) {
+  if (sel && sel.type !== 'wire' && !locked) for (const end of [1, 2]) {
     const p = P(sel, end);
     c.beginPath(); c.arc(p.x, p.y, s * 0.2, 0, Math.PI * 2);
     c.fillStyle = 'rgba(37,99,235,.25)'; c.fill(); c.lineWidth = 2.5; c.strokeStyle = COL.accent; c.stroke();
@@ -893,7 +895,7 @@ function pushUndo() {
   lastPropKey = null;
   updateUndoBtn(); updateZoomBtns();
 }
-function updateUndoBtn() { const b = $('btnUndo'); if (b) b.disabled = !undoStack.length || !!morph; }
+function updateUndoBtn() { const b = $('btnUndo'); if (b) b.disabled = !undoStack.length || !!morph || locked; }
 let lastPropKey = null, lastPropT = 0;           // groups one slider drag / typing burst into one undo step
 function drawDown(g) {
   if (morph) return;
@@ -1190,6 +1192,7 @@ cv.addEventListener('pointerdown', ev => {
   const g = toGrid(ev), p = {x: g.px, y: g.py};
   if (appMode === 'draw') { drawDown(g); return; }
   const hit = hitTest(p);
+  if (locked) { drag = {kind: 'view', el: hit ? hit.el : null, down: p, moved: false}; return; }
   if (hit && hit.end) drag = {kind: 'end', el: hit.el, end: hit.end, down: p, moved: false};
   else if (hit && hit.body && hit.el.type === 'wire') drag = {kind: 'tapwire', el: hit.el, down: p, moved: false};
   else if (hit && hit.body) {
@@ -1232,6 +1235,7 @@ function endDrag(ev) {
   if (appMode === 'draw') { drawUp(); return; }
   if (!drag) return;
   const d = drag; drag = null; spliceHint = null; endHint = null;
+  if (d.kind === 'view') { select(d.el); return; }     // locked: tap only shows readings
   side.classList.remove('trash');
   if (!d.moved) {
     if (d.kind === 'body') {
@@ -1275,7 +1279,7 @@ function reverse(e) { pushUndo(); [e.x1, e.y1, e.x2, e.y2] = [e.x2, e.y2, e.x1, 
 window.addEventListener('keydown', ev => {
   if (/INPUT|TEXTAREA/.test(document.activeElement.tagName)) return;
   if ((ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === 'z') { ev.preventDefault(); undo(); return; }
-  if (appMode === 'draw') return;
+  if (appMode === 'draw' || locked) return;
   if (!sel) return;
   if (ev.key === 'Delete' || ev.key === 'Backspace') { ev.preventDefault(); removeEl(sel); }
   else if ((ev.key === 'r' || ev.key === 'R') && sel.type !== 'wire') rotate(sel);
@@ -1290,7 +1294,7 @@ for (const t of PAL) {
   d.className = 'pal'; d.dataset.type = t;
   d.innerHTML = `<canvas></canvas><span>${NAMES[t]}</span>`;
   palette.appendChild(d);
-  d.addEventListener('pointerdown', ev => { if (appMode === 'build') startPaletteDrag(ev, t); });
+  d.addEventListener('pointerdown', ev => { ev.preventDefault(); if (appMode === 'build' && !locked) startPaletteDrag(ev, t); });
 }
 function drawPalette() {
   for (const d of palette.children) {
@@ -1365,6 +1369,7 @@ function select(e) {
   if (e.type === 'fuse') h += slider('Rating (max current)', 'rating', 0.5, 10, 0.5, 'A', e);
   if (e.type === 'ammeter') h += `<div class="help" style="margin-top:.4rem">Ideal ammeter (≈ 0 Ω). Place it <b>in series</b>. Reads the current entering its + terminal.</div>`;
   if (e.type === 'voltmeter') h += `<div class="help" style="margin-top:.4rem">Ideal voltmeter (≈ ∞ Ω). Drag its two end circles onto the wires on either side of a part. Reads V(+) − V(−).</div>`;
+  if (locked) { selPanel.innerHTML = `<div class="title">${NAMES[e.type]}</div><div class="readings" id="rd"></div>`; updateReadings(); return; }
   h += `<div class="readings" id="rd"></div><div class="btns">`;
   if (e.type === 'switch') h += `<button class="b primary" id="bTog"></button>`;
   if (e.type === 'fuse') h += `<button class="b primary" id="bFix">Replace fuse</button>`;
@@ -1473,7 +1478,7 @@ function editWires() {
   setMode('draw');
 }
 function undo() {
-  if (!undoStack.length || morph || drag) return;
+  if (!undoStack.length || morph || drag || locked) return;
   const u = undoStack.pop();
   hidePop(); sel = null;
   els = u.els.map(copyEl); edges = new Set(u.edges); strokes = u.strokes.map(st => st.map(p => ({x: p.x, y: p.y})));
@@ -1492,11 +1497,15 @@ function setMode(m) {
 function updateUI() {
   const d = appMode === 'draw';
   $('drawTools').style.display = d ? '' : 'none';
-  $('buildTools').style.display = d ? 'none' : '';
-  $('st1').className = 'step ' + (d ? 'on' : 'done');
-  $('st2').className = 'step ' + (d ? '' : 'on');
-  $('st1').querySelector('i').textContent = d ? '1' : '✓';
-  palette.classList.toggle('disabled', d);
+  if (d) locked = false;
+  $('btnEdit').style.display = d ? 'none' : '';
+  $('btnLock').style.display = d ? 'none' : '';
+  $('btnEdit').disabled = locked;
+  const padlock = open => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="${open ? 'M8 11V7a4 4 0 0 1 7.5-2' : 'M8 11V7a4 4 0 0 1 8 0v4'}"/></svg>`;
+  $('btnLock').innerHTML = locked ? padlock(false) + 'Unlock' : padlock(true) + 'Lock';
+  $('btnLock').classList.toggle('on', locked);
+  document.querySelectorAll('[data-ex], #btnClear, #btnMine').forEach(b => { b.disabled = locked; });
+  palette.classList.toggle('disabled', d || locked);
   $('palNote').style.display = d ? '' : 'none';
   $('btnCreate').disabled = (!edges.size && !strokes.length) || !!morph;
   updateUndoBtn(); updateZoomBtns();
@@ -1510,6 +1519,7 @@ document.querySelectorAll('#toolSeg button').forEach(b => b.addEventListener('cl
   hover = null;
 }));
 $('btnUndo').onclick = undo;
+$('btnLock').onclick = () => { locked = !locked; hidePop(); drag = null; select(sel); updateUI(); };
 $('zOut').onclick = () => zoomBy(0.8);
 $('zIn').onclick = () => zoomBy(1.25);
 $('btnClearWires').onclick = () => { if ((edges.size || strokes.length) && !morph) { pushUndo(); edges.clear(); strokes = []; updateUI(); } };
