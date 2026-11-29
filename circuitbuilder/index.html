@@ -596,10 +596,17 @@ function labelSides(a, b) {
   if (ny > 0.01 || (Math.abs(ny) <= 0.01 && nx > 0)) { nx = -nx; ny = -ny; }
   return {nx, ny};
 }
+let measuring = null;               // when an array, label drawing records boxes (px) instead of painting
 function textAt(c, txt, x, y, nx, ny, size, color, bold) {
   c.font = `${bold ? 700 : 600} ${Math.round(size)}px ${FONT}`;
   c.textAlign = nx < -0.5 ? 'right' : nx > 0.5 ? 'left' : 'center';
   c.textBaseline = ny < -0.5 ? 'bottom' : ny > 0.5 ? 'top' : 'middle';
+  if (measuring) {
+    const w = c.measureText(txt).width;
+    const x0 = c.textAlign === 'left' ? x : c.textAlign === 'right' ? x - w : x - w / 2;
+    const y0 = c.textBaseline === 'top' ? y : c.textBaseline === 'bottom' ? y - size : y - size / 2;
+    measuring.push([x0, y0, x0 + w, y0 + size]); return;
+  }
   c.lineWidth = size * 0.28; c.strokeStyle = 'rgba(234,243,253,.95)'; c.lineJoin = 'round';
   c.strokeText(txt, x, y); c.fillStyle = color; c.fillText(txt, x, y);
 }
@@ -638,6 +645,7 @@ function drawLabels(c, e) {
     let x = bx - w / 2, y = by - h / 2;
     if (dxn > 0.5) x = bx; if (dxn < -0.5) x = bx - w;
     if (dyn > 0.5) y = by; if (dyn < -0.5) y = by - h;
+    if (measuring) { measuring.push([x, y, x + w, y + h]); return; }
     c.fillStyle = '#111827'; c.beginPath(); c.roundRect(x, y, w, h, h * 0.25); c.fill();
     c.fillStyle = e.type === 'voltmeter' ? '#c4b5fd' : '#5eead4';
     c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(txt, x + w / 2, y + h / 2 + 1);
@@ -651,9 +659,12 @@ function drawLabels(c, e) {
     let x = px - w / 2, y = py - h / 2;
     if (nx < -0.5) x = px - w; if (nx > 0.5) x = px;
     if (ny < -0.5) y = py - h; if (ny > 0.5) y = py;
+    if (measuring) measuring.push([x, y, x + w, y + h]);
+    else {
     c.fillStyle = on ? '#dcfce7' : '#fee2e2'; c.beginPath(); c.roundRect(x, y, w, h, h / 2); c.fill();
     c.fillStyle = on ? '#166534' : '#991b1b'; c.textAlign = 'center'; c.textBaseline = 'middle';
     c.fillText(txt, x + w / 2, y + h / 2 + 1);
+    }
   }
   const nm = nameLabel(e);
   if (e.type === 'bulb') {          // the bulb stands on the up/left side, so its labels go on the other side
@@ -874,33 +885,50 @@ function resize() {
   cell = baseCell * zoom;
   ox *= cell / oldCell; oy *= cell / oldCell;
   cols = Math.floor(W / cell); rows = Math.floor(H / cell);
-  if (typeof fitView === 'function') { fitView(false); placePop(); }
+  if (typeof fitView === 'function') { if (appMode === 'build') fitView(true, false, true); else fitView(false); placePop(); }
 }
 // keep the whole circuit on screen with padding: re-center and shrink only when needed
-function fitView(force, animate, snug) {   // snug: fill the screen with a small margin (may zoom in)
-  const xs = [], ys = [];
+// bounds (grid units) of everything drawn: wires, parts, bulbs, bowed voltmeters, every label and readout
+function visualBounds() {
+  const xs = [], ys = [], add = (x, y) => { xs.push(x); ys.push(y); };
+  const T = TUBE_OUT / 2;
   for (const e of els) {
-    xs.push(e.x1, e.x2); ys.push(e.y1, e.y2);
-    if (e.type === 'ammeter' || e.type === 'bulb' || (e.type === 'voltmeter' && !vmOffset(e))) {   // meter readouts / bulb glass stick out to the sides
-      const L = Math.hypot(e.x2 - e.x1, e.y2 - e.y1) || 1, nx = -(e.y2 - e.y1) / L, ny = (e.x2 - e.x1) / L, mx = (e.x1 + e.x2) / 2, my = (e.y1 + e.y2) / 2;
-      for (const sg of [1, -1]) { xs.push(mx + nx * sg * 1.15); ys.push(my + ny * sg * 1.15); }
+    add(e.x1 - T, e.y1 - T); add(e.x2 + T, e.y2 + T); add(e.x1 + T, e.y1 + T); add(e.x2 - T, e.y2 - T);
+    const mx = (e.x1 + e.x2) / 2, my = (e.y1 + e.y2) / 2;
+    if (e.type === 'ammeter' || e.type === 'voltmeter' || e.type === 'battery') {
+      const o = e.type === 'voltmeter' ? vmOffset(e) / cell : 0, L = Math.hypot(e.x2 - e.x1, e.y2 - e.y1) || 1;
+      const cx = mx - (e.y2 - e.y1) / L * o, cy = my + (e.x2 - e.x1) / L * o, r = e.type === 'battery' ? 0.6 : 0.5;
+      add(cx - r, cy - r); add(cx + r, cy + r);
     }
-    const o = vmOffset(e);
-    if (o) {                       // bowed voltmeter + its display sit off the wire
-      const L = Math.hypot(e.x2 - e.x1, e.y2 - e.y1), nx = -(e.y2 - e.y1) / L, ny = (e.x2 - e.x1) / L, d = (o / cell) + Math.sign(o) * 1.3;
-      xs.push((e.x1 + e.x2) / 2 + nx * d); ys.push((e.y1 + e.y2) / 2 + ny * d);
-    }
+    const ext = {resistor: 0.3, fuse: 0.26, switch: e.closed ? 0.2 : 0.55}[e.type];   // symbol sticks out past the tube
+    if (ext) { const L = Math.hypot(e.x2 - e.x1, e.y2 - e.y1) || 1, nx = -(e.y2 - e.y1) / L, ny = (e.x2 - e.x1) / L;
+      add(mx + nx * ext, my + ny * ext); add(mx - nx * ext, my - ny * ext); }
+    if (e.type === 'bulb') { const b = bulbCenter(e), r = BULB_R + 0.15; add(b.x / cell - r, b.y / cell - r); add(b.x / cell + r, b.y / cell + r); }
   }
-  for (const k of edges) for (const n of k.split('|')) { const [x, y] = pp(n); xs.push(x); ys.push(y); }
-  for (const st of strokes) for (const p of st) { xs.push(p.x); ys.push(p.y); }
-  if (!xs.length) { if (force) { zoom = 1; cell = baseCell; ox = oy = 0; } return; }
-  const minx = Math.min(...xs), maxx = Math.max(...xs), miny = Math.min(...ys), maxy = Math.max(...ys);
-  const pad = snug ? 1.25 : 1.6, lg = document.getElementById('legend'), topPx = (lg && lg.offsetHeight ? lg.offsetTop + lg.offsetHeight : 8) + 8;
-  const fits = minx * cell + ox - pad * cell >= 0 && maxx * cell + ox + pad * cell <= W &&
-               miny * cell + oy - pad * cell >= topPx && maxy * cell + oy + pad * cell <= H;
+  if (appMode === 'build') {
+    measuring = [];
+    for (const e of els) drawLabels(ctx, e);
+    for (const [x0, y0, x1, y1] of measuring) { add(x0 / cell, y0 / cell); add(x1 / cell, y1 / cell); }
+    measuring = null;
+  }
+  for (const k of edges) for (const n of k.split('|')) { const [x, y] = pp(n); add(x, y); }
+  for (const st of strokes) for (const p of st) add(p.x, p.y);
+  if (!xs.length) return null;
+  return {minx: Math.min(...xs), maxx: Math.max(...xs), miny: Math.min(...ys), maxy: Math.max(...ys)};
+}
+// centre the circuit with the same padding on all sides; snug = also zoom in to fill the board
+function fitView(force, animate, snug) {
+  const bb = visualBounds();
+  if (!bb) { if (force) { zoom = 1; cell = baseCell; ox = oy = 0; } return; }
+  const {minx, maxx, miny, maxy} = bb;
+  const lg = document.getElementById('legend'), topPx = lg && lg.offsetHeight ? lg.offsetTop + lg.offsetHeight + 8 : 0;
+  const padPx = Math.max(24, Math.min(W, H - topPx) * 0.05);          // fixed screen margin
+  const fits = minx * cell + ox >= padPx && maxx * cell + ox <= W - padPx &&
+               miny * cell + oy >= topPx + padPx && maxy * cell + oy <= H - padPx;
   if (fits && !force) return;
-  const needW = (maxx - minx + 2 * pad) * baseCell, needH = (maxy - miny + 2 * pad) * baseCell;
-  const z = Math.max(MIN_ZOOM, Math.min(snug ? 1.25 : 1, W / needW, (H - topPx) / needH)), c = baseCell * z;
+  const availW = W - 2 * padPx, availH = H - topPx - 2 * padPx;
+  const z = Math.max(MIN_ZOOM, Math.min(snug ? 2 : 1, availW / ((maxx - minx) * baseCell), availH / ((maxy - miny) * baseCell)));
+  const c = baseCell * z;
   const t = {zoom: z, ox: W / 2 - (minx + maxx) / 2 * c, oy: topPx + (H - topPx) / 2 - (miny + maxy) / 2 * c};
   if (animate) { viewTarget = t; return; }
   viewTarget = null; zoom = t.zoom; ox = t.ox; oy = t.oy;
@@ -1566,7 +1594,7 @@ function undo() {
   els = u.els.map(copyEl); edges = new Set(u.edges); strokes = u.strokes.map(st => st.map(p => ({x: p.x, y: p.y})));
   editingWires = u.editingWires; viewingExample = u.viewingExample; savedMine = u.savedMine;
   lastPropKey = null;
-  setMode(u.mode); fitView(false, true, true); updateMyBox();
+  setMode(u.mode); fitView(u.mode === 'build', true, u.mode === 'build'); updateMyBox();
 }
 function setMode(m) {
   appMode = m; drag = null; hover = null; spliceHint = null; hidePop();
@@ -1671,7 +1699,7 @@ function backToMine() {
   els = m.els.map(copyEl); edges = new Set(m.edges); strokes = m.strokes.map(st => st.map(p => ({x: p.x, y: p.y})));
   savedMine = null; viewingExample = false;
   zoom = m.view[0]; cell = baseCell * zoom; ox = m.view[1] * cell; oy = m.view[2] * cell;
-  setMode(m.mode); fitView(false); updateMyBox();
+  setMode(m.mode); fitView(true, false, m.mode === 'build'); updateMyBox();
 }
 $('btnMine').onclick = backToMine;
 function loadExample(name) {
