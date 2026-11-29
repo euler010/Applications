@@ -185,10 +185,10 @@ const BASE_SPEED = 0.75;    // grid cells per second per amp
 const MAX_SPEED = 10;
 const SPACING = 0.5;        // spacing of charge markers, in cells
 const TUBE_OUT = 0.34, TUBE_IN = 0.22;       // tube widths (× cell)
-const SYMW = {resistor: 1.0, switch: 0.9, fuse: 0.9, ammeter: 0.72, battery: 0.24, voltmeter: 0.72};
+const SYMW = {resistor: 1.0, bulb: 0.86, switch: 0.9, fuse: 0.9, ammeter: 0.72, battery: 0.24, voltmeter: 0.72};
 const COL = {ink: '#1d2433', res: '#b45309', conv: '#e4572e', elec: '#1f7ae0', accent: '#2563eb',
              hot: '#dc2626', grid: '#c3cad7', vm: '#7c3aed', am: '#0f766e', tube: '#1e293b', tubeIn: '#ffffff'};
-const NAMES = {wire: 'Wire', battery: 'Battery', resistor: 'Resistor', switch: 'Switch', fuse: 'Fuse',
+const NAMES = {wire: 'Wire', battery: 'Battery', resistor: 'Resistor', bulb: 'Lightbulb', switch: 'Switch', fuse: 'Fuse',
                ammeter: 'Ammeter', voltmeter: 'Voltmeter'};
 const FONT = 'Inter,system-ui,sans-serif';
 
@@ -227,7 +227,7 @@ const CUR = {
 function makeEl(type, x1, y1, x2, y2, props = {}) {
   const e = {id: nextId++, type, x1, y1, x2, y2, I: 0, V: 0, phase: 0};
   if (type === 'battery') { e.emf = 12; e.rint = 0; }
-  if (type === 'resistor') e.R = 10;
+  if (type === 'resistor' || type === 'bulb') e.R = 10;
   if (type === 'switch') e.closed = false;
   if (type === 'fuse') { e.rating = 2; e.blown = false; }
   return Object.assign(e, props);
@@ -297,7 +297,7 @@ function mergeWires(exclude) {
 // zero-resistance parts: their two ends are the same node electrically
 const isLink = e => e.type === 'wire' || e.type === 'ammeter' || (e.type === 'switch' && e.closed) || (e.type === 'fuse' && !e.blown);
 function cond(e) {           // conductance of the parts that are not ideal links
-  if (e.type === 'resistor') return 1 / Math.max(e.R, 1e-3);
+  if (e.type === 'resistor' || e.type === 'bulb') return 1 / Math.max(e.R, 1e-3);
   if (e.type === 'battery') return 1 / Math.max(e.rint, R_BATT_MIN);
   return 0;                  // open switch, blown fuse, ideal voltmeter
 }
@@ -422,6 +422,8 @@ function uprightText(c, txt, x, y, ang, font, color) {
   c.fillText(txt, 0, 0); c.restore();
 }
 const isHot = e => Math.abs(e.I) > 100;
+const BULB_FULL_W = 20;                         // power for full brightness
+const bulbLevel = e => Math.min(1, (e.I * e.I * e.R) / BULB_FULL_W);
 
 // tube segments (wires and part leads), in pixels
 function tubeSegs(e, a, b, s) {
@@ -471,6 +473,17 @@ function drawSymbol(c, e, a, b, s) {
   c.lineCap = 'round'; c.lineJoin = 'round';
   const signF = `700 ${Math.round(s * 0.34)}px ${FONT}`;
   switch (e.type) {
+    case 'bulb': {               // glass bulb with a looped filament; tint grows with power
+      const r = w / 2, k = els.includes(e) ? bulbLevel(e) : 0;
+      c.fillStyle = k > 0.01 ? `rgb(255,${Math.round(255 - 40 * k)},${Math.round(255 - 175 * k)})` : '#fff';
+      c.strokeStyle = COL.tube; c.lineWidth = s * 0.07;
+      c.beginPath(); c.arc(m, 0, r, 0, Math.PI * 2); c.fill(); c.stroke();
+      c.strokeStyle = k > 0.01 ? '#b45309' : '#475569'; c.lineWidth = s * 0.06;
+      const fw = r * 0.42, fh = r * 0.55;
+      c.beginPath(); c.moveTo(m - r, 0); c.lineTo(m - fw, 0); c.lineTo(m - fw, -fh * 0.45);
+      c.arc(m, -fh * 0.45, fw, Math.PI, 0); c.lineTo(m + fw, 0); c.lineTo(m + r, 0); c.stroke();
+      break;
+    }
     case 'resistor': {
       const x0 = m - w / 2, n = 6, amp = s * 0.24;
       c.lineWidth = s * 0.11; c.strokeStyle = COL.res;
@@ -558,7 +571,7 @@ function textAt(c, txt, x, y, nx, ny, size, color, bold) {
 function nameLabel(e) {
   switch (e.type) {
     case 'battery': return num(e.emf) + ' V' + (e.rint > 0 ? `  (r = ${num(e.rint)} Ω)` : '');
-    case 'resistor': return num(e.R) + ' Ω';
+    case 'resistor': case 'bulb': return num(e.R) + ' Ω';
     case 'fuse': return e.blown ? 'BLOWN' : num(e.rating) + ' A fuse';
   }
   return '';
@@ -566,6 +579,7 @@ function nameLabel(e) {
 function readingLabel(e) {
   switch (e.type) {
     case 'resistor': return fmtA(e.I) + ',  ' + fmtV(e.V);
+    case 'bulb': return fmtA(e.I) + ',  ' + sig(e.I * e.I * e.R) + ' W';
     case 'battery': case 'fuse': return fmtA(e.I);
     case 'switch': return e.closed ? fmtA(e.I) : 'ΔV = ' + fmtV(e.V);
     case 'wire': return e === sel ? fmtA(e.I) : '';
@@ -747,6 +761,14 @@ function renderBuild(c, s, dt) {
   const tubes = [];
   for (const e of els) { const hot = isHot(e); for (const seg of tubeSegs(e, P(e, 1), P(e, 2), s)) tubes.push({seg, hot}); }
   drawTubes(c, tubes, s);
+  for (const e of els) if (e.type === 'bulb') {       // glow ∝ power
+    const k = bulbLevel(e);
+    if (k < 0.01) continue;
+    const a = P(e, 1), b = P(e, 2), x = (a.x + b.x) / 2, y = (a.y + b.y) / 2, R = s * (0.5 + 1.5 * k);
+    const g = c.createRadialGradient(x, y, s * 0.2, x, y, R);
+    g.addColorStop(0, `rgba(255,214,10,${0.75 * k})`); g.addColorStop(1, 'rgba(255,214,10,0)');
+    c.fillStyle = g; c.beginPath(); c.arc(x, y, R, 0, Math.PI * 2); c.fill();
+  }
   drawNodes(c);
   if (showFlow) for (const e of els) drawCarriers(c, e, dt);
   for (const e of els) drawSymbol(c, e, P(e, 1), P(e, 2), s);
@@ -1261,7 +1283,7 @@ window.addEventListener('keydown', ev => {
 });
 
 // ---------- palette ----------
-const PAL = ['battery', 'resistor', 'switch', 'fuse', 'ammeter', 'voltmeter'];
+const PAL = ['battery', 'resistor', 'bulb', 'switch', 'fuse', 'ammeter', 'voltmeter'];
 const palette = $('palette');
 for (const t of PAL) {
   const d = document.createElement('div');
@@ -1339,7 +1361,7 @@ function select(e) {
   selSec.style.display = '';
   let h = `<div class="title">${NAMES[e.type]}</div>`;
   if (e.type === 'battery') h += slider('EMF', 'emf', 0.5, 24, 0.5, 'V', e) + slider('Internal resistance', 'rint', 0, 5, 0.1, 'Ω', e);
-  if (e.type === 'resistor') h += slider('Resistance', 'R', 1, 100, 1, 'Ω', e);
+  if (e.type === 'resistor' || e.type === 'bulb') h += slider('Resistance', 'R', 1, 100, 1, 'Ω', e);
   if (e.type === 'fuse') h += slider('Rating (max current)', 'rating', 0.5, 10, 0.5, 'A', e);
   if (e.type === 'ammeter') h += `<div class="help" style="margin-top:.4rem">Ideal ammeter (≈ 0 Ω). Place it <b>in series</b>. Reads the current entering its + terminal.</div>`;
   if (e.type === 'voltmeter') h += `<div class="help" style="margin-top:.4rem">Ideal voltmeter (≈ ∞ Ω). Drag its two end circles onto the wires on either side of a part. Reads V(+) − V(−).</div>`;
@@ -1370,7 +1392,7 @@ function updateReadings() {
   else {
     h = `Current: <b>${fmtA(e.I)}</b>`;
     if (e.type === 'battery') h += `<br>Terminal voltage: <b>${fmtV(e.V)}</b><br>Power delivered: <b>${sig(e.emf * Math.abs(e.I))} W</b>`;
-    else if (e.type === 'resistor') h += `<br>Voltage across: <b>${fmtV(e.V)}</b><br>Power: <b>${sig(e.I * e.I * e.R)} W</b>`;
+    else if (e.type === 'resistor' || e.type === 'bulb') h += `<br>Voltage across: <b>${fmtV(e.V)}</b><br>Power: <b>${sig(e.I * e.I * e.R)} W</b>`;
     else if (e.type !== 'wire') h += `<br>Voltage across: <b>${fmtV(e.V)}</b>`;
     if (e.type === 'fuse') h += `<br>Status: <b style="color:${e.blown ? COL.hot : '#15803d'}">${e.blown ? 'Blown' : 'OK'}</b>`;
   }
@@ -1382,6 +1404,7 @@ function updateReadings() {
 // ---------- value pop-up (resistor / battery / fuse) ----------
 const POP = {
   resistor: {prop: 'R', label: 'Resistance', min: 1, max: 100, step: 1, unit: 'Ω'},
+  bulb: {prop: 'R', label: 'Resistance', min: 1, max: 100, step: 1, unit: 'Ω'},
   battery: {prop: 'emf', label: 'EMF', min: 0.5, max: 24, step: 0.5, unit: 'V'},
   fuse: {prop: 'rating', label: 'Fuse rating', min: 0.5, max: 10, step: 0.5, unit: 'A'}
 };
@@ -1401,6 +1424,7 @@ function setProp(e, prop, raw, src) {
 }
 function popReading(e) {
   if (e.type === 'resistor') return `Current <b>${fmtA(e.I)}</b> · Voltage <b>${fmtV(e.V)}</b>`;
+  if (e.type === 'bulb') return `Current <b>${fmtA(e.I)}</b> · Power <b>${sig(e.I * e.I * e.R)} W</b>`;
   if (e.type === 'battery') return `Current <b>${fmtA(e.I)}</b> · Terminal <b>${fmtV(e.V)}</b>`;
   return `Current <b>${fmtA(e.I)}</b> · ${e.blown ? '<b style="color:#dc2626">Blown — tap the fuse to replace</b>' : 'OK'}`;
 }
