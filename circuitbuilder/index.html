@@ -9,7 +9,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
   :root{
-    --bg:#f3f5f9; --panel:#ffffff; --ink:#1d2433; --muted:#5b6478; --line:#dde2ec;
+    --bg:#eaf3fd; --panel:#ffffff; --ink:#1d2433; --muted:#5b6478; --line:#dde2ec;
     --accent:#2563eb; --conv:#e4572e; --elec:#1f7ae0; --danger:#dc2626; --ok:#16a34a;
   }
   *{box-sizing:border-box}
@@ -545,7 +545,7 @@ function textAt(c, txt, x, y, nx, ny, size, color, bold) {
   c.font = `${bold ? 700 : 600} ${Math.round(size)}px ${FONT}`;
   c.textAlign = nx < -0.5 ? 'right' : nx > 0.5 ? 'left' : 'center';
   c.textBaseline = ny < -0.5 ? 'bottom' : ny > 0.5 ? 'top' : 'middle';
-  c.lineWidth = size * 0.28; c.strokeStyle = 'rgba(243,245,249,.95)'; c.lineJoin = 'round';
+  c.lineWidth = size * 0.28; c.strokeStyle = 'rgba(234,243,253,.95)'; c.lineJoin = 'round';
   c.strokeText(txt, x, y); c.fillStyle = color; c.fillText(txt, x, y);
 }
 function nameLabel(e) {
