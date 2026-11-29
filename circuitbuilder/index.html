@@ -18,7 +18,7 @@
     font-family:"Inter",system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;font-variant-numeric:tabular-nums}
   button,input{font-family:inherit}
   #app{display:flex;flex-direction:row-reverse;height:100vh;width:100vw}
-  #side{width:clamp(270px,22vw,480px);flex:none;background:var(--panel);border-left:1px solid var(--line);
+  #side{width:clamp(20rem,24vw,34rem);flex:none;background:var(--panel);border-left:1px solid var(--line);
     display:flex;flex-direction:column;overflow-y:auto;transition:background .15s}
   #side{scrollbar-width:auto;scrollbar-color:#b9d4f1 #ffffff}
   #side::-webkit-scrollbar{width:18px}
@@ -84,6 +84,7 @@
     padding:.6rem 1.2rem;font-size:1.15rem;border-radius:.6rem;display:none;box-shadow:0 6px 20px rgba(220,38,38,.35);pointer-events:none;
     animation:pulse 1s infinite}
   @keyframes pulse{50%{opacity:.75}}
+  #topBtns .b{white-space:nowrap}
   #btnLock.on{background:var(--ink);border-color:var(--ink);color:#fff}
   #btnLock svg{width:1em;height:1em;vertical-align:-.12em;margin-right:.35em}
   #side{user-select:none;-webkit-user-select:none}
@@ -117,9 +118,9 @@
     </div>
 
     <div class="sec">
-      <div class="btns" style="margin:0 0 .7rem">
-        <button class="b" id="btnEdit" style="display:none">← Edit wires</button>
-        <button class="b" id="btnUndo">↶ Undo</button>
+      <div class="btns" id="topBtns" style="margin:0 0 .7rem;flex-wrap:nowrap">
+        <button class="b" id="btnEdit" style="display:none">Edit wires</button>
+        <button class="b" id="btnUndo">Undo</button>
         <button class="b" id="btnLock" style="display:none"></button>
       </div>
       <div id="drawTools">
