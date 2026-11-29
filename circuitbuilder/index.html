@@ -186,7 +186,7 @@ const BASE_SPEED = 0.75;    // grid cells per second per amp
 const MAX_SPEED = 10;
 const SPACING = 0.5;        // spacing of charge markers, in cells
 const TUBE_OUT = 0.34, TUBE_IN = 0.22;       // tube widths (× cell)
-const SYMW = {resistor: 1.0, bulb: 0.86, switch: 0.9, fuse: 0.9, ammeter: 0.72, battery: 0.24, voltmeter: 0.72};
+const SYMW = {resistor: 1.0, bulb: 0.6, switch: 0.9, fuse: 0.9, ammeter: 0.72, battery: 0.24, voltmeter: 0.72};
 const COL = {ink: '#1d2433', res: '#b45309', conv: '#e4572e', elec: '#1f7ae0', accent: '#2563eb',
              hot: '#dc2626', grid: '#c3cad7', vm: '#7c3aed', am: '#0f766e', tube: '#1e293b', tubeIn: '#ffffff'};
 const NAMES = {wire: 'Wire', battery: 'Battery', resistor: 'Resistor', bulb: 'Lightbulb', switch: 'Switch', fuse: 'Fuse',
@@ -426,6 +426,18 @@ function uprightText(c, txt, x, y, ang, font, color) {
 const isHot = e => Math.abs(e.I) > 100;
 const BULB_FULL_W = 20;                         // power for full brightness
 const bulbLevel = e => Math.min(1, (e.I * e.I * e.R) / BULB_FULL_W);
+const BULB_UP = 0.77, BULB_R = 0.53;            // glass centre height above the socket, glass radius (× cell)
+// unit vector pointing from the wire to where the bulb stands (up, or left on vertical wires)
+function bulbDir(a, b) {
+  const L = Math.hypot(b.x - a.x, b.y - a.y) || 1;
+  let nx = (b.y - a.y) / L, ny = -(b.x - a.x) / L;
+  if (ny > 0.01 || (Math.abs(ny) <= 0.01 && nx > 0)) { nx = -nx; ny = -ny; }
+  return {nx, ny};
+}
+function bulbCenter(e) {
+  const a = P(e, 1), b = P(e, 2), {nx, ny} = bulbDir(a, b);
+  return {x: (a.x + b.x) / 2 + nx * BULB_UP * cell, y: (a.y + b.y) / 2 + ny * BULB_UP * cell};
+}
 
 // tube segments (wires and part leads), in pixels
 function tubeSegs(e, a, b, s) {
@@ -475,15 +487,26 @@ function drawSymbol(c, e, a, b, s) {
   c.lineCap = 'round'; c.lineJoin = 'round';
   const signF = `700 ${Math.round(s * 0.34)}px ${FONT}`;
   switch (e.type) {
-    case 'bulb': {               // glass bulb with a looped filament; tint grows with power
-      const r = w / 2, k = els.includes(e) ? bulbLevel(e) : 0;
-      c.fillStyle = k > 0.01 ? `rgb(255,${Math.round(255 - 40 * k)},${Math.round(255 - 175 * k)})` : '#fff';
-      c.strokeStyle = COL.tube; c.lineWidth = s * 0.07;
-      c.beginPath(); c.arc(m, 0, r, 0, Math.PI * 2); c.fill(); c.stroke();
-      c.strokeStyle = k > 0.01 ? '#b45309' : '#475569'; c.lineWidth = s * 0.06;
-      const fw = r * 0.42, fh = r * 0.55;
-      c.beginPath(); c.moveTo(m - r, 0); c.lineTo(m - fw, 0); c.lineTo(m - fw, -fh * 0.45);
-      c.arc(m, -fh * 0.45, fw, Math.PI, 0); c.lineTo(m + fw, 0); c.lineTo(m + r, 0); c.stroke();
+    case 'bulb': {               // household bulb standing on a screw socket
+      const k = els.includes(e) ? bulbLevel(e) : 0;
+      const dn = bulbDir(a, b), sgn = (dn.nx * -Math.sin(ang) + dn.ny * Math.cos(ang)) > 0 ? 1 : -1;  // local y toward the bulb
+      c.save(); c.translate(m, 0); c.scale(1, -sgn);      // in here, up (−y) points toward the bulb
+      const u = s / 47;                                   // drawn on a 47-unit cell
+      const gl = k > 0.01 ? `rgb(255,${Math.round(255 - 30 * k)},${Math.round(255 - 170 * k)})` : '#fff';
+      c.lineJoin = 'round';
+      c.beginPath();
+      c.moveTo(-12 * u, -12 * u);
+      c.bezierCurveTo(-12 * u, -22 * u, -25 * u, -28 * u, -25 * u, -36 * u);
+      c.arc(0, -36 * u, 25 * u, Math.PI, 0);
+      c.bezierCurveTo(25 * u, -28 * u, 12 * u, -22 * u, 12 * u, -12 * u);
+      c.closePath(); c.fillStyle = gl; c.fill(); c.lineWidth = 3.5 * u; c.strokeStyle = COL.tube; c.stroke();
+      c.beginPath(); c.moveTo(-6 * u, -12 * u); c.lineTo(-6 * u, -32 * u); c.lineTo(-1 * u, -44 * u); c.lineTo(3 * u, -34 * u);
+      c.lineTo(7 * u, -46 * u); c.lineTo(7 * u, -12 * u);
+      c.strokeStyle = k > 0.01 ? (k > 0.6 ? '#fff7d6' : '#d97706') : '#475569'; c.lineWidth = (2.5 + 2 * k) * u; c.lineCap = 'round'; c.stroke();
+      c.fillStyle = '#94a3b8'; c.strokeStyle = COL.tube; c.lineWidth = 3 * u;
+      c.beginPath(); c.roundRect(-14 * u, -12 * u, 28 * u, 20 * u, 3 * u); c.fill(); c.stroke();
+      c.lineWidth = 2 * u; line(c, -13 * u, -5 * u, 13 * u, -5 * u); line(c, -13 * u, 1 * u, 13 * u, 1 * u);
+      c.restore();
       break;
     }
     case 'resistor': {
@@ -623,6 +646,11 @@ function drawLabels(c, e) {
     c.fillText(txt, x + w / 2, y + h / 2 + 1);
   }
   const nm = nameLabel(e);
+  if (e.type === 'bulb') {          // the bulb stands on the up/left side, so its labels go on the other side
+    textAt(c, nm, mx - nx * s * 0.46, my - ny * s * 0.46, -nx, -ny, s * 0.36, COL.ink, true);
+    if (showVals || e === sel) textAt(c, readingLabel(e), mx - nx * s * 0.92, my - ny * s * 0.92, -nx, -ny, s * 0.32, '#475569', false);
+    return;
+  }
   if (nm) {
     const off = e.type === 'battery' ? s * 0.72 : s * 0.5;
     textAt(c, nm, mx + nx * off, my + ny * off, nx, ny, s * 0.36, e.type === 'fuse' && e.blown ? COL.hot : COL.ink, true);
@@ -763,13 +791,20 @@ function renderBuild(c, s, dt) {
   const tubes = [];
   for (const e of els) { const hot = isHot(e); for (const seg of tubeSegs(e, P(e, 1), P(e, 2), s)) tubes.push({seg, hot}); }
   drawTubes(c, tubes, s);
-  for (const e of els) if (e.type === 'bulb') {       // glow ∝ power
+  const tt = performance.now() / 1000, pulse = 1 + 0.18 * Math.sin(tt * 3.2);
+  for (const e of els) if (e.type === 'bulb') {       // twinkling halo + rays, size ∝ power
     const k = bulbLevel(e);
     if (k < 0.01) continue;
-    const a = P(e, 1), b = P(e, 2), x = (a.x + b.x) / 2, y = (a.y + b.y) / 2, R = s * (0.5 + 1.5 * k);
-    const g = c.createRadialGradient(x, y, s * 0.2, x, y, R);
-    g.addColorStop(0, `rgba(255,214,10,${0.75 * k})`); g.addColorStop(1, 'rgba(255,214,10,0)');
+    const {x, y} = bulbCenter(e), R = s * (0.53 + 0.98 * k) * (0.96 + 0.04 * Math.sin(tt * 3.2));
+    const g = c.createRadialGradient(x, y, 0, x, y, R);
+    g.addColorStop(0, `rgba(255,224,102,${0.85 * k})`); g.addColorStop(0.5, `rgba(255,214,10,${0.45 * k})`); g.addColorStop(1, 'rgba(255,214,10,0)');
     c.fillStyle = g; c.beginPath(); c.arc(x, y, R, 0, Math.PI * 2); c.fill();
+    c.save(); c.lineCap = 'round'; c.strokeStyle = '#f59e0b'; c.globalAlpha = Math.min(1, k * 1.8); c.lineWidth = s * (0.064 + 0.053 * k);
+    for (let i = 0; i < 8; i++) {
+      const an = i * Math.PI / 4 + Math.PI / 8 + tt * 0.25, r1 = s * (BULB_R + 0.17), r2 = r1 + s * (0.02 + 0.51 * k * (i % 2 ? pulse : 2 - pulse));
+      line(c, x + r1 * Math.cos(an), y + r1 * Math.sin(an), x + r2 * Math.cos(an), y + r2 * Math.sin(an));
+    }
+    c.restore();
   }
   drawNodes(c);
   if (showFlow) for (const e of els) drawCarriers(c, e, dt);
@@ -1179,6 +1214,7 @@ function hitTest(p) {
     if ((e.type === 'wire') !== wantWire) continue;
     let a = P(e, 1), b = P(e, 2);
     if (!wantWire && (Math.hypot(p.x - a.x, p.y - a.y) < s * 0.3 || Math.hypot(p.x - b.x, p.y - b.y) < s * 0.3)) continue;
+    if (e.type === 'bulb') { const bc = bulbCenter(e); if (Math.hypot(p.x - bc.x, p.y - bc.y) < s * (BULB_R + 0.1)) return {el: e, body: true}; }
     const vo = vmOffset(e);
     if (vo) { const Lp = Math.hypot(b.x - a.x, b.y - a.y), nxp = -(b.y - a.y) / Lp * vo, nyp = (b.x - a.x) / Lp * vo; a = {x: a.x + nxp, y: a.y + nyp}; b = {x: b.x + nxp, y: b.y + nyp}; }
     if (segDist(p, a, b) < (wantWire ? s * 0.25 : s * 0.45)) return {el: e, body: true};
@@ -1302,8 +1338,9 @@ function drawPalette() {
     if (!r.width) continue;
     c.width = Math.round(r.width * k); c.height = Math.round(r.height * k);
     const x = c.getContext('2d'); x.setTransform(k, 0, 0, k, 0, 0);
-    const s = r.height * 0.62, el = makeEl(d.dataset.type, 0, 0, 0, 0); nextId--;
-    drawFull(x, el, {x: r.width * 0.08, y: r.height * 0.58}, {x: r.width * 0.92, y: r.height * 0.58}, s);
+    const isB = d.dataset.type === 'bulb', s = r.height * (isB ? 0.44 : 0.62), yy = r.height * (isB ? 0.8 : 0.58);
+    const el = makeEl(d.dataset.type, 0, 0, 0, 0); nextId--;
+    drawFull(x, el, {x: r.width * 0.08, y: yy}, {x: r.width * 0.92, y: yy}, s);
   }
 }
 new ResizeObserver(drawPalette).observe(palette);
