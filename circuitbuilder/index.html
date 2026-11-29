@@ -1,0 +1,1543 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DC Circuit Builder</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#f3f5f9; --panel:#ffffff; --ink:#1d2433; --muted:#5b6478; --line:#dde2ec;
+    --accent:#2563eb; --conv:#e4572e; --elec:#1f7ae0; --danger:#dc2626; --ok:#16a34a;
+  }
+  *{box-sizing:border-box}
+  html{font-size:clamp(14px,1.9vh,30px)}
+  html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--ink);
+    font-family:"Inter",system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;font-variant-numeric:tabular-nums}
+  button,input{font-family:inherit}
+  #app{display:flex;height:100vh;width:100vw}
+  #side{width:clamp(270px,22vw,480px);flex:none;background:var(--panel);border-right:1px solid var(--line);
+    display:flex;flex-direction:column;overflow-y:auto;transition:background .15s}
+  #side.trash{background:#fff1f1}
+  #side.trash::after{content:"Drop here to delete";position:sticky;bottom:0;display:block;text-align:center;
+    padding:.8rem;background:var(--danger);color:#fff;font-weight:600}
+  .sec{padding:.85rem 1rem;border-bottom:1px solid var(--line)}
+  h1{font-size:1.6rem;margin:0}
+  .sub{color:var(--muted);font-size:1rem;margin-top:.2rem}
+  h2{font-size:1.1rem;font-weight:700;color:var(--ink);margin:0 0 .6rem}
+  .note{font-size:.95rem;color:var(--muted);line-height:1.45;margin:.1rem 0 .6rem}
+
+  /* steps */
+  .steps{display:flex;gap:.4rem;margin-bottom:.75rem}
+  .step{flex:1;display:flex;align-items:center;gap:.45rem;padding:.45rem .55rem;border-radius:.6rem;
+    border:1px solid var(--line);font-size:.95rem;font-weight:600;color:var(--muted);background:#fafbfd}
+  .step i{font-style:normal;display:inline-grid;place-items:center;width:1.5rem;height:1.5rem;border-radius:50%;
+    background:#e5e9f1;color:var(--muted);font-size:.85rem;flex:none}
+  .step.on{border-color:var(--accent);color:var(--ink);background:#eef4ff}
+  .step.on i{background:var(--accent);color:#fff}
+  .step.done i{background:var(--ok);color:#fff}
+
+  #palette{display:grid;grid-template-columns:1fr 1fr;gap:.5rem;transition:opacity .2s}
+  #palette.disabled{opacity:.4;pointer-events:none}
+  .pal{border:1px solid var(--line);border-radius:.6rem;padding:.35rem .3rem .4rem;text-align:center;cursor:grab;
+    user-select:none;touch-action:none;background:#fafbfd;transition:border-color .15s,box-shadow .15s}
+  .pal:hover{border-color:var(--accent);box-shadow:0 0 0 3px rgba(37,99,235,.12)}
+  .pal canvas{width:100%;height:2.8rem;display:block;pointer-events:none}
+  .pal span{font-size:1rem;font-weight:600;pointer-events:none}
+  .seg{display:flex;border:1px solid var(--line);border-radius:.6rem;overflow:hidden}
+  .seg button{flex:1;border:0;background:#fff;padding:.55rem .3rem;font:inherit;font-size:1rem;cursor:pointer;color:var(--ink)}
+  .seg button+button{border-left:1px solid var(--line)}
+  .seg button.on{background:var(--ink);color:#fff;font-weight:600}
+  .seg button.on[data-mode=conventional]{background:var(--conv)}
+  .seg button.on[data-mode=electron]{background:var(--elec)}
+  .row{display:flex;align-items:center;gap:.5rem;margin-top:.6rem;font-size:1.05rem}
+  .row input[type=range]{flex:1;min-width:0}
+  .row input[type=checkbox]{width:1.25rem;height:1.25rem}
+  input[type=number]{width:5.2rem;font:inherit;font-size:1.05rem;padding:.2rem .3rem;border:1px solid var(--line);border-radius:.35rem}
+  .btns{display:flex;flex-wrap:wrap;gap:.4rem;margin-top:.7rem}
+  button.b{font:inherit;font-size:1rem;padding:.5rem .8rem;border-radius:.5rem;border:1px solid var(--line);background:#fff;cursor:pointer;color:var(--ink)}
+  button.b:hover{border-color:var(--accent)}
+  button.b.danger{color:var(--danger)}
+  button.b.primary{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
+  button.b.big{width:100%;font-size:1.1rem;padding:.7rem .8rem;margin-top:.7rem}
+  button.b:disabled{opacity:.45;cursor:not-allowed}
+  #selPanel .title{font-weight:700;font-size:1.25rem}
+  .readings{margin-top:.6rem;background:#f6f8fb;border-radius:.5rem;padding:.55rem .75rem;font-size:1.05rem;line-height:1.6}
+  .help{font-size:.95rem;color:var(--muted);line-height:1.55}
+  .help b{color:var(--ink)}
+  #main{flex:1;position:relative;min-width:0}
+  #cv{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block;cursor:crosshair}
+  #legend{position:absolute;left:1rem;top:1rem;background:rgba(255,255,255,.94);border:1px solid var(--line);border-radius:.6rem;
+    padding:.55rem .9rem;font-size:1.05rem;display:flex;align-items:center;gap:.55rem;pointer-events:none;max-width:70%}
+  #legend svg{flex:none}
+  #emptyHint{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);text-align:center;pointer-events:none;
+    color:var(--muted);font-size:1.4rem;line-height:1.5;display:none}
+  #emptyHint b{display:block;color:var(--ink);font-size:1.8rem;margin-bottom:.3rem}
+  #banner{position:absolute;left:50%;top:5.2rem;transform:translateX(-50%);background:var(--danger);color:#fff;font-weight:700;
+    padding:.6rem 1.2rem;font-size:1.15rem;border-radius:.6rem;display:none;box-shadow:0 6px 20px rgba(220,38,38,.35);pointer-events:none;
+    animation:pulse 1s infinite}
+  @keyframes pulse{50%{opacity:.75}}
+  #myBox{display:none;margin-top:.75rem;background:#eef4ff;border:1px solid #c7d7fe;border-radius:.6rem;padding:.6rem .75rem}
+  #myBox p{margin:0 0 .5rem;font-size:.95rem;color:var(--ink);line-height:1.4}
+  #myBox button{width:100%}
+  #pop{position:absolute;z-index:5;background:#fff;border:1px solid var(--line);border-radius:.8rem;padding:.7rem .9rem .8rem;
+    box-shadow:0 10px 30px rgba(15,23,42,.18);display:none;width:min(22rem,90%);font-size:1.1rem}
+  #pop .ph{display:flex;align-items:center;justify-content:space-between;margin-bottom:.35rem}
+  #pop .ph b{font-size:1.15rem}
+  #pop .x{border:0;background:none;font-size:1.6rem;line-height:1;cursor:pointer;color:var(--muted);padding:0 .2rem}
+  #pop .pr{display:flex;align-items:center;gap:.6rem}
+  #pop input[type=range]{flex:1;min-width:0;height:2rem;accent-color:var(--accent)}
+  #pop input[type=number]{width:5.4rem;font-size:1.15rem;padding:.3rem .4rem}
+  #pop .pu{font-weight:600;min-width:1.2rem}
+  #pop .pread{margin-top:.45rem;color:var(--muted);font-size:1rem}
+  #pop .pread b{color:var(--ink)}
+</style>
+</head>
+<body>
+<div id="app">
+  <aside id="side">
+    <div class="sec">
+      <h1>DC Circuit Builder</h1>
+    </div>
+
+    <div class="sec">
+      <div class="steps">
+        <div class="step" id="st1"><i>1</i>Draw wires</div>
+        <div class="step" id="st2"><i>2</i>Add parts</div>
+      </div>
+      <div class="btns" style="margin:0 0 .7rem"><button class="b" id="btnUndo">↶ Undo</button></div>
+      <div id="drawTools">
+        <div class="seg" id="toolSeg">
+          <button data-tool="free" class="on">Freehand</button>
+          <button data-tool="pen">Grid</button>
+          <button data-tool="eraser">Eraser</button>
+        </div>
+        <div class="btns">
+          <button class="b danger" id="btnClearWires">Clear wires</button>
+        </div>
+        <button class="b primary big" id="btnCreate">Create circuit →</button>
+      </div>
+      <div id="buildTools" style="display:none">
+        <button class="b" id="btnEdit">← Edit wires</button>
+      </div>
+    </div>
+
+    <div class="sec">
+      <h2>Components <span style="font-weight:500;color:#8a93a6">(Drag and drop)</span></h2>
+      <div class="note" id="palNote">Available after you create the circuit.</div>
+      <div id="palette" class="disabled"></div>
+    </div>
+
+    <div class="sec">
+      <div class="seg" id="modeSeg">
+        <button data-mode="conventional" class="on">Conventional current</button>
+        <button data-mode="electron">Electron flow</button>
+      </div>
+      <label class="row"><input type="checkbox" id="chkVals"> Show values on parts</label>
+      <label class="row">Speed <input type="range" id="spd" min="0.25" max="4" step="0.05" value="1"></label>
+    </div>
+
+    <div class="sec" id="selSec" style="display:none">
+      <h2>Selected</h2>
+      <div id="selPanel"></div>
+    </div>
+
+    <div class="sec">
+      <h2>Examples</h2>
+      <div class="btns" style="margin-top:0">
+        <button class="b" data-ex="series">Series</button>
+        <button class="b" data-ex="parallel">Parallel</button>
+        <button class="b" data-ex="combo">Combination</button>
+        <button class="b danger" id="btnClear">Start over</button>
+      </div>
+      <div id="myBox">
+        <p>Your own circuit is saved while you look at the examples.</p>
+        <button class="b primary" id="btnMine">↩ Back to my circuit</button>
+      </div>
+    </div>
+
+  </aside>
+  <main id="main">
+    <canvas id="cv"></canvas>
+    <div id="legend"></div>
+    <div id="emptyHint"><b>Draw your circuit</b>Sketch the wires freehand.<br>Press <i>Create circuit</i> and they'll be straightened.</div>
+    <div id="pop"></div>
+    <div id="banner">⚠ Short circuit! The current is extremely large.</div>
+  </main>
+</div>
+
+<script>
+(() => {
+"use strict";
+
+// ---------- constants ----------
+const R_BATT_MIN = 1e-4;    // smallest internal resistance used (so a shorted ideal battery gives a huge but finite current)
+const LEAK = 1e-9;          // tiny conductance from every node to ground (handles floating parts)
+const BASE_SPEED = 0.75;    // grid cells per second per amp
+const MAX_SPEED = 10;
+const SPACING = 0.5;        // spacing of charge markers, in cells
+const TUBE_OUT = 0.34, TUBE_IN = 0.22;       // tube widths (× cell)
+const SYMW = {resistor: 1.0, switch: 0.9, fuse: 0.9, ammeter: 0.72, battery: 0.24, voltmeter: 0.72};
+const COL = {ink: '#1d2433', res: '#b45309', conv: '#e4572e', elec: '#1f7ae0', accent: '#2563eb',
+             hot: '#dc2626', grid: '#c3cad7', vm: '#7c3aed', am: '#0f766e', tube: '#1e293b', tubeIn: '#ffffff'};
+const NAMES = {wire: 'Wire', battery: 'Battery', resistor: 'Resistor', switch: 'Switch', fuse: 'Fuse',
+               ammeter: 'Ammeter', voltmeter: 'Voltmeter'};
+const FONT = 'Inter,system-ui,sans-serif';
+
+// ---------- state ----------
+let appMode = 'draw';          // 'draw' (step 1) or 'build' (step 2)
+let tool = 'free';
+let strokes = [];             // freehand strokes (points in grid units)
+let morph = null;             // sketch → circuit animation
+let edges = new Set();         // unit wire segments drawn in step 1: "x,y|x,y"
+let undoStack = [];
+let els = [];                  // circuit elements in step 2
+let nextId = 1;
+let sel = null;
+let mode = 'conventional';
+let showFlow = true, showVals = false, speedMul = 1;
+let shortCircuit = false;
+let cell = 50, W = 0, H = 0, cols = 0, rows = 0, dpr = 1;
+let baseCell = 50, zoom = 1, ox = 0, oy = 0;   // view: zoom and pan (pixels)
+let viewTarget = null;
+let editingWires = false;
+let endHint = null;                             // where a dragged meter end will connect                      // step 1 reopened via Edit wires: show snap dots                          // smooth glide to a new view
+let drag = null, ghost = null, pops = [], spliceHint = null, hover = null;
+
+const $ = id => document.getElementById(id);
+const cv = $('cv'), ctx = cv.getContext('2d'), side = $('side'), main = $('main');
+
+// dark custom cursors (OS defaults can be white and hard to see on the light board)
+const svgCur = (svg, x, y, fb) => `url("data:image/svg+xml,${encodeURIComponent(svg)}") ${x} ${y}, ${fb}`;
+const CUR = {
+  cross: svgCur(`<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32"><g stroke-linecap="round"><path d="M16 3v10M16 19v10M3 16h10M19 16h10" stroke="#fff" stroke-width="5"/><path d="M16 3v10M16 19v10M3 16h10M19 16h10" stroke="#111827" stroke-width="2.6"/></g><circle cx="16" cy="16" r="2.2" fill="#111827" stroke="#fff" stroke-width="1.2"/></svg>`, 16, 16, 'crosshair'),
+  move: svgCur(`<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32"><path d="M16 2l5 6h-3.2v6.2H24V11l6 5-6 5v-3.2h-6.2V24H21l-5 6-5-6h3.2v-6.2H8V21l-6-5 6-5v3.2h6.2V8H11z" fill="#111827" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/></svg>`, 16, 16, 'move'),
+  point: svgCur(`<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32"><path d="M5 3l18 11.5-7.8 1.6 4.6 9.2-3.6 1.8-4.6-9.2L6 23.5z" fill="#111827" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/></svg>`, 5, 3, 'default'),
+  erase: svgCur(`<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32"><circle cx="16" cy="16" r="10" fill="rgba(220,38,38,.12)" stroke="#fff" stroke-width="5"/><circle cx="16" cy="16" r="10" fill="none" stroke="#111827" stroke-width="2.6"/></svg>`, 16, 16, 'cell')
+};
+
+function makeEl(type, x1, y1, x2, y2, props = {}) {
+  const e = {id: nextId++, type, x1, y1, x2, y2, I: 0, V: 0, phase: 0};
+  if (type === 'battery') { e.emf = 12; e.rint = 0; }
+  if (type === 'resistor') e.R = 10;
+  if (type === 'switch') e.closed = false;
+  if (type === 'fuse') { e.rating = 2; e.blown = false; }
+  return Object.assign(e, props);
+}
+
+// ---------- edges (step 1 drawing) ----------
+const pk = (x, y) => x + ',' + y;
+const pp = k => k.split(',').map(Number);
+function ek(a, b) {           // a, b: "x,y" keys → normalized edge key
+  const [ax, ay] = pp(a), [bx, by] = pp(b);
+  return (ax < bx || (ax === bx && ay < by)) ? a + '|' + b : b + '|' + a;
+}
+function stepToward(p, q) {
+  const dx = q.x - p.x, dy = q.y - p.y;
+  return Math.abs(dx) >= Math.abs(dy) ? {x: p.x + Math.sign(dx), y: p.y} : {x: p.x, y: p.y + Math.sign(dy)};
+}
+function addPathEdges(set, x1, y1, x2, y2) {   // staircase of unit edges from one point to another
+  let p = {x: x1, y: y1};
+  const q = {x: x2, y: y2};
+  while (p.x !== q.x || p.y !== q.y) { const n = stepToward(p, q); set.add(ek(pk(p.x, p.y), pk(n.x, n.y))); p = n; }
+}
+function edgesToWires(edgeSet, breakPts) {
+  const adj = new Map();
+  const add = (a, b) => { if (!adj.has(a)) adj.set(a, []); adj.get(a).push(b); };
+  for (const k of edgeSet) { const [a, b] = k.split('|'); add(a, b); add(b, a); }
+  const isBreak = n => {
+    const nb = adj.get(n) || [];
+    if (nb.length !== 2 || breakPts.has(n)) return true;
+    const [x, y] = pp(n), [ax, ay] = pp(nb[0]), [bx, by] = pp(nb[1]);
+    return !(x - ax === bx - x && y - ay === by - y);
+  };
+  const visited = new Set(), out = [];
+  const ext = (from, to) => {
+    while (!isBreak(to)) {
+      const nb = adj.get(to), nxt = nb[0] === from ? nb[1] : nb[0], kk = ek(to, nxt);
+      if (visited.has(kk)) break;
+      visited.add(kk); from = to; to = nxt;
+    }
+    return to;
+  };
+  for (const k of edgeSet) {
+    if (visited.has(k)) continue;
+    visited.add(k);
+    const [a, b] = k.split('|');
+    const t = ext(a, b), s = ext(b, a);
+    const [x1, y1] = pp(s), [x2, y2] = pp(t);
+    out.push(makeEl('wire', x1, y1, x2, y2));
+  }
+  return out;
+}
+function partBreakPts(exclude) {
+  const s = new Set();
+  for (const e of els) if (e.type !== 'wire' && e !== exclude) { s.add(pk(e.x1, e.y1)); s.add(pk(e.x2, e.y2)); }
+  return s;
+}
+// re-merge all wires into the longest straight runs (keeps splitting at parts and junctions)
+function mergeWires(exclude) {
+  const set = new Set();
+  for (const e of els) if (e.type === 'wire') addPathEdges(set, e.x1, e.y1, e.x2, e.y2);
+  const parts = els.filter(e => e.type !== 'wire');
+  const wires = edgesToWires(set, partBreakPts(exclude));
+  if (sel && sel.type === 'wire') sel = null;
+  els = wires.concat(parts);
+}
+
+// ---------- circuit solver (nodal analysis) ----------
+// zero-resistance parts: their two ends are the same node electrically
+const isLink = e => e.type === 'wire' || e.type === 'ammeter' || (e.type === 'switch' && e.closed) || (e.type === 'fuse' && !e.blown);
+function cond(e) {           // conductance of the parts that are not ideal links
+  if (e.type === 'resistor') return 1 / Math.max(e.R, 1e-3);
+  if (e.type === 'battery') return 1 / Math.max(e.rint, R_BATT_MIN);
+  return 0;                  // open switch, blown fuse, ideal voltmeter
+}
+function gauss(A, b, n) {
+  for (let c = 0; c < n; c++) {
+    let p = c, best = Math.abs(A[c][c]);
+    for (let r = c + 1; r < n; r++) { const v = Math.abs(A[r][c]); if (v > best) { best = v; p = r; } }
+    if (best < 1e-300) continue;
+    if (p !== c) { [A[p], A[c]] = [A[c], A[p]]; [b[p], b[c]] = [b[c], b[p]]; }
+    const piv = A[c][c];
+    for (let r = c + 1; r < n; r++) {
+      const f = A[r][c] / piv; if (f === 0) continue;
+      const Ar = A[r], Ac = A[c];
+      for (let k = c; k < n; k++) Ar[k] -= f * Ac[k];
+      b[r] -= f * b[c];
+    }
+  }
+  const x = new Float64Array(n);
+  for (let r = n - 1; r >= 0; r--) {
+    let s = b[r];
+    for (let k = r + 1; k < n; k++) s -= A[r][k] * x[k];
+    x[r] = Math.abs(A[r][r]) < 1e-300 ? 0 : s / A[r][r];
+  }
+  return x;
+}
+function solveOnce() {
+  const idx = new Map();
+  const nid = (x, y) => { const k = pk(x, y); if (!idx.has(k)) idx.set(k, idx.size); return idx.get(k); };
+  for (const e of els) { e.n1 = nid(e.x1, e.y1); e.n2 = nid(e.x2, e.y2); }
+  const N = idx.size;
+  if (!N) return;
+  // 1) merge everything joined by ideal (0 Ω) links into super-nodes
+  const par = Array.from({length: N}, (_, i) => i);
+  const find = x => { while (par[x] !== x) { par[x] = par[par[x]]; x = par[x]; } return x; };
+  for (const e of els) if (isLink(e)) par[find(e.n1)] = find(e.n2);
+  const sid = new Map(), sn = new Int32Array(N);
+  for (let i = 0; i < N; i++) { const r = find(i); if (!sid.has(r)) sid.set(r, sid.size); sn[i] = sid.get(r); }
+  // 2) nodal analysis on the super-nodes (resistors + batteries)
+  const M = sid.size;
+  const A = Array.from({length: M}, () => new Float64Array(M)), b = new Float64Array(M);
+  for (let i = 0; i < M; i++) A[i][i] += LEAK;
+  for (const e of els) {
+    if (isLink(e)) continue;
+    const g = cond(e), p = sn[e.n1], q = sn[e.n2];
+    if (g > 0 && p !== q) { A[p][p] += g; A[q][q] += g; A[p][q] -= g; A[q][p] -= g; }
+    if (e.type === 'battery') { const Is = e.emf * g; b[q] += Is; b[p] -= Is; }   // + terminal is end 2
+  }
+  const v = gauss(A, b, M);
+  const inj = new Float64Array(N);      // current delivered into each node by non-link parts
+  for (const e of els) {
+    if (isLink(e)) continue;
+    const g = cond(e), dv = v[sn[e.n1]] - v[sn[e.n2]];
+    if (e.type === 'battery') { e.I = e.emf * g + dv * g; e.V = -dv; }   // I: − to + inside the battery
+    else { e.I = dv * g; e.V = dv; }                                   // I: end 1 → end 2
+    inj[e.n1] -= e.I; inj[e.n2] += e.I;
+  }
+  // 3) share that current among the 0 Ω links (split like real wires: inversely to length)
+  const links = els.filter(isLink);
+  if (links.length) {
+    const B = Array.from({length: N}, () => new Float64Array(N));
+    for (const e of links) {
+      const g = 1 / Math.max(lenCells(e), 1e-3), p = e.n1, q = e.n2;
+      if (p !== q) { B[p][p] += g; B[q][q] += g; B[p][q] -= g; B[q][p] -= g; }
+    }
+    const rhs = Float64Array.from(inj);
+    for (let i = 0; i < N; i++) if (find(i) === i) {   // pin one reference node per connected group
+      B[i].fill(0); B[i][i] = 1; rhs[i] = 0;
+    }
+    const phi = gauss(B, rhs, N);
+    for (const e of links) { e.I = (phi[e.n1] - phi[e.n2]) / Math.max(lenCells(e), 1e-3); e.V = 0; }
+  }
+  for (const e of els) if (Math.abs(e.I) < 1e-7) e.I = 0;
+}
+function solve() {
+  for (const e of els) { e.I = 0; e.V = 0; }
+  if (appMode === 'build') for (let iter = 0; iter < 60; iter++) {
+    solveOnce();
+    let worst = null, ratio = 1;
+    for (const e of els) if (e.type === 'fuse' && !e.blown) {
+      const r = Math.abs(e.I) / e.rating;
+      if (r > ratio * (1 + 1e-9)) { ratio = r; worst = e; }
+    }
+    if (!worst) break;
+    worst.blown = true; worst.I = 0;
+    pops.push({x: (worst.x1 + worst.x2) / 2, y: (worst.y1 + worst.y2) / 2, t: performance.now()});
+  }
+  shortCircuit = false;
+  for (const e of els) {
+    if (e.type === 'battery' && Math.abs(e.I) > 1e-6 && Math.abs(e.V / e.I) < 0.01) shortCircuit = true;
+    if (Math.abs(e.I) > 500) shortCircuit = true;
+  }
+  $('banner').style.display = shortCircuit ? 'block' : 'none';
+  updateReadings();
+}
+
+// ---------- geometry & formatting ----------
+const P = (e, end) => ({x: e['x' + end] * cell, y: e['y' + end] * cell});
+const lenCells = e => Math.hypot(e.x2 - e.x1, e.y2 - e.y1);
+function segDist(p, a, b) {
+  const dx = b.x - a.x, dy = b.y - a.y, L2 = dx * dx + dy * dy;
+  let t = L2 ? ((p.x - a.x) * dx + (p.y - a.y) * dy) / L2 : 0;
+  t = Math.max(0, Math.min(1, t));
+  return Math.hypot(p.x - (a.x + t * dx), p.y - (a.y + t * dy));
+}
+function sig(x) { const a = Math.abs(x); return a >= 100 ? x.toFixed(0) : a >= 10 ? x.toFixed(1) : x.toFixed(2); }
+const num = x => String(Number(x.toPrecision(4)));
+function fmtA(I) { const a = Math.abs(I); if (a < 1e-6) return '0 A'; if (a > 1000) return '> 1000 A'; return sig(a) + ' A'; }
+function fmtV(V) { const a = Math.abs(V); return a < 1e-4 ? '0 V' : sig(a) + ' V'; }
+const meterVal = e => e.type === 'ammeter' ? -e.I : -e.V;     // meters: + terminal is end 2
+function meterText(e) {
+  let v = meterVal(e);
+  if (e.type === 'ammeter') { if (Math.abs(v) < 1e-6) v = 0; if (Math.abs(v) > 1000) return (v < 0 ? '−' : '') + '>1000 A'; }
+  else if (Math.abs(v) < 1e-4) v = 0;
+  return sig(v).replace('-', '−') + (e.type === 'ammeter' ? ' A' : ' V');
+}
+
+// ---------- drawing ----------
+function line(c, x1, y1, x2, y2) { c.beginPath(); c.moveTo(x1, y1); c.lineTo(x2, y2); c.stroke(); }
+function uprightText(c, txt, x, y, ang, font, color) {
+  c.save(); c.translate(x, y); c.rotate(-ang);
+  c.font = font; c.fillStyle = color; c.textAlign = 'center'; c.textBaseline = 'middle';
+  c.fillText(txt, 0, 0); c.restore();
+}
+const isHot = e => Math.abs(e.I) > 100;
+
+// tube segments (wires and part leads), in pixels
+function tubeSegs(e, a, b, s) {
+  if (e.type === 'voltmeter') return [];
+  if (e.type === 'wire') return [[a.x, a.y, b.x, b.y]];
+  const dx = b.x - a.x, dy = b.y - a.y, L = Math.hypot(dx, dy);
+  if (L < 1) return [];
+  const w = Math.min(SYMW[e.type] * s, L * 0.92), ux = dx / L, uy = dy / L, m = L / 2;
+  const cap = s * TUBE_OUT / 2;
+  const h1 = Math.max(0, m - w / 2 - cap), h2 = Math.min(L, m + w / 2 + cap);
+  return [[a.x, a.y, a.x + ux * h1, a.y + uy * h1], [a.x + ux * h2, a.y + uy * h2, b.x, b.y]];
+}
+function drawTubes(c, list, s) {
+  c.save(); c.lineCap = 'round';
+  c.lineWidth = s * TUBE_OUT;
+  for (const t of list) {
+    c.strokeStyle = t.hot ? '#991b1b' : COL.tube;
+    c.shadowColor = t.hot ? 'rgba(248,113,113,.9)' : 'transparent'; c.shadowBlur = t.hot ? s * 0.4 : 0;
+    line(c, ...t.seg);
+  }
+  c.shadowBlur = 0;
+  c.lineWidth = s * TUBE_IN;
+  for (const t of list) { c.strokeStyle = t.hot ? '#fecaca' : COL.tubeIn; line(c, ...t.seg); }
+  c.restore();
+}
+// a voltmeter lying along the circuit's own wires is drawn bowed out to the side (signed px, local +y)
+function vmOffset(e) {
+  if (e.type !== 'voltmeter' || !els.includes(e)) return 0;
+  const dx = e.x2 - e.x1, dy = e.y2 - e.y1;
+  if ((dx && dy) || (!dx && !dy)) return 0;
+  const horiz = dy === 0, lo = horiz ? Math.min(e.x1, e.x2) : Math.min(e.y1, e.y2), hi = horiz ? Math.max(e.x1, e.x2) : Math.max(e.y1, e.y2);
+  const overlaps = els.some(o => o !== e && o.type !== 'voltmeter' && (horiz
+    ? o.y1 === e.y1 && o.y2 === e.y1 && Math.max(Math.min(o.x1, o.x2), lo) < Math.min(Math.max(o.x1, o.x2), hi)
+    : o.x1 === e.x1 && o.x2 === e.x1 && Math.max(Math.min(o.y1, o.y2), lo) < Math.min(Math.max(o.y1, o.y2), hi)));
+  if (!overlaps) return 0;
+  let cx = 0, cy = 0, n = 0;
+  for (const o of els) if (o !== e) { cx += o.x1 + o.x2; cy += o.y1 + o.y2; n += 2; }
+  const L = Math.hypot(dx, dy), nx = -dy / L, ny = dx / L, mx = (e.x1 + e.x2) / 2, my = (e.y1 + e.y2) / 2;
+  const side = n && ((cx / n - mx) * nx + (cy / n - my) * ny) < 0 ? 1 : -1;   // away from the circuit
+  return side * 1.4 * cell;
+}
+function drawSymbol(c, e, a, b, s) {
+  const dx = b.x - a.x, dy = b.y - a.y, L = Math.hypot(dx, dy);
+  if (L < 1 || e.type === 'wire') return;
+  const ang = Math.atan2(dy, dx), m = L / 2, w = Math.min((SYMW[e.type] || 0) * s, L * 0.92);
+  c.save(); c.translate(a.x, a.y); c.rotate(ang);
+  c.lineCap = 'round'; c.lineJoin = 'round';
+  const signF = `700 ${Math.round(s * 0.34)}px ${FONT}`;
+  switch (e.type) {
+    case 'resistor': {
+      const x0 = m - w / 2, n = 6, amp = s * 0.24;
+      c.lineWidth = s * 0.11; c.strokeStyle = COL.res;
+      c.beginPath(); c.moveTo(x0, 0);
+      for (let i = 0; i < n; i++) c.lineTo(x0 + w * (i + 0.5) / n, i % 2 ? amp : -amp);
+      c.lineTo(x0 + w, 0); c.stroke();
+      break;
+    }
+    case 'battery': {            // end 1 = negative, end 2 = positive
+      const g = s * 0.12;
+      c.lineCap = 'butt'; c.strokeStyle = COL.ink;
+      c.lineWidth = s * 0.17; line(c, m - g, -s * 0.26, m - g, s * 0.26);  // short thick plate (−)
+      c.lineWidth = s * 0.07; line(c, m + g, -s * 0.52, m + g, s * 0.52);  // long thin plate (+)
+      uprightText(c, '+', m + g + s * 0.3, -s * 0.42, ang, signF, COL.hot);
+      uprightText(c, '−', m - g - s * 0.3, -s * 0.42, ang, signF, COL.ink);
+      break;
+    }
+    case 'switch': {
+      const x0 = m - w / 2, x1 = m + w / 2, t = e.closed ? 0 : -0.55;
+      c.strokeStyle = COL.ink; c.lineWidth = s * 0.11;
+      line(c, x0, 0, x0 + w * Math.cos(t), w * Math.sin(t));
+      c.lineWidth = s * 0.05; c.fillStyle = '#fff';
+      for (const x of [x0, x1]) { c.beginPath(); c.arc(x, 0, s * 0.11, 0, Math.PI * 2); c.fill(); c.stroke(); }
+      break;
+    }
+    case 'fuse': {
+      const x0 = m - w / 2, h = s * 0.44;
+      c.lineWidth = s * 0.05;
+      c.fillStyle = e.blown ? '#fee2e2' : '#f8fafc'; c.strokeStyle = e.blown ? COL.hot : '#475569';
+      c.beginPath(); c.roundRect(x0, -h / 2, w, h, h * 0.35); c.fill(); c.stroke();
+      c.strokeStyle = '#64748b'; c.lineWidth = s * 0.045;
+      const curve = (from, to) => {
+        c.beginPath();
+        for (let i = 0; i <= 24; i++) {
+          const x = x0 + w * (from + (to - from) * i / 24), y = Math.sin(((x - x0) / w) * Math.PI * 2) * h * 0.22;
+          i ? c.lineTo(x, y) : c.moveTo(x, y);
+        }
+        c.stroke();
+      };
+      if (!e.blown) curve(0, 1);
+      else { curve(0, 0.4); curve(0.6, 1); c.fillStyle = 'rgba(60,20,20,.55)'; c.beginPath(); c.arc(m, 0, h * 0.2, 0, Math.PI * 2); c.fill(); }
+      break;
+    }
+    case 'ammeter': case 'voltmeter': {
+      const isV = e.type === 'voltmeter', r = s * 0.38, col = isV ? COL.vm : COL.am;
+      const o = isV ? vmOffset(e) : 0;
+      if (isV) {                 // probe leads: thin dashed (− black, + red)
+        c.lineWidth = s * 0.06; c.setLineDash([s * 0.14, s * 0.09]);
+        c.strokeStyle = '#111827'; c.beginPath(); c.moveTo(0, 0); c.lineTo(0, o); c.lineTo(m - r, o); c.stroke();
+        c.strokeStyle = COL.hot;  c.beginPath(); c.moveTo(m + r, o); c.lineTo(L, o); c.lineTo(L, 0); c.stroke();
+        c.setLineDash([]);
+        c.fillStyle = '#111827'; c.beginPath(); c.arc(0, 0, s * 0.08, 0, Math.PI * 2); c.fill();
+        c.fillStyle = COL.hot;   c.beginPath(); c.arc(L, 0, s * 0.08, 0, Math.PI * 2); c.fill();
+      }
+      c.lineWidth = s * 0.08; c.fillStyle = '#fff'; c.strokeStyle = col;
+      c.beginPath(); c.arc(m, o, r, 0, Math.PI * 2); c.fill(); c.stroke();
+      uprightText(c, isV ? 'V' : 'A', m, o, ang, `700 ${Math.round(s * 0.42)}px ${FONT}`, col);
+      const f = `700 ${Math.round(s * 0.3)}px ${FONT}`, sy = o ? o + Math.sign(o) * s * 0.34 : -s * 0.34;
+      uprightText(c, '+', m + r + s * 0.16, sy, ang, f, COL.hot);
+      uprightText(c, '−', m - r - s * 0.16, sy, ang, f, COL.ink);
+      break;
+    }
+  }
+  c.restore();
+}
+function drawFull(c, e, a, b, s) {          // one part on its own (palette, ghosts)
+  drawTubes(c, tubeSegs(e, a, b, s).map(seg => ({seg, hot: false})), s);
+  drawSymbol(c, e, a, b, s);
+}
+
+function labelSides(a, b) {
+  const L = Math.hypot(b.x - a.x, b.y - a.y) || 1;
+  let nx = -(b.y - a.y) / L, ny = (b.x - a.x) / L;
+  if (ny > 0.01 || (Math.abs(ny) <= 0.01 && nx > 0)) { nx = -nx; ny = -ny; }
+  return {nx, ny};
+}
+function textAt(c, txt, x, y, nx, ny, size, color, bold) {
+  c.font = `${bold ? 700 : 600} ${Math.round(size)}px ${FONT}`;
+  c.textAlign = nx < -0.5 ? 'right' : nx > 0.5 ? 'left' : 'center';
+  c.textBaseline = ny < -0.5 ? 'bottom' : ny > 0.5 ? 'top' : 'middle';
+  c.lineWidth = size * 0.28; c.strokeStyle = 'rgba(243,245,249,.95)'; c.lineJoin = 'round';
+  c.strokeText(txt, x, y); c.fillStyle = color; c.fillText(txt, x, y);
+}
+function nameLabel(e) {
+  switch (e.type) {
+    case 'battery': return num(e.emf) + ' V' + (e.rint > 0 ? `  (r = ${num(e.rint)} Ω)` : '');
+    case 'resistor': return num(e.R) + ' Ω';
+    case 'fuse': return e.blown ? 'BLOWN' : num(e.rating) + ' A fuse';
+    case 'switch': return e.closed ? 'closed' : 'open';
+  }
+  return '';
+}
+function readingLabel(e) {
+  switch (e.type) {
+    case 'resistor': return fmtA(e.I) + ',  ' + fmtV(e.V);
+    case 'battery': case 'fuse': return fmtA(e.I);
+    case 'switch': return e.closed ? fmtA(e.I) : 'ΔV = ' + fmtV(e.V);
+    case 'wire': return e === sel ? fmtA(e.I) : '';
+  }
+  return '';
+}
+function drawLabels(c, e) {
+  const a = P(e, 1), b = P(e, 2), mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2, s = cell;
+  const {nx, ny} = labelSides(a, b);
+  if (e.type === 'ammeter' || e.type === 'voltmeter') {      // digital display, always visible
+    const txt = meterText(e);
+    c.font = `700 ${Math.round(s * 0.36)}px ${FONT}`;
+    const w = c.measureText(txt).width + s * 0.32, h = s * 0.54, d = s * 0.58;
+    let dxn = -nx, dyn = -ny, cxp = mx, cyp = my;
+    const o = vmOffset(e);
+    if (o) {   // bowed voltmeter: put the display beyond the meter, away from the circuit
+      const Lp = Math.hypot(b.x - a.x, b.y - a.y), ux = (b.x - a.x) / Lp, uy = (b.y - a.y) / Lp;
+      cxp = mx - uy * o; cyp = my + ux * o; dxn = -uy * Math.sign(o); dyn = ux * Math.sign(o);
+    }
+    const bx = cxp + dxn * d, by = cyp + dyn * d;
+    let x = bx - w / 2, y = by - h / 2;
+    if (dxn > 0.5) x = bx; if (dxn < -0.5) x = bx - w;
+    if (dyn > 0.5) y = by; if (dyn < -0.5) y = by - h;
+    c.fillStyle = '#111827'; c.beginPath(); c.roundRect(x, y, w, h, h * 0.25); c.fill();
+    c.fillStyle = e.type === 'voltmeter' ? '#c4b5fd' : '#5eead4';
+    c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(txt, x + w / 2, y + h / 2 + 1);
+    return;
+  }
+  const nm = nameLabel(e);
+  if (nm) {
+    const off = e.type === 'battery' ? s * 0.72 : s * 0.5;
+    textAt(c, nm, mx + nx * off, my + ny * off, nx, ny, s * 0.36, e.type === 'fuse' && e.blown ? COL.hot : COL.ink, true);
+  }
+  if (showVals || e === sel) {
+    const rd = readingLabel(e);
+    if (rd) {
+      const off = e.type === 'battery' ? s * 0.66 : s * 0.46;
+      textAt(c, rd, mx - nx * off, my - ny * off, -nx, -ny, s * 0.32, '#475569', false);
+    }
+  }
+}
+function drawCarriers(c, e, dt) {
+  if (!(Math.abs(e.I) > 1e-6)) return;
+  let v = Math.max(-MAX_SPEED, Math.min(MAX_SPEED, BASE_SPEED * speedMul * e.I));
+  if (mode === 'electron') v = -v;
+  e.phase += v * dt;
+  const Lc = lenCells(e);
+  if (Lc <= 0) return;
+  const a = P(e, 1), b = P(e, 2), ux = (b.x - a.x) / Lc, uy = (b.y - a.y) / Lc;
+  const ang = Math.atan2(b.y - a.y, b.x - a.x) + (v < 0 ? Math.PI : 0);
+  const off = ((e.phase % SPACING) + SPACING) % SPACING, s = cell;
+  const hide = e.type === 'wire' ? -1 : Math.min(SYMW[e.type], Lc * 0.92) / 2 + 0.06;   // hidden inside the part's symbol
+  for (let d = off; d < Lc; d += SPACING) {
+    if (Math.abs(d - Lc / 2) < hide) continue;
+    const x = a.x + ux * d, y = a.y + uy * d;
+    if (mode === 'conventional') {
+      const k = s * 0.1;
+      c.save(); c.translate(x, y); c.rotate(ang);
+      c.beginPath(); c.moveTo(k, 0); c.lineTo(-k * 0.85, -k * 0.8); c.lineTo(-k * 0.4, 0); c.lineTo(-k * 0.85, k * 0.8); c.closePath();
+      c.fillStyle = COL.conv; c.fill(); c.restore();
+    } else {
+      const r = s * 0.078;
+      c.beginPath(); c.arc(x, y, r, 0, Math.PI * 2); c.fillStyle = COL.elec; c.fill();
+      c.strokeStyle = '#fff'; c.lineWidth = Math.max(1.2, r * 0.38); line(c, x - r * 0.5, y, x + r * 0.5, y);
+    }
+  }
+}
+function drawNodes(c) {
+  const map = new Map();
+  for (const e of els) for (const end of [1, 2]) {
+    if (e.type === 'voltmeter') continue;
+    const k = pk(e['x' + end], e['y' + end]);
+    map.set(k, (map.get(k) || 0) + 1);
+  }
+  const s = cell;
+  for (const [k, n] of map) {
+    const [gx, gy] = pp(k), x = gx * s, y = gy * s;
+    if (n === 1) {          // loose end
+      c.beginPath(); c.arc(x, y, s * 0.17, 0, Math.PI * 2);
+      c.fillStyle = '#fff'; c.fill(); c.lineWidth = s * 0.06; c.strokeStyle = COL.tube; c.stroke();
+    }                       // junctions: no marker — the tubes simply join
+  }
+}
+
+// ---------- render loop ----------
+let last = performance.now();
+function frame(t) { const dt = Math.min(0.05, (t - last) / 1000); last = t; render(dt); requestAnimationFrame(frame); }
+
+function render(dt) {
+  stepView(dt);
+  const c = ctx, s = cell;
+  c.setTransform(dpr, 0, 0, dpr, 0, 0);
+  c.clearRect(0, 0, W, H);
+  c.setTransform(dpr, 0, 0, dpr, dpr * ox, dpr * oy);
+  const showDots = appMode === 'draw' && (tool === 'pen' || editingWires);
+  if (showDots) {
+    c.fillStyle = COL.grid;
+    const gr = Math.max(1.4, s * (appMode === 'draw' ? 0.045 : 0.035));
+    const gx0 = Math.ceil((-ox + 4) / s), gx1 = Math.floor((W - ox - 4) / s), gy0 = Math.ceil((-oy + 4) / s), gy1 = Math.floor((H - oy - 4) / s);
+    for (let gx = gx0; gx <= gx1; gx++) for (let gy = gy0; gy <= gy1; gy++) { c.beginPath(); c.arc(gx * s, gy * s, gr, 0, Math.PI * 2); c.fill(); }
+  }
+  if (appMode === 'draw') renderDraw(c, s); else renderBuild(c, s, dt);
+}
+
+function renderDraw(c, s) {
+  // parts already placed (from an earlier step 2) are shown faintly
+  if (els.length) { c.save(); c.globalAlpha = 0.35; for (const e of els) drawFull(c, e, P(e, 1), P(e, 2), s); c.restore(); }
+  const deg = new Map();
+  c.save(); c.lineCap = 'round'; c.lineWidth = s * 0.1; c.strokeStyle = '#334155';
+  for (const k of edges) {
+    const [a, b] = k.split('|'), [ax, ay] = pp(a), [bx, by] = pp(b);
+    line(c, ax * s, ay * s, bx * s, by * s);
+    deg.set(a, (deg.get(a) || 0) + 1); deg.set(b, (deg.get(b) || 0) + 1);
+  }
+  c.restore();
+  for (const [k, n] of deg) {
+    const [x, y] = pp(k);
+    if (n === 1) { c.beginPath(); c.arc(x * s, y * s, s * 0.11, 0, Math.PI * 2); c.fillStyle = '#fff'; c.fill(); c.lineWidth = s * 0.05; c.strokeStyle = '#334155'; c.stroke(); }
+    else if (n >= 3) { c.beginPath(); c.arc(x * s, y * s, s * 0.12, 0, Math.PI * 2); c.fillStyle = '#334155'; c.fill(); }
+  }
+  // freehand strokes (or the sketch morphing into straight wires)
+  const smooth = pts => {
+    if (pts.length < 2) { c.beginPath(); c.arc(pts[0].x * s, pts[0].y * s, s * 0.05, 0, Math.PI * 2); c.fill(); return; }
+    c.beginPath(); c.moveTo(pts[0].x * s, pts[0].y * s);
+    for (let i = 1; i < pts.length - 1; i++) {
+      const mxp = (pts[i].x + pts[i + 1].x) / 2, myp = (pts[i].y + pts[i + 1].y) / 2;
+      c.quadraticCurveTo(pts[i].x * s, pts[i].y * s, mxp * s, myp * s);
+    }
+    const lp = pts[pts.length - 1]; c.lineTo(lp.x * s, lp.y * s); c.stroke();
+  };
+  c.save(); c.lineCap = 'round'; c.lineJoin = 'round'; c.lineWidth = s * 0.1; c.strokeStyle = '#334155'; c.fillStyle = '#334155';
+  if (morph) {
+    const raw = Math.min(1, (performance.now() - morph.t0) / 900), k = raw < 0.5 ? 2 * raw * raw : 1 - Math.pow(-2 * raw + 2, 2) / 2;
+    for (const it of morph.items) {
+      if (!it.to) { c.globalAlpha = 1 - k; smooth(it.from); c.globalAlpha = 1; continue; }
+      smooth(it.from.map((p, i) => ({x: p.x + (it.to[i].x - p.x) * k, y: p.y + (it.to[i].y - p.y) * k})));
+    }
+    c.globalAlpha = k;            // the finished wiring (incl. joined ends) fades in
+    c.beginPath();
+    for (const ke of morph.set) { const [a, b] = ke.split('|'), [ax, ay] = pp(a), [bx, by] = pp(b); c.moveTo(ax * s, ay * s); c.lineTo(bx * s, by * s); }
+    c.strokeStyle = '#94a3b8'; c.stroke();
+    c.restore();
+    if (raw >= 1) finishMorph();
+    return;
+  }
+  for (let i = 0; i < strokes.length; i++) {
+    c.strokeStyle = hover && hover.stroke === i ? 'rgba(220,38,38,.75)' : '#334155';
+    smooth(strokes[i]);
+  }
+  c.restore();
+  if (hover) {
+    if (tool === 'pen') {
+      c.beginPath(); c.arc(hover.x * s, hover.y * s, s * 0.2, 0, Math.PI * 2);
+      c.lineWidth = s * 0.05; c.strokeStyle = COL.accent; c.stroke();
+    } else if (tool === 'eraser' && hover.edge) {
+      const [a, b] = hover.edge.split('|'), [ax, ay] = pp(a), [bx, by] = pp(b);
+      c.save(); c.lineCap = 'round'; c.lineWidth = s * 0.3; c.strokeStyle = 'rgba(220,38,38,.35)'; line(c, ax * s, ay * s, bx * s, by * s); c.restore();
+    }
+  }
+}
+
+function renderBuild(c, s, dt) {
+  if (sel) {
+    const a = P(sel, 1), b = P(sel, 2);
+    c.save(); c.lineCap = 'round'; c.lineWidth = s * 0.75; c.strokeStyle = 'rgba(37,99,235,.15)'; line(c, a.x, a.y, b.x, b.y); c.restore();
+  }
+  const tubes = [];
+  for (const e of els) { const hot = isHot(e); for (const seg of tubeSegs(e, P(e, 1), P(e, 2), s)) tubes.push({seg, hot}); }
+  drawTubes(c, tubes, s);
+  drawNodes(c);
+  if (showFlow) for (const e of els) drawCarriers(c, e, dt);
+  for (const e of els) drawSymbol(c, e, P(e, 1), P(e, 2), s);
+  for (const e of els) drawLabels(c, e);
+
+  if (sel && sel.type !== 'wire') for (const end of [1, 2]) {
+    const p = P(sel, end);
+    c.beginPath(); c.arc(p.x, p.y, s * 0.2, 0, Math.PI * 2);
+    c.fillStyle = 'rgba(37,99,235,.25)'; c.fill(); c.lineWidth = 2.5; c.strokeStyle = COL.accent; c.stroke();
+  }
+  const now = performance.now();
+  pops = pops.filter(p => now - p.t < 900);
+  for (const p of pops) {
+    const k = (now - p.t) / 900;
+    c.beginPath(); c.arc(p.x * s, p.y * s, s * (0.3 + k * 0.9), 0, Math.PI * 2);
+    c.lineWidth = s * 0.08 * (1 - k); c.strokeStyle = `rgba(245,158,11,${1 - k})`; c.stroke();
+    c.font = `800 ${Math.round(s * 0.45)}px ${FONT}`; c.textAlign = 'center'; c.textBaseline = 'middle';
+    c.fillStyle = `rgba(220,38,38,${1 - k})`; c.fillText('POP!', p.x * s, p.y * s - s * (0.6 + k * 0.4));
+  }
+  if (endHint) {
+    c.beginPath(); c.arc(endHint.x * s, endHint.y * s, s * 0.3, 0, Math.PI * 2);
+    c.lineWidth = s * 0.07; c.strokeStyle = '#16a34a'; c.stroke();
+    c.fillStyle = 'rgba(22,163,74,.18)'; c.fill();
+  }
+  // where a dragged part will be inserted
+  if (spliceHint) {
+    const h = spliceHint;
+    c.save(); c.lineCap = 'round'; c.lineWidth = s * 0.7; c.strokeStyle = 'rgba(22,163,74,.3)';
+    line(c, h.ax * s, h.ay * s, h.bx * s, h.by * s);
+    c.lineWidth = 2.5; c.setLineDash([s * 0.12, s * 0.1]); c.strokeStyle = '#16a34a';
+    line(c, h.ax * s, h.ay * s, h.bx * s, h.by * s); c.restore();
+    const src = drag && drag.kind === 'body' ? drag.el : ghost ? ghost.el : null;
+    if (src) { const ge = splicedCopy(src, h); c.save(); c.globalAlpha = 0.55; drawFull(c, ge, P(ge, 1), P(ge, 2), s); c.restore(); }
+  } else if (ghost && ghost.onCanvas) {
+    c.save(); c.globalAlpha = 0.55; drawFull(c, ghost.el, P(ghost.el, 1), P(ghost.el, 2), s); c.restore();
+  }
+}
+
+// ---------- layout ----------
+function resize() {
+  const r = main.getBoundingClientRect();
+  W = r.width; H = r.height; dpr = window.devicePixelRatio || 1;
+  cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+  const oldCell = cell;
+  baseCell = Math.max(28, H / 14);                // scales with screen size (SmartBoard friendly)
+  cell = baseCell * zoom;
+  ox *= cell / oldCell; oy *= cell / oldCell;
+  cols = Math.floor(W / cell); rows = Math.floor(H / cell);
+  if (typeof fitView === 'function') { fitView(false); placePop(); }
+}
+// keep the whole circuit on screen with padding: re-center and shrink only when needed
+function fitView(force, animate) {
+  const xs = [], ys = [];
+  for (const e of els) { xs.push(e.x1, e.x2); ys.push(e.y1, e.y2); }
+  for (const k of edges) for (const n of k.split('|')) { const [x, y] = pp(n); xs.push(x); ys.push(y); }
+  for (const st of strokes) for (const p of st) { xs.push(p.x); ys.push(p.y); }
+  if (!xs.length) { if (force) { zoom = 1; cell = baseCell; ox = oy = 0; } return; }
+  const minx = Math.min(...xs), maxx = Math.max(...xs), miny = Math.min(...ys), maxy = Math.max(...ys);
+  const pad = 1.6, lg = document.getElementById('legend'), topPx = (lg && lg.offsetHeight ? lg.offsetTop + lg.offsetHeight : 60) + 8;
+  const fits = minx * cell + ox - pad * cell >= 0 && maxx * cell + ox + pad * cell <= W &&
+               miny * cell + oy - pad * cell >= topPx && maxy * cell + oy + pad * cell <= H;
+  if (fits && !force) return;
+  const needW = (maxx - minx + 2 * pad) * baseCell, needH = (maxy - miny + 2 * pad) * baseCell;
+  const z = Math.max(0.3, Math.min(1, W / needW, (H - topPx) / needH)), c = baseCell * z;
+  const t = {zoom: z, ox: W / 2 - (minx + maxx) / 2 * c, oy: topPx + (H - topPx) / 2 - (miny + maxy) / 2 * c};
+  if (animate) { viewTarget = t; return; }
+  viewTarget = null; zoom = t.zoom; ox = t.ox; oy = t.oy;
+  cell = baseCell * zoom; cols = Math.floor(W / cell); rows = Math.floor(H / cell);
+}
+function stepView(dt) {
+  if (!viewTarget) return;
+  const t = viewTarget, k = 1 - Math.exp(-dt * 9);
+  zoom += (t.zoom - zoom) * k; ox += (t.ox - ox) * k; oy += (t.oy - oy) * k;
+  if (Math.abs(t.zoom - zoom) < 0.002 && Math.abs(t.ox - ox) < 0.5 && Math.abs(t.oy - oy) < 0.5) { zoom = t.zoom; ox = t.ox; oy = t.oy; viewTarget = null; }
+  cell = baseCell * zoom; cols = Math.floor(W / cell); rows = Math.floor(H / cell);
+  placePop();
+}
+new ResizeObserver(resize).observe(main);
+
+function toGrid(ev) {
+  const r = cv.getBoundingClientRect(), px = ev.clientX - r.left - ox, py = ev.clientY - r.top - oy;
+  return {px, py, gx: px / cell, gy: py / cell};
+}
+const snap = g => ({x: Math.round(g.gx), y: Math.round(g.gy)});
+
+// ---------- step 1: drawing wires ----------
+function edgeNear(g) {
+  const cand = [];
+  const hy = Math.round(g.gy), hx = Math.floor(g.gx);
+  cand.push({k: ek(pk(hx, hy), pk(hx + 1, hy)), d: Math.abs(g.gy - hy)});
+  const vx = Math.round(g.gx), vy = Math.floor(g.gy);
+  cand.push({k: ek(pk(vx, vy), pk(vx, vy + 1)), d: Math.abs(g.gx - vx)});
+  cand.sort((a, b) => a.d - b.d);
+  for (const cnd of cand) if (cnd.d < 0.38 && edges.has(cnd.k)) return cnd.k;
+  return null;
+}
+// ---------- undo history (covers both steps) ----------
+const copyEl = e => Object.assign({}, e, {I: 0, V: 0, phase: 0});
+function pushUndo() {
+  undoStack.push({mode: appMode, els: els.map(copyEl), edges: [...edges], strokes: strokes.map(st => st.map(p => ({x: p.x, y: p.y}))),
+                  editingWires, viewingExample, savedMine});
+  if (undoStack.length > 150) undoStack.shift();
+  lastPropKey = null;
+  updateUndoBtn();
+}
+function updateUndoBtn() { const b = $('btnUndo'); if (b) b.disabled = !undoStack.length || !!morph; }
+let lastPropKey = null, lastPropT = 0;           // groups one slider drag / typing burst into one undo step
+function drawDown(g) {
+  if (morph) return;
+  pushUndo();
+  if (tool === 'free') {
+    const pts = [{x: g.gx, y: g.gy}];
+    strokes.push(pts);
+    drag = {kind: 'free', pts, changed: false};
+  } else if (tool === 'pen') {
+    const p = snap(g);
+    drag = {kind: 'stroke', pts: [p], added: new Set(), changed: false};
+  } else {
+    drag = {kind: 'erase', changed: false};
+    eraseAt(g);
+  }
+}
+function strokeNear(g) {
+  for (let i = strokes.length - 1; i >= 0; i--) {
+    const st = strokes[i];
+    for (let j = 0; j < st.length; j++) {
+      const a = st[j], b = st[Math.min(j + 1, st.length - 1)];
+      if (segDist({x: g.gx, y: g.gy}, a, b) < 0.4) return i;
+    }
+  }
+  return -1;
+}
+function eraseAt(g) {
+  const i = strokeNear(g);
+  if (i >= 0) { strokes.splice(i, 1); drag.changed = true; updateUI(); return; }
+  const k = edgeNear(g); if (k) { edges.delete(k); drag.changed = true; updateUI(); }
+}
+function drawMove(g) {
+  if (tool === 'pen') hover = snap(g);
+  else if (tool === 'eraser') { const i = strokeNear(g); hover = i >= 0 ? {stroke: i} : {edge: edgeNear(g)}; }
+  else hover = null;
+  if (!drag) return;
+  if (drag.kind === 'erase') { eraseAt(g); return; }
+  if (drag.kind === 'free') {
+    const lastP = drag.pts[drag.pts.length - 1];
+    if (Math.hypot(g.gx - lastP.x, g.gy - lastP.y) > 0.06) { drag.pts.push({x: g.gx, y: g.gy}); drag.changed = true; }
+    updateUI(); return;
+  }
+  const q = snap(g), pts = drag.pts;
+  let guard = 0;
+  while ((pts[pts.length - 1].x !== q.x || pts[pts.length - 1].y !== q.y) && guard++ < 400) {
+    const lastP = pts[pts.length - 1], n = stepToward(lastP, q);
+    const prev = pts[pts.length - 2];
+    const k = ek(pk(lastP.x, lastP.y), pk(n.x, n.y));
+    if (prev && prev.x === n.x && prev.y === n.y) {     // backtracking: undo that segment
+      if (drag.added.has(k)) { edges.delete(k); drag.added.delete(k); }
+      pts.pop();
+    } else {
+      if (!edges.has(k)) { edges.add(k); drag.added.add(k); }
+      pts.push(n);
+    }
+    drag.changed = true;
+  }
+  updateUI();
+}
+function drawUp() {
+  if (drag && drag.kind === 'free' && strokeLen(drag.pts) < 0.3) { strokes.splice(strokes.indexOf(drag.pts), 1); drag.changed = false; }
+  if (drag && !drag.changed) undoStack.pop();
+  drag = null; updateUI();
+}
+
+// ---------- freehand → straight circuit ----------
+function strokeLen(pts) { let L = 0; for (let i = 1; i < pts.length; i++) L += Math.hypot(pts[i].x - pts[i - 1].x, pts[i].y - pts[i - 1].y); return L; }
+function rdp(pts, eps) {                 // Ramer–Douglas–Peucker simplification
+  if (pts.length < 3) return pts.slice();
+  const a = pts[0], b = pts[pts.length - 1];
+  let dmax = 0, idx = 0;
+  for (let i = 1; i < pts.length - 1; i++) { const d = segDist(pts[i], a, b); if (d > dmax) { dmax = d; idx = i; } }
+  if (dmax > eps) return rdp(pts.slice(0, idx + 1), eps).slice(0, -1).concat(rdp(pts.slice(idx), eps));
+  return [a, b];
+}
+function orthogonalize(v) {              // every piece becomes horizontal or vertical (diagonals → an L)
+  const out = [{x: v[0].x, y: v[0].y}];
+  for (let i = 1; i < v.length; i++) {
+    const p = out[out.length - 1], t = v[i];
+    const ang = Math.atan2(Math.abs(t.y - p.y), Math.abs(t.x - p.x));
+    if (ang < 0.55) out.push({x: t.x, y: p.y});
+    else if (ang > 1.02) out.push({x: p.x, y: t.y});
+    else { out.push({x: t.x, y: p.y}); out.push({x: t.x, y: t.y}); }
+  }
+  return out;
+}
+function clusterMap(values, anchors) {   // values that are meant to line up get the same grid line
+  const all = values.map(v => ({v, a: false})).concat(anchors.map(v => ({v, a: true}))).sort((p, q) => p.v - q.v);
+  const map = new Map();
+  let group = [];
+  const flush = () => {
+    if (!group.length) return;
+    const anc = group.find(g => g.a);
+    const val = anc ? anc.v : Math.round(group.reduce((s, g) => s + g.v, 0) / group.length);
+    for (const g of group) if (!g.a) map.set(g.v, val);
+    group = [];
+  };
+  for (const it of all) {
+    if (group.length && (it.v - group[group.length - 1].v > 0.5 || it.v - group[0].v > 0.9)) flush();
+    group.push(it);
+  }
+  flush();
+  return v => map.has(v) ? map.get(v) : Math.round(v);
+}
+function tidy() {
+  const set = new Set(edges);
+  // anchors: grid points already in use (existing wires, part terminals)
+  const anchorPts = [];
+  for (const k of edges) for (const n of k.split('|')) anchorPts.push(pp(n));
+  for (const e of els) if (e.type !== 'wire') { anchorPts.push([e.x1, e.y1]); anchorPts.push([e.x2, e.y2]); }
+  // 1) simplify and straighten each stroke
+  const polys = [];
+  for (const st of strokes) {
+    if (strokeLen(st) < 0.8) { polys.push(null); continue; }
+    let pts = st.map(p => ({x: p.x, y: p.y}));
+    const first = pts[0], lastP = pts[pts.length - 1];
+    if (strokeLen(pts) > 4 && Math.hypot(first.x - lastP.x, first.y - lastP.y) < 1.2) pts.push({x: first.x, y: first.y});  // closed loop
+    polys.push(orthogonalize(rdp(pts, 0.45)));
+  }
+  // 2) line up nearly-equal x's and y's, then snap to the grid
+  const xs = [], ys = [];
+  for (const pl of polys) if (pl) for (const p of pl) { xs.push(p.x); ys.push(p.y); }
+  const mx = clusterMap(xs, anchorPts.map(a => a[0])), my = clusterMap(ys, anchorPts.map(a => a[1]));
+  const finals = polys.map(pl => {
+    if (!pl) return null;
+    const out = [];
+    for (const p of pl) {
+      const q = {x: mx(p.x), y: my(p.y)}, l = out[out.length - 1];
+      if (!l || l.x !== q.x || l.y !== q.y) out.push(q);
+    }
+    return out.length > 1 ? out : null;
+  });
+  for (const f of finals) if (f) for (let i = 1; i < f.length; i++) addPathEdges(set, f[i - 1].x, f[i - 1].y, f[i].x, f[i].y);
+  // 3) join loose ends that stop just short of something
+  const extra = new Set(anchorPts.map(a => pk(a[0], a[1])));
+  const adjOf = () => { const adj = new Map(); for (const k of set) { const [a, b] = k.split('|'); (adj.get(a) || adj.set(a, []).get(a)).push(b); (adj.get(b) || adj.set(b, []).get(b)).push(a); } return adj; };
+  let adj = adjOf();
+  for (const [n, nb] of [...adj]) {
+    if (nb.length !== 1 || extra.has(n)) continue;
+    const near = new Set([n]); let frontier = [n];
+    for (let d = 0; d < 3; d++) { const nf = []; for (const f of frontier) for (const m of adj.get(f) || []) if (!near.has(m)) { near.add(m); nf.push(m); } frontier = nf; }
+    const [x, y] = pp(n);
+    let best = null, bd = 1.6;
+    for (const m of new Set([...adj.keys(), ...extra])) {
+      if (near.has(m)) continue;
+      const [mx2, my2] = pp(m), d = Math.hypot(mx2 - x, my2 - y);
+      if (d < bd) { bd = d; best = [mx2, my2]; }
+    }
+    if (best) { addPathEdges(set, x, y, best[0], best[1]); adj = adjOf(); }
+  }
+  // 4) trim tiny overshoots that poke past a junction
+  for (let pass = 0; pass < 3; pass++) {
+    adj = adjOf();
+    for (const [n, nb] of adj) if (nb.length === 1 && !extra.has(n) && (adj.get(nb[0]) || []).length >= 3) set.delete(ek(n, nb[0]));
+  }
+  return {set, finals};
+}
+// project a point onto a polyline (for the morph animation)
+function projectOnto(p, poly) {
+  let best = poly[0], bd = Infinity;
+  for (let i = 1; i < poly.length; i++) {
+    const a = poly[i - 1], b = poly[i], dx = b.x - a.x, dy = b.y - a.y, L2 = dx * dx + dy * dy;
+    let t = L2 ? ((p.x - a.x) * dx + (p.y - a.y) * dy) / L2 : 0; t = Math.max(0, Math.min(1, t));
+    const q = {x: a.x + t * dx, y: a.y + t * dy}, d = Math.hypot(p.x - q.x, p.y - q.y);
+    if (d < bd) { bd = d; best = q; }
+  }
+  return best;
+}
+function startCreate() {
+  if (morph) return;
+  pushUndo();
+  if (!strokes.length) { createCircuit(); return; }
+  const {set, finals} = tidy();
+  if (!set.size) { strokes = []; updateUI(); return; }
+  const items = strokes.map((st, i) => finals[i] ? {from: st, to: st.map(p => projectOnto(p, finals[i]))} : {from: st, to: null});
+  morph = {t0: performance.now(), items, set};
+  updateUI();
+}
+function finishMorph() {
+  edges = morph.set; strokes = []; morph = null;
+  createCircuit();
+}
+
+// ---------- step 2: inserting parts into wires ----------
+function gcd(a, b) { a = Math.abs(a); b = Math.abs(b); while (b) [a, b] = [b, a % b]; return a; }
+function findSplice(el, g) {
+  if (!el || el.type === 'wire' || el.type === 'voltmeter') return null;
+  let best = null, bestD = 0.55;
+  for (const w of els) {
+    if (w === el || w.type !== 'wire') continue;
+    const dx = w.x2 - w.x1, dy = w.y2 - w.y1, L2 = dx * dx + dy * dy;
+    if (!L2) continue;
+    const t = ((g.gx - w.x1) * dx + (g.gy - w.y1) * dy) / L2;
+    if (t < -0.05 || t > 1.05) continue;
+    const d = Math.hypot(g.gx - (w.x1 + t * dx), g.gy - (w.y1 + t * dy));
+    if (d >= bestD) continue;
+    const n = gcd(dx, dy), sx = dx / n, sy = dy / n, step = Math.hypot(sx, sy);
+    const k = Math.min(n, Math.max(1, Math.round(2 / step)));          // part spans ~2 cells
+    const t0 = Math.max(0, Math.min(n - k, Math.round(t * n - k / 2)));
+    best = {w, t0, k, n, ax: w.x1 + sx * t0, ay: w.y1 + sy * t0, bx: w.x1 + sx * (t0 + k), by: w.y1 + sy * (t0 + k)};
+    bestD = d;
+  }
+  return best;
+}
+function splicedCopy(el, sp) {
+  const w = sp.w, dot = (el.x2 - el.x1) * (w.x2 - w.x1) + (el.y2 - el.y1) * (w.y2 - w.y1);
+  return Object.assign({}, el, dot >= 0 ? {x1: sp.ax, y1: sp.ay, x2: sp.bx, y2: sp.by}   // keeps battery/meter polarity
+                                        : {x1: sp.bx, y1: sp.by, x2: sp.ax, y2: sp.ay});
+}
+function applySplice(el, sp) {
+  const c = splicedCopy(el, sp);
+  Object.assign(el, {x1: c.x1, y1: c.y1, x2: c.x2, y2: c.y2});
+  const w = sp.w, pieces = [];
+  if (sp.t0 > 0) pieces.push(makeEl('wire', w.x1, w.y1, sp.ax, sp.ay));
+  if (sp.t0 + sp.k < sp.n) pieces.push(makeEl('wire', sp.bx, sp.by, w.x2, w.y2));
+  els.splice(els.indexOf(w), 1, ...pieces);
+  if (sel === w) sel = null;
+}
+// when a part sitting in-line in a wire is moved away or deleted, close the gap with wire
+function healGap(e) {
+  if (e.type === 'wire' || e.type === 'voltmeter') return;
+  const att = (x, y) => els.filter(o => o !== e && o.type !== 'voltmeter' && ((o.x1 === x && o.y1 === y) || (o.x2 === x && o.y2 === y)));
+  const A = att(e.x1, e.y1), B = att(e.x2, e.y2);
+  if (A.length !== 1 || B.length !== 1 || A[0].type !== 'wire' || B[0].type !== 'wire') return;
+  const horiz = e.y1 === e.y2, vert = e.x1 === e.x2;
+  if (!horiz && !vert) return;
+  const colin = w => horiz ? (w.y1 === e.y1 && w.y2 === e.y1) : (w.x1 === e.x1 && w.x2 === e.x1);
+  if (!colin(A[0]) || !colin(B[0])) return;
+  els.push(makeEl('wire', e.x1, e.y1, e.x2, e.y2));
+  mergeWires(e);
+}
+
+// ---------- connecting a dragged end to a wire ----------
+function onWire(w, x, y) {
+  if (w.type !== 'wire') return false;
+  if (w.x1 === w.x2) return x === w.x1 && y >= Math.min(w.y1, w.y2) && y <= Math.max(w.y1, w.y2);
+  if (w.y1 === w.y2) return y === w.y1 && x >= Math.min(w.x1, w.x2) && x <= Math.max(w.x1, w.x2);
+  return false;
+}
+const isEndOf = (w, x, y) => (w.x1 === x && w.y1 === y) || (w.x2 === x && w.y2 === y);
+function connectsAt(e, x, y) {
+  return els.some(o => o !== e && (isEndOf(o, x, y) || onWire(o, x, y)));
+}
+function attachEnds(e) {
+  if (e.type === 'ammeter') {           // both ends on one wire → the meter replaces that stretch (in series)
+    const w = els.find(o => o !== e && onWire(o, e.x1, e.y1) && onWire(o, e.x2, e.y2));
+    if (w) {
+      const L = Math.hypot(w.x2 - w.x1, w.y2 - w.y1);
+      const t = (x, y) => Math.hypot(x - w.x1, y - w.y1) / L;
+      const [a, b] = [[e.x1, e.y1], [e.x2, e.y2]].sort((p, q) => t(...p) - t(...q));
+      const pieces = [];
+      if (a[0] !== w.x1 || a[1] !== w.y1) pieces.push(makeEl('wire', w.x1, w.y1, a[0], a[1]));
+      if (b[0] !== w.x2 || b[1] !== w.y2) pieces.push(makeEl('wire', b[0], b[1], w.x2, w.y2));
+      els.splice(els.indexOf(w), 1, ...pieces);
+      return;
+    }
+  }
+  for (const end of [1, 2]) {           // an end landing mid-wire joins the wire there
+    const x = e['x' + end], y = e['y' + end];
+    const w = els.find(o => o !== e && onWire(o, x, y) && !isEndOf(o, x, y));
+    if (w) els.splice(els.indexOf(w), 1, makeEl('wire', w.x1, w.y1, x, y), makeEl('wire', x, y, w.x2, w.y2));
+  }
+}
+
+// ---------- hit testing (step 2) ----------
+function hitTest(p) {
+  const s = cell;
+  if (sel && sel.type !== 'wire') for (const end of [1, 2]) {
+    const q = P(sel, end);
+    if (Math.hypot(p.x - q.x, p.y - q.y) < s * 0.34) return {el: sel, end};
+  }
+  // meter ends can always be grabbed
+  for (let i = els.length - 1; i >= 0; i--) {
+    const e = els[i];
+    if (e.type !== 'ammeter' && e.type !== 'voltmeter') continue;
+    for (const end of [1, 2]) { const q = P(e, end); if (Math.hypot(p.x - q.x, p.y - q.y) < s * 0.34) return {el: e, end}; }
+  }
+  // parts first (they sit on top of wires), then wires
+  for (const wantWire of [false, true]) for (let i = els.length - 1; i >= 0; i--) {
+    const e = els[i];
+    if ((e.type === 'wire') !== wantWire) continue;
+    let a = P(e, 1), b = P(e, 2);
+    if (!wantWire && (Math.hypot(p.x - a.x, p.y - a.y) < s * 0.3 || Math.hypot(p.x - b.x, p.y - b.y) < s * 0.3)) continue;
+    const vo = vmOffset(e);
+    if (vo) { const Lp = Math.hypot(b.x - a.x, b.y - a.y), nxp = -(b.y - a.y) / Lp * vo, nyp = (b.x - a.x) / Lp * vo; a = {x: a.x + nxp, y: a.y + nyp}; b = {x: b.x + nxp, y: b.y + nyp}; }
+    if (segDist(p, a, b) < (wantWire ? s * 0.25 : s * 0.45)) return {el: e, body: true};
+  }
+  return null;
+}
+
+// ---------- canvas pointer events ----------
+cv.addEventListener('pointerdown', ev => {
+  cv.setPointerCapture(ev.pointerId);
+  const g = toGrid(ev), p = {x: g.px, y: g.py};
+  if (appMode === 'draw') { drawDown(g); return; }
+  const hit = hitTest(p);
+  if (hit && hit.end) drag = {kind: 'end', el: hit.el, end: hit.end, down: p, moved: false};
+  else if (hit && hit.body && hit.el.type === 'wire') drag = {kind: 'tapwire', el: hit.el, down: p, moved: false};
+  else if (hit && hit.body) {
+    const e = hit.el;
+    els.splice(els.indexOf(e), 1); els.push(e);
+    drag = {kind: 'body', el: e, down: p, moved: false, g0: g, orig: {x1: e.x1, y1: e.y1, x2: e.x2, y2: e.y2}};
+  } else drag = {kind: 'none', down: p, moved: false};
+});
+
+cv.addEventListener('pointermove', ev => {
+  const g = toGrid(ev), p = {x: g.px, y: g.py};
+  if (appMode === 'draw') { cv.style.cursor = tool === 'eraser' ? CUR.erase : CUR.cross; drawMove(g); return; }
+  if (!drag) { const h = hitTest(p); cv.style.cursor = h ? (h.el.type === 'wire' && !h.end ? CUR.point : CUR.move) : CUR.point; return; }
+  if (!drag.moved && Math.hypot(p.x - drag.down.x, p.y - drag.down.y) > 6) {
+    drag.moved = true;
+    hidePop();
+    if (drag.kind === 'body' || drag.kind === 'end') pushUndo();
+    if (drag.kind === 'body') {      // lifting a part out of a wire closes the gap behind it
+      healGap(drag.el); solve();
+    }
+  }
+  if (!drag.moved) return;
+  if (drag.kind === 'end') {
+    const e = drag.el, q = snap(g), o = drag.end === 1 ? 2 : 1;
+    if (q.x === e['x' + o] && q.y === e['y' + o]) return;
+    if (q.x !== e['x' + drag.end] || q.y !== e['y' + drag.end]) { e['x' + drag.end] = q.x; e['y' + drag.end] = q.y; solve(); }
+    endHint = connectsAt(e, q.x, q.y) ? q : null;
+    cv.style.cursor = CUR.move;
+  } else if (drag.kind === 'body') {
+    const e = drag.el, o = drag.orig;
+    const dx = Math.round(g.gx - drag.g0.gx), dy = Math.round(g.gy - drag.g0.gy);
+    if (e.x1 !== o.x1 + dx || e.y1 !== o.y1 + dy) { e.x1 = o.x1 + dx; e.y1 = o.y1 + dy; e.x2 = o.x2 + dx; e.y2 = o.y2 + dy; solve(); }
+    cv.style.cursor = CUR.move;
+    spliceHint = findSplice(e, g);
+    side.classList.toggle('trash', ev.clientX < side.getBoundingClientRect().right);
+  }
+});
+
+function endDrag(ev) {
+  if (appMode === 'draw') { drawUp(); return; }
+  if (!drag) return;
+  const d = drag; drag = null; spliceHint = null; endHint = null;
+  side.classList.remove('trash');
+  if (!d.moved) {
+    if (d.kind === 'body') {
+      const e = d.el;
+      if (e.type === 'switch') { pushUndo(); e.closed = !e.closed; solve(); }
+      else if (e.type === 'fuse' && e.blown) { pushUndo(); e.blown = false; solve(); }
+      select(e);
+      if (POP[e.type]) showPop(e); else hidePop();
+    } else if (d.kind === 'end' || d.kind === 'tapwire') { select(d.el); hidePop(); }
+    else { select(null); hidePop(); }
+    return;
+  }
+  if (d.kind === 'body') {
+    if (ev.clientX < side.getBoundingClientRect().right) { removeEl(d.el, false, false); return; }
+    const sp = findSplice(d.el, toGrid(ev));
+    if (sp) applySplice(d.el, sp);
+    solve(); select(d.el);
+  } else if (d.kind === 'end') { attachEnds(d.el); solve(); select(d.el); }
+}
+cv.addEventListener('pointerup', endDrag);
+cv.addEventListener('pointercancel', endDrag);
+cv.addEventListener('pointerleave', () => { if (!drag) hover = null; });
+
+function removeEl(e, heal = true, record = true) {
+  if (record) pushUndo();
+  if (popEl === e) hidePop();
+  if (heal) healGap(e);
+  els = els.filter(x => x !== e);
+  if (sel === e) sel = null;
+  select(sel); solve();
+}
+function rotate(e) {
+  pushUndo();
+  const mx = Math.round((e.x1 + e.x2) / 2), my = Math.round((e.y1 + e.y2) / 2);
+  const r = (x, y) => [mx - (y - my), my + (x - mx)];
+  [e.x1, e.y1] = r(e.x1, e.y1); [e.x2, e.y2] = r(e.x2, e.y2);
+  solve(); placePop();
+}
+function reverse(e) { pushUndo(); [e.x1, e.y1, e.x2, e.y2] = [e.x2, e.y2, e.x1, e.y1]; solve(); placePop(); }
+
+window.addEventListener('keydown', ev => {
+  if (/INPUT|TEXTAREA/.test(document.activeElement.tagName)) return;
+  if ((ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === 'z') { ev.preventDefault(); undo(); return; }
+  if (appMode === 'draw') return;
+  if (!sel) return;
+  if (ev.key === 'Delete' || ev.key === 'Backspace') { ev.preventDefault(); removeEl(sel); }
+  else if ((ev.key === 'r' || ev.key === 'R') && sel.type !== 'wire') rotate(sel);
+  else if (ev.key === 'Escape') { select(null); hidePop(); }
+});
+
+// ---------- palette ----------
+const PAL = ['battery', 'resistor', 'switch', 'fuse', 'ammeter', 'voltmeter'];
+const palette = $('palette');
+for (const t of PAL) {
+  const d = document.createElement('div');
+  d.className = 'pal'; d.dataset.type = t;
+  d.innerHTML = `<canvas></canvas><span>${NAMES[t]}</span>`;
+  palette.appendChild(d);
+  d.addEventListener('pointerdown', ev => { if (appMode === 'build') startPaletteDrag(ev, t); });
+}
+function drawPalette() {
+  for (const d of palette.children) {
+    const c = d.querySelector('canvas'), r = c.getBoundingClientRect(), k = window.devicePixelRatio || 1;
+    if (!r.width) continue;
+    c.width = Math.round(r.width * k); c.height = Math.round(r.height * k);
+    const x = c.getContext('2d'); x.setTransform(k, 0, 0, k, 0, 0);
+    const s = r.height * 0.62, el = makeEl(d.dataset.type, 0, 0, 0, 0); nextId--;
+    drawFull(x, el, {x: r.width * 0.08, y: r.height * 0.58}, {x: r.width * 0.92, y: r.height * 0.58}, s);
+  }
+}
+new ResizeObserver(drawPalette).observe(palette);
+if (document.fonts) document.fonts.ready.then(drawPalette);
+
+function startPaletteDrag(ev, type) {
+  ev.preventDefault();
+  const start = {x: ev.clientX, y: ev.clientY};
+  ghost = {el: makeEl(type, 0, 0, 2, 0), onCanvas: false, moved: false, g: null};
+  const place = e2 => {
+    const r = cv.getBoundingClientRect();
+    ghost.onCanvas = e2.clientX > r.left && e2.clientX < r.right && e2.clientY > r.top && e2.clientY < r.bottom;
+    const gx = (e2.clientX - r.left - ox) / cell, gy = (e2.clientY - r.top - oy) / cell;
+    const x1 = Math.round(gx - 1), y = Math.round(gy);
+    Object.assign(ghost.el, {x1, y1: y, x2: x1 + 2, y2: y});
+    ghost.g = {gx, gy};
+    spliceHint = ghost.onCanvas && ghost.moved ? findSplice(ghost.el, ghost.g) : null;
+  };
+  const move = e2 => { if (Math.hypot(e2.clientX - start.x, e2.clientY - start.y) > 6) ghost.moved = true; place(e2); };
+  const up = e2 => {
+    window.removeEventListener('pointermove', move);
+    window.removeEventListener('pointerup', up);
+    window.removeEventListener('pointercancel', up);
+    if (!ghost) return;
+    place(e2);
+    let el = null, sp = null;
+    if (ghost.moved && ghost.onCanvas) { el = ghost.el; sp = findSplice(el, ghost.g); }
+    else if (!ghost.moved) el = placeFree(ghost.el);
+    ghost = null; spliceHint = null;
+    if (el) { pushUndo(); els.push(el); if (sp) applySplice(el, sp); select(el); solve(); }
+  };
+  window.addEventListener('pointermove', move);
+  window.addEventListener('pointerup', up);
+  window.addEventListener('pointercancel', up);
+}
+function placeFree(el) {
+  const used = new Set();
+  for (const e of els) { used.add(pk(e.x1, e.y1)); used.add(pk(e.x2, e.y2)); }
+  const vx0 = Math.ceil(-ox / cell) + 1, vx1 = Math.floor((W - ox) / cell) - 1;
+  const cx = Math.round((W / 2 - ox) / cell) - 1, cy = Math.floor((H - oy) / cell) - 2;
+  for (let dx = 0; dx < cols; dx += 3) for (const sgn of [1, -1]) {
+    const x = cx + sgn * dx;
+    if (x < vx0 || x + 2 > vx1) continue;
+    if (!used.has(pk(x, cy)) && !used.has(pk(x + 1, cy)) && !used.has(pk(x + 2, cy))) { Object.assign(el, {x1: x, y1: cy, x2: x + 2, y2: cy}); return el; }
+  }
+  Object.assign(el, {x1: cx, y1: cy, x2: cx + 2, y2: cy}); return el;
+}
+
+// ---------- selection panel ----------
+const selSec = $('selSec'), selPanel = $('selPanel');
+function slider(label, prop, min, max, step, unit, e) {
+  return `<label class="row">${label}</label>
+    <div class="row"><input type="range" data-prop="${prop}" min="${min}" max="${max}" step="${step}" value="${e[prop]}">
+    <input type="number" data-prop="${prop}" min="0" step="${step}" value="${e[prop]}"> ${unit}</div>`;
+}
+function select(e) {
+  sel = e;
+  if (!e || appMode !== 'build') { sel = null; selSec.style.display = 'none'; return; }
+  selSec.style.display = '';
+  let h = `<div class="title">${NAMES[e.type]}</div>`;
+  if (e.type === 'battery') h += slider('EMF', 'emf', 0.5, 24, 0.5, 'V', e) + slider('Internal resistance', 'rint', 0, 5, 0.1, 'Ω', e);
+  if (e.type === 'resistor') h += slider('Resistance', 'R', 1, 100, 1, 'Ω', e);
+  if (e.type === 'fuse') h += slider('Rating (max current)', 'rating', 0.5, 10, 0.5, 'A', e);
+  if (e.type === 'ammeter') h += `<div class="help" style="margin-top:.4rem">Ideal ammeter (≈ 0 Ω). Place it <b>in series</b>. Reads the current entering its + terminal.</div>`;
+  if (e.type === 'voltmeter') h += `<div class="help" style="margin-top:.4rem">Ideal voltmeter (≈ ∞ Ω). Drag its two end circles onto the wires on either side of a part. Reads V(+) − V(−).</div>`;
+  h += `<div class="readings" id="rd"></div><div class="btns">`;
+  if (e.type === 'switch') h += `<button class="b primary" id="bTog"></button>`;
+  if (e.type === 'fuse') h += `<button class="b primary" id="bFix">Replace fuse</button>`;
+  if (e.type !== 'wire') h += `<button class="b" id="bRot">Rotate ⟳</button><button class="b" id="bRev">Flip ⇄</button>`;
+  h += `<button class="b danger" id="bDel">Delete</button></div>`;
+  selPanel.innerHTML = h;
+  selPanel.querySelectorAll('input[data-prop]').forEach(inp => inp.addEventListener('input', () => {
+    setProp(e, inp.dataset.prop, inp.value, inp);
+  }));
+  const on = (id, f) => { const b = $(id); if (b) b.onclick = f; };
+  on('bTog', () => { pushUndo(); e.closed = !e.closed; solve(); });
+  on('bFix', () => { pushUndo(); e.blown = false; solve(); });
+  on('bRot', () => rotate(e));
+  on('bRev', () => reverse(e));
+  on('bDel', () => removeEl(e));
+  updateReadings();
+}
+function updateReadings() {
+  if (popEl) { const r = $('popRead'); if (r) r.innerHTML = popReading(popEl); if (!els.includes(popEl)) hidePop(); }
+  if (!sel) return;
+  const e = sel, rd = $('rd');
+  if (!rd) return;
+  let h;
+  if (e.type === 'ammeter' || e.type === 'voltmeter') h = `Reading: <b>${meterText(e)}</b>`;
+  else {
+    h = `Current: <b>${fmtA(e.I)}</b>`;
+    if (e.type === 'battery') h += `<br>Terminal voltage: <b>${fmtV(e.V)}</b><br>Power delivered: <b>${sig(e.emf * Math.abs(e.I))} W</b>`;
+    else if (e.type === 'resistor') h += `<br>Voltage across: <b>${fmtV(e.V)}</b><br>Power: <b>${sig(e.I * e.I * e.R)} W</b>`;
+    else if (e.type !== 'wire') h += `<br>Voltage across: <b>${fmtV(e.V)}</b>`;
+    if (e.type === 'fuse') h += `<br>Status: <b style="color:${e.blown ? COL.hot : '#15803d'}">${e.blown ? 'Blown' : 'OK'}</b>`;
+  }
+  rd.innerHTML = h;
+  const t = $('bTog'); if (t) t.textContent = e.closed ? 'Open switch' : 'Close switch';
+  const f = $('bFix'); if (f) f.style.display = e.blown ? '' : 'none';
+}
+
+// ---------- value pop-up (resistor / battery / fuse) ----------
+const POP = {
+  resistor: {prop: 'R', label: 'Resistance', min: 1, max: 100, step: 1, unit: 'Ω'},
+  battery: {prop: 'emf', label: 'EMF', min: 0.5, max: 24, step: 0.5, unit: 'V'},
+  fuse: {prop: 'rating', label: 'Fuse rating', min: 0.5, max: 10, step: 0.5, unit: 'A'}
+};
+const pop = $('pop');
+let popEl = null;
+function setProp(e, prop, raw, src) {
+  let v = parseFloat(raw);
+  if (!isFinite(v)) return;
+  v = Math.max(prop === 'rint' ? 0 : 0.01, Math.min(prop === 'R' ? 1e6 : 1000, v));
+  if (e[prop] === v) return;
+  const key = e.id + ':' + prop, now = performance.now();
+  if (key !== lastPropKey || now - lastPropT > 1500) pushUndo();
+  lastPropKey = key; lastPropT = now;
+  e[prop] = v;
+  document.querySelectorAll(`#selPanel input[data-prop="${prop}"], #pop input[data-prop="${prop}"]`).forEach(o => { if (o !== src) o.value = v; });
+  solve();
+}
+function popReading(e) {
+  if (e.type === 'resistor') return `Current <b>${fmtA(e.I)}</b> · Voltage <b>${fmtV(e.V)}</b>`;
+  if (e.type === 'battery') return `Current <b>${fmtA(e.I)}</b> · Terminal <b>${fmtV(e.V)}</b>`;
+  return `Current <b>${fmtA(e.I)}</b> · ${e.blown ? '<b style="color:#dc2626">Blown — tap the fuse to replace</b>' : 'OK'}`;
+}
+function showPop(e) {
+  const cfg = POP[e.type];
+  if (!cfg) { hidePop(); return; }
+  popEl = e;
+  pop.innerHTML = `<div class="ph"><b>${NAMES[e.type]} — ${cfg.label}</b><button class="x" aria-label="Close">×</button></div>
+    <div class="pr"><input type="range" data-prop="${cfg.prop}" min="${cfg.min}" max="${cfg.max}" step="${cfg.step}" value="${e[cfg.prop]}">
+    <input type="number" data-prop="${cfg.prop}" min="0" step="${cfg.step}" value="${e[cfg.prop]}"><span class="pu">${cfg.unit}</span></div>
+    <div class="pread" id="popRead">${popReading(e)}</div>`;
+  pop.querySelector('.x').onclick = hidePop;
+  pop.querySelectorAll('input').forEach(inp => inp.addEventListener('input', () => setProp(e, cfg.prop, inp.value, inp)));
+  pop.style.display = 'block';
+  placePop();
+}
+function placePop() {
+  if (!popEl) return;
+  const e = popEl, a = P(e, 1), b = P(e, 2), mx = (a.x + b.x) / 2 + ox, my = (a.y + b.y) / 2 + oy;
+  const w = pop.offsetWidth, h = pop.offsetHeight, gap = cell * 1.0;
+  const horiz = Math.abs(b.x - a.x) >= Math.abs(b.y - a.y);
+  let x, y;
+  if (horiz) { x = mx - w / 2; y = my - gap - h; if (y < 70) y = my + gap; }
+  else { y = my - h / 2; x = mx + gap; if (x + w > W - 8) x = mx - gap - w; }
+  pop.style.left = Math.max(8, Math.min(W - w - 8, x)) + 'px';
+  pop.style.top = Math.max(8, Math.min(H - h - 8, y)) + 'px';
+}
+function hidePop() { popEl = null; pop.style.display = 'none'; }
+pop.addEventListener('pointerdown', ev => ev.stopPropagation());
+
+// ---------- steps ----------
+function createCircuit() {
+  if (!edges.size) return;
+  const wires = edgesToWires(edges, partBreakPts(null));
+  els = wires.concat(els.filter(e => e.type !== 'wire'));
+  edges = new Set(); editingWires = false;
+  setMode('build');
+  fitView(false, true);
+}
+function editWires() {
+  pushUndo();
+  edges = new Set();
+  for (const e of els) if (e.type === 'wire') addPathEdges(edges, e.x1, e.y1, e.x2, e.y2);
+  els = els.filter(e => e.type !== 'wire');
+  editingWires = true;
+  setMode('draw');
+}
+function undo() {
+  if (!undoStack.length || morph || drag) return;
+  const u = undoStack.pop();
+  hidePop(); sel = null;
+  els = u.els.map(copyEl); edges = new Set(u.edges); strokes = u.strokes.map(st => st.map(p => ({x: p.x, y: p.y})));
+  editingWires = u.editingWires; viewingExample = u.viewingExample; savedMine = u.savedMine;
+  lastPropKey = null;
+  setMode(u.mode); fitView(false, true); updateMyBox();
+}
+function setMode(m) {
+  appMode = m; drag = null; hover = null; spliceHint = null; hidePop();
+  select(null);
+  for (const e of els) { e.I = 0; e.phase = 0; }
+  solve(); updateUI(); updateLegend();
+  cv.style.cursor = m === 'draw' ? (tool === 'eraser' ? CUR.erase : CUR.cross) : CUR.point;
+}
+function updateUI() {
+  const d = appMode === 'draw';
+  $('drawTools').style.display = d ? '' : 'none';
+  $('buildTools').style.display = d ? 'none' : '';
+  $('st1').className = 'step ' + (d ? 'on' : 'done');
+  $('st2').className = 'step ' + (d ? '' : 'on');
+  $('st1').querySelector('i').textContent = d ? '1' : '✓';
+  palette.classList.toggle('disabled', d);
+  $('palNote').style.display = d ? '' : 'none';
+  $('btnCreate').disabled = (!edges.size && !strokes.length) || !!morph;
+  updateUndoBtn();
+  $('emptyHint').style.display = d && !edges.size && !strokes.length && !els.length && !morph ? '' : 'none';
+  if (d) $('banner').style.display = 'none';
+}
+document.querySelectorAll('#toolSeg button').forEach(b => b.addEventListener('click', () => {
+  tool = b.dataset.tool;
+  document.querySelectorAll('#toolSeg button').forEach(x => x.classList.toggle('on', x === b));
+  cv.style.cursor = tool === 'eraser' ? CUR.erase : CUR.cross;
+  hover = null;
+}));
+$('btnUndo').onclick = undo;
+$('btnClearWires').onclick = () => { if ((edges.size || strokes.length) && !morph) { pushUndo(); edges.clear(); strokes = []; updateUI(); } };
+$('btnCreate').onclick = startCreate;
+$('btnEdit').onclick = editWires;
+
+// ---------- display options ----------
+const legend = $('legend');
+function updateLegend() {
+  if (appMode === 'draw') {
+    legend.style.display = 'flex';
+    legend.innerHTML = `<span><b>Step 1 — Draw wires.</b> Sketch your circuit freehand. When it's done, press <b>Create circuit</b> to straighten it.</span>`;
+    return;
+  }
+  legend.style.display = showFlow ? 'flex' : 'none';
+  legend.innerHTML = mode === 'conventional'
+    ? `<svg width="24" height="24" viewBox="-12 -12 24 24"><path d="M8 0 L-6 -6 L-3 0 L-6 6Z" fill="${COL.conv}"/></svg>
+       <span><b>Conventional current</b> — flows out of the <b>+</b> terminal, around the circuit, into the <b>−</b> terminal.</span>`
+    : `<svg width="24" height="24" viewBox="-12 -12 24 24"><circle r="8" fill="${COL.elec}"/><line x1="-4" x2="4" stroke="#fff" stroke-width="2.4"/></svg>
+       <span><b>Electron flow</b> — electrons leave the <b>−</b> terminal and return to the <b>+</b> terminal (opposite to conventional current).</span>`;
+}
+document.querySelectorAll('#modeSeg button').forEach(b => b.addEventListener('click', () => {
+  mode = b.dataset.mode;
+  document.querySelectorAll('#modeSeg button').forEach(x => x.classList.toggle('on', x === b));
+  updateLegend();
+}));
+$('chkVals').addEventListener('change', ev => { showVals = ev.target.checked; });
+$('spd').addEventListener('input', ev => { speedMul = parseFloat(ev.target.value); });
+
+// ---------- examples ----------
+const EX = {   // meters: end 2 is the + terminal
+  series: [
+    ['battery', 3, 8, 3, 5, {emf: 12}], ['wire', 3, 5, 3, 3], ['wire', 3, 3, 5, 3],
+    ['resistor', 5, 3, 7, 3, {R: 4}], ['wire', 7, 3, 9, 3], ['resistor', 9, 3, 11, 3, {R: 8}],
+    ['wire', 11, 3, 13, 3], ['ammeter', 13, 5, 13, 3], ['wire', 13, 5, 13, 6],
+    ['switch', 13, 6, 13, 8, {closed: true}], ['wire', 13, 8, 13, 10], ['wire', 13, 10, 3, 10], ['wire', 3, 10, 3, 8],
+    ['voltmeter', 7, 1, 5, 1], ['wire', 5, 1, 5, 3], ['wire', 7, 1, 7, 3]
+  ],
+  parallel: [
+    ['battery', 3, 8, 3, 5, {emf: 12}], ['wire', 3, 5, 3, 3], ['fuse', 3, 3, 6, 3, {rating: 5}],
+    ['ammeter', 8, 3, 6, 3], ['wire', 8, 3, 9, 3], ['wire', 9, 3, 13, 3],
+    ['wire', 9, 3, 9, 5], ['resistor', 9, 5, 9, 7, {R: 6}], ['wire', 9, 7, 9, 10],
+    ['wire', 13, 3, 13, 4], ['switch', 13, 4, 13, 6, {closed: true}], ['resistor', 13, 6, 13, 8, {R: 12}], ['wire', 13, 8, 13, 10],
+    ['wire', 13, 10, 9, 10], ['wire', 9, 10, 3, 10], ['wire', 3, 10, 3, 8]
+  ],
+  combo: [
+    ['battery', 3, 8, 3, 5, {emf: 12}], ['wire', 3, 5, 3, 3], ['wire', 3, 3, 5, 3],
+    ['resistor', 5, 3, 7, 3, {R: 2}], ['wire', 7, 3, 9, 3],
+    ['resistor', 9, 3, 11, 3, {R: 6}], ['wire', 11, 3, 13, 3],
+    ['wire', 9, 3, 9, 6], ['resistor', 9, 6, 11, 6, {R: 3}], ['ammeter', 13, 6, 11, 6],
+    ['wire', 13, 3, 13, 6], ['wire', 13, 6, 13, 8], ['wire', 13, 8, 13, 10], ['wire', 13, 10, 3, 10], ['wire', 3, 10, 3, 8],
+    ['wire', 9, 6, 9, 8], ['voltmeter', 13, 8, 9, 8]
+  ]
+};
+// keep the user's own circuit while they browse examples
+let savedMine = null, viewingExample = false;
+function snapshot() {
+  return {els: els.map(e => Object.assign({}, e, {I: 0, V: 0, phase: 0})), edges: [...edges],
+          strokes: strokes.map(st => st.map(p => ({x: p.x, y: p.y}))), mode: appMode, view: [zoom, ox / cell, oy / cell]};
+}
+function updateMyBox() { $('myBox').style.display = savedMine && viewingExample ? 'block' : 'none'; }
+function backToMine() {
+  if (!savedMine) return;
+  const m = savedMine;
+  pushUndo();
+  els = m.els.map(copyEl); edges = new Set(m.edges); strokes = m.strokes.map(st => st.map(p => ({x: p.x, y: p.y})));
+  savedMine = null; viewingExample = false;
+  zoom = m.view[0]; cell = baseCell * zoom; ox = m.view[1] * cell; oy = m.view[2] * cell;
+  setMode(m.mode); fitView(false); updateMyBox();
+}
+$('btnMine').onclick = backToMine;
+function loadExample(name) {
+  pushUndo();
+  if (!viewingExample) savedMine = (els.length || edges.size || strokes.length) ? snapshot() : null;
+  viewingExample = true;
+  const list = EX[name];
+  els = list.map(([t, x1, y1, x2, y2, pr]) => makeEl(t, x1, y1, x2, y2, pr || {}));
+  edges = new Set(); strokes = [];
+  zoom = 1; cell = baseCell;
+  setMode('build'); fitView(true); updateMyBox();
+}
+document.querySelectorAll('[data-ex]').forEach(b => b.addEventListener('click', () => loadExample(b.dataset.ex)));
+$('btnClear').addEventListener('click', () => { if (!els.length && !edges.size && !strokes.length) return; pushUndo(); els = []; edges = new Set(); strokes = []; viewingExample = false; editingWires = false; zoom = 1; cell = baseCell; ox = oy = 0; setMode('draw'); updateMyBox(); });
+
+// ---------- start: empty board, step 1 ----------
+resize();
+setMode('draw');
+requestAnimationFrame(frame);
+
+window.__circuit = {get view() { return [cell, ox, oy]; }, get els() { return els; }, set els(v) { els = v; }, get edges() { return edges; }, get mode() { return appMode; },
+                    solve, makeEl, meterVal, get strokes() { return strokes; }};
+})();
+</script>
+</body>
+</html>
