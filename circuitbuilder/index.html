@@ -186,7 +186,7 @@ const BASE_SPEED = 0.75;    // grid cells per second per amp
 const MAX_SPEED = 10;
 const SPACING = 0.5;        // spacing of charge markers, in cells
 const TUBE_OUT = 0.34, TUBE_IN = 0.22;       // tube widths (× cell)
-const SYMW = {resistor: 1.0, bulb: 0.6, switch: 0.9, fuse: 0.9, ammeter: 0.72, battery: 0.24, voltmeter: 0.72};
+const SYMW = {resistor: 1.0, bulb: 0.48, switch: 0.9, fuse: 0.9, ammeter: 0.72, battery: 0.24, voltmeter: 0.72};
 const COL = {ink: '#1d2433', res: '#b45309', conv: '#e4572e', elec: '#1f7ae0', accent: '#2563eb',
              hot: '#dc2626', grid: '#c3cad7', vm: '#7c3aed', am: '#0f766e', tube: '#1e293b', tubeIn: '#ffffff'};
 const NAMES = {wire: 'Wire', battery: 'Battery', resistor: 'Resistor', bulb: 'Lightbulb', switch: 'Switch', fuse: 'Fuse',
@@ -426,7 +426,8 @@ function uprightText(c, txt, x, y, ang, font, color) {
 const isHot = e => Math.abs(e.I) > 100;
 const BULB_FULL_W = 20;                         // power for full brightness
 const bulbLevel = e => Math.min(1, (e.I * e.I * e.R) / BULB_FULL_W);
-const BULB_UP = 0.77, BULB_R = 0.53;            // glass centre height above the socket, glass radius (× cell)
+const BULB_K = 0.8;                             // overall bulb size
+const BULB_UP = 0.77 * BULB_K, BULB_R = 0.53 * BULB_K;            // glass centre height above the socket, glass radius (× cell)
 // unit vector pointing from the wire to where the bulb stands (up, or left on vertical wires)
 function bulbDir(a, b) {
   const L = Math.hypot(b.x - a.x, b.y - a.y) || 1;
@@ -491,7 +492,7 @@ function drawSymbol(c, e, a, b, s) {
       const k = els.includes(e) ? bulbLevel(e) : 0;
       const dn = bulbDir(a, b), sgn = (dn.nx * -Math.sin(ang) + dn.ny * Math.cos(ang)) > 0 ? 1 : -1;  // local y toward the bulb
       c.save(); c.translate(m, 0); c.scale(1, -sgn);      // in here, up (−y) points toward the bulb
-      const u = s / 47;                                   // drawn on a 47-unit cell
+      const u = s / 47 * BULB_K;                                   // drawn on a 47-unit cell
       const gl = k > 0.01 ? `rgb(255,${Math.round(255 - 30 * k)},${Math.round(255 - 170 * k)})` : '#fff';
       c.lineJoin = 'round';
       c.beginPath();
@@ -795,13 +796,13 @@ function renderBuild(c, s, dt) {
   for (const e of els) if (e.type === 'bulb') {       // twinkling halo + rays, size ∝ power
     const k = bulbLevel(e);
     if (k < 0.01) continue;
-    const {x, y} = bulbCenter(e), R = s * (0.53 + 0.98 * k) * (0.96 + 0.04 * Math.sin(tt * 3.2));
+    const {x, y} = bulbCenter(e), R = s * BULB_K * (0.53 + 0.98 * k) * (0.96 + 0.04 * Math.sin(tt * 3.2));
     const g = c.createRadialGradient(x, y, 0, x, y, R);
     g.addColorStop(0, `rgba(255,224,102,${0.85 * k})`); g.addColorStop(0.5, `rgba(255,214,10,${0.45 * k})`); g.addColorStop(1, 'rgba(255,214,10,0)');
     c.fillStyle = g; c.beginPath(); c.arc(x, y, R, 0, Math.PI * 2); c.fill();
-    c.save(); c.lineCap = 'round'; c.strokeStyle = '#f59e0b'; c.globalAlpha = Math.min(1, k * 1.8); c.lineWidth = s * (0.064 + 0.053 * k);
+    c.save(); c.lineCap = 'round'; c.strokeStyle = '#f59e0b'; c.globalAlpha = Math.min(1, k * 1.8); c.lineWidth = s * BULB_K * (0.064 + 0.053 * k);
     for (let i = 0; i < 8; i++) {
-      const an = i * Math.PI / 4 + Math.PI / 8 + tt * 0.25, r1 = s * (BULB_R + 0.17), r2 = r1 + s * (0.02 + 0.51 * k * (i % 2 ? pulse : 2 - pulse));
+      const an = i * Math.PI / 4 + Math.PI / 8 + tt * 0.25, r1 = s * (BULB_R + 0.17 * BULB_K), r2 = r1 + s * BULB_K * (0.02 + 0.51 * k * (i % 2 ? pulse : 2 - pulse));
       line(c, x + r1 * Math.cos(an), y + r1 * Math.sin(an), x + r2 * Math.cos(an), y + r2 * Math.sin(an));
     }
     c.restore();
