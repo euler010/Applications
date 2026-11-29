@@ -82,6 +82,11 @@
   #myBox{display:none;margin-top:.75rem;background:#eef4ff;border:1px solid #c7d7fe;border-radius:.6rem;padding:.6rem .75rem}
   #myBox p{margin:0 0 .5rem;font-size:.95rem;color:var(--ink);line-height:1.4}
   #myBox button{width:100%}
+  #zoomCtl{position:absolute;right:1rem;bottom:1rem;display:none;flex-direction:column;gap:.45rem;z-index:4}
+  #zoomCtl button{width:3.2rem;height:3.2rem;border-radius:.7rem;border:1px solid var(--line);background:#fff;
+    font:600 1.9rem/1 Inter,system-ui,sans-serif;color:var(--ink);cursor:pointer;box-shadow:0 4px 14px rgba(15,23,42,.12)}
+  #zoomCtl button:hover:not(:disabled){border-color:var(--accent)}
+  #zoomCtl button:disabled{opacity:.35;cursor:not-allowed}
   #pop{position:absolute;z-index:5;background:#fff;border:1px solid var(--line);border-radius:.8rem;padding:.7rem .9rem .8rem;
     box-shadow:0 10px 30px rgba(15,23,42,.18);display:none;width:min(22rem,90%);font-size:1.1rem}
   #pop .ph{display:flex;align-items:center;justify-content:space-between;margin-bottom:.35rem}
@@ -163,6 +168,7 @@
     <canvas id="cv"></canvas>
     <div id="legend"></div>
     <div id="emptyHint"><b>Draw your circuit</b>Sketch the wires freehand.<br>Press <i>Create circuit</i> and they'll be straightened.</div>
+    <div id="zoomCtl"><button id="zOut" aria-label="Zoom out" title="Zoom out">−</button><button id="zIn" aria-label="Zoom in" title="Zoom in">+</button></div>
     <div id="pop"></div>
     <div id="banner">⚠ Short circuit! The current is extremely large.</div>
   </main>
@@ -780,23 +786,42 @@ function resize() {
   if (typeof fitView === 'function') { fitView(false); placePop(); }
 }
 // keep the whole circuit on screen with padding: re-center and shrink only when needed
-function fitView(force, animate) {
+function fitView(force, animate, snug) {   // snug: fill the screen with a small margin (may zoom in)
   const xs = [], ys = [];
   for (const e of els) { xs.push(e.x1, e.x2); ys.push(e.y1, e.y2); }
   for (const k of edges) for (const n of k.split('|')) { const [x, y] = pp(n); xs.push(x); ys.push(y); }
   for (const st of strokes) for (const p of st) { xs.push(p.x); ys.push(p.y); }
   if (!xs.length) { if (force) { zoom = 1; cell = baseCell; ox = oy = 0; } return; }
   const minx = Math.min(...xs), maxx = Math.max(...xs), miny = Math.min(...ys), maxy = Math.max(...ys);
-  const pad = 1.6, lg = document.getElementById('legend'), topPx = (lg && lg.offsetHeight ? lg.offsetTop + lg.offsetHeight : 60) + 8;
+  const pad = snug ? 1.25 : 1.6, lg = document.getElementById('legend'), topPx = (lg && lg.offsetHeight ? lg.offsetTop + lg.offsetHeight : 60) + 8;
   const fits = minx * cell + ox - pad * cell >= 0 && maxx * cell + ox + pad * cell <= W &&
                miny * cell + oy - pad * cell >= topPx && maxy * cell + oy + pad * cell <= H;
   if (fits && !force) return;
   const needW = (maxx - minx + 2 * pad) * baseCell, needH = (maxy - miny + 2 * pad) * baseCell;
-  const z = Math.max(0.3, Math.min(1, W / needW, (H - topPx) / needH)), c = baseCell * z;
+  const z = Math.max(MIN_ZOOM, Math.min(snug ? 1.25 : 1, W / needW, (H - topPx) / needH)), c = baseCell * z;
   const t = {zoom: z, ox: W / 2 - (minx + maxx) / 2 * c, oy: topPx + (H - topPx) / 2 - (miny + maxy) / 2 * c};
   if (animate) { viewTarget = t; return; }
   viewTarget = null; zoom = t.zoom; ox = t.ox; oy = t.oy;
   cell = baseCell * zoom; cols = Math.floor(W / cell); rows = Math.floor(H / cell);
+}
+// zoom buttons (step 1): zoom out to draw bigger; zoom back in only as far as where you started
+const MIN_ZOOM = 0.5;        // smallest view: about 2× the board each way; smaller gets hard to read
+let drawZoomMax = 1;
+function zoomBy(f) {
+  const nz = Math.max(MIN_ZOOM, Math.min(drawZoomMax, zoom * f));
+  if (Math.abs(nz - zoom) < 1e-6) return;
+  const cx = W / 2, cy = H / 2, gx = (cx - ox) / cell, gy = (cy - oy) / cell;
+  viewTarget = null; zoom = nz; cell = baseCell * zoom;
+  ox = cx - gx * cell; oy = cy - gy * cell;
+  cols = Math.floor(W / cell); rows = Math.floor(H / cell);
+  updateZoomBtns();
+}
+function updateZoomBtns() {
+  const z = document.getElementById('zoomCtl');
+  if (!z) return;
+  z.style.display = appMode === 'draw' ? 'flex' : 'none';
+  document.getElementById('zIn').disabled = zoom >= drawZoomMax - 1e-3 || !!morph;
+  document.getElementById('zOut').disabled = zoom <= MIN_ZOOM + 1e-3 || !!morph;
 }
 function stepView(dt) {
   if (!viewTarget) return;
@@ -832,7 +857,7 @@ function pushUndo() {
                   editingWires, viewingExample, savedMine});
   if (undoStack.length > 150) undoStack.shift();
   lastPropKey = null;
-  updateUndoBtn();
+  updateUndoBtn(); updateZoomBtns();
 }
 function updateUndoBtn() { const b = $('btnUndo'); if (b) b.disabled = !undoStack.length || !!morph; }
 let lastPropKey = null, lastPropT = 0;           // groups one slider drag / typing burst into one undo step
@@ -1401,7 +1426,7 @@ function createCircuit() {
   els = wires.concat(els.filter(e => e.type !== 'wire'));
   edges = new Set(); editingWires = false;
   setMode('build');
-  fitView(false, true);
+  fitView(true, true, true);
 }
 function editWires() {
   pushUndo();
@@ -1422,6 +1447,7 @@ function undo() {
 }
 function setMode(m) {
   appMode = m; drag = null; hover = null; spliceHint = null; hidePop();
+  if (m === 'draw') { viewTarget = null; drawZoomMax = zoom; }
   select(null);
   for (const e of els) { e.I = 0; e.phase = 0; }
   solve(); updateUI(); updateLegend();
@@ -1437,7 +1463,7 @@ function updateUI() {
   palette.classList.toggle('disabled', d);
   $('palNote').style.display = d ? '' : 'none';
   $('btnCreate').disabled = (!edges.size && !strokes.length) || !!morph;
-  updateUndoBtn();
+  updateUndoBtn(); updateZoomBtns();
   $('emptyHint').style.display = d && !edges.size && !strokes.length && !els.length && !morph ? '' : 'none';
   if (d) $('banner').style.display = 'none';
 }
@@ -1448,6 +1474,8 @@ document.querySelectorAll('#toolSeg button').forEach(b => b.addEventListener('cl
   hover = null;
 }));
 $('btnUndo').onclick = undo;
+$('zOut').onclick = () => zoomBy(0.8);
+$('zIn').onclick = () => zoomBy(1.25);
 $('btnClearWires').onclick = () => { if ((edges.size || strokes.length) && !morph) { pushUndo(); edges.clear(); strokes = []; updateUI(); } };
 $('btnCreate').onclick = startCreate;
 $('btnEdit').onclick = editWires;
