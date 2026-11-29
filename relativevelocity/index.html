@@ -29,6 +29,8 @@
     .justify-between { justify-content: space-between; }
     .grid-cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .relative { position: relative; }
+    .absolute { position: absolute; }
+    .inset-0 { top: 0; right: 0; bottom: 0; left: 0; }
     .sticky { position: sticky; }
     .top-0 { top: 0; }
     .z-30 { z-index: 30; }
@@ -182,6 +184,10 @@
     @media (min-width: 1024px) {
       .lg\:flex-row { flex-direction: row; }
       .lg\:w-96 { width: 24rem; }
+      .lg\:flex-none { flex: none; }
+      .lg\:flex-1 { flex: 1 1 0%; }
+      .lg\:h-auto { height: auto; }
+      .lg\:min-h-\[410px\] { min-height: 410px; }
     }
   </style>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -245,14 +251,15 @@
     </div>
   </header>
 
-  <main class="flex-1 max-w-[1600px] w-full mx-auto p-3 sm:p-5 flex flex-col lg:flex-row gap-4">
+  <main class="flex-1 lg:flex-none max-w-[1600px] w-full mx-auto p-3 sm:p-5 flex flex-col lg:flex-row gap-4">
     
     <!-- Left Column: Primary Simulation Canvas & Live Readouts -->
     <div class="flex-1 flex flex-col gap-3">
       
-      <!-- Canvas container: Expanded height by 25% of river span (shoreline stays 64px) -->
-      <div class="relative w-full rounded-xl overflow-hidden border border-slate-200 bg-white shadow-sm h-[370px] sm:h-[410px]">
-        <canvas id="simCanvas" class="w-full h-full block cursor-pointer"></canvas>
+      <!-- Canvas container: fixed height on small screens; on wide screens it grows so the left column
+           ends level with the right-hand panels (shoreline stays 64px, lanes spread with the river) -->
+      <div class="relative w-full rounded-xl overflow-hidden border border-slate-200 bg-white shadow-sm h-[370px] sm:h-[410px] lg:h-auto lg:flex-1 lg:min-h-[410px]">
+        <canvas id="simCanvas" class="absolute inset-0 w-full h-full block cursor-pointer"></canvas>
       </div>
 
       <!-- Live Relative Velocities bar -->
@@ -294,7 +301,7 @@
         </div>
       </div>
 
-      <div class="bg-white border border-slate-200 rounded-xl p-3 sm:p-4 shadow-xs space-y-3">
+      <div class="bg-white border border-slate-200 rounded-xl p-3 sm:p-4 shadow-xs space-y-3 lg:flex-1">
         <div class="flex items-center justify-between">
           <h2 class="text-xs sm:text-sm font-bold text-slate-900 flex items-center gap-1.5">
             <svg class="w-4 h-4 text-emerald-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
@@ -977,22 +984,22 @@
 
       // Lane 1: Turtle (Top Lane)
       const turtleX = worldToScreenX(state.positions.turtle, width);
-      const turtleY = riverTopY + (riverHeight * 0.16);
+      const turtleY = riverTopY + (riverHeight * 0.15);
       drawTurtle(turtleX, turtleY);
 
       // Lane 2: Frog on Log (Above Boat, Below Turtle)
       const logX = worldToScreenX(state.positions.log, width);
-      const logY = riverTopY + (riverHeight * 0.38);
+      const logY = riverTopY + (riverHeight * 0.37);
       drawLogWithFrog(logX, logY);
 
       // Lane 3: Large Boat & Passenger (Below Frog)
       const boatX = worldToScreenX(state.positions.boat, width);
-      const boatY = riverTopY + (riverHeight * 0.65);
+      const boatY = riverTopY + (riverHeight * 0.62);
       drawBoatAndPassenger(boatX, boatY);
 
       // Lane 4: Fish (Deep Lower Lane)
       const fishX = worldToScreenX(state.positions.fish, width);
-      const fishY = riverTopY + (riverHeight * 0.88);
+      const fishY = riverTopY + (riverHeight * 0.90);
       drawFish(fishX, fishY);
     }
 
@@ -1396,7 +1403,7 @@
 
       // Turtle lane
       const turtleX = worldToScreenX(state.positions.turtle, width);
-      const turtleY = riverTopY + (riverHeight * 0.16);
+      const turtleY = riverTopY + (riverHeight * 0.15);
       if (Math.hypot(clickX - turtleX, clickY - turtleY) < 28) {
         setReferenceFrame('turtle');
         return;
@@ -1404,7 +1411,7 @@
 
       // Frog on log lane (combined with River frame)
       const logX = worldToScreenX(state.positions.log, width);
-      const logY = riverTopY + (riverHeight * 0.38);
+      const logY = riverTopY + (riverHeight * 0.37);
       if (Math.hypot(clickX - logX, clickY - logY) < 32) {
         setReferenceFrame('river');
         return;
@@ -1412,7 +1419,7 @@
 
       // Boat & Passenger lane
       const boatCenterX = worldToScreenX(state.positions.boat, width);
-      const boatCenterY = riverTopY + (riverHeight * 0.65);
+      const boatCenterY = riverTopY + (riverHeight * 0.62);
       const boatPixelLen = state.boatLengthMeters * PIXELS_PER_METER;
 
       if (Math.abs(clickX - boatCenterX) < (boatPixelLen / 2) + 16 && Math.abs(clickY - boatCenterY) < 28) {
@@ -1426,7 +1433,7 @@
 
       // Fish lane
       const fishX = worldToScreenX(state.positions.fish, width);
-      const fishY = riverTopY + (riverHeight * 0.88);
+      const fishY = riverTopY + (riverHeight * 0.90);
       if (Math.hypot(clickX - fishX, clickY - fishY) < 28) {
         setReferenceFrame('fish');
         return;
