@@ -74,13 +74,13 @@
   .help b{color:var(--ink)}
   #main{flex:1;position:relative;min-width:0}
   #cv{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block;cursor:crosshair}
-  #legend{position:absolute;left:1rem;top:1rem;background:rgba(255,255,255,.94);border:1px solid var(--line);border-radius:.6rem;
-    padding:.55rem .9rem;font-size:1.05rem;display:flex;align-items:center;gap:.55rem;pointer-events:none;max-width:70%}
+  #legend{position:absolute;left:50%;top:1rem;transform:translateX(-50%);text-align:center;background:rgba(255,255,255,.94);border:1px solid var(--line);border-radius:.6rem;
+    padding:.55rem .9rem;font-size:1.05rem;display:flex;align-items:center;gap:.55rem;pointer-events:none;max-width:min(70%,48rem)}
   #legend svg{flex:none}
   #emptyHint{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);text-align:center;pointer-events:none;
     color:var(--muted);font-size:1.4rem;line-height:1.5;display:none}
   #emptyHint b{display:block;color:var(--ink);font-size:1.8rem;margin-bottom:.3rem}
-  #banner{position:absolute;left:50%;top:5.2rem;transform:translateX(-50%);background:var(--danger);color:#fff;font-weight:700;
+  #banner{position:absolute;left:50%;top:1rem;transform:translateX(-50%);background:var(--danger);color:#fff;font-weight:700;
     padding:.6rem 1.2rem;font-size:1.15rem;border-radius:.6rem;display:none;box-shadow:0 6px 20px rgba(220,38,38,.35);pointer-events:none;
     animation:pulse 1s infinite}
   @keyframes pulse{50%{opacity:.75}}
@@ -889,7 +889,7 @@ function fitView(force, animate, snug) {   // snug: fill the screen with a small
   for (const st of strokes) for (const p of st) { xs.push(p.x); ys.push(p.y); }
   if (!xs.length) { if (force) { zoom = 1; cell = baseCell; ox = oy = 0; } return; }
   const minx = Math.min(...xs), maxx = Math.max(...xs), miny = Math.min(...ys), maxy = Math.max(...ys);
-  const pad = snug ? 1.25 : 1.6, lg = document.getElementById('legend'), topPx = (lg && lg.offsetHeight ? lg.offsetTop + lg.offsetHeight : 60) + 8;
+  const pad = snug ? 1.25 : 1.6, lg = document.getElementById('legend'), topPx = (lg && lg.offsetHeight ? lg.offsetTop + lg.offsetHeight : 8) + 8;
   const fits = minx * cell + ox - pad * cell >= 0 && maxx * cell + ox + pad * cell <= W &&
                miny * cell + oy - pad * cell >= topPx && maxy * cell + oy + pad * cell <= H;
   if (fits && !force) return;
@@ -1603,7 +1603,8 @@ function updateLegend() {
     legend.innerHTML = `<span><b>Step 1 — Draw wires.</b> Sketch your circuit freehand. When it's done, press <b>Create circuit</b> to straighten it.</span>`;
     return;
   }
-  legend.style.display = showFlow ? 'flex' : 'none';
+  legend.style.display = 'none';      // once the circuit is created the board needs no banner
+  return;
   legend.innerHTML = mode === 'conventional'
     ? `<svg width="24" height="24" viewBox="-12 -12 24 24"><path d="M8 0 L-6 -6 L-3 0 L-6 6Z" fill="${COL.conv}"/></svg>
        <span><b>Conventional current</b> — flows out of the <b>+</b> terminal, around the circuit, into the <b>−</b> terminal.</span>`
