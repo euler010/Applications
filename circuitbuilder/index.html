@@ -489,11 +489,12 @@ function drawSymbol(c, e, a, b, s) {
       break;
     }
     case 'switch': {
+      // color-coded lever: red = open (OFF), green = closed (ON)
       const x0 = m - w / 2, x1 = m + w / 2, t = e.closed ? 0 : -0.55;
-      c.strokeStyle = COL.ink; c.lineWidth = s * 0.11;
+      c.strokeStyle = e.closed ? '#16a34a' : '#dc2626'; c.lineWidth = s * 0.24;
       line(c, x0, 0, x0 + w * Math.cos(t), w * Math.sin(t));
-      c.lineWidth = s * 0.05; c.fillStyle = '#fff';
-      for (const x of [x0, x1]) { c.beginPath(); c.arc(x, 0, s * 0.11, 0, Math.PI * 2); c.fill(); c.stroke(); }
+      c.lineWidth = s * 0.07; c.fillStyle = '#fff'; c.strokeStyle = COL.tube;
+      for (const x of [x0, x1]) { c.beginPath(); c.arc(x, 0, s * 0.15, 0, Math.PI * 2); c.fill(); c.stroke(); }
       break;
     }
     case 'fuse': {
@@ -559,7 +560,6 @@ function nameLabel(e) {
     case 'battery': return num(e.emf) + ' V' + (e.rint > 0 ? `  (r = ${num(e.rint)} Ω)` : '');
     case 'resistor': return num(e.R) + ' Ω';
     case 'fuse': return e.blown ? 'BLOWN' : num(e.rating) + ' A fuse';
-    case 'switch': return e.closed ? 'closed' : 'open';
   }
   return '';
 }
@@ -593,6 +593,18 @@ function drawLabels(c, e) {
     c.fillStyle = e.type === 'voltmeter' ? '#c4b5fd' : '#5eead4';
     c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(txt, x + w / 2, y + h / 2 + 1);
     return;
+  }
+  if (e.type === 'switch') {        // ON / OFF pill
+    const on = e.closed, off = s * 0.62, txt = on ? 'ON' : 'OFF', fs = s * 0.3;
+    c.font = `700 ${Math.round(fs)}px ${FONT}`;
+    const w = c.measureText(txt).width + s * 0.42, h = s * 0.46;
+    const px = mx + nx * off, py = my + ny * off;
+    let x = px - w / 2, y = py - h / 2;
+    if (nx < -0.5) x = px - w; if (nx > 0.5) x = px;
+    if (ny < -0.5) y = py - h; if (ny > 0.5) y = py;
+    c.fillStyle = on ? '#dcfce7' : '#fee2e2'; c.beginPath(); c.roundRect(x, y, w, h, h / 2); c.fill();
+    c.fillStyle = on ? '#166534' : '#991b1b'; c.textAlign = 'center'; c.textBaseline = 'middle';
+    c.fillText(txt, x + w / 2, y + h / 2 + 1);
   }
   const nm = nameLabel(e);
   if (nm) {
