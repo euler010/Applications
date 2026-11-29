@@ -655,15 +655,18 @@ function drawLabels(c, e) {
   }
   const nm = nameLabel(e);
   if (e.type === 'bulb') {          // the bulb stands on the up/left side, so its labels go on the other side
-    const showR = showVals || e === sel;
-    if (Math.abs(ny) > 0.5) {         // horizontal wire: stack below the wire
-      textAt(c, nm, mx - nx * s * 0.46, my - ny * s * 0.46, -nx, -ny, s * 0.36, COL.ink, true);
-      if (showR) textAt(c, readingLabel(e), mx - nx * s * 0.92, my - ny * s * 0.92, -nx, -ny, s * 0.32, '#475569', false);
-    } else {                          // vertical wire: both to the side, one above the other
-      const x = mx - nx * s * 0.46;
-      textAt(c, nm, x, showR ? my - s * 0.2 : my, -nx, 0, s * 0.36, COL.ink, true);
-      if (showR) textAt(c, readingLabel(e), x, my + s * 0.22, -nx, 0, s * 0.32, '#475569', false);
-    }
+    const lines = [nm];
+    if (showVals || e === sel) lines.push(fmtA(e.I), sig(e.I * e.I * e.R) + ' W');   // one value per line
+    const sp = s * 0.36;
+    lines.forEach((t, i) => {
+      const font = i ? s * 0.32 : s * 0.36, col = i ? '#475569' : COL.ink;
+      if (Math.abs(ny) > 0.5) {       // horizontal wire: stacked below
+        const off = s * 0.46 + i * sp;
+        textAt(c, t, mx - nx * off, my - ny * off, -nx, -ny, font, col, !i);
+      } else {                        // vertical wire: stacked beside the socket, centred on it
+        textAt(c, t, mx - nx * s * 0.46, my + (i - (lines.length - 1) / 2) * sp, -nx, 0, font, col, !i);
+      }
+    });
     return;
   }
   if (nm) {
