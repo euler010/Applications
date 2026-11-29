@@ -17,9 +17,14 @@
   html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--ink);
     font-family:"Inter",system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;font-variant-numeric:tabular-nums}
   button,input{font-family:inherit}
-  #app{display:flex;height:100vh;width:100vw}
-  #side{width:clamp(270px,22vw,480px);flex:none;background:var(--panel);border-right:1px solid var(--line);
+  #app{display:flex;flex-direction:row-reverse;height:100vh;width:100vw}
+  #side{width:clamp(270px,22vw,480px);flex:none;background:var(--panel);border-left:1px solid var(--line);
     display:flex;flex-direction:column;overflow-y:auto;transition:background .15s}
+  #side{scrollbar-width:auto;scrollbar-color:#b9d4f1 #ffffff}
+  #side::-webkit-scrollbar{width:18px}
+  #side::-webkit-scrollbar-track{background:#ffffff;border-left:1px solid var(--line)}
+  #side::-webkit-scrollbar-thumb{background:#eaf3fd;border:3px solid #64748b;border-radius:10px;background-clip:padding-box;min-height:48px}
+  #side::-webkit-scrollbar-thumb:hover{border-color:#334155}
   #side.trash{background:#fff1f1}
   #side.trash::after{content:"Drop here to delete";position:sticky;bottom:0;display:block;text-align:center;
     padding:.8rem;background:var(--danger);color:#fff;font-weight:600}
@@ -1264,7 +1269,7 @@ cv.addEventListener('pointermove', ev => {
     if (e.x1 !== o.x1 + dx || e.y1 !== o.y1 + dy) { e.x1 = o.x1 + dx; e.y1 = o.y1 + dy; e.x2 = o.x2 + dx; e.y2 = o.y2 + dy; solve(); }
     cv.style.cursor = CUR.move;
     spliceHint = findSplice(e, g);
-    side.classList.toggle('trash', ev.clientX < side.getBoundingClientRect().right);
+    side.classList.toggle('trash', ev.clientX > side.getBoundingClientRect().left);
   }
 });
 
@@ -1286,7 +1291,7 @@ function endDrag(ev) {
     return;
   }
   if (d.kind === 'body') {
-    if (ev.clientX < side.getBoundingClientRect().right) { removeEl(d.el, false, false); return; }
+    if (ev.clientX > side.getBoundingClientRect().left) { removeEl(d.el, false, false); return; }
     const sp = findSplice(d.el, toGrid(ev));
     if (sp) applySplice(d.el, sp);
     solve(); select(d.el);
