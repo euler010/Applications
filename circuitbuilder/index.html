@@ -865,7 +865,14 @@ function resize() {
 // keep the whole circuit on screen with padding: re-center and shrink only when needed
 function fitView(force, animate, snug) {   // snug: fill the screen with a small margin (may zoom in)
   const xs = [], ys = [];
-  for (const e of els) { xs.push(e.x1, e.x2); ys.push(e.y1, e.y2); }
+  for (const e of els) {
+    xs.push(e.x1, e.x2); ys.push(e.y1, e.y2);
+    const o = vmOffset(e);
+    if (o) {                       // bowed voltmeter + its display sit off the wire
+      const L = Math.hypot(e.x2 - e.x1, e.y2 - e.y1), nx = -(e.y2 - e.y1) / L, ny = (e.x2 - e.x1) / L, d = (o / cell) + Math.sign(o) * 1.3;
+      xs.push((e.x1 + e.x2) / 2 + nx * d); ys.push((e.y1 + e.y2) / 2 + ny * d);
+    }
+  }
   for (const k of edges) for (const n of k.split('|')) { const [x, y] = pp(n); xs.push(x); ys.push(y); }
   for (const st of strokes) for (const p of st) { xs.push(p.x); ys.push(p.y); }
   if (!xs.length) { if (force) { zoom = 1; cell = baseCell; ox = oy = 0; } return; }
@@ -1599,7 +1606,7 @@ const EX = {   // meters: end 2 is the + terminal
     ['resistor', 5, 3, 7, 3, {R: 4}], ['wire', 7, 3, 9, 3], ['resistor', 9, 3, 11, 3, {R: 8}],
     ['wire', 11, 3, 13, 3], ['ammeter', 13, 5, 13, 3], ['wire', 13, 5, 13, 6],
     ['switch', 13, 6, 13, 8, {closed: true}], ['wire', 13, 8, 13, 10], ['wire', 13, 10, 3, 10], ['wire', 3, 10, 3, 8],
-    ['voltmeter', 7, 1, 5, 1], ['wire', 5, 1, 5, 3], ['wire', 7, 1, 7, 3]
+    ['voltmeter', 7, 3, 5, 3]
   ],
   parallel: [
     ['battery', 3, 8, 3, 5, {emf: 12}], ['wire', 3, 5, 3, 3], ['fuse', 3, 3, 6, 3, {rating: 5}],
@@ -1613,8 +1620,8 @@ const EX = {   // meters: end 2 is the + terminal
     ['resistor', 5, 3, 7, 3, {R: 2}], ['wire', 7, 3, 9, 3],
     ['resistor', 9, 3, 11, 3, {R: 6}], ['wire', 11, 3, 13, 3],
     ['wire', 9, 3, 9, 6], ['resistor', 9, 6, 11, 6, {R: 3}], ['ammeter', 13, 6, 11, 6],
-    ['wire', 13, 3, 13, 6], ['wire', 13, 6, 13, 8], ['wire', 13, 8, 13, 10], ['wire', 13, 10, 3, 10], ['wire', 3, 10, 3, 8],
-    ['wire', 9, 6, 9, 8], ['voltmeter', 13, 8, 9, 8]
+    ['wire', 13, 3, 13, 6], ['wire', 13, 6, 13, 10], ['wire', 13, 10, 3, 10], ['wire', 3, 10, 3, 8],
+    ['voltmeter', 11, 3, 9, 3]
   ]
 };
 // keep the user's own circuit while they browse examples
