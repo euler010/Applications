@@ -418,7 +418,7 @@ function fmtV(V) { const a = Math.abs(V); return a < 1e-4 ? '0 V' : sig(a) + ' V
 const meterVal = e => e.type === 'ammeter' ? -e.I : -e.V;     // meters: + terminal is end 2
 function meterText(e) {
   let v = meterVal(e);
-  if (e.type === 'ammeter') { if (Math.abs(v) < 1e-6) v = 0; if (Math.abs(v) > 1000) return '> 1000 A'; }
+  if (e.type === 'ammeter') { v = Math.abs(v); if (v < 1e-6) v = 0; if (v > 1000) return '> 1000 A'; }
   else if (Math.abs(v) < 1e-4) v = 0;
   return sig(v).replace('-', '−') + (e.type === 'ammeter' ? ' A' : ' V');
 }
@@ -576,8 +576,10 @@ function drawSymbol(c, e, a, b, s) {
       c.beginPath(); c.arc(m, o, r, 0, Math.PI * 2); c.fill(); c.stroke();
       uprightText(c, isV ? 'V' : 'A', m, o, ang, `700 ${Math.round(s * 0.42)}px ${FONT}`, col);
       const f = `700 ${Math.round(s * 0.3)}px ${FONT}`, sy = o ? o + Math.sign(o) * s * 0.34 : -s * 0.34;
-      uprightText(c, '+', m + r + s * 0.16, sy, ang, f, COL.hot);
-      uprightText(c, '−', m - r - s * 0.16, sy, ang, f, COL.ink);
+      if (isV) {                 // ammeters show only the size of the current, so no +/− marks
+        uprightText(c, '+', m + r + s * 0.16, sy, ang, f, COL.hot);
+        uprightText(c, '−', m - r - s * 0.16, sy, ang, f, COL.ink);
+      }
       break;
     }
   }
@@ -1367,6 +1369,7 @@ for (const t of PAL) {
   palette.appendChild(d);
   d.addEventListener('pointerdown', ev => { ev.preventDefault(); if (appMode === 'build' && !locked) startPaletteDrag(ev, t); });
 }
+const isBattery = t => t === 'battery';
 function drawPalette() {
   for (const d of palette.children) {
     const c = d.querySelector('canvas'), r = c.getBoundingClientRect(), k = window.devicePixelRatio || 1;
@@ -1375,7 +1378,8 @@ function drawPalette() {
     const x = c.getContext('2d'); x.setTransform(k, 0, 0, k, 0, 0);
     const isB = d.dataset.type === 'bulb', s = r.height * (isB ? 0.44 : 0.62), yy = r.height * (isB ? 0.8 : 0.58);
     const el = makeEl(d.dataset.type, 0, 0, 0, 0); nextId--;
-    drawFull(x, el, {x: r.width * 0.08, y: yy}, {x: r.width * 0.92, y: yy}, s);
+    const pa = {x: r.width * 0.08, y: yy}, pb = {x: r.width * 0.92, y: yy};
+    if (isBattery(d.dataset.type)) drawFull(x, el, pb, pa, s); else drawFull(x, el, pa, pb, s);   // battery icon: + on the left
   }
 }
 new ResizeObserver(drawPalette).observe(palette);
@@ -1390,7 +1394,7 @@ function startPaletteDrag(ev, type) {
     ghost.onCanvas = e2.clientX > r.left && e2.clientX < r.right && e2.clientY > r.top && e2.clientY < r.bottom;
     const gx = (e2.clientX - r.left - ox) / cell, gy = (e2.clientY - r.top - oy) / cell;
     const x1 = Math.round(gx - 1), y = Math.round(gy);
-    Object.assign(ghost.el, {x1, y1: y, x2: x1 + 2, y2: y});
+    Object.assign(ghost.el, ghost.el.type === 'battery' ? {x1: x1 + 2, y1: y, x2: x1, y2: y} : {x1, y1: y, x2: x1 + 2, y2: y});   // battery: + on the left
     ghost.g = {gx, gy};
     spliceHint = ghost.onCanvas && ghost.moved ? findSpliceFor(ghost.el, ghost.g) : null;
   };
@@ -1419,9 +1423,9 @@ function placeFree(el) {
   for (let dx = 0; dx < cols; dx += 3) for (const sgn of [1, -1]) {
     const x = cx + sgn * dx;
     if (x < vx0 || x + 2 > vx1) continue;
-    if (!used.has(pk(x, cy)) && !used.has(pk(x + 1, cy)) && !used.has(pk(x + 2, cy))) { Object.assign(el, {x1: x, y1: cy, x2: x + 2, y2: cy}); return el; }
+    if (!used.has(pk(x, cy)) && !used.has(pk(x + 1, cy)) && !used.has(pk(x + 2, cy))) { Object.assign(el, el.type === 'battery' ? {x1: x + 2, y1: cy, x2: x, y2: cy} : {x1: x, y1: cy, x2: x + 2, y2: cy}); return el; }
   }
-  Object.assign(el, {x1: cx, y1: cy, x2: cx + 2, y2: cy}); return el;
+  Object.assign(el, el.type === 'battery' ? {x1: cx + 2, y1: cy, x2: cx, y2: cy} : {x1: cx, y1: cy, x2: cx + 2, y2: cy}); return el;
 }
 
 // ---------- selection panel ----------
@@ -1439,7 +1443,7 @@ function select(e) {
   if (e.type === 'battery') h += slider('EMF', 'emf', 0.5, 120, 0.5, 'V', e) + slider('Internal resistance', 'rint', 0, 5, 0.1, 'Ω', e);
   if (e.type === 'resistor' || e.type === 'bulb') h += slider('Resistance', 'R', 1, 100, 1, 'Ω', e);
   if (e.type === 'fuse') h += slider('Rating (max current)', 'rating', 0.5, 10, 0.5, 'A', e);
-  if (e.type === 'ammeter') h += `<div class="help" style="margin-top:.4rem">Ideal ammeter (≈ 0 Ω). Place it <b>in series</b>. Reads the current entering its + terminal.</div>`;
+  if (e.type === 'ammeter') h += `<div class="help" style="margin-top:.4rem">Ideal ammeter (≈ 0 Ω). Place it <b>in series</b>. Shows the size of the current through it.</div>`;
   if (e.type === 'voltmeter') h += `<div class="help" style="margin-top:.4rem">Ideal voltmeter (≈ ∞ Ω). Drag its two end circles onto the wires on either side of a part. Reads V(+) − V(−).</div>`;
   if (locked) { selPanel.innerHTML = `<div class="title">${NAMES[e.type]}</div><div class="readings" id="rd"></div>`; updateReadings(); return; }
   h += `<div class="readings" id="rd"></div><div class="btns">`;
