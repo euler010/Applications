@@ -898,15 +898,21 @@ function drawCarriers(c, e) {
   const first = Math.ceil((e.s0 / SP) - flowTheta - 1e-9);           // first marker j with (θ + j)·SP ≥ s0
   const off = (flowTheta + first) * SP - e.s0;
   const hide = e.type === 'wire' || e.type === 'fuse' || e.type === 'ammeter' ? -1 : Math.min(SYMW[e.type], Lc * 0.92) / 2 + 0.06;   // hidden inside the part's symbol (fuse: flows behind its pill)
-  const FADE = 0.32;
   const last = e === ch.els[ch.els.length - 1];
+  c.save();
+  if (hide > 0) {     // markers slide into the part and out again: clip them to the pipe, so the part's end cuts them off
+    const segs = tubeSegs(e, P(e, 1), P(e, 2), s), hw = s * 0.3;
+    c.beginPath();
+    for (const g of segs) {
+      let [x1, y1, x2, y2] = g; const L = Math.hypot(x2 - x1, y2 - y1); if (L < 1e-6) continue;
+      const vx = (x2 - x1) / L, vy = (y2 - y1) / L, ext = g.plateEnd === undefined ? s * TUBE_OUT / 2 : 0;   // round pipe ends reach a little farther
+      x1 -= vx * ext; y1 -= vy * ext; x2 += vx * ext; y2 += vy * ext;
+      c.moveTo(x1 - vy * hw, y1 + vx * hw); c.lineTo(x2 - vy * hw, y2 + vx * hw); c.lineTo(x2 + vy * hw, y2 - vx * hw); c.lineTo(x1 + vy * hw, y1 - vx * hw); c.closePath();
+    }
+    c.clip();
+  }
   for (let d = off; last ? d <= Lc + 1e-9 : d < Lc; d += SP) {
-    const toSym = Math.abs(d - Lc / 2) - hide;
-    if (toSym < 0) continue;
-    let alpha = 1;
-    if (hide > 0) alpha = Math.min(alpha, toSym / FADE);
-    if (alpha <= 0.02) continue;
-    c.globalAlpha = Math.min(1, alpha);
+    if (hide > 0 && Math.abs(d - Lc / 2) < hide - 0.3) continue;      // well inside the part: nothing would show
     const x = a.x + ux * d, y = a.y + uy * d;
     if (mode === 'conventional') {
       const k = s * 0.1;
@@ -922,7 +928,7 @@ function drawCarriers(c, e) {
       c.strokeStyle = '#fff'; c.lineCap = 'round'; c.lineWidth = Math.max(1.8, r * 0.32); line(c, x - r * 0.5, y, x + r * 0.5, y);
     }
   }
-  c.globalAlpha = 1;
+  c.restore();
 }
 function drawNodes(c) {
   const map = new Map();
