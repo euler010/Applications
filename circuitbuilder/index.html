@@ -118,6 +118,11 @@
   #pop .ph b{font-size:1.15rem}
   #pop .x{border:0;background:none;font-size:1.6rem;line-height:1;cursor:pointer;color:var(--muted);padding:0 .2rem}
   #pop .pr{display:flex;align-items:center;gap:.6rem}
+  #pop .pr + .pr{margin-top:.35rem}
+  .stepB{flex:none;width:2.1rem;height:2.1rem;border:1px solid var(--line);border-radius:.5rem;background:#fff;color:var(--ink);
+    font:600 1.35rem/1 Inter,system-ui,sans-serif;cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0;touch-action:none}
+  .stepB:hover{border-color:var(--accent)} .stepB:active{background:#eef4ff}
+  .row input[type=range]{flex:1;min-width:0}
   #pop input[type=range]{flex:1;min-width:0;height:2rem;accent-color:var(--accent)}
   #pop input[type=number]{width:5.4rem;font-size:1.15rem;padding:.3rem .4rem}
   #pop .pu{font-weight:600;min-width:1.2rem}
@@ -1419,14 +1424,10 @@ function applySplice(el, sp) {
 // when a part sitting in-line in a wire is moved away or deleted, close the gap with wire
 function healGap(e) {
   if (e.type === 'wire' || e.type === 'voltmeter') return;
-  const att = (x, y) => els.filter(o => o !== e && o.type !== 'voltmeter' && ((o.x1 === x && o.y1 === y) || (o.x2 === x && o.y2 === y)));
-  const A = att(e.x1, e.y1), B = att(e.x2, e.y2);
-  if (A.length !== 1 || B.length !== 1 || A[0].type !== 'wire' || B[0].type !== 'wire') return;
-  const horiz = e.y1 === e.y2, vert = e.x1 === e.x2;
-  if (!horiz && !vert) return;
-  const colin = w => horiz ? (w.y1 === e.y1 && w.y2 === e.y1) : (w.x1 === e.x1 && w.x2 === e.x1);
-  if (!colin(A[0]) || !colin(B[0])) return;
-  els.push(makeEl('wire', e.x1, e.y1, e.x2, e.y2));
+  const att = (x, y) => els.some(o => o !== e && o.type !== 'voltmeter' && ((o.x1 === x && o.y1 === y) || (o.x2 === x && o.y2 === y) || onWire(o, x, y)));
+  if (!att(e.x1, e.y1) || !att(e.x2, e.y2)) return;      // only when it was joined on both sides
+  if (e.x1 === e.x2 || e.y1 === e.y2) els.push(makeEl('wire', e.x1, e.y1, e.x2, e.y2));
+  else els.push(makeEl('wire', e.x1, e.y1, e.x2, e.y1), makeEl('wire', e.x2, e.y1, e.x2, e.y2));
   mergeWires(e);
 }
 
@@ -1672,8 +1673,8 @@ function placeFree(el) {
 const selSec = $('selSec'), selPanel = $('selPanel');
 function slider(label, prop, min, max, step, unit, e) {
   return `<label class="row">${label}</label>
-    <div class="row"><input type="range" data-prop="${prop}" min="${min}" max="${max}" step="${step}" value="${e[prop]}">
-    <input type="number" data-prop="${prop}" min="0" step="${step}" value="${e[prop]}"> ${unit}</div>`;
+    <div class="row">${stepBtn(prop, -1, min, max, step)}<input type="range" data-prop="${prop}" min="${min}" max="${max}" step="${step}" value="${e[prop]}">${stepBtn(prop, 1, min, max, step)}</div>
+    <div class="row"><input type="number" data-prop="${prop}" min="0" step="${step}" value="${e[prop]}"> ${unit}</div>`;
 }
 function select(e) {
   sel = e;
@@ -1693,6 +1694,7 @@ function select(e) {
   h += `<button class="b danger" id="bDel">Delete</button></div>`;
   selPanel.innerHTML = h;
   selPanel.querySelectorAll('input[data-prop]').forEach(inp => bindValueInput(inp, () => setProp(e, inp.dataset.prop, inp.value, inp)));
+  bindSteppers(selPanel, e);
   const on = (id, f) => { const b = $(id); if (b) b.onclick = f; };
   on('bTog', () => { pushUndo(); e.closed = !e.closed; solve(); });
   on('bFix', () => { pushUndo(); e.blown = false; solve(); });
@@ -1737,6 +1739,29 @@ function bindValueInput(inp, apply) {
   inp.addEventListener('change', () => { clearTimeout(t); apply(); });
   inp.addEventListener('keydown', ev => { if (ev.key === 'Enter') { clearTimeout(t); apply(); inp.blur(); } });
 }
+// − / + buttons beside a slider: one step each press; hold to keep stepping
+function stepBtn(prop, dir, min, max, step) {
+  return `<button type="button" class="stepB" data-step="${dir}" data-prop="${prop}" data-min="${min}" data-max="${max}" data-st="${step}" aria-label="${dir < 0 ? 'Decrease' : 'Increase'}">${dir < 0 ? '−' : '+'}</button>`;
+}
+function bindSteppers(root, e) {
+  root.querySelectorAll('.stepB').forEach(btn => {
+    const prop = btn.dataset.prop, dir = +btn.dataset.step, min = +btn.dataset.min, max = +btn.dataset.max, st = +btn.dataset.st;
+    let t = null;
+    const once = () => {
+      const cur = e[prop], v = Math.round((cur + dir * st) / st) * st;
+      const nv = +Math.min(max, Math.max(min, v)).toFixed(6);
+      if (nv !== cur) setProp(e, prop, nv, null);
+    };
+    const stop = () => { clearTimeout(t); t = null; };
+    btn.addEventListener('pointerdown', ev => {
+      ev.preventDefault(); once();
+      const rep = d => { t = setTimeout(() => { once(); rep(Math.max(45, d * 0.8)); }, d); };
+      rep(400);
+    });
+    btn.addEventListener('pointerup', stop); btn.addEventListener('pointerleave', stop); btn.addEventListener('pointercancel', stop);
+    btn.addEventListener('keydown', ev => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); once(); } });
+  });
+}
 function setProp(e, prop, raw, src) {
   let v = parseFloat(raw);
   if (!isFinite(v)) return;
@@ -1760,12 +1785,13 @@ function showPop(e) {
   if (!cfg) { hidePop(); return; }
   popEl = e;
   pop.innerHTML = `<div class="ph"><b>${NAMES[e.type]} — ${cfg.label}</b><button class="x" aria-label="Close">×</button></div>
-    <div class="pr"><input type="range" data-prop="${cfg.prop}" min="${cfg.min}" max="${cfg.max}" step="${cfg.step}" value="${e[cfg.prop]}">
-    <input type="number" data-prop="${cfg.prop}" min="0" step="${cfg.step}" value="${e[cfg.prop]}"><span class="pu">${cfg.unit}</span></div>
+    <div class="pr">${stepBtn(cfg.prop, -1, cfg.min, cfg.max, cfg.step)}<input type="range" data-prop="${cfg.prop}" min="${cfg.min}" max="${cfg.max}" step="${cfg.step}" value="${e[cfg.prop]}">${stepBtn(cfg.prop, 1, cfg.min, cfg.max, cfg.step)}</div>
+    <div class="pr"><input type="number" data-prop="${cfg.prop}" min="0" step="${cfg.step}" value="${e[cfg.prop]}"><span class="pu">${cfg.unit}</span></div>
     <div class="pread" id="popRead">${popReading(e)}</div>${e.type === 'battery' ? '<button class="b" id="popFlip" style="margin-top:.55rem">Flip terminals</button>' : ''}`;
   pop.querySelector('.x').onclick = hidePop;
   const pf = pop.querySelector('#popFlip'); if (pf) pf.onclick = () => { reverse(e); updateReadings(); };
   pop.querySelectorAll('input').forEach(inp => bindValueInput(inp, () => setProp(e, cfg.prop, inp.value, inp)));
+  bindSteppers(pop, e);
   pop.style.display = 'block';
   placePop();
 }
