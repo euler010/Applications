@@ -1034,7 +1034,7 @@ function renderBuild(c, s, dt) {
     const g = c.createRadialGradient(x, y, 0, x, y, R);
     g.addColorStop(0, `rgba(255,246,120,${0.95 * a0})`); g.addColorStop(0.45, `rgba(255,230,0,${0.6 * a0})`); g.addColorStop(1, 'rgba(255,230,0,0)');
     c.fillStyle = g; c.beginPath(); c.arc(x, y, R, 0, Math.PI * 2); c.fill();
-    c.save(); c.lineCap = 'round'; c.strokeStyle = '#fac814'; c.globalAlpha = Math.min(1, 0.3 + k * 1.5);
+    c.save(); c.lineCap = 'round'; c.strokeStyle = '#fac814'; c.globalAlpha = 0.8 * Math.min(1, 0.3 + k * 1.5);   // rays at most 80% opaque
     c.lineWidth = s * BULB_K * (0.064 + 0.053 * Math.min(1, p / 2));
     for (let i = 0; i < 8; i++) {
       const an = i * Math.PI / 4 + Math.PI / 8 + tt * 0.25, r1 = s * (BULB_R + 0.17 * BULB_K);
