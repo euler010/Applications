@@ -461,17 +461,23 @@ function tubeSegs(e, a, b, s) {
   const h1 = Math.max(0, m - w / 2 - cap), h2 = Math.min(L, m + w / 2 + cap);
   return [[a.x, a.y, a.x + ux * h1, a.y + uy * h1], [a.x + ux * h2, a.y + uy * h2, b.x, b.y]];
 }
+// glass-pipe wires: hairline edge, layered blue shading, white glint (light from the upper left)
+const PIPE = [[0.34, '#56708d', '#991b1b'], [0.318, '#a9c6e6', '#f6a9a9'], [0.257, '#cde0f4', '#fbcaca'], [0.179, '#eef6ff', '#fff1f1']];
 function drawTubes(c, list, s) {
-  c.save(); c.lineCap = 'round';
-  c.lineWidth = s * TUBE_OUT;
-  for (const t of list) {
-    c.strokeStyle = t.hot ? '#991b1b' : COL.tube;
-    c.shadowColor = t.hot ? 'rgba(248,113,113,.9)' : 'transparent'; c.shadowBlur = t.hot ? s * 0.4 : 0;
-    line(c, ...t.seg);
-  }
-  c.shadowBlur = 0;
-  c.lineWidth = s * TUBE_IN;
-  for (const t of list) { c.strokeStyle = t.hot ? '#fecaca' : COL.tubeIn; line(c, ...t.seg); }
+  if (!list.length) return;
+  c.save(); c.lineCap = 'round'; c.lineJoin = 'round';
+  PIPE.forEach(([w, col, hotCol], i) => {
+    c.lineWidth = s * w;
+    for (const t of list) {
+      c.strokeStyle = t.hot ? hotCol : col;
+      if (i === 0) { c.shadowColor = t.hot ? 'rgba(248,113,113,.9)' : 'transparent'; c.shadowBlur = t.hot ? s * 0.4 : 0; }
+      line(c, ...t.seg);
+    }
+    c.shadowBlur = 0;
+  });
+  c.lineWidth = s * 0.054; c.strokeStyle = 'rgba(255,255,255,.95)';
+  const gx = -0.031 * s, gy = -0.049 * s;
+  for (const t of list) { const [x1, y1, x2, y2] = t.seg; line(c, x1 + gx, y1 + gy, x2 + gx, y2 + gy); }
   c.restore();
 }
 // a voltmeter lying along the circuit's own wires is drawn bowed out to the side (signed px, local +y)
@@ -706,9 +712,10 @@ function drawCarriers(c, e, dt) {
   if (Lc <= 0) return;
   const a = P(e, 1), b = P(e, 2), ux = (b.x - a.x) / Lc, uy = (b.y - a.y) / Lc;
   const ang = Math.atan2(b.y - a.y, b.x - a.x) + (v < 0 ? Math.PI : 0);
-  const off = ((e.phase % SPACING) + SPACING) % SPACING, s = cell;
+  const SP = mode === 'electron' ? SPACING * 1.13 : SPACING;
+  const off = ((e.phase % SP) + SP) % SP, s = cell;
   const hide = e.type === 'wire' ? -1 : Math.min(SYMW[e.type], Lc * 0.92) / 2 + 0.06;   // hidden inside the part's symbol
-  for (let d = off; d < Lc; d += SPACING) {
+  for (let d = off; d < Lc; d += SP) {
     if (Math.abs(d - Lc / 2) < hide) continue;
     const x = a.x + ux * d, y = a.y + uy * d;
     if (mode === 'conventional') {
@@ -717,9 +724,12 @@ function drawCarriers(c, e, dt) {
       c.beginPath(); c.moveTo(k, 0); c.lineTo(-k * 0.85, -k * 0.8); c.lineTo(-k * 0.4, 0); c.lineTo(-k * 0.85, k * 0.8); c.closePath();
       c.fillStyle = COL.conv; c.fill(); c.restore();
     } else {
-      const r = s * 0.078;
-      c.beginPath(); c.arc(x, y, r, 0, Math.PI * 2); c.fillStyle = COL.elec; c.fill();
-      c.strokeStyle = '#fff'; c.lineWidth = Math.max(1.2, r * 0.38); line(c, x - r * 0.5, y, x + r * 0.5, y);
+      const r = s * 0.116;                           // about 70% of the pipe's width
+      const g = c.createRadialGradient(x - r * 0.35, y - r * 0.4, r * 0.1, x, y, r);
+      g.addColorStop(0, '#6fb2ff'); g.addColorStop(0.55, '#1f7ae0'); g.addColorStop(1, '#1458a8');
+      c.beginPath(); c.arc(x, y, r, 0, Math.PI * 2); c.fillStyle = g; c.fill();
+      c.lineWidth = Math.max(1, s * 0.015); c.strokeStyle = 'rgba(10,40,90,.55)'; c.stroke();
+      c.strokeStyle = '#fff'; c.lineCap = 'round'; c.lineWidth = Math.max(1.8, r * 0.32); line(c, x - r * 0.5, y, x + r * 0.5, y);
     }
   }
 }
@@ -735,7 +745,7 @@ function drawNodes(c) {
     const [gx, gy] = pp(k), x = gx * s, y = gy * s;
     if (n === 1) {          // loose end
       c.beginPath(); c.arc(x, y, s * 0.17, 0, Math.PI * 2);
-      c.fillStyle = '#fff'; c.fill(); c.lineWidth = s * 0.06; c.strokeStyle = COL.tube; c.stroke();
+      c.fillStyle = '#eef6ff'; c.fill(); c.lineWidth = s * 0.05; c.strokeStyle = '#56708d'; c.stroke();
     }                       // junctions: no marker — the tubes simply join
   }
 }
