@@ -477,6 +477,7 @@ function bulbCenter(e) {
 }
 
 // tube segments (wires and part leads), in pixels
+const RES_LW = 0.095;                           // resistor line weight (× cell)
 function tubeSegs(e, a, b, s) {
   if (e.type === 'voltmeter') return [];
   if (e.type === 'wire' || e.type === 'fuse' || e.type === 'ammeter') return [[a.x, a.y, b.x, b.y]];   // the pipe runs straight behind a fuse or ammeter
@@ -486,6 +487,11 @@ function tubeSegs(e, a, b, s) {
   if (e.type === 'battery') {     // leads run straight into the plates: square ends, sides parallel to the terminal
     const g = s * 0.12, A = [a.x, a.y, a.x + ux * (m - g), a.y + uy * (m - g)], B = [a.x + ux * (m + g), a.y + uy * (m + g), b.x, b.y];
     A.plateEnd = 1; B.plateEnd = 0;   // which end meets the battery plate (0 = start, 1 = end); 'flat' would clash with Array.prototype.flat
+    return [A, B];
+  }
+  if (e.type === 'resistor') {    // pipe ends square at the centre of the resistor's end collars
+    const k = w / 2 - s * RES_LW / 2, A = [a.x, a.y, a.x + ux * (m - k), a.y + uy * (m - k)], B = [a.x + ux * (m + k), a.y + uy * (m + k), b.x, b.y];
+    A.plateEnd = 1; B.plateEnd = 0;
     return [A, B];
   }
   const cap = s * TUBE_OUT / 2;
@@ -571,12 +577,13 @@ function drawSymbol(c, e, a, b, s) {
       c.restore();
       break;
     }
-    case 'resistor': {
-      const x0 = m - w / 2, n = 6, amp = s * 0.24;
-      c.lineWidth = s * 0.11; c.strokeStyle = COL.res;
-      c.beginPath(); c.moveTo(x0, 0);
-      for (let i = 0; i < n; i++) c.lineTo(x0 + w * (i + 0.5) / n, i % 2 ? amp : -amp);
-      c.lineTo(x0 + w, 0); c.stroke();
+    case 'resistor': {           // rounded zigzag between two pipe-height collars, all one line weight
+      const lw = s * RES_LW, a0 = m - w / 2 + lw / 2, b0 = m + w / 2 - lw / 2, n = 6, d = (b0 - a0) / n, amp = s * 0.19, ch = s * 0.34;
+      c.lineWidth = lw; c.strokeStyle = COL.res; c.lineCap = 'butt'; c.lineJoin = 'round';
+      c.beginPath(); c.moveTo(a0, 0);
+      for (let i = 0; i < n; i++) c.lineTo(a0 + d * (i + 0.5), i % 2 ? amp : -amp);
+      c.lineTo(b0, 0); c.stroke();
+      c.fillStyle = COL.res; c.fillRect(a0 - lw / 2, -ch / 2, lw, ch); c.fillRect(b0 - lw / 2, -ch / 2, lw, ch);
       break;
     }
     case 'battery': {            // end 1 = negative, end 2 = positive
