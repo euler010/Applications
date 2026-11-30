@@ -9,7 +9,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
   :root{
-    --bg:#dcebfb; --panel:#ffffff; --ink:#1d2433; --muted:#5b6478; --line:#dde2ec;
+    --bg:#ffffff; --panel:#dcebfb; --ink:#1d2433; --muted:#5b6478; --line:#dde2ec;
     --accent:#2563eb; --conv:#e4572e; --elec:#1f7ae0; --danger:#dc2626; --ok:#16a34a;
   }
   *{box-sizing:border-box}
@@ -18,12 +18,12 @@
     font-family:"Inter",system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;font-variant-numeric:tabular-nums}
   button,input{font-family:inherit}
   #app{display:flex;flex-direction:row-reverse;height:100vh;width:100vw}
-  #side{width:clamp(20rem,24vw,34rem);flex:none;background:var(--panel);border-left:1px solid var(--line);
+  #side{width:clamp(20rem,24vw,34rem);flex:none;background:var(--panel);border-left:1px solid #c4d7ee;
     display:flex;flex-direction:column;overflow-y:auto;transition:background .15s}
-  #side{scrollbar-width:auto;scrollbar-color:#b9d4f1 #ffffff}
+  #side{scrollbar-width:auto;scrollbar-color:#ffffff #c9def5}
   #side::-webkit-scrollbar{width:18px}
-  #side::-webkit-scrollbar-track{background:#ffffff;border-left:1px solid var(--line)}
-  #side::-webkit-scrollbar-thumb{background:#dcebfb;border:3px solid #64748b;border-radius:10px;background-clip:padding-box;min-height:48px}
+  #side::-webkit-scrollbar-track{background:#dcebfb;border-left:1px solid #c4d7ee}
+  #side::-webkit-scrollbar-thumb{background:#ffffff;border:3px solid #64748b;border-radius:10px;background-clip:padding-box;min-height:48px}
   #side::-webkit-scrollbar-thumb:hover{border-color:#334155}
   #side.trash{background:#fff1f1}
   #side.trash::after{content:"Drop here to delete";position:sticky;bottom:0;display:block;text-align:center;
@@ -616,7 +616,7 @@ function textAt(c, txt, x, y, nx, ny, size, color, bold) {
     const y0 = c.textBaseline === 'top' ? y : c.textBaseline === 'bottom' ? y - size : y - size / 2;
     measuring.push([x0, y0, x0 + w, y0 + size]); return;
   }
-  c.lineWidth = size * 0.28; c.strokeStyle = 'rgba(220,235,251,.95)'; c.lineJoin = 'round';
+  c.lineWidth = size * 0.28; c.strokeStyle = 'rgba(255,255,255,.95)'; c.lineJoin = 'round';
   c.strokeText(txt, x, y); c.fillStyle = color; c.fillText(txt, x, y);
 }
 function nameLabel(e) {
