@@ -1839,12 +1839,12 @@ const EX = {   // meters: end 2 is the + terminal
   ],
   parallel2: (() => {        // three switched bulb branches, each with its own ammeter, plus one for the total
     const L = [];
-    [[2, 4], [6, 3], [10, 2]].forEach(([y, R]) => L.push(
-      ['wire', 1, y, 3, y], ['switch', 3, y, 4, y, {closed: false}], ['wire', 4, y, 7, y],
-      ['ammeter', 7, y, 8, y], ['wire', 8, y, 10, y], ['bulb', 10, y, 11, y, {R}], ['wire', 11, y, 13, y]));
-    for (const x of [1, 13]) L.push(['wire', x, 2, x, 6], ['wire', x, 6, x, 10], ['wire', x, 10, x, 14]);
-    L.push(['wire', 1, 14, 4, 14], ['ammeter', 4, 14, 5, 14], ['wire', 5, 14, 9, 14],
-           ['battery', 10, 14, 9, 14, {emf: 24}], ['wire', 10, 14, 13, 14]);
+    [[2, 4], [5, 3], [8, 2]].forEach(([y, R]) => L.push(
+      ['wire', 1, y, 3, y], ['switch', 3, y, 5, y, {closed: false}], ['wire', 5, y, 6, y],
+      ['ammeter', 6, y, 8, y], ['wire', 8, y, 9, y], ['bulb', 9, y, 11, y, {R}], ['wire', 11, y, 13, y]));
+    for (const x of [1, 13]) L.push(['wire', x, 2, x, 5], ['wire', x, 5, x, 8], ['wire', x, 8, x, 11]);
+    L.push(['wire', 1, 11, 4, 11], ['ammeter', 4, 11, 6, 11], ['wire', 6, 11, 8, 11],
+           ['battery', 10, 11, 8, 11, {emf: 24}], ['wire', 10, 11, 13, 11]);
     return L;
   })(),
   combo: [
