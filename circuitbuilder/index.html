@@ -741,38 +741,52 @@ function drawLabels(c, e) {
   }
 }
 // ---- charge flow: elements carrying the same current one after another share one stream ("chain"),
-// so markers glide through corners and part joints. Where the current splits or enters a part's
-// symbol, markers fade in/out instead of popping.
-let chains = [], chainPhase = new Map(), flowEnds = new Set();
+// running from junction to junction. All chains share one clock: every chain holds a whole number of
+// marker spacings and its markers move so that one arrives at the chain's end exactly as the next
+// leaves every chain that starts there. So at a junction an arriving marker splits into one marker per
+// outgoing branch, and markers from merging branches arrive together and carry on as one. There is no
+// popping or fading at corners or junctions. A chain's speed still follows its current (adjusted a
+// little so its markers fit evenly).
+let chains = [], flowTheta = 0, flowIref = 1;
 function buildChains() {
   const live = els.filter(e => e.type !== 'voltmeter' && Math.abs(e.I) > 1e-6 && lenCells(e) > 0);
   const tail = e => e.I > 0 ? pk(e.x1, e.y1) : pk(e.x2, e.y2), head = e => e.I > 0 ? pk(e.x2, e.y2) : pk(e.x1, e.y1);
   const ins = new Map(), outs = new Map();
   for (const e of live) { const t = tail(e), h = head(e); (outs.get(t) || outs.set(t, []).get(t)).push(e); (ins.get(h) || ins.set(h, []).get(h)).push(e); }
   const pass = n => (ins.get(n) || []).length === 1 && (outs.get(n) || []).length === 1;   // simple pass-through node
-  flowEnds = new Set(); for (const n of new Set([...ins.keys(), ...outs.keys()])) if (!pass(n)) flowEnds.add(n);
-  const used = new Set(), newChains = [], newPhase = new Map();
+  const used = new Set(), newChains = [];
   const walk = start => {
     const list = []; let e = start, s0 = 0;
     while (e && !used.has(e)) {
       used.add(e); list.push(e); e.s0 = s0; s0 += lenCells(e);
       const h = head(e); e = pass(h) ? outs.get(h)[0] : null;
     }
-    const key = start.id, ch = {els: list, len: s0, I: Math.abs(start.I), phase: chainPhase.has(key) ? chainPhase.get(key) : 0, key};
+    const ch = {els: list, len: s0, I: Math.abs(start.I)};
     for (const x of list) x.chain = ch;
-    newChains.push(ch); newPhase.set(key, ch.phase);
+    newChains.push(ch);
   };
   for (const e of live) if (!used.has(e) && !pass(tail(e))) walk(e);      // chains starting at junctions / sources
   for (const e of live) if (!used.has(e)) walk(e);                          // closed loops with no junction
   for (const e of els) if (!live.includes(e)) e.chain = null;
-  chains = newChains; chainPhase = newPhase;
+  chains = newChains;
+  // reference current: the smallest chain current, so no branch is crowded (it gets SPACING; bigger currents spread out)
+  if (chains.length) {
+    let lo = Infinity; for (const ch of chains) lo = Math.min(lo, ch.I);
+    flowIref = lo;
+  }
+}
+const markerSpacing = () => mode === 'electron' ? SPACING * 1.13 : SPACING;
+function chainCount(ch) {                     // whole number of marker spacings on a chain
+  const SP = markerSpacing();
+  const want = ch.len * flowIref / (SP * ch.I);   // one marker per junction tick: spacing grows with the chain's speed (current)
+  const lo = Math.max(1, Math.ceil(ch.len / (SP * 3))), hi = Math.max(lo, Math.floor(ch.len / (SP * 0.35)));
+  return Math.min(hi, Math.max(lo, Math.round(want)));
 }
 function stepChains(dt) {
-  for (const ch of chains) {
-    let v = Math.min(MAX_SPEED, BASE_SPEED * speedMul * ch.I);
-    if (mode === 'electron') v = -v;
-    ch.phase += v * dt; chainPhase.set(ch.key, ch.phase);
-  }
+  const v = Math.min(MAX_SPEED, BASE_SPEED * speedMul * flowIref);   // speed of a chain carrying the reference current
+  const rate = v / markerSpacing();                                   // markers leaving each junction per second
+  flowTheta += (mode === 'electron' ? -1 : 1) * rate * dt;
+  flowTheta -= Math.floor(flowTheta);
 }
 function drawCarriers(c, e) {
   const ch = e.chain;
@@ -782,18 +796,17 @@ function drawCarriers(c, e) {
   const a = fwd ? P(e, 1) : P(e, 2), b = fwd ? P(e, 2) : P(e, 1);
   const ux = (b.x - a.x) / Lc, uy = (b.y - a.y) / Lc;
   const ang = Math.atan2(b.y - a.y, b.x - a.x) + (mode === 'electron' ? Math.PI : 0);
-  const SP = mode === 'electron' ? SPACING * 1.13 : SPACING;
-  const off = (((ch.phase - e.s0) % SP) + SP) % SP, s = cell;
+  const k = chainCount(ch), SP = ch.len / k, s = cell;
+  const first = Math.ceil((e.s0 / SP) - flowTheta - 1e-9);           // first marker j with (θ + j)·SP ≥ s0
+  const off = (flowTheta + first) * SP - e.s0;
   const hide = e.type === 'wire' || e.type === 'fuse' || e.type === 'ammeter' ? -1 : Math.min(SYMW[e.type], Lc * 0.92) / 2 + 0.06;   // hidden inside the part's symbol (fuse: flows behind its pill)
   const FADE = 0.32;
-  const tailEnd = flowEnds.has(fwd ? pk(e.x1, e.y1) : pk(e.x2, e.y2)), headEnd = flowEnds.has(fwd ? pk(e.x2, e.y2) : pk(e.x1, e.y1));
-  for (let d = off; d < Lc; d += SP) {
+  const last = e === ch.els[ch.els.length - 1];
+  for (let d = off; last ? d <= Lc + 1e-9 : d < Lc; d += SP) {
     const toSym = Math.abs(d - Lc / 2) - hide;
     if (toSym < 0) continue;
     let alpha = 1;
     if (hide > 0) alpha = Math.min(alpha, toSym / FADE);
-    if (tailEnd) alpha = Math.min(alpha, d / FADE);
-    if (headEnd) alpha = Math.min(alpha, (Lc - d) / FADE);
     if (alpha <= 0.02) continue;
     c.globalAlpha = Math.min(1, alpha);
     const x = a.x + ux * d, y = a.y + uy * d;
