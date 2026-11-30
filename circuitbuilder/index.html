@@ -469,7 +469,7 @@ function bulbCenter(e) {
 // tube segments (wires and part leads), in pixels
 function tubeSegs(e, a, b, s) {
   if (e.type === 'voltmeter') return [];
-  if (e.type === 'wire' || e.type === 'fuse') return [[a.x, a.y, b.x, b.y]];   // the pipe runs straight behind a fuse
+  if (e.type === 'wire' || e.type === 'fuse' || e.type === 'ammeter') return [[a.x, a.y, b.x, b.y]];   // the pipe runs straight behind a fuse or ammeter
   const dx = b.x - a.x, dy = b.y - a.y, L = Math.hypot(dx, dy);
   if (L < 1) return [];
   const w = Math.min(SYMW[e.type] * s, L * 0.92), ux = dx / L, uy = dy / L, m = L / 2;
@@ -784,7 +784,7 @@ function drawCarriers(c, e) {
   const ang = Math.atan2(b.y - a.y, b.x - a.x) + (mode === 'electron' ? Math.PI : 0);
   const SP = mode === 'electron' ? SPACING * 1.13 : SPACING;
   const off = (((ch.phase - e.s0) % SP) + SP) % SP, s = cell;
-  const hide = e.type === 'wire' || e.type === 'fuse' ? -1 : Math.min(SYMW[e.type], Lc * 0.92) / 2 + 0.06;   // hidden inside the part's symbol (fuse: flows behind its pill)
+  const hide = e.type === 'wire' || e.type === 'fuse' || e.type === 'ammeter' ? -1 : Math.min(SYMW[e.type], Lc * 0.92) / 2 + 0.06;   // hidden inside the part's symbol (fuse: flows behind its pill)
   const FADE = 0.32;
   const tailEnd = flowEnds.has(fwd ? pk(e.x1, e.y1) : pk(e.x2, e.y2)), headEnd = flowEnds.has(fwd ? pk(e.x2, e.y2) : pk(e.x1, e.y1));
   for (let d = off; d < Lc; d += SP) {
