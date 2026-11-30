@@ -144,7 +144,7 @@
 
     <div class="sec">
       <label class="row" style="margin-top:0"><input type="checkbox" id="chkVals"> Show values on parts</label>
-      <label class="row">Speed <input type="range" id="spd" min="0.25" max="4" step="0.05" value="1"></label>
+      <label class="row">Speed <input type="range" id="spd" min="0.2" max="5" step="0.05" value="1"></label>
     </div>
 
     <div class="sec" id="selSec" style="display:none">
@@ -190,7 +190,7 @@
 // ---------- constants ----------
 const R_BATT_MIN = 1e-4;    // smallest internal resistance used (so a shorted ideal battery gives a huge but finite current)
 const LEAK = 1e-9;          // tiny conductance from every node to ground (handles floating parts)
-const BASE_SPEED = 0.75;    // grid cells per second per amp
+const BASE_SPEED = 0.1875;  // grid cells per second per amp at the default speed (the old slowest setting)
 const MAX_SPEED = 10;
 const SPACING = 0.5;        // spacing of charge markers, in cells
 const TUBE_OUT = 0.34, TUBE_IN = 0.22;       // tube widths (× cell)
