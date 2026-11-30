@@ -34,7 +34,11 @@
   canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; display: block; }
 
   /* ---------- phones: rearranged layout ---------- */
-  #hud, #hudBanner, #defs { display: none; }
+  #hud, #hudBanner, #defs, #springCtl { display: none; }
+  body.phone.springTab #springCtl { display: flex; gap: 8px; padding: 0 8px 6px; background: #e9edf2; }
+  #springCtl button { min-height: 44px; padding: 0 16px; border: 2px solid #475569; border-radius: 10px; background: #fff;
+    color: #334155; font: 600 15px Inter, system-ui, sans-serif; cursor: pointer; white-space: nowrap; }
+  #springCtl button:disabled { opacity: .5; cursor: default; }
   body.phone header { padding: 6px 8px; gap: 8px; flex-wrap: nowrap; }
   body.phone.portrait header { display: grid; grid-template-columns: minmax(0, 1fr) auto; row-gap: 6px; }
   body.phone.portrait header h1 { grid-column: 1 / -1; font-size: 16px; margin: 0; }
@@ -78,6 +82,7 @@
   <div id="hudText"><div id="hudRead"></div><div id="hudMsg"></div></div>
   <button id="hudInfo" aria-label="Definitions">i</button>
 </div>
+<div id="springCtl"><button id="btnPause">Pause</button><button id="btnEq">Return to equilibrium</button></div>
 <div class="stage" id="stage"><canvas id="cv"></canvas><div id="hudBanner"></div></div>
 <div id="defs"><div id="defsCard">
   <p>A <b>conservative force</b> is one in which the work done by the force as an object moves from one point to another is independent of the path taken.</p>
@@ -1729,7 +1734,9 @@ function SpringScene() {
     if (!p || p.x < r.x || p.x > r.x + r.w || p.y < r.y || p.y > r.y + r.h) bannerHidden = true;
   }
   let axisMin = -30, axisT = performance.now();
+  let paused = false, returning = false;   // Pause button / Return to equilibrium button
   function reset() {
+    paused = false; returning = false;
     axisMin = -30;
     bannerHidden = false; bannerRect = null;
     trials = [];
@@ -1847,6 +1854,8 @@ function SpringScene() {
     const now = performance.now();
     const dt = Math.min(0.033, (now - lastT) / 1000); lastT = now; frameDt = dt;
     if (!active || dragging || done) return;
+    if (paused) return;
+    if (returning) { stepReturn(dt, now); return; }
     if (Math.abs(active.v) < 1e-4 && Math.abs(xm(active.x)) < 1e-4) return;
     const steps = 8, h = dt / steps;
     for (let i = 0; i < steps; i++) {
@@ -1860,7 +1869,60 @@ function SpringScene() {
     }
   }
 
+  // glide back to equilibrium: quick but continuous (fast when far, easing in at the end);
+  // work, distance and the trace keep recording the whole way
+  function stepReturn(dt, now) {
+    const x = xm(active.x);
+    if (Math.abs(x) < 0.002) { moveToX(X0); active.v = 0; returning = false; return; }
+    const sp = Math.min(3, Math.max(0.6, 5 * Math.abs(x)));      // m/s
+    const sx = active.x;
+    if (moveToX(active.x - Math.sign(x) * Math.min(Math.abs(x), sp * dt) * PPM)) { returning = false; return; }
+    if (Math.abs(active.x - sx) > 0.01) { vel.x = Math.sign(active.x - sx); vel.y = 0; lastMove = now; }
+    active.v = 0;
+  }
+
+  /* ---------- Pause / Return to equilibrium ---------- */
+  const isMoving = () => active && (returning || Math.abs(active.v) > 1e-3);
+  function ctlState() {
+    const ok = !!active && !done && !dragging;
+    return {
+      paused,
+      canPause: ok && (paused || isMoving()),
+      canReturn: ok && (Math.abs(xm(active ? active.x : X0)) > 0.002 || (active && Math.abs(active.v) > 1e-3)) && !(returning && !paused),
+    };
+  }
+  function pauseToggle() { const c = ctlState(); if (c.canPause) paused = !paused; }
+  function returnEq() { const c = ctlState(); if (c.canReturn) { paused = false; returning = true; active.v = 0; } }
+  // buttons in the upper-right corner of the gray floor
+  const BTN = { y: ROOM.floor + 10, h: 40 };
+  const btnRects = () => {
+    const rw = 214, pw = 104, gap = 10, right = ROOM.right - 10;
+    return [
+      { id: "pause", x: right - rw - gap - pw, w: pw },
+      { id: "eq", x: right - rw, w: rw },
+    ];
+  };
+  function ctlHit(p) {
+    return btnRects().find(b => p.x >= b.x && p.x <= b.x + b.w && p.y >= BTN.y && p.y <= BTN.y + BTN.h) || null;
+  }
+  function drawControls() {
+    if (HUD_MODE) return;   // phones get page buttons instead
+    const c = ctlState();
+    for (const b of btnRects()) {
+      const enabled = b.id === "pause" ? c.canPause : c.canReturn;
+      const label = b.id === "pause" ? (c.paused ? "Resume" : "Pause") : "Return to equilibrium";
+      ctx.save();
+      ctx.globalAlpha = enabled ? 1 : 0.5;
+      ctx.fillStyle = b.id === "pause" && c.paused ? "#f1f5f9" : "#ffffff";
+      ctx.strokeStyle = "#475569"; ctx.lineWidth = 2;
+      roundRect(b.x, BTN.y, b.w, BTN.h, 10); ctx.fill(); ctx.stroke();
+      text(label, b.x + b.w / 2, BTN.y + BTN.h / 2 + 1, 16, "#334155", "center", 600);
+      ctx.restore();
+    }
+  }
+
   function lock() {
+    paused = false; returning = false;
     active.v = 0;
     active.trace.push({ x: TARGET.x, t: active.tt + 0.03 });
     const ox = active.x, oy = active.y;
@@ -1875,9 +1937,13 @@ function SpringScene() {
 
   /* ---------- input ---------- */
   function down(p) {
+    if (!HUD_MODE) {
+      const b = ctlHit(p);
+      if (b) { if (b.id === "pause") pauseToggle(); else returnEq(); return; }
+    }
     if (!active || done) return;
     if (Math.abs(p.x - active.x) <= HALF + GRAB_PAD && Math.abs(p.y - active.y) <= HALF + GRAB_PAD) {
-      dragging = true; active.v = 0; dragV = 0; lastDrag = null;
+      dragging = true; active.v = 0; dragV = 0; lastDrag = null; paused = false; returning = false;
       grab = { x: p.x - active.x, y: p.y - active.y };
       return true;
     }
@@ -1902,6 +1968,7 @@ function SpringScene() {
     dragging = false; dragV = 0; lastDrag = null;
   }
   function hover(p) {
+    if (!HUD_MODE && ctlHit(p)) return "pointer";
     return active && !done && Math.abs(p.x - active.x) <= HALF + GRAB_PAD && Math.abs(p.y - active.y) <= HALF + GRAB_PAD;
   }
 
@@ -2073,7 +2140,7 @@ function SpringScene() {
 
     // displacement: drawn just above the block, tail above the center dot
     const now = performance.now();
-    const moving = now - lastMove < 120 && (dragging || Math.abs(active.v) > 0.02);
+    const moving = now - lastMove < 120 && (dragging || returning || Math.abs(active.v) > 0.02);
     const d = ds.update(active.path, active.x, active.y, moving);
     if (d.alpha > 0.02) {
       const ux = Math.sign(d.ux) || 1;
@@ -2252,13 +2319,14 @@ function SpringScene() {
       drawVectors();
     }
     for (const s of labelSpots()) drawBadge(s.x, s.y, s.idx, 15);
+    drawControls();
     drawReadout();
     drawStatus();
     drawPanel();
   }
 
   reset();
-  return { reset, draw, down, move, up, hover, outsideClick };
+  return { reset, draw, down, move, up, hover, outsideClick, ctlState, pauseToggle, returnEq };
 }
 
 
@@ -2367,6 +2435,7 @@ function selectTab(id) {
   const def = SCENES.find(s => s.id === id);
   if (!instances[id]) instances[id] = def.make();
   current = instances[id];
+  document.body.classList.toggle("springTab", id === "spring");
   [...tabsEl.children].forEach(b => b.classList.toggle("active", b.dataset.id === id));
 }
 SCENES.forEach(s => {
@@ -2407,7 +2476,8 @@ cv.addEventListener("pointermove", e => {
   if (pid !== null && e.pointerId === pid) current.move(p);
   else {
     infoHover = !PHONE && onInfo(p);
-    cv.style.cursor = infoHover ? "pointer" : (!infoOpen && current && current.hover(p)) ? "grab" : "default";
+    const hv = !infoOpen && current ? current.hover(p) : false;
+    cv.style.cursor = infoHover || hv === "pointer" ? "pointer" : hv ? "grab" : "default";
   }
 });
 function release(e) {
@@ -2417,6 +2487,18 @@ cv.addEventListener("pointerup", release);
 cv.addEventListener("pointercancel", release);
 cv.addEventListener("lostpointercapture", release);   // e.g. a SmartBoard gesture or a pop-up interrupts the drag
 window.addEventListener("blur", endDrag);              // switching windows mid-drag
+
+/* ---------- phone buttons for the Spring tab ---------- */
+const btnPause = document.getElementById("btnPause"), btnEq = document.getElementById("btnEq");
+btnPause.addEventListener("click", () => current && current.pauseToggle && current.pauseToggle());
+btnEq.addEventListener("click", () => current && current.returnEq && current.returnEq());
+function renderSpringCtl() {
+  if (!PHONE || !current || !current.ctlState) return;
+  const c = current.ctlState();
+  const label = c.paused ? "Resume" : "Pause";
+  if (btnPause.textContent !== label) btnPause.textContent = label;
+  btnPause.disabled = !c.canPause; btnEq.disabled = !c.canReturn;
+}
 
 /* ---------- render loop ---------- */
 function frame() {
@@ -2433,6 +2515,7 @@ function frame() {
     ctx.restore();
   });
   renderHud();
+  renderSpringCtl();
   requestAnimationFrame(frame);
 }
 
