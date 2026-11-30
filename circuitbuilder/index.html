@@ -891,13 +891,28 @@ function buildChains() {
     p.ch = e.chain; p.d = e.s0 + de; p.ch.parts.push(p); kept.push(p);
   }
   particles = kept;
-  // a chain with no markers (new current) is filled evenly
+  // a chain with no markers (new current) is filled evenly; empty stretches left by an edit are filled in,
+  // and markers squeezed too close together are thinned out, so spacing stays even after any change
   const SP = SPACING;
-  for (const ch of chains) if (!ch.parts.length) {
-    const k = Math.max(1, Math.round(ch.len / SP));
-    for (let j = 0; j < k; j++) { const p = {ch, d: (j + 0.5) * ch.len / k}; ch.parts.push(p); particles.push(p); }
+  for (const ch of chains) {
+    if (!ch.parts.length) {
+      const k = Math.max(1, Math.round(ch.len / SP));
+      for (let j = 0; j < k; j++) ch.parts.push({ch, d: (j + 0.5) * ch.len / k});
+    } else {
+      ch.parts.sort((p, q) => p.d - q.d);
+      const ds = [-SP / 2, ...ch.parts.map(p => p.d), ch.len + SP / 2], add = [];
+      for (let i = 1; i < ds.length; i++) {
+        const g = ds[i] - ds[i - 1], k = Math.round(g / SP) - 1;           // markers that fit in this gap
+        for (let j = 1; j <= k; j++) { const d = ds[i - 1] + g * j / (k + 1); if (d >= 0 && d <= ch.len) add.push({ch, d}); }
+      }
+      ch.parts.push(...add);
+    }
+    ch.parts.sort((p, q) => p.d - q.d);
+    const thin = [];
+    for (const p of ch.parts) if (!thin.length || p.d - thin[thin.length - 1].d > SP * 0.3) thin.push(p);
+    ch.parts = thin;
   }
-  for (const ch of chains) ch.parts.sort((p, q) => p.d - q.d);
+  particles = chains.flatMap(ch => ch.parts);
   // speeds: proportional to current; if the biggest would be too fast, all slow down together (ratios kept)
   let hi = 0; for (const ch of chains) hi = Math.max(hi, ch.I);
   flowScale = hi > 0 ? Math.min(1, MAX_SPEED / (BASE_SPEED * hi * 3)) : 1;
@@ -1673,6 +1688,7 @@ function removeEl(e, heal = true, record = true) {
   els = els.filter(x => x !== e);
   if (sel === e) sel = null;
   select(sel); solve();
+  if (appMode === 'build' && els.length) fitView(true, true, true);   // re-centre and rescale to what's left
 }
 function rotate(e) {
   pushUndo();
