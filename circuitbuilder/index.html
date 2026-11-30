@@ -92,6 +92,8 @@
   #myBox{display:none;margin-top:.75rem;background:#eef4ff;border:1px solid #c7d7fe;border-radius:.6rem;padding:.6rem .75rem}
   #myBox p{margin:0 0 .5rem;font-size:.95rem;color:var(--ink);line-height:1.4}
   #myBox button{width:100%}
+  #modeSeg{position:absolute;top:1rem;right:1rem;z-index:4;display:none;background:#fff;box-shadow:0 4px 14px rgba(15,23,42,.10)}
+  #modeSeg button{white-space:nowrap;padding:.55rem 1rem}
   #zoomCtl{position:absolute;right:1rem;bottom:1rem;display:none;flex-direction:column;gap:.45rem;z-index:4}
   #zoomCtl button{width:3.2rem;height:3.2rem;border-radius:.7rem;border:1px solid var(--line);background:#fff;
     font:600 1.9rem/1 Inter,system-ui,sans-serif;color:var(--ink);cursor:pointer;box-shadow:0 4px 14px rgba(15,23,42,.12)}
@@ -166,17 +168,15 @@
       </div>
     </div>
 
-    <div class="sec" style="margin-top:auto;border-bottom:0">
-        <div class="seg" id="modeSeg">
-          <button data-mode="conventional" class="on">Conventional current</button>
-          <button data-mode="electron">Electron flow</button>
-        </div>
-    </div>
   </aside>
   <main id="main">
     <canvas id="cv"></canvas>
     <div id="legend"></div>
     <div id="emptyHint"><b>Draw your circuit</b>Sketch the wires freehand.<br>Press <i>Create circuit</i> and they'll be straightened.</div>
+    <div class="seg" id="modeSeg">
+      <button data-mode="conventional" class="on">Conventional current</button>
+      <button data-mode="electron">Electron flow</button>
+    </div>
     <div id="zoomCtl"><button id="zOut" aria-label="Zoom out" title="Zoom out">−</button><button id="zIn" aria-label="Zoom in" title="Zoom in">+</button></div>
     <div id="pop"></div>
     <div id="banner">⚠ Short circuit! The current is extremely large.</div>
@@ -947,16 +947,18 @@ function fitView(force, animate, snug) {
   const C = bb.core, Lb = bb.lab;
   const lg = document.getElementById('legend'), topPx = lg && lg.offsetHeight ? lg.offsetTop + lg.offsetHeight + 8 : 0;
   const bh = H - topPx, mX = W * MARGIN, mY = bh * MARGIN;
+  const ms = document.getElementById('modeSeg'), segB = ms && ms.offsetHeight ? ms.offsetTop + ms.offsetHeight : 0;
+  const labTop = Math.max(topPx, segB) + EDGE;          // captions stay below the flow selector
   const sx = (x, c, o) => x * c + o;
   const fits = sx(C.minx, cell, ox) >= mX && sx(C.maxx, cell, ox) <= W - mX && sx(C.miny, cell, oy) >= topPx + mY && sx(C.maxy, cell, oy) <= H - mY &&
-               (!Lb || (sx(Lb.minx, cell, ox) >= EDGE && sx(Lb.maxx, cell, ox) <= W - EDGE && sx(Lb.miny, cell, oy) >= topPx + EDGE && sx(Lb.maxy, cell, oy) <= H - EDGE));
+               (!Lb || (sx(Lb.minx, cell, ox) >= EDGE && sx(Lb.maxx, cell, ox) <= W - EDGE && sx(Lb.miny, cell, oy) >= labTop && sx(Lb.maxy, cell, oy) <= H - EDGE));
   if (fits && !force) return;
   const cx = (C.minx + C.maxx) / 2, cy = (C.miny + C.maxy) / 2;          // centre of the circuit itself
   let z = Math.min(snug ? 2 : 1, (W - 2 * mX) / ((C.maxx - C.minx) * baseCell), (bh - 2 * mY) / ((C.maxy - C.miny) * baseCell));
   if (Lb) {                     // keep captions on the board: zoom out only as much as they need
-    const hw = W / 2 - EDGE, hh = bh / 2 - EDGE;
+    const hw = W / 2 - EDGE, midY = topPx + bh / 2;
     const lim = (d, room) => d > 1e-6 ? room / (d * baseCell) : Infinity;
-    z = Math.min(z, lim(cx - Lb.minx, hw), lim(Lb.maxx - cx, hw), lim(cy - Lb.miny, hh), lim(Lb.maxy - cy, hh));
+    z = Math.min(z, lim(cx - Lb.minx, hw), lim(Lb.maxx - cx, hw), lim(cy - Lb.miny, midY - labTop), lim(Lb.maxy - cy, H - EDGE - midY));
   }
   z = Math.max(MIN_ZOOM, z);
   const c = baseCell * z;
@@ -1645,6 +1647,7 @@ function updateUI() {
   if (d) locked = false;
   $('btnEdit').style.display = d ? 'none' : '';
   $('btnLock').style.display = d ? 'none' : '';
+  $('modeSeg').style.display = d ? 'none' : 'flex';
   $('btnEdit').disabled = locked;
   const padlock = open => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="${open ? 'M8 11V7a4 4 0 0 1 7.5-2' : 'M8 11V7a4 4 0 0 1 8 0v4'}"/></svg>`;
   $('btnLock').innerHTML = locked ? padlock(false) + 'Unlock' : padlock(true) + 'Lock';
