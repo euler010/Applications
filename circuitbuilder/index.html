@@ -74,7 +74,7 @@
   .help b{color:var(--ink)}
   #main{flex:1;position:relative;min-width:0}
   #cv{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block;cursor:crosshair}
-  #legend{position:absolute;left:50%;top:1rem;transform:translateX(-50%);text-align:center;background:rgba(255,255,255,.94);border:1px solid var(--line);border-radius:.6rem;
+  #legend{position:absolute;left:50%;top:25%;transform:translateX(-50%);transition:opacity .2s ease;text-align:center;background:rgba(255,255,255,.94);border:1px solid var(--line);border-radius:.6rem;
     padding:.55rem .9rem;font-size:1.05rem;display:flex;align-items:center;gap:.55rem;pointer-events:none;max-width:min(70%,48rem)}
   #legend svg{flex:none}
   #emptyHint{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);text-align:center;pointer-events:none;
@@ -172,7 +172,6 @@
   <main id="main">
     <canvas id="cv"></canvas>
     <div id="legend"></div>
-    <div id="emptyHint"><b>Draw your circuit</b>Sketch the wires freehand.<br>Press <i>Create circuit</i> and they'll be straightened.</div>
     <div id="topRight">
       <div id="exWrap">
         <button class="b" id="btnEx" aria-haspopup="true" aria-expanded="false">Examples ▾</button>
@@ -1026,7 +1025,7 @@ function fitView(force, animate, snug) {
   const bb = visualBounds();
   if (!bb) { if (force) { zoom = 1; cell = baseCell; ox = oy = 0; } return; }
   const C = bb.core, Lb = bb.lab;
-  const lg = document.getElementById('legend'), topPx = lg && lg.offsetHeight ? lg.offsetTop + lg.offsetHeight + 8 : 0;
+  const topPx = 0;
   const bh = H - topPx, mX = W * MARGIN, mY = bh * MARGIN;
   const ms = document.getElementById('topRight'), segB = ms && ms.offsetHeight ? ms.getBoundingClientRect().bottom - main.getBoundingClientRect().top : 0;
   const labTop = Math.max(topPx, segB) + EDGE;          // captions stay below the flow selector
@@ -1109,6 +1108,7 @@ function updateUndoBtn() { const b = $('btnUndo'); if (b) b.disabled = !undoStac
 let lastPropKey = null, lastPropT = 0;           // groups one slider drag / typing burst into one undo step
 function drawDown(g) {
   if (morph) return;
+  dismissLegend();
   pushUndo();
   if (tool === 'free') {
     const pts = [{x: g.gx, y: g.gy}];
@@ -1716,7 +1716,7 @@ function undo() {
 }
 function setMode(m) {
   appMode = m; drag = null; hover = null; spliceHint = null; hidePop();
-  if (m === 'draw') { viewTarget = null; drawZoomMax = zoom; }
+  if (m === 'draw') { viewTarget = null; drawZoomMax = zoom; legendGone = false; }
   select(null);
   for (const e of els) { e.I = 0; e.phase = 0; }
   solve(); updateUI(); updateLegend();
@@ -1739,7 +1739,6 @@ function updateUI() {
   $('palNote').style.display = d ? '' : 'none';
   $('btnCreate').disabled = (!edges.size && !strokes.length) || !!morph;
   updateUndoBtn(); updateZoomBtns();
-  $('emptyHint').style.display = d && !edges.size && !strokes.length && !els.length && !morph ? '' : 'none';
   if (d) $('banner').style.display = 'none';
 }
 document.querySelectorAll('#toolSeg button').forEach(b => b.addEventListener('click', () => {
@@ -1758,10 +1757,18 @@ $('btnEdit').onclick = editWires;
 
 // ---------- display options ----------
 const legend = $('legend');
+// the instructions box fades out (0.2 s) as soon as the user starts drawing
+let legendGone = false;
+function dismissLegend() {
+  if (legendGone) return;
+  legendGone = true; legend.style.opacity = '0';
+  setTimeout(() => { if (legendGone) legend.style.display = 'none'; }, 200);
+}
 function updateLegend() {
   if (appMode === 'draw') {
-    legend.style.display = 'flex';
-    legend.innerHTML = `<span><b>Step 1 — Draw wires.</b> Sketch your circuit freehand. When it's done, press <b>Create circuit</b> to straighten it.</span>`;
+    if (legendGone) { legend.style.display = 'none'; return; }
+    legend.style.display = 'flex'; legend.style.opacity = '1';
+    legend.innerHTML = `<span><b>Draw wires.</b> Sketch your circuit freehand.<br>When it's done, press <b>Create circuit</b> to straighten it.</span>`;
     return;
   }
   legend.style.display = 'none';      // once the circuit is created the board needs no banner
