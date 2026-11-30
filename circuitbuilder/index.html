@@ -173,11 +173,16 @@
     <canvas id="cv"></canvas>
     <div id="legend"></div>
     <div id="topRight">
+      <div class="seg" id="modeSeg">
+        <button data-mode="conventional" class="on">Conventional current</button>
+        <button data-mode="electron">Electron flow</button>
+      </div>
       <div id="exWrap">
         <button class="b" id="btnEx" aria-haspopup="true" aria-expanded="false">Examples ▾</button>
         <div id="exMenu" role="menu">
           <button class="exItem" data-ex="series">Series</button>
-          <button class="exItem" data-ex="parallel">Parallel</button>
+          <button class="exItem" data-ex="parallel">Parallel 1</button>
+          <button class="exItem" data-ex="parallel2">Parallel 2</button>
           <button class="exItem" data-ex="combo">Combination</button>
           <div class="exSep"></div>
           <button class="exItem danger" id="btnClear">Start over</button>
@@ -186,10 +191,6 @@
             <button class="b primary" id="btnMine">↩ Back to my circuit</button>
           </div>
         </div>
-      </div>
-      <div class="seg" id="modeSeg">
-        <button data-mode="conventional" class="on">Conventional current</button>
-        <button data-mode="electron">Electron flow</button>
       </div>
     </div>
     <div id="zoomCtl"><button id="zOut" aria-label="Zoom out" title="Zoom out">−</button><button id="zIn" aria-label="Zoom in" title="Zoom in">+</button></div>
@@ -1818,7 +1819,8 @@ const EX = {   // meters: end 2 is the + terminal
     ['battery', 3, 8, 3, 5, {emf: 12}], ['wire', 3, 5, 3, 3], ['wire', 3, 3, 5, 3],
     ['resistor', 5, 3, 7, 3, {R: 4}], ['wire', 7, 3, 9, 3], ['resistor', 9, 3, 11, 3, {R: 8}],
     ['wire', 11, 3, 13, 3], ['ammeter', 13, 5, 13, 3], ['wire', 13, 5, 13, 6],
-    ['switch', 13, 6, 13, 8, {closed: true}], ['wire', 13, 8, 13, 10], ['wire', 13, 10, 3, 10], ['wire', 3, 10, 3, 8],
+    ['switch', 13, 6, 13, 8, {closed: true}], ['wire', 13, 8, 13, 10],
+    ['wire', 13, 10, 9, 10], ['fuse', 9, 10, 7, 10, {rating: 5}], ['wire', 7, 10, 3, 10], ['wire', 3, 10, 3, 8],
     ['voltmeter', 7, 3, 5, 3]
   ],
   parallel: [
@@ -1828,6 +1830,16 @@ const EX = {   // meters: end 2 is the + terminal
     ['wire', 13, 3, 13, 4], ['switch', 13, 4, 13, 6, {closed: true}], ['resistor', 13, 6, 13, 8, {R: 12}], ['wire', 13, 8, 13, 10],
     ['wire', 13, 10, 9, 10], ['wire', 9, 10, 3, 10], ['wire', 3, 10, 3, 8]
   ],
+  parallel2: (() => {        // three switched bulb branches, each with its own ammeter, plus one for the total
+    const L = [];
+    [[2, 4], [6, 3], [10, 2]].forEach(([y, R]) => L.push(
+      ['wire', 1, y, 3, y], ['switch', 3, y, 4, y, {closed: false}], ['wire', 4, y, 7, y],
+      ['ammeter', 7, y, 8, y], ['wire', 8, y, 10, y], ['bulb', 10, y, 11, y, {R}], ['wire', 11, y, 13, y]));
+    for (const x of [1, 13]) L.push(['wire', x, 2, x, 6], ['wire', x, 6, x, 10], ['wire', x, 10, x, 14]);
+    L.push(['wire', 1, 14, 4, 14], ['ammeter', 4, 14, 5, 14], ['wire', 5, 14, 9, 14],
+           ['battery', 10, 14, 9, 14, {emf: 24}], ['wire', 10, 14, 13, 14]);
+    return L;
+  })(),
   combo: [
     ['battery', 3, 8, 3, 5, {emf: 12}], ['wire', 3, 5, 3, 3], ['wire', 3, 3, 5, 3],
     ['resistor', 5, 3, 7, 3, {R: 2}], ['wire', 7, 3, 9, 3],
