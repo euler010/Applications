@@ -675,7 +675,7 @@ function nameLabel(e) {
 }
 function readingLabel(e) {
   switch (e.type) {
-    case 'resistor': return fmtA(e.I) + ',  ' + fmtV(e.V);
+    case 'resistor': return [fmtA(e.I), fmtV(e.V)];      // stacked, one value per line
     case 'bulb': return fmtA(e.I) + ',  ' + sig(e.I * e.I * e.R) + ' W';
     case 'battery': case 'fuse': return fmtA(e.I);
     case 'switch': return e.closed ? fmtA(e.I) : 'ΔV = ' + fmtV(e.V);
@@ -752,10 +752,13 @@ function labelItems(c, e) {
     add(textItem(c, nm, mx + nx * off, my + ny * off, nx, ny, s * 0.36, e.type === 'fuse' && e.blown ? COL.hot : COL.ink, true), {x: nx, y: ny}, 2);
   }
   if (showVals || e === sel) {
-    const rd = readingLabel(e);
-    if (rd) {
-      const off = e.type === 'battery' ? s * 0.66 : s * 0.46;
-      add(textItem(c, rd, mx - nx * off, my - ny * off, -nx, -ny, s * 0.32, '#475569', false), {x: -nx, y: -ny}, 3);
+    const rd = readingLabel(e), lines = Array.isArray(rd) ? rd : rd ? [rd] : [];
+    if (lines.length) {
+      const off = e.type === 'battery' ? s * 0.66 : s * 0.46, sp = s * 0.36;
+      add(group(lines.map((t, i) => Math.abs(ny) > 0.5 || lines.length === 1
+        ? (k => textItem(c, t, mx - nx * (off + k * sp), my - ny * (off + k * sp), -nx, -ny, s * 0.32, '#475569', false))(ny > 0.5 ? lines.length - 1 - i : i)   // stacked away from the wire, first line on top
+        : textItem(c, t, mx - nx * off, my + (i - (lines.length - 1) / 2) * sp, -nx, 0, s * 0.32, '#475569', false))),   // beside a vertical part, centred on it
+        {x: -nx, y: -ny}, 3);
     }
   }
   return out;
