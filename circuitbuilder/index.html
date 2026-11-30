@@ -248,6 +248,7 @@ const CUR = {
   cross: svgCur(`<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32"><g stroke-linecap="round"><path d="M16 3v10M16 19v10M3 16h10M19 16h10" stroke="#fff" stroke-width="5"/><path d="M16 3v10M16 19v10M3 16h10M19 16h10" stroke="#111827" stroke-width="2.6"/></g><circle cx="16" cy="16" r="2.2" fill="#111827" stroke="#fff" stroke-width="1.2"/></svg>`, 16, 16, 'crosshair'),
   move: svgCur(`<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32"><path d="M16 2l5 6h-3.2v6.2H24V11l6 5-6 5v-3.2h-6.2V24H21l-5 6-5-6h3.2v-6.2H8V21l-6-5 6-5v3.2h6.2V8H11z" fill="#111827" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/></svg>`, 16, 16, 'move'),
   point: svgCur(`<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32"><path d="M5 3l18 11.5-7.8 1.6 4.6 9.2-3.6 1.8-4.6-9.2L6 23.5z" fill="#111827" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/></svg>`, 5, 3, 'default'),
+  grab: svgCur(`<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32"><path d="M10.5 15V7.2a1.9 1.9 0 0 1 3.8 0V14V5.6a1.9 1.9 0 0 1 3.8 0V14V6.6a1.9 1.9 0 0 1 3.8 0V14.5V9.6a1.9 1.9 0 0 1 3.8 0V19c0 5.2-3.6 9-8.6 9h-1.2c-3 0-5-1.4-6.7-3.8L4.6 18.6a1.9 1.9 0 0 1 3-2.4l2.9 3.2z" fill="#111827" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/></svg>`, 15, 15, 'grab'),
   erase: svgCur(`<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32"><circle cx="16" cy="16" r="10" fill="rgba(220,38,38,.12)" stroke="#fff" stroke-width="5"/><circle cx="16" cy="16" r="10" fill="none" stroke="#111827" stroke-width="2.6"/></svg>`, 16, 16, 'cell')
 };
 
@@ -1544,8 +1545,13 @@ function drawPalette() {
 new ResizeObserver(drawPalette).observe(palette);
 if (document.fonts) document.fonts.ready.then(drawPalette);
 
+// dark hand over the component tiles and while a part is being dragged in
+{ const st = document.createElement('style');
+  st.textContent = `.pal{cursor:${CUR.grab}} body.palDrag, body.palDrag *{cursor:${CUR.move} !important}`;
+  document.head.appendChild(st); }
 function startPaletteDrag(ev, type) {
   ev.preventDefault();
+  document.body.classList.add('palDrag');
   const start = {x: ev.clientX, y: ev.clientY};
   ghost = {el: makeEl(type, 0, 0, 2, 0), onCanvas: false, moved: false, g: null};
   const place = e2 => {
@@ -1562,6 +1568,7 @@ function startPaletteDrag(ev, type) {
     window.removeEventListener('pointermove', move);
     window.removeEventListener('pointerup', up);
     window.removeEventListener('pointercancel', up);
+    document.body.classList.remove('palDrag');
     if (!ghost) return;
     place(e2);
     let el = null, sp = null;
