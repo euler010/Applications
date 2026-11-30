@@ -834,7 +834,10 @@ function drawAllLabels(c) {
 // little so its markers fit evenly).
 let chains = [], flowTheta = 0, flowIref = 1;
 function buildChains() {
-  const live = els.filter(e => e.type !== 'voltmeter' && Math.abs(e.I) > 1e-6 && lenCells(e) > 0);
+  // currents too small to show (e.g. the tiny leftover from a battery's ~0 internal resistance in a branch that is really at 0 A) get no markers
+  let Imax = 0; for (const e of els) if (e.type !== 'voltmeter') Imax = Math.max(Imax, Math.abs(e.I));
+  const Imin = Math.max(5e-4, Imax * 1e-3);
+  const live = els.filter(e => e.type !== 'voltmeter' && Math.abs(e.I) > Imin && lenCells(e) > 0);
   const tail = e => e.I > 0 ? pk(e.x1, e.y1) : pk(e.x2, e.y2), head = e => e.I > 0 ? pk(e.x2, e.y2) : pk(e.x1, e.y1);
   const ins = new Map(), outs = new Map();
   for (const e of live) { const t = tail(e), h = head(e); (outs.get(t) || outs.set(t, []).get(t)).push(e); (ins.get(h) || ins.set(h, []).get(h)).push(e); }
@@ -854,10 +857,11 @@ function buildChains() {
   for (const e of live) if (!used.has(e)) walk(e);                          // closed loops with no junction
   for (const e of els) if (!live.includes(e)) e.chain = null;
   chains = newChains;
-  // reference current: the smallest chain current, so no branch is crowded (it gets SPACING; bigger currents spread out)
+  // reference current: the smallest chain current, so no branch is crowded (it gets SPACING; bigger currents spread out).
+  // Never below a sixth of the largest, so one weak branch can't slow the whole circuit's clock to a crawl.
   if (chains.length) {
-    let lo = Infinity; for (const ch of chains) lo = Math.min(lo, ch.I);
-    flowIref = lo;
+    let lo = Infinity, hi = 0; for (const ch of chains) { lo = Math.min(lo, ch.I); hi = Math.max(hi, ch.I); }
+    flowIref = Math.max(lo, hi / 6);
   }
 }
 const markerSpacing = () => mode === 'electron' ? SPACING * 1.13 : SPACING;
