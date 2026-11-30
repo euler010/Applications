@@ -1563,7 +1563,7 @@ function showPop(e) {
   pop.innerHTML = `<div class="ph"><b>${NAMES[e.type]} — ${cfg.label}</b><button class="x" aria-label="Close">×</button></div>
     <div class="pr"><input type="range" data-prop="${cfg.prop}" min="${cfg.min}" max="${cfg.max}" step="${cfg.step}" value="${e[cfg.prop]}">
     <input type="number" data-prop="${cfg.prop}" min="0" step="${cfg.step}" value="${e[cfg.prop]}"><span class="pu">${cfg.unit}</span></div>
-    <div class="pread" id="popRead">${popReading(e)}</div>${e.type === 'battery' ? '<button class="b" id="popFlip" style="margin-top:.55rem">Flip</button>' : ''}`;
+    <div class="pread" id="popRead">${popReading(e)}</div>${e.type === 'battery' ? '<button class="b" id="popFlip" style="margin-top:.55rem">Flip terminals</button>' : ''}`;
   pop.querySelector('.x').onclick = hidePop;
   const pf = pop.querySelector('#popFlip'); if (pf) pf.onclick = () => { reverse(e); updateReadings(); };
   pop.querySelectorAll('input').forEach(inp => bindValueInput(inp, () => setProp(e, cfg.prop, inp.value, inp)));
