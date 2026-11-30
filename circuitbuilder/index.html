@@ -194,7 +194,7 @@ const BASE_SPEED = 0.1875;  // grid cells per second per amp at the default spee
 const MAX_SPEED = 10;
 const SPACING = 0.5;        // spacing of charge markers, in cells
 const TUBE_OUT = 0.34, TUBE_IN = 0.22;       // tube widths (× cell)
-const SYMW = {resistor: 1.0, bulb: 0.48, switch: 0.9, fuse: 0.9, ammeter: 0.72, battery: 0.24, voltmeter: 0.72};
+const SYMW = {resistor: 1.0, bulb: 0.48, switch: 0.9, fuse: 1.08, ammeter: 0.72, battery: 0.24, voltmeter: 0.72};
 const COL = {ink: '#1d2433', res: '#b45309', conv: '#e4572e', elec: '#1f7ae0', accent: '#2563eb',
              hot: '#dc2626', grid: '#c3cad7', vm: '#7c3aed', am: '#0f766e', tube: '#1e293b', tubeIn: '#ffffff'};
 const NAMES = {wire: 'Wire', battery: 'Battery', resistor: 'Resistor', bulb: 'Lightbulb', switch: 'Switch', fuse: 'Fuse',
@@ -454,7 +454,7 @@ function bulbCenter(e) {
 // tube segments (wires and part leads), in pixels
 function tubeSegs(e, a, b, s) {
   if (e.type === 'voltmeter') return [];
-  if (e.type === 'wire') return [[a.x, a.y, b.x, b.y]];
+  if (e.type === 'wire' || e.type === 'fuse') return [[a.x, a.y, b.x, b.y]];   // the pipe runs straight behind a fuse
   const dx = b.x - a.x, dy = b.y - a.y, L = Math.hypot(dx, dy);
   if (L < 1) return [];
   const w = Math.min(SYMW[e.type] * s, L * 0.92), ux = dx / L, uy = dy / L, m = L / 2;
@@ -554,15 +554,17 @@ function drawSymbol(c, e, a, b, s) {
       break;
     }
     case 'fuse': {
-      const x0 = m - w / 2, h = s * 0.44;
-      c.lineWidth = s * 0.05;
+      // opaque pill sitting over the pipe, which runs on behind it
+      const x0 = m - w / 2, h = s * 0.44, ins = s * 0.093;
+      c.lineWidth = s * 0.039;
       c.fillStyle = e.blown ? '#fee2e2' : '#f8fafc'; c.strokeStyle = e.blown ? COL.hot : '#475569';
       c.beginPath(); c.roundRect(x0, -h / 2, w, h, h * 0.35); c.fill(); c.stroke();
-      c.strokeStyle = '#64748b'; c.lineWidth = s * 0.045;
+      c.strokeStyle = '#64748b'; c.lineWidth = s * 0.034;
+      const fw = w - 2 * ins;
       const curve = (from, to) => {
         c.beginPath();
-        for (let i = 0; i <= 24; i++) {
-          const x = x0 + w * (from + (to - from) * i / 24), y = Math.sin(((x - x0) / w) * Math.PI * 2) * h * 0.22;
+        for (let i = 0; i <= 28; i++) {
+          const t = from + (to - from) * i / 28, x = x0 + ins + fw * t, y = Math.sin(t * Math.PI * 2) * h * 0.2;
           i ? c.lineTo(x, y) : c.moveTo(x, y);
         }
         c.stroke();
@@ -748,7 +750,7 @@ function drawCarriers(c, e) {
   const ang = Math.atan2(b.y - a.y, b.x - a.x) + (mode === 'electron' ? Math.PI : 0);
   const SP = mode === 'electron' ? SPACING * 1.13 : SPACING;
   const off = (((ch.phase - e.s0) % SP) + SP) % SP, s = cell;
-  const hide = e.type === 'wire' ? -1 : Math.min(SYMW[e.type], Lc * 0.92) / 2 + 0.06;   // hidden inside the part's symbol
+  const hide = e.type === 'wire' || e.type === 'fuse' ? -1 : Math.min(SYMW[e.type], Lc * 0.92) / 2 + 0.06;   // hidden inside the part's symbol (fuse: flows behind its pill)
   const FADE = 0.32;
   const tailEnd = flowEnds.has(fwd ? pk(e.x1, e.y1) : pk(e.x2, e.y2)), headEnd = flowEnds.has(fwd ? pk(e.x2, e.y2) : pk(e.x1, e.y1));
   for (let d = off; d < Lc; d += SP) {
