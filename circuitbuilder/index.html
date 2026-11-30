@@ -898,48 +898,57 @@ function resize() {
   if (typeof fitView === 'function') { if (appMode === 'build') fitView(true, false, true); else fitView(false); placePop(); }
 }
 // keep the whole circuit on screen with padding: re-center and shrink only when needed
-// bounds (grid units) of everything drawn: wires, parts, bulbs, bowed voltmeters, every label and readout
+// bounds (grid units): core = wires, parts, bulb glass, meters; lab = label/readout boxes
 function visualBounds() {
-  const xs = [], ys = [], add = (x, y) => { xs.push(x); ys.push(y); };
+  const core = [[], []], lab = [[], []];
+  const add = (x, y) => { core[0].push(x); core[1].push(y); };
   const T = TUBE_OUT / 2;
   for (const e of els) {
     add(e.x1 - T, e.y1 - T); add(e.x2 + T, e.y2 + T); add(e.x1 + T, e.y1 + T); add(e.x2 - T, e.y2 - T);
-    const mx = (e.x1 + e.x2) / 2, my = (e.y1 + e.y2) / 2;
+    const mx = (e.x1 + e.x2) / 2, my = (e.y1 + e.y2) / 2, L = Math.hypot(e.x2 - e.x1, e.y2 - e.y1) || 1, nx = -(e.y2 - e.y1) / L, ny = (e.x2 - e.x1) / L;
     if (e.type === 'ammeter' || e.type === 'voltmeter' || e.type === 'battery') {
-      const o = e.type === 'voltmeter' ? vmOffset(e) / cell : 0, L = Math.hypot(e.x2 - e.x1, e.y2 - e.y1) || 1;
-      const cx = mx - (e.y2 - e.y1) / L * o, cy = my + (e.x2 - e.x1) / L * o, r = e.type === 'battery' ? 0.6 : 0.5;
+      const o = e.type === 'voltmeter' ? vmOffset(e) / cell : 0, cx = mx + nx * o, cy = my + ny * o, r = e.type === 'battery' ? 0.6 : 0.5;
       add(cx - r, cy - r); add(cx + r, cy + r);
     }
     const ext = {resistor: 0.3, fuse: 0.26, switch: e.closed ? 0.2 : 0.55}[e.type];   // symbol sticks out past the tube
-    if (ext) { const L = Math.hypot(e.x2 - e.x1, e.y2 - e.y1) || 1, nx = -(e.y2 - e.y1) / L, ny = (e.x2 - e.x1) / L;
-      add(mx + nx * ext, my + ny * ext); add(mx - nx * ext, my - ny * ext); }
+    if (ext) { add(mx + nx * ext, my + ny * ext); add(mx - nx * ext, my - ny * ext); }
     if (e.type === 'bulb') { const b = bulbCenter(e), r = BULB_R + 0.15; add(b.x / cell - r, b.y / cell - r); add(b.x / cell + r, b.y / cell + r); }
   }
   if (appMode === 'build') {
     measuring = [];
     for (const e of els) drawLabels(ctx, e);
-    for (const [x0, y0, x1, y1] of measuring) { add(x0 / cell, y0 / cell); add(x1 / cell, y1 / cell); }
+    for (const [x0, y0, x1, y1] of measuring) { lab[0].push(x0 / cell, x1 / cell); lab[1].push(y0 / cell, y1 / cell); }
     measuring = null;
   }
   for (const k of edges) for (const n of k.split('|')) { const [x, y] = pp(n); add(x, y); }
   for (const st of strokes) for (const p of st) add(p.x, p.y);
-  if (!xs.length) return null;
-  return {minx: Math.min(...xs), maxx: Math.max(...xs), miny: Math.min(...ys), maxy: Math.max(...ys)};
+  if (!core[0].length) return null;
+  const box = ([xs, ys]) => xs.length ? {minx: Math.min(...xs), maxx: Math.max(...xs), miny: Math.min(...ys), maxy: Math.max(...ys)} : null;
+  return {core: box(core), lab: box(lab)};
 }
-// centre the circuit with the same padding on all sides; snug = also zoom in to fill the board
+// Centre the circuit with a margin of 10% of the board on every side. Light rays/halos and the
+// number captions may run into that margin, but captions are never allowed off the board.
+const MARGIN = 0.10, EDGE = 6;
 function fitView(force, animate, snug) {
   const bb = visualBounds();
   if (!bb) { if (force) { zoom = 1; cell = baseCell; ox = oy = 0; } return; }
-  const {minx, maxx, miny, maxy} = bb;
+  const C = bb.core, Lb = bb.lab;
   const lg = document.getElementById('legend'), topPx = lg && lg.offsetHeight ? lg.offsetTop + lg.offsetHeight + 8 : 0;
-  const padPx = Math.max(24, Math.min(W, H - topPx) * 0.05);          // fixed screen margin
-  const fits = minx * cell + ox >= padPx && maxx * cell + ox <= W - padPx &&
-               miny * cell + oy >= topPx + padPx && maxy * cell + oy <= H - padPx;
+  const bh = H - topPx, mX = W * MARGIN, mY = bh * MARGIN;
+  const sx = (x, c, o) => x * c + o;
+  const fits = sx(C.minx, cell, ox) >= mX && sx(C.maxx, cell, ox) <= W - mX && sx(C.miny, cell, oy) >= topPx + mY && sx(C.maxy, cell, oy) <= H - mY &&
+               (!Lb || (sx(Lb.minx, cell, ox) >= EDGE && sx(Lb.maxx, cell, ox) <= W - EDGE && sx(Lb.miny, cell, oy) >= topPx + EDGE && sx(Lb.maxy, cell, oy) <= H - EDGE));
   if (fits && !force) return;
-  const availW = W - 2 * padPx, availH = H - topPx - 2 * padPx;
-  const z = Math.max(MIN_ZOOM, Math.min(snug ? 2 : 1, availW / ((maxx - minx) * baseCell), availH / ((maxy - miny) * baseCell)));
+  const cx = (C.minx + C.maxx) / 2, cy = (C.miny + C.maxy) / 2;          // centre of the circuit itself
+  let z = Math.min(snug ? 2 : 1, (W - 2 * mX) / ((C.maxx - C.minx) * baseCell), (bh - 2 * mY) / ((C.maxy - C.miny) * baseCell));
+  if (Lb) {                     // keep captions on the board: zoom out only as much as they need
+    const hw = W / 2 - EDGE, hh = bh / 2 - EDGE;
+    const lim = (d, room) => d > 1e-6 ? room / (d * baseCell) : Infinity;
+    z = Math.min(z, lim(cx - Lb.minx, hw), lim(Lb.maxx - cx, hw), lim(cy - Lb.miny, hh), lim(Lb.maxy - cy, hh));
+  }
+  z = Math.max(MIN_ZOOM, z);
   const c = baseCell * z;
-  const t = {zoom: z, ox: W / 2 - (minx + maxx) / 2 * c, oy: topPx + (H - topPx) / 2 - (miny + maxy) / 2 * c};
+  const t = {zoom: z, ox: W / 2 - cx * c, oy: topPx + bh / 2 - cy * c};
   if (animate) { viewTarget = t; return; }
   viewTarget = null; zoom = t.zoom; ox = t.ox; oy = t.oy;
   cell = baseCell * zoom; cols = Math.floor(W / cell); rows = Math.floor(H / cell);
