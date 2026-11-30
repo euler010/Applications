@@ -1923,19 +1923,18 @@ window.addEventListener('keydown', ev => { if (ev.key === 'Escape') closeEx(); }
 // ---------- examples ----------
 const EX = {   // meters: end 2 is the + terminal
   series: [
-    ['battery', 3, 8, 3, 5, {emf: 12}], ['wire', 3, 5, 3, 3], ['wire', 3, 3, 5, 3],
-    ['resistor', 5, 3, 7, 3, {R: 4}], ['wire', 7, 3, 9, 3], ['resistor', 9, 3, 11, 3, {R: 8}],
-    ['wire', 11, 3, 13, 3], ['ammeter', 13, 5, 13, 3], ['wire', 13, 5, 13, 6],
-    ['switch', 13, 6, 13, 8, {closed: true}], ['wire', 13, 8, 13, 10],
-    ['wire', 13, 10, 9, 10], ['fuse', 9, 10, 7, 10, {rating: 5}], ['wire', 7, 10, 3, 10], ['wire', 3, 10, 3, 8],
+    ['wire', 3, 3, 5, 3], ['resistor', 5, 3, 7, 3, {R: 2}], ['wire', 7, 3, 9, 3], ['resistor', 9, 3, 11, 3, {R: 4}],
+    ['wire', 11, 3, 13, 3], ['ammeter', 13, 3, 13, 5], ['switch', 13, 5, 13, 7, {closed: true}], ['wire', 13, 7, 13, 8],
+    ['wire', 13, 8, 9, 8], ['fuse', 9, 8, 7, 8, {rating: 3}], ['wire', 7, 8, 3, 8],
+    ['wire', 3, 8, 3, 7], ['battery', 3, 7, 3, 5, {emf: 12}], ['wire', 3, 5, 3, 3],
     ['voltmeter', 7, 3, 5, 3]
   ],
   parallel: [
-    ['battery', 3, 8, 3, 5, {emf: 12}], ['wire', 3, 5, 3, 3], ['fuse', 3, 3, 6, 3, {rating: 5}],
-    ['ammeter', 8, 3, 6, 3], ['wire', 8, 3, 9, 3], ['wire', 9, 3, 13, 3],
-    ['wire', 9, 3, 9, 5], ['resistor', 9, 5, 9, 7, {R: 6}], ['wire', 9, 7, 9, 10],
-    ['wire', 13, 3, 13, 4], ['switch', 13, 4, 13, 6, {closed: true}], ['resistor', 13, 6, 13, 8, {R: 12}], ['wire', 13, 8, 13, 10],
-    ['wire', 13, 10, 9, 10], ['wire', 9, 10, 3, 10], ['wire', 3, 10, 3, 8]
+    ['wire', 3, 4, 3, 3], ['fuse', 3, 3, 6, 3, {rating: 5}], ['ammeter', 8, 3, 6, 3], ['wire', 8, 3, 9, 3], ['wire', 9, 3, 13, 3],
+    ['wire', 9, 3, 9, 5], ['resistor', 9, 5, 9, 7, {R: 6}], ['ammeter', 9, 7, 9, 9], ['wire', 9, 9, 9, 10],
+    ['wire', 13, 3, 13, 4], ['resistor', 13, 4, 13, 6, {R: 12}], ['wire', 13, 6, 13, 7], ['ammeter', 13, 7, 13, 9], ['wire', 13, 9, 13, 10],
+    ['wire', 13, 10, 9, 10], ['wire', 9, 10, 3, 10],
+    ['wire', 3, 10, 3, 9], ['switch', 3, 9, 3, 7, {closed: true}], ['wire', 3, 7, 3, 6], ['battery', 3, 6, 3, 4, {emf: 12}]
   ],
   parallel2: (() => {        // three switched bulb branches, each with its own ammeter, plus one for the total
     const L = [];
@@ -1948,12 +1947,11 @@ const EX = {   // meters: end 2 is the + terminal
     return L;
   })(),
   combo: [
-    ['battery', 3, 8, 3, 5, {emf: 12}], ['wire', 3, 5, 3, 3], ['wire', 3, 3, 5, 3],
-    ['resistor', 5, 3, 7, 3, {R: 2}], ['wire', 7, 3, 9, 3],
-    ['resistor', 9, 3, 11, 3, {R: 6}], ['wire', 11, 3, 13, 3],
-    ['wire', 9, 3, 9, 6], ['resistor', 9, 6, 11, 6, {R: 3}], ['ammeter', 13, 6, 11, 6],
-    ['wire', 13, 3, 13, 6], ['wire', 13, 6, 13, 10], ['wire', 13, 10, 3, 10], ['wire', 3, 10, 3, 8],
-    ['voltmeter', 11, 3, 9, 3]
+    ['wire', 1, 4, 2, 4], ['resistor', 2, 4, 4, 4, {R: 2}], ['ammeter', 4, 4, 6, 4], ['wire', 6, 4, 7, 4],
+    ['wire', 7, 4, 7, 2], ['resistor', 7, 2, 9, 2, {R: 6}], ['ammeter', 9, 2, 11, 2], ['wire', 11, 2, 11, 4],
+    ['wire', 7, 4, 7, 6], ['resistor', 7, 6, 9, 6, {R: 3}], ['ammeter', 9, 6, 11, 6], ['wire', 11, 6, 11, 4],
+    ['wire', 11, 4, 12, 4], ['wire', 12, 4, 12, 8], ['wire', 12, 8, 10, 8], ['switch', 10, 8, 8, 8, {closed: true}],
+    ['wire', 8, 8, 5, 8], ['battery', 5, 8, 3, 8, {emf: 12}], ['wire', 3, 8, 1, 8], ['wire', 1, 8, 1, 4]
   ]
 };
 // keep the user's own circuit while they browse examples
