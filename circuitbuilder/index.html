@@ -475,7 +475,7 @@ function tubeSegs(e, a, b, s) {
   const w = Math.min(SYMW[e.type] * s, L * 0.92), ux = dx / L, uy = dy / L, m = L / 2;
   if (e.type === 'battery') {     // leads run straight into the plates: square ends, sides parallel to the terminal
     const g = s * 0.12, A = [a.x, a.y, a.x + ux * (m - g), a.y + uy * (m - g)], B = [a.x + ux * (m + g), a.y + uy * (m + g), b.x, b.y];
-    A.flat = 1; B.flat = 0;      // flat = index of the plate end (0 = start, 1 = end of the segment)
+    A.plateEnd = 1; B.plateEnd = 0;   // which end meets the battery plate (0 = start, 1 = end); 'flat' would clash with Array.prototype.flat
     return [A, B];
   }
   const cap = s * TUBE_OUT / 2;
@@ -488,9 +488,9 @@ function drawTubes(c, list, s) {
   if (!list.length) return;
   const seg = (t, w) => {
     const [x1, y1, x2, y2] = t.seg;
-    if (t.seg.flat === undefined) { c.lineCap = 'round'; line(c, x1, y1, x2, y2); return; }
+    if (t.seg.plateEnd === undefined) { c.lineCap = 'round'; line(c, x1, y1, x2, y2); return; }
     c.lineCap = 'butt'; line(c, x1, y1, x2, y2);                                   // square at the plate
-    const [jx, jy] = t.seg.flat === 1 ? [x1, y1] : [x2, y2];                         // rounded at the wire joint
+    const [jx, jy] = t.seg.plateEnd === 1 ? [x1, y1] : [x2, y2];                         // rounded at the wire joint
     c.beginPath(); c.arc(jx, jy, w / 2, 0, Math.PI * 2); c.fillStyle = c.strokeStyle; c.fill();
   };
   c.save(); c.lineJoin = 'round';
@@ -507,9 +507,9 @@ function drawTubes(c, list, s) {
   const gx = -0.031 * s, gy = -0.049 * s;
   for (const t of list) {
     let [x1, y1, x2, y2] = t.seg;
-    if (t.seg.flat !== undefined) {           // keep the glint inside the square end
+    if (t.seg.plateEnd !== undefined) {           // keep the glint inside the square end
       const L = Math.hypot(x2 - x1, y2 - y1) || 1, k = 0.07 * s / L;
-      if (t.seg.flat === 1) { x2 -= (x2 - x1) * k; y2 -= (y2 - y1) * k; } else { x1 += (x2 - x1) * k; y1 += (y2 - y1) * k; }
+      if (t.seg.plateEnd === 1) { x2 -= (x2 - x1) * k; y2 -= (y2 - y1) * k; } else { x1 += (x2 - x1) * k; y1 += (y2 - y1) * k; }
     }
     line(c, x1 + gx, y1 + gy, x2 + gx, y2 + gy);
   }
