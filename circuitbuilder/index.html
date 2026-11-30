@@ -106,7 +106,7 @@
   .exItem:disabled{opacity:.4;cursor:not-allowed}
   .exSep{height:1px;background:var(--line);margin:.3rem .4rem}
   #exMenu #myBox{margin:.35rem .2rem .2rem}
-  #modeSeg button{white-space:nowrap;padding:.55rem .5rem}
+  #modeSeg button{white-space:nowrap;padding:.55rem .5rem;flex:1 1 auto}   /* grow from the text width, so both get the same side padding */
   #zoomCtl{position:absolute;right:1rem;bottom:1rem;display:none;flex-direction:column;gap:.45rem;z-index:4}
   #zoomCtl button{width:3.2rem;height:3.2rem;border-radius:.7rem;border:1px solid var(--line);background:#fff;
     font:600 1.9rem/1 Inter,system-ui,sans-serif;color:var(--ink);cursor:pointer;box-shadow:0 4px 14px rgba(15,23,42,.12)}
