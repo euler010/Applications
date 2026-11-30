@@ -82,7 +82,7 @@
   <div id="hudText"><div id="hudRead"></div><div id="hudMsg"></div></div>
   <button id="hudInfo" aria-label="Definitions">i</button>
 </div>
-<div id="springCtl"><button id="btnPause">Pause</button><button id="btnEq">Return to equilibrium</button></div>
+<div id="springCtl"><button id="btnPause">Pause</button></div>
 <div class="stage" id="stage"><canvas id="cv"></canvas><div id="hudBanner"></div></div>
 <div id="defs"><div id="defsCard">
   <p>A <b>conservative force</b> is one in which the work done by the force as an object moves from one point to another is independent of the path taken.</p>
@@ -1734,7 +1734,7 @@ function SpringScene() {
     if (!p || p.x < r.x || p.x > r.x + r.w || p.y < r.y || p.y > r.y + r.h) bannerHidden = true;
   }
   let axisMin = -30, axisT = performance.now();
-  let paused = false, returning = false;   // Pause button / Return to equilibrium button
+  let paused = false, returning = false;   // Pause button (returning: glide to equilibrium — not currently offered as a button)
   function reset() {
     paused = false; returning = false;
     axisMin = -30;
@@ -1881,7 +1881,7 @@ function SpringScene() {
     active.v = 0;
   }
 
-  /* ---------- Pause / Return to equilibrium ---------- */
+  /* ---------- Pause button ---------- */
   const isMoving = () => active && (returning || Math.abs(active.v) > 1e-3);
   function ctlState() {
     const ok = !!active && !done && !dragging;
@@ -1893,15 +1893,9 @@ function SpringScene() {
   }
   function pauseToggle() { const c = ctlState(); if (c.canPause) paused = !paused; }
   function returnEq() { const c = ctlState(); if (c.canReturn) { paused = false; returning = true; active.v = 0; } }
-  // buttons in the upper-right corner of the gray floor
+  // Pause button in the upper-right corner of the gray floor
   const BTN = { y: ROOM.floor + 10, h: 40 };
-  const btnRects = () => {
-    const rw = 214, pw = 104, gap = 10, right = ROOM.right - 10;
-    return [
-      { id: "pause", x: right - rw - gap - pw, w: pw },
-      { id: "eq", x: right - rw, w: rw },
-    ];
-  };
+  const btnRects = () => [{ id: "pause", x: ROOM.right - 10 - 104, w: 104 }];
   function ctlHit(p) {
     return btnRects().find(b => p.x >= b.x && p.x <= b.x + b.w && p.y >= BTN.y && p.y <= BTN.y + BTN.h) || null;
   }
@@ -1910,7 +1904,7 @@ function SpringScene() {
     const c = ctlState();
     for (const b of btnRects()) {
       const enabled = b.id === "pause" ? c.canPause : c.canReturn;
-      const label = b.id === "pause" ? (c.paused ? "Resume" : "Pause") : "Return to equilibrium";
+      const label = c.paused ? "Resume" : "Pause";
       ctx.save();
       ctx.globalAlpha = enabled ? 1 : 0.5;
       ctx.fillStyle = b.id === "pause" && c.paused ? "#f1f5f9" : "#ffffff";
@@ -2489,15 +2483,14 @@ cv.addEventListener("lostpointercapture", release);   // e.g. a SmartBoard gestu
 window.addEventListener("blur", endDrag);              // switching windows mid-drag
 
 /* ---------- phone buttons for the Spring tab ---------- */
-const btnPause = document.getElementById("btnPause"), btnEq = document.getElementById("btnEq");
+const btnPause = document.getElementById("btnPause");
 btnPause.addEventListener("click", () => current && current.pauseToggle && current.pauseToggle());
-btnEq.addEventListener("click", () => current && current.returnEq && current.returnEq());
 function renderSpringCtl() {
   if (!PHONE || !current || !current.ctlState) return;
   const c = current.ctlState();
   const label = c.paused ? "Resume" : "Pause";
   if (btnPause.textContent !== label) btnPause.textContent = label;
-  btnPause.disabled = !c.canPause; btnEq.disabled = !c.canReturn;
+  btnPause.disabled = !c.canPause;
 }
 
 /* ---------- render loop ---------- */
