@@ -720,7 +720,14 @@ function labelItems(c, e) {
     if (dxn > 0.5) x = bx; if (dxn < -0.5) x = bx - w;
     if (dyn > 0.5) y = by; if (dyn < -0.5) y = by - h;
     const col = e.type === 'voltmeter' ? '#c4b5fd' : '#5eead4';
-    add({box: [x, y, x + w, y + h], paint: c => {
+    const ol = e.type === 'ammeter' ? s * 0.035 / 2 : 0;    // the ammeter box's outline sits half outside it
+    add({box: [x - ol, y - ol, x + w + ol, y + h + ol], paint: c => {
+      if (e.type === 'ammeter') {      // white, softly rounded box with a teal outline and teal digits
+        c.fillStyle = '#fff'; c.beginPath(); c.roundRect(x, y, w, h, h * 0.3); c.fill();
+        c.lineWidth = s * 0.035; c.strokeStyle = COL.am; c.stroke();
+        c.font = font; c.fillStyle = COL.am; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(txt, x + w / 2, y + h / 2 + 1);
+        return;
+      }
       c.fillStyle = '#111827'; c.beginPath(); c.roundRect(x, y, w, h, h * 0.25); c.fill();
       c.font = font; c.fillStyle = col; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(txt, x + w / 2, y + h / 2 + 1);
     }}, {x: dxn, y: dyn}, 0);
