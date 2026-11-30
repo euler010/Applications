@@ -92,7 +92,20 @@
   #myBox{display:none;margin-top:.75rem;background:#eef4ff;border:1px solid #c7d7fe;border-radius:.6rem;padding:.6rem .75rem}
   #myBox p{margin:0 0 .5rem;font-size:.95rem;color:var(--ink);line-height:1.4}
   #myBox button{width:100%}
-  #modeSeg{position:absolute;top:1rem;right:1rem;z-index:4;display:none;background:#fff;box-shadow:0 4px 14px rgba(15,23,42,.10)}
+  #topRight{position:absolute;top:1rem;right:1rem;z-index:6;display:flex;gap:.5rem;align-items:flex-start}
+  #modeSeg{display:none;background:#fff;box-shadow:0 4px 14px rgba(15,23,42,.10)}
+  #exWrap{position:relative}
+  #btnEx{box-shadow:0 4px 14px rgba(15,23,42,.10);padding:.55rem 1rem;white-space:nowrap}
+  #exMenu{position:absolute;right:0;top:calc(100% + .35rem);min-width:15rem;background:#fff;border:1px solid var(--line);border-radius:.7rem;
+    box-shadow:0 10px 30px rgba(15,23,42,.18);padding:.35rem;display:none}
+  #exWrap.open #exMenu{display:block}
+  #exWrap.open::after{content:"";position:absolute;left:0;right:0;top:100%;height:.5rem}
+  .exItem{display:block;width:100%;text-align:left;border:0;background:none;font:inherit;font-size:1rem;padding:.6rem .8rem;border-radius:.45rem;cursor:pointer;color:var(--ink)}
+  .exItem:hover:not(:disabled){background:#eef4ff}
+  .exItem.danger{color:var(--danger)}
+  .exItem:disabled{opacity:.4;cursor:not-allowed}
+  .exSep{height:1px;background:var(--line);margin:.3rem .4rem}
+  #exMenu #myBox{margin:.35rem .2rem .2rem}
   #modeSeg button{white-space:nowrap;padding:.55rem 1rem}
   #zoomCtl{position:absolute;right:1rem;bottom:1rem;display:none;flex-direction:column;gap:.45rem;z-index:4}
   #zoomCtl button{width:3.2rem;height:3.2rem;border-radius:.7rem;border:1px solid var(--line);background:#fff;
@@ -154,28 +167,31 @@
       <div id="selPanel"></div>
     </div>
 
-    <div class="sec">
-      <h2>Examples</h2>
-      <div class="btns" style="margin-top:0">
-        <button class="b" data-ex="series">Series</button>
-        <button class="b" data-ex="parallel">Parallel</button>
-        <button class="b" data-ex="combo">Combination</button>
-        <button class="b danger" id="btnClear">Start over</button>
-      </div>
-      <div id="myBox">
-        <p>Your own circuit is saved while you look at the examples.</p>
-        <button class="b primary" id="btnMine">↩ Back to my circuit</button>
-      </div>
-    </div>
 
   </aside>
   <main id="main">
     <canvas id="cv"></canvas>
     <div id="legend"></div>
     <div id="emptyHint"><b>Draw your circuit</b>Sketch the wires freehand.<br>Press <i>Create circuit</i> and they'll be straightened.</div>
-    <div class="seg" id="modeSeg">
-      <button data-mode="conventional" class="on">Conventional current</button>
-      <button data-mode="electron">Electron flow</button>
+    <div id="topRight">
+      <div id="exWrap">
+        <button class="b" id="btnEx" aria-haspopup="true" aria-expanded="false">Examples ▾</button>
+        <div id="exMenu" role="menu">
+          <button class="exItem" data-ex="series">Series</button>
+          <button class="exItem" data-ex="parallel">Parallel</button>
+          <button class="exItem" data-ex="combo">Combination</button>
+          <div class="exSep"></div>
+          <button class="exItem danger" id="btnClear">Start over</button>
+          <div id="myBox">
+            <p>Your own circuit is saved while you look at the examples.</p>
+            <button class="b primary" id="btnMine">↩ Back to my circuit</button>
+          </div>
+        </div>
+      </div>
+      <div class="seg" id="modeSeg">
+        <button data-mode="conventional" class="on">Conventional current</button>
+        <button data-mode="electron">Electron flow</button>
+      </div>
     </div>
     <div id="zoomCtl"><button id="zOut" aria-label="Zoom out" title="Zoom out">−</button><button id="zIn" aria-label="Zoom in" title="Zoom in">+</button></div>
     <div id="pop"></div>
@@ -993,7 +1009,7 @@ function fitView(force, animate, snug) {
   const C = bb.core, Lb = bb.lab;
   const lg = document.getElementById('legend'), topPx = lg && lg.offsetHeight ? lg.offsetTop + lg.offsetHeight + 8 : 0;
   const bh = H - topPx, mX = W * MARGIN, mY = bh * MARGIN;
-  const ms = document.getElementById('modeSeg'), segB = ms && ms.offsetHeight ? ms.offsetTop + ms.offsetHeight : 0;
+  const ms = document.getElementById('topRight'), segB = ms && ms.offsetHeight ? ms.getBoundingClientRect().bottom - main.getBoundingClientRect().top : 0;
   const labTop = Math.max(topPx, segB) + EDGE;          // captions stay below the flow selector
   const sx = (x, c, o) => x * c + o;
   const fits = sx(C.minx, cell, ox) >= mX && sx(C.maxx, cell, ox) <= W - mX && sx(C.miny, cell, oy) >= topPx + mY && sx(C.maxy, cell, oy) <= H - mY &&
@@ -1698,7 +1714,8 @@ function updateUI() {
   const padlock = open => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="${open ? 'M8 11V7a4 4 0 0 1 7.5-2' : 'M8 11V7a4 4 0 0 1 8 0v4'}"/></svg>`;
   $('btnLock').innerHTML = locked ? padlock(false) + 'Unlock' : padlock(true) + 'Lock';
   $('btnLock').classList.toggle('on', locked);
-  document.querySelectorAll('[data-ex], #btnClear, #btnMine').forEach(b => { b.disabled = locked; });
+  document.querySelectorAll('[data-ex], #btnClear, #btnMine, #btnEx').forEach(b => { b.disabled = locked; });
+  if (locked) closeEx();
   palette.classList.toggle('disabled', d || locked);
   $('palNote').style.display = d ? '' : 'none';
   $('btnCreate').disabled = (!edges.size && !strokes.length) || !!morph;
@@ -1743,6 +1760,18 @@ document.querySelectorAll('#modeSeg button').forEach(b => b.addEventListener('cl
 }));
 $('chkVals').addEventListener('change', ev => { showVals = ev.target.checked; });
 $('spd').addEventListener('input', ev => { speedMul = parseFloat(ev.target.value); });
+
+// ---------- examples menu (top right of the board) ----------
+const exWrap = $('exWrap');
+let exTimer = null, exBy = null;               // how the menu was opened: 'hover' or 'click'
+function openEx(by) { if ($('btnEx').disabled) return; exBy = by; clearTimeout(exTimer); exWrap.classList.add('open'); $('btnEx').setAttribute('aria-expanded', 'true'); }
+function closeEx() { clearTimeout(exTimer); exWrap.classList.remove('open'); $('btnEx').setAttribute('aria-expanded', 'false'); }
+exWrap.addEventListener('pointerenter', ev => { if (ev.pointerType === 'mouse' && !exWrap.classList.contains('open')) openEx('hover'); });     // hover opens (mouse only;
+exWrap.addEventListener('pointerleave', ev => { if (ev.pointerType === 'mouse') exTimer = setTimeout(closeEx, 250); });   // touch uses tap)
+$('btnEx').addEventListener('click', () => { if (exWrap.classList.contains('open') && exBy === 'click') closeEx(); else openEx('click'); });
+$('exMenu').addEventListener('click', ev => { if (ev.target.closest('button')) setTimeout(closeEx, 0); });
+document.addEventListener('pointerdown', ev => { if (!exWrap.contains(ev.target)) closeEx(); });
+window.addEventListener('keydown', ev => { if (ev.key === 'Escape') closeEx(); });
 
 // ---------- examples ----------
 const EX = {   // meters: end 2 is the + terminal
