@@ -645,18 +645,19 @@ function labelSides(a, b) {
   return {nx, ny};
 }
 let measuring = null;               // when an array, label drawing records boxes (px) instead of painting
-function textAt(c, txt, x, y, nx, ny, size, color, bold) {
-  c.font = `${bold ? 700 : 600} ${Math.round(size)}px ${FONT}`;
-  c.textAlign = nx < -0.5 ? 'right' : nx > 0.5 ? 'left' : 'center';
-  c.textBaseline = ny < -0.5 ? 'bottom' : ny > 0.5 ? 'top' : 'middle';
-  if (measuring) {
-    const w = c.measureText(txt).width;
-    const x0 = c.textAlign === 'left' ? x : c.textAlign === 'right' ? x - w : x - w / 2;
-    const y0 = c.textBaseline === 'top' ? y : c.textBaseline === 'bottom' ? y - size : y - size / 2;
-    measuring.push([x0, y0, x0 + w, y0 + size]); return;
-  }
-  c.lineWidth = size * 0.28; c.strokeStyle = 'rgba(255,255,255,.95)'; c.lineJoin = 'round';
-  c.strokeText(txt, x, y); c.fillStyle = color; c.fillText(txt, x, y);
+// a text label as a layout item: its box (px) and how to paint it
+function textItem(c, txt, x, y, nx, ny, size, color, bold) {
+  const font = `${bold ? 700 : 600} ${Math.round(size)}px ${FONT}`;
+  c.font = font;
+  const align = nx < -0.5 ? 'right' : nx > 0.5 ? 'left' : 'center', base = ny < -0.5 ? 'bottom' : ny > 0.5 ? 'top' : 'middle';
+  const w = c.measureText(txt).width;
+  const x0 = align === 'left' ? x : align === 'right' ? x - w : x - w / 2;
+  const y0 = base === 'top' ? y : base === 'bottom' ? y - size : y - size / 2;
+  return {box: [x0, y0, x0 + w, y0 + size], paint: c => {
+    c.font = font; c.textAlign = align; c.textBaseline = base;
+    c.lineWidth = size * 0.28; c.strokeStyle = 'rgba(255,255,255,.95)'; c.lineJoin = 'round';
+    c.strokeText(txt, x, y); c.fillStyle = color; c.fillText(txt, x, y);
+  }};
 }
 function nameLabel(e) {
   switch (e.type) {
@@ -676,71 +677,144 @@ function readingLabel(e) {
   }
   return '';
 }
-function drawLabels(c, e) {
+// Labels of one element, as layout items: {el, box, paint, nrm (unit, from the wire toward the label),
+// tan (unit, along the element), mid (px), pri (placement order; lower goes first)}
+function labelItems(c, e) {
   const a = P(e, 1), b = P(e, 2), mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2, s = cell;
   const {nx, ny} = labelSides(a, b);
+  const Lp = Math.hypot(b.x - a.x, b.y - a.y) || 1, tan = {x: (b.x - a.x) / Lp, y: (b.y - a.y) / Lp};
+  const out = [], mid = {x: mx, y: my};
+  const add = (it, nrm, pri) => { if (it) out.push(Object.assign(it, {el: e, nrm, tan, mid, pri})); };
+  const group = items => {      // several lines that move together
+    const box = [Infinity, Infinity, -Infinity, -Infinity];
+    for (const it of items) { box[0] = Math.min(box[0], it.box[0]); box[1] = Math.min(box[1], it.box[1]); box[2] = Math.max(box[2], it.box[2]); box[3] = Math.max(box[3], it.box[3]); }
+    return items.length ? {box, paint: c => items.forEach(it => it.paint(c))} : null;
+  };
   if (e.type === 'ammeter' || e.type === 'voltmeter') {      // digital display, always visible
-    const txt = meterText(e);
-    c.font = `700 ${Math.round(s * 0.36)}px ${FONT}`;
+    const txt = meterText(e), font = `700 ${Math.round(s * 0.36)}px ${FONT}`;
+    c.font = font;
     const w = c.measureText(txt).width + s * 0.32, h = s * 0.54, d = s * 0.58;
     let dxn = -nx, dyn = -ny, cxp = mx, cyp = my;
     const o = vmOffset(e);
     if (o) {   // bowed voltmeter: put the display beyond the meter, away from the circuit
-      const Lp = Math.hypot(b.x - a.x, b.y - a.y), ux = (b.x - a.x) / Lp, uy = (b.y - a.y) / Lp;
+      const ux = tan.x, uy = tan.y;
       cxp = mx - uy * o; cyp = my + ux * o; dxn = -uy * Math.sign(o); dyn = ux * Math.sign(o);
     }
     const bx = cxp + dxn * d, by = cyp + dyn * d;
     let x = bx - w / 2, y = by - h / 2;
     if (dxn > 0.5) x = bx; if (dxn < -0.5) x = bx - w;
     if (dyn > 0.5) y = by; if (dyn < -0.5) y = by - h;
-    if (measuring) { measuring.push([x, y, x + w, y + h]); return; }
-    c.fillStyle = '#111827'; c.beginPath(); c.roundRect(x, y, w, h, h * 0.25); c.fill();
-    c.fillStyle = e.type === 'voltmeter' ? '#c4b5fd' : '#5eead4';
-    c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(txt, x + w / 2, y + h / 2 + 1);
-    return;
+    const col = e.type === 'voltmeter' ? '#c4b5fd' : '#5eead4';
+    add({box: [x, y, x + w, y + h], paint: c => {
+      c.fillStyle = '#111827'; c.beginPath(); c.roundRect(x, y, w, h, h * 0.25); c.fill();
+      c.font = font; c.fillStyle = col; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(txt, x + w / 2, y + h / 2 + 1);
+    }}, {x: dxn, y: dyn}, 0);
+    if (o) { out[out.length - 1].mid = {x: cxp, y: cyp}; }
+    return out;
   }
   if (e.type === 'switch') {        // ON / OFF pill
-    const on = e.closed, off = s * 0.62, txt = on ? 'ON' : 'OFF', fs = s * 0.3;
-    c.font = `700 ${Math.round(fs)}px ${FONT}`;
+    const on = e.closed, off = s * 0.62, txt = on ? 'ON' : 'OFF', fs = s * 0.3, font = `700 ${Math.round(fs)}px ${FONT}`;
+    c.font = font;
     const w = c.measureText(txt).width + s * 0.42, h = s * 0.46;
     const px = mx + nx * off, py = my + ny * off;
     let x = px - w / 2, y = py - h / 2;
     if (nx < -0.5) x = px - w; if (nx > 0.5) x = px;
     if (ny < -0.5) y = py - h; if (ny > 0.5) y = py;
-    if (measuring) measuring.push([x, y, x + w, y + h]);
-    else {
-    c.fillStyle = on ? '#dcfce7' : '#fee2e2'; c.beginPath(); c.roundRect(x, y, w, h, h / 2); c.fill();
-    c.fillStyle = on ? '#166534' : '#991b1b'; c.textAlign = 'center'; c.textBaseline = 'middle';
-    c.fillText(txt, x + w / 2, y + h / 2 + 1);
-    }
+    add({box: [x, y, x + w, y + h], paint: c => {
+      c.fillStyle = on ? '#dcfce7' : '#fee2e2'; c.beginPath(); c.roundRect(x, y, w, h, h / 2); c.fill();
+      c.font = font; c.fillStyle = on ? '#166534' : '#991b1b'; c.textAlign = 'center'; c.textBaseline = 'middle';
+      c.fillText(txt, x + w / 2, y + h / 2 + 1);
+    }}, {x: nx, y: ny}, 1);
   }
   const nm = nameLabel(e);
   if (e.type === 'bulb') {          // the bulb stands on the up/left side, so its labels go on the other side
     const lines = [nm];
     if (showVals || e === sel) lines.push(fmtA(e.I), sig(e.I * e.I * e.R) + ' W');   // one value per line
     const sp = s * 0.36;
-    lines.forEach((t, i) => {
+    add(group(lines.map((t, i) => {
       const font = i ? s * 0.32 : s * 0.36, col = i ? '#475569' : COL.ink;
       if (Math.abs(ny) > 0.5) {       // horizontal wire: stacked below
         const off = s * 0.46 + i * sp;
-        textAt(c, t, mx - nx * off, my - ny * off, -nx, -ny, font, col, !i);
-      } else {                        // vertical wire: stacked beside the socket, centred on it
-        textAt(c, t, mx - nx * s * 0.46, my + (i - (lines.length - 1) / 2) * sp, -nx, 0, font, col, !i);
-      }
-    });
-    return;
+        return textItem(c, t, mx - nx * off, my - ny * off, -nx, -ny, font, col, !i);
+      }                               // vertical wire: stacked beside the socket, centred on it
+      return textItem(c, t, mx - nx * s * 0.46, my + (i - (lines.length - 1) / 2) * sp, -nx, 0, font, col, !i);
+    })), {x: -nx, y: -ny}, 2);
+    return out;
   }
   if (nm) {
     const off = e.type === 'battery' ? s * 0.72 : s * 0.5;
-    textAt(c, nm, mx + nx * off, my + ny * off, nx, ny, s * 0.36, e.type === 'fuse' && e.blown ? COL.hot : COL.ink, true);
+    add(textItem(c, nm, mx + nx * off, my + ny * off, nx, ny, s * 0.36, e.type === 'fuse' && e.blown ? COL.hot : COL.ink, true), {x: nx, y: ny}, 2);
   }
   if (showVals || e === sel) {
     const rd = readingLabel(e);
     if (rd) {
       const off = e.type === 'battery' ? s * 0.66 : s * 0.46;
-      textAt(c, rd, mx - nx * off, my - ny * off, -nx, -ny, s * 0.32, '#475569', false);
+      add(textItem(c, rd, mx - nx * off, my - ny * off, -nx, -ny, s * 0.32, '#475569', false), {x: -nx, y: -ny}, 3);
     }
   }
+  return out;
+}
+// Things labels should not cover (px boxes, each tagged with its element): tubes, part symbols, meter dials, bulb glass
+function labelObstacles() {
+  const s = cell, obs = [], T = s * 0.19;
+  const rect = (e, x0, y0, x1, y1) => obs.push({el: e, box: [Math.min(x0, x1), Math.min(y0, y1), Math.max(x0, x1), Math.max(y0, y1)]});
+  for (const e of els) {
+    const a = P(e, 1), b = P(e, 2), mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
+    const L = Math.hypot(b.x - a.x, b.y - a.y) || 1, ux = (b.x - a.x) / L, uy = (b.y - a.y) / L;
+    if (e.type !== 'voltmeter') rect(e, Math.min(a.x, b.x) - T, Math.min(a.y, b.y) - T, Math.max(a.x, b.x) + T, Math.max(a.y, b.y) + T);
+    const across = {resistor: 0.3, fuse: 0.26, switch: e.closed ? 0.2 : 0.55, battery: 0.62}[e.type];
+    if (across) {
+      const half = Math.min(SYMW[e.type] * s, L * 0.92) / 2, ac = across * s;
+      rect(e, mx - ux * half - uy * ac, my - uy * half + ux * ac, mx + ux * half + uy * ac, my + uy * half - ux * ac);
+    }
+    if (e.type === 'ammeter' || e.type === 'voltmeter') {
+      const o = vmOffset(e), cx = mx - uy * o, cy = my + ux * o, r = s * 0.38;
+      rect(e, cx - r, cy - r, cx + r, cy + r);
+      if (o) {                     // bowed voltmeter: its leads too
+        const ox2 = -uy * o, oy2 = ux * o, w = s * 0.07;
+        for (const [p, q] of [[a, {x: a.x + ox2, y: a.y + oy2}], [b, {x: b.x + ox2, y: b.y + oy2}], [{x: a.x + ox2, y: a.y + oy2}, {x: b.x + ox2, y: b.y + oy2}]])
+          rect(e, Math.min(p.x, q.x) - w, Math.min(p.y, q.y) - w, Math.max(p.x, q.x) + w, Math.max(p.y, q.y) + w);
+      }
+    }
+    if (e.type === 'bulb') { const g = bulbCenter(e), r = s * (BULB_R + 0.04); rect(e, g.x - r, g.y - r, g.x + r, g.y + r); }
+  }
+  return obs;
+}
+const ovl = (p, q) => Math.max(0, Math.min(p[2], q[2]) - Math.max(p[0], q[0])) * Math.max(0, Math.min(p[3], q[3]) - Math.max(p[1], q[1]));
+// Place every label: keep its usual spot when that is clear, otherwise try nearby spots (sliding along its
+// part, the other side of the wire, a little farther out) and take the first clear one, or the least crowded.
+function layoutLabels(c) {
+  const items = [];
+  for (const e of els) items.push(...labelItems(c, e));
+  items.sort((p, q) => p.pri - q.pri);
+  const obs = labelObstacles(), placed = [], s = cell, pad = s * 0.06;
+  const grow = bx => [bx[0] - pad, bx[1] - pad, bx[2] + pad, bx[3] + pad];
+  for (const it of items) {
+    const {nrm: n, tan: t, mid: m, box} = it;
+    const proj = [[box[0], box[1]], [box[2], box[1]], [box[0], box[3]], [box[2], box[3]]].map(([x, y]) => (x - m.x) * n.x + (y - m.y) * n.y);
+    const near = Math.min(...proj), far = Math.max(...proj), flip = -(near + far);
+    const cands = [[0, 0], [flip, 0]];                      // usual spot, then the other side of the wire
+    for (const k of [0.5, 1, 1.5, 2]) for (const sl of [k, -k]) cands.push([0, sl * s], [flip, sl * s]);   // then slide along
+    for (const nOff of [s * 0.5, flip - s * 0.5, s * 1.0, flip - s * 1.0])                 // then a little farther out
+      for (const sl of [0, 0.5, -0.5, 1, -1, 1.5, -1.5]) cands.push([nOff, sl * s]);
+    let best = null, bestScore = Infinity;
+    for (let i = 0; i < cands.length; i++) {
+      const [dn, dt] = cands[i], dx = n.x * dn + t.x * dt, dy = n.y * dn + t.y * dt;
+      const bx = [box[0] + dx, box[1] + dy, box[2] + dx, box[3] + dy], g = grow(bx);
+      let score = 0;
+      for (const p of placed) score += 4 * ovl(g, p);
+      for (const o of obs) if (i > 0 || o.el !== it.el) score += ovl(bx, o.box);
+      if (score < bestScore - 1e-6) { best = [dx, dy, bx]; bestScore = score; }
+      if (score <= 1e-6) break;
+    }
+    it.dx = best[0]; it.dy = best[1]; placed.push(best[2]);
+    it.placed = best[2];
+  }
+  return items;
+}
+function drawAllLabels(c) {
+  if (measuring) { for (const it of layoutLabels(c)) measuring.push(it.placed); return; }
+  for (const it of layoutLabels(c)) { c.save(); c.translate(it.dx, it.dy); it.paint(c); c.restore(); }
 }
 // ---- charge flow: elements carrying the same current one after another share one stream ("chain"),
 // running from junction to junction. All chains share one clock: every chain holds a whole number of
@@ -957,7 +1031,7 @@ function renderBuild(c, s, dt) {
   drawNodes(c);
   if (showFlow) { stepChains(dt); for (const e of els) drawCarriers(c, e); }
   for (const e of els) drawSymbol(c, e, P(e, 1), P(e, 2), s);
-  for (const e of els) drawLabels(c, e);
+  drawAllLabels(c);
 
   if (sel && sel.type !== 'wire' && !locked) for (const end of [1, 2]) {
     const p = P(sel, end);
@@ -1023,7 +1097,7 @@ function visualBounds() {
   }
   if (appMode === 'build') {
     measuring = [];
-    for (const e of els) drawLabels(ctx, e);
+    drawAllLabels(ctx);
     for (const [x0, y0, x1, y1] of measuring) { lab[0].push(x0 / cell, x1 / cell); lab[1].push(y0 / cell, y1 / cell); }
     measuring = null;
   }
