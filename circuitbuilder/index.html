@@ -86,7 +86,8 @@
   @keyframes pulse{50%{opacity:.75}}
   #topBtns .b{white-space:nowrap}
   #btnLock.on{background:var(--ink);border-color:var(--ink);color:#fff}
-  #btnLock svg{width:1em;height:1em;vertical-align:-.12em;margin-right:.35em}
+  #topBtns{display:grid;grid-template-columns:1fr 1fr;gap:.4rem;margin:0 0 .7rem}
+  #topBtns svg{width:1em;height:1em;vertical-align:-.12em;margin-right:.4em}
   #side{user-select:none;-webkit-user-select:none}
   #side input{user-select:text;-webkit-user-select:text}
   #myBox{display:none;margin-top:.75rem;background:#eef4ff;border:1px solid #c7d7fe;border-radius:.6rem;padding:.6rem .75rem}
@@ -133,15 +134,16 @@
 <body>
 <div id="app">
   <aside id="side">
-    <div class="sec">
+    <div class="sec" style="border-bottom:0;padding-bottom:.35rem">
       <h1>DC Circuit Builder</h1>
     </div>
 
-    <div class="sec">
-      <div class="btns" id="topBtns" style="margin:0 0 .7rem;flex-wrap:nowrap">
-        <button class="b" id="btnEdit" style="display:none">Edit wires</button>
-        <button class="b" id="btnUndo">Undo</button>
+    <div class="sec" style="border-bottom:0;padding-top:.35rem;padding-bottom:.2rem">
+      <div id="topBtns">
+        <button class="b" id="btnEdit" style="display:none"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20l1-4.5L15.5 5a2.1 2.1 0 0 1 3 3L8 18.5z"/><path d="M13.5 7l3 3"/></svg>Edit wires</button>
         <button class="b" id="btnLock" style="display:none"></button>
+        <button class="b" id="btnUndo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg>Undo</button>
+        <button class="b" id="btnClearAll"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16"/><path d="M10 11v6M14 11v6"/><path d="M6 7l1 13h10l1-13"/><path d="M9 7V4h6v3"/></svg>Clear</button>
       </div>
       <div id="drawTools">
         <div class="seg" id="toolSeg">
@@ -1862,7 +1864,7 @@ function updateUI() {
   const padlock = open => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="${open ? 'M8 11V7a4 4 0 0 1 7.5-2' : 'M8 11V7a4 4 0 0 1 8 0v4'}"/></svg>`;
   $('btnLock').innerHTML = locked ? padlock(false) + 'Unlock' : padlock(true) + 'Lock';
   $('btnLock').classList.toggle('on', locked);
-  document.querySelectorAll('[data-ex], #btnClear, #btnMine, #btnEx').forEach(b => { b.disabled = locked; });
+  document.querySelectorAll('[data-ex], #btnClear, #btnClearAll, #btnMine, #btnEx').forEach(b => { b.disabled = locked; });
   if (locked) closeEx();
   palette.classList.toggle('disabled', d || locked);
   $('palNote').style.display = d ? '' : 'none';
@@ -1990,7 +1992,9 @@ function loadExample(name) {
   setMode('build'); fitView(true, false, true); updateMyBox();
 }
 document.querySelectorAll('[data-ex]').forEach(b => b.addEventListener('click', () => loadExample(b.dataset.ex)));
-$('btnClear').addEventListener('click', () => { if (!els.length && !edges.size && !strokes.length) return; pushUndo(); els = []; edges = new Set(); strokes = []; viewingExample = false; editingWires = false; zoom = 1; cell = baseCell; ox = oy = 0; setMode('draw'); updateMyBox(); });
+function clearAll() { if (!els.length && !edges.size && !strokes.length) return; pushUndo(); els = []; edges = new Set(); strokes = []; viewingExample = false; editingWires = false; zoom = 1; cell = baseCell; ox = oy = 0; setMode('draw'); updateMyBox(); }
+$('btnClear').addEventListener('click', clearAll);
+$('btnClearAll').addEventListener('click', () => { if (!locked) clearAll(); });
 
 // ---------- start: empty board, step 1 ----------
 resize();
