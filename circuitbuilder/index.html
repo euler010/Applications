@@ -55,7 +55,7 @@
   .seg button{flex:1;border:0;background:#fff;padding:.55rem .3rem;font:inherit;font-size:1rem;cursor:pointer;color:var(--ink)}
   .seg button+button{border-left:1px solid var(--line)}
   .seg button.on{background:var(--ink);color:#fff;font-weight:600}
-  .seg button.on[data-mode=conventional]{background:var(--conv)}
+  .seg button.on[data-mode=conventional]{background:var(--elec)}
   .seg button.on[data-mode=electron]{background:var(--elec)}
   .row{display:flex;align-items:center;gap:.5rem;margin-top:.6rem;font-size:1.05rem}
   .row input[type=range]{flex:1;min-width:0}
@@ -174,8 +174,8 @@
     <div id="legend"></div>
     <div id="topRight">
       <div class="seg" id="modeSeg">
-        <button data-mode="conventional" class="on">Conventional current</button>
         <button data-mode="electron">Electron flow</button>
+        <button data-mode="conventional" class="on">Conventional current</button>
       </div>
       <div id="exWrap">
         <button class="b" id="btnEx" aria-haspopup="true" aria-expanded="false">Examples ▾</button>
