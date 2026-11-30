@@ -47,7 +47,7 @@
   #palette{display:grid;grid-template-columns:1fr 1fr;gap:.5rem;transition:opacity .2s}
   #palette.disabled{opacity:.4;pointer-events:none}
   .pal{border:1px solid var(--line);border-radius:.6rem;padding:.35rem .3rem .4rem;text-align:center;cursor:grab;
-    user-select:none;touch-action:none;background:#fafbfd;transition:border-color .15s,box-shadow .15s}
+    user-select:none;touch-action:none;background:#ffffff;transition:border-color .15s,box-shadow .15s}
   .pal:hover{border-color:var(--accent);box-shadow:0 0 0 3px rgba(37,99,235,.12)}
   .pal canvas{width:100%;height:2.8rem;display:block;pointer-events:none}
   .pal span{font-size:1rem;font-weight:600;pointer-events:none}
@@ -132,7 +132,7 @@
         <div class="btns">
           <button class="b danger" id="btnClearWires">Clear wires</button>
         </div>
-        <button class="b primary big" id="btnCreate">Create circuit →</button>
+        <button class="b big" id="btnCreate" style="font-weight:600">Create circuit →</button>
       </div>
     </div>
 
