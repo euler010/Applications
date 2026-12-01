@@ -272,7 +272,7 @@
 
     .energy-view { display: flex; flex-direction: column; gap: 0.375rem; }
     .energy-view.hidden { display: none; }
-    .energy-plot { position: relative; height: 120px; margin-left: 34px; }
+    .energy-plot { position: relative; height: 166px; margin-left: 34px; }
     .energy-gridline { position: absolute; left: 0; right: 0; height: 0; border-top: 1px solid #e2e8f0; }
     .energy-gridline.is-base { border-top-color: #94a3b8; }
     .energy-tick {
@@ -287,19 +287,14 @@
       margin-bottom: 4px; white-space: nowrap;
     }
     .energy-bar { width: 70%; max-width: 44px; min-height: 0; border-radius: 4px 4px 0 0; }
-    .energy-bar.pe { background-color: #2563eb; }
-    .energy-bar.ke { background-color: #0d9488; }
-    .energy-bar.th { background-color: #ea580c; }
-    .energy-bar.tot { background-color: #334155; }
+    .energy-bar.pe { background-color: #2563eb; }   /* blue-600: the app's primary blue */
+    .energy-bar.ke { background-color: #059669; }   /* emerald-600 */
+    .energy-bar.th { background-color: #d97706; }   /* amber-600, as on the Pause button */
+    .energy-bar.tot { background-color: #9333ea; }  /* purple-600 */
     .energy-labels { display: flex; justify-content: space-around; gap: 8px; margin-left: 34px; padding: 0 4px; }
     .energy-label { flex: 1 1 0%; max-width: 76px; text-align: center; font-size: 13px; line-height: 1.2; font-weight: 600; color: #1e293b; }
     .energy-label.hidden { display: none; }
     .energy-label small { display: block; font-size: 11px; font-weight: 500; color: #64748b; margin-top: 2px; white-space: nowrap; }
-    .energy-readout {
-      display: flex; justify-content: center; gap: 1.25rem;
-      font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 12px; color: #334155;
-    }
-    .energy-note { font-size: 12px; line-height: 1.35; color: #64748b; text-align: center; min-height: 1.35em; margin: 0; }
 
     /* ---------- Responsive ---------- */
     /* Phones: taller canvas so the ramp, centre-of-mass diagram and buttons don't overlap */
@@ -524,8 +519,6 @@
               <div class="energy-label hidden" id="lblTH">Thermal<small>F<sub>k</sub>&middot;d</small></div>
               <div class="energy-label">Total<small id="lblTotalFormula">PE + KE</small></div>
             </div>
-            <div class="energy-readout"><span id="txtEnergyH">h = 0.00 m</span><span id="txtEnergyV">v = 0.00 m/s</span></div>
-            <p class="energy-note" id="energyNote"></p>
           </div>
         </div>
 
@@ -1378,15 +1371,12 @@
     const energyView = document.getElementById('energyView');
     const energyGrid = document.getElementById('energyGrid');
     const energyPlot = document.getElementById('energyPlot');
-    const energyNote = document.getElementById('energyNote');
     const energyEls = {};
     ['PE', 'KE', 'TH', 'TOT'].forEach(k => {
       energyEls[k] = { col: document.getElementById('col' + k), bar: document.getElementById('bar' + k), val: document.getElementById('val' + k) };
     });
     const lblTH = document.getElementById('lblTH');
     const lblTotalFormula = document.getElementById('lblTotalFormula');
-    const txtEnergyH = document.getElementById('txtEnergyH');
-    const txtEnergyV = document.getElementById('txtEnergyV');
 
     function niceStep(raw) {
       const p = Math.pow(10, Math.floor(Math.log10(raw)));
@@ -1440,14 +1430,6 @@
       energyEls.TH.col.classList.toggle('hidden', !showThermal);
       lblTH.classList.toggle('hidden', !showThermal);
       lblTotalFormula.textContent = showThermal ? 'PE + KE + Th' : 'PE + KE';
-
-      txtEnergyH.textContent = `h = ${e.h.toFixed(2)} m`;
-      txtEnergyV.textContent = `v = ${e.v.toFixed(2)} m/s`;
-
-      let note = 'h is measured from the block\'s lowest point.';
-      if (state.runEnded && state.energySnapshot) note = 'Values shown as the block reached the end.';
-      else if (state.enableTension && state.tension !== 0) note = 'Tension does work on the block, so the total changes.';
-      energyNote.textContent = note;
     }
 
     function setPanelMode(mode) {
