@@ -214,7 +214,7 @@
 // ---------- constants ----------
 const R_BATT_MIN = 1e-4;    // smallest internal resistance used (so a shorted ideal battery gives a huge but finite current)
 const LEAK = 1e-9;          // tiny conductance from every node to ground (handles floating parts)
-const BASE_SPEED = 0.0732421875; // grid cells per second per amp at the default speed (the whole slider range scales with it)
+const BASE_SPEED = 0.091552734375; // grid cells per second per amp at the default speed (the whole slider range scales with it)
 const MAX_SPEED = 10;
 const SPACING = 0.5;        // spacing of charge markers, in cells
 const TUBE_OUT = 0.34, TUBE_IN = 0.22;       // tube widths (× cell)
@@ -2107,7 +2107,7 @@ const EX = {   // meters: end 2 is the + terminal
       ['ammeter', 6, y, 8, y], ['wire', 8, y, 9, y], ['bulb', 9, y, 11, y, {R}], ['wire', 11, y, 13, y]));
     for (const x of [1, 13]) L.push(['wire', x, 2, x, 5], ['wire', x, 5, x, 8], ['wire', x, 8, x, 11]);
     L.push(['wire', 1, 11, 4, 11], ['ammeter', 4, 11, 6, 11], ['wire', 6, 11, 8, 11],
-           ['battery', 10, 11, 8, 11, {emf: 24}], ['wire', 10, 11, 13, 11]);
+           ['battery', 10, 11, 8, 11, {emf: 12}], ['wire', 10, 11, 13, 11]);
     return L;
   })(),
   combo: [
