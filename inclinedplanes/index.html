@@ -6,13 +6,14 @@
   <title>Inclined Plane Physics Simulator</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
   <style>
     body {
       font-family: 'Inter', sans-serif;
     }
     .font-mono {
-      font-family: 'JetBrains Mono', monospace;
+      font-family: 'Inter', sans-serif;
+      font-variant-numeric: tabular-nums; /* fixed-width digits so live values don't jitter */
     }
     /* High-contrast custom hand cursor with dark outline */
     .custom-grab {
@@ -49,7 +50,7 @@
       -webkit-text-size-adjust: 100%;
       -moz-tab-size: 4;
       tab-size: 4;
-      font-family: ui-sans-serif, system-ui, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";
+      font-family: 'Inter', ui-sans-serif, system-ui, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";
       -webkit-tap-highlight-color: transparent;
     }
     body { margin: 0; line-height: inherit; }
@@ -198,7 +199,7 @@
     .text-left { text-align: left; }
     .text-center { text-align: center; }
     .text-right { text-align: right; }
-    .font-mono { font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+    .font-mono { font-family: 'Inter', sans-serif; font-variant-numeric: tabular-nums; }
     .text-\[11px\] { font-size: 12px; } /* enlarged from 11px */
     .text-xs { font-size: 0.8125rem; line-height: 1.125rem; } /* enlarged from 12px */
     .text-sm { font-size: 0.9375rem; line-height: 1.375rem; } /* enlarged from 14px */
@@ -277,13 +278,13 @@
     .energy-gridline.is-base { border-top-color: #94a3b8; }
     .energy-tick {
       position: absolute; right: calc(100% + 6px); transform: translateY(-50%);
-      font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 11px; color: #94a3b8; white-space: nowrap;
+      font-family: 'Inter', sans-serif; font-variant-numeric: tabular-nums; font-size: 11px; color: #94a3b8; white-space: nowrap;
     }
     .energy-bars { position: absolute; inset: 0; display: flex; justify-content: space-around; align-items: flex-end; gap: 8px; padding: 0 4px; }
     .energy-col { position: relative; flex: 1 1 0%; max-width: 76px; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; }
     .energy-col.hidden { display: none; }
     .energy-val {
-      font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 12px; font-weight: 700; color: #0f172a;
+      font-family: 'Inter', sans-serif; font-variant-numeric: tabular-nums; font-size: 12px; font-weight: 700; color: #0f172a;
       margin-bottom: 4px; white-space: nowrap;
     }
     .energy-bar { width: 70%; max-width: 44px; min-height: 0; border-radius: 4px 4px 0 0; }
@@ -913,7 +914,7 @@
       ctx.save();
       // Acceleration value above Center of Mass, displayed only when Net Force is checked
       if (state.showNetForce) {
-        ctx.font = '600 13px "JetBrains Mono", monospace';
+        ctx.font = '600 13px Inter, sans-serif';
         ctx.fillStyle = '#0f172a';
         ctx.textAlign = 'center';
         ctx.fillText(`a = ${currentAccel.toFixed(2)} m/s²`, dotX, dotY - 52);
