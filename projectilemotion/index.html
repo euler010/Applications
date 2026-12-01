@@ -123,20 +123,6 @@
         .c-purple { background-color: #9333ea; }
         .c-teal { background-color: #0d9488; }
 
-        /* ---------- Legend ---------- */
-        .legend { margin-top: 0.75rem; padding-top: 0.625rem; border-top: 1px solid #e2e8f0;
-                  font-size: calc(0.75rem + 1pt); line-height: 1rem; }
-        /* Two columns when they fit; otherwise one item per row (never breaks an entry mid-text) */
-        .legend { display: grid; grid-template-columns: repeat(auto-fit, minmax(8.6rem, 1fr)); gap: 0.25rem; }
-        .legend-item { display: flex; align-items: center; gap: 0.25rem; white-space: nowrap; }
-        .legend-item .sym { font-weight: 600; font-size: calc(0.875rem + 1pt); line-height: 1.25rem; }
-        .swatch { width: 0.625rem; height: 0.25rem; border-radius: 0.25rem; }
-        .swatch-thick { height: 0.375rem; }
-        .t-emerald { color: #047857; }
-        .t-amber { color: #b45309; }
-        .t-blue { color: #1d4ed8; }
-        .t-purple { color: #7e22ce; }
-
         /* ---------- Telemetry ---------- */
         .telemetry { background-color: #f8fafc; border-radius: 0.75rem; padding: 0.75rem; border: 1px solid #e2e8f0; }
         .telemetry h3 { margin-bottom: 0.5rem; }
@@ -302,14 +288,6 @@
                         <span class="toggle-text"><span class="dot c-amber"></span>Horizontal Lines</span>
                         <input type="checkbox" id="toggleHorizontalLines">
                     </label>
-                </div>
-
-                <!-- Vector Legend -->
-                <div class="legend">
-                    <div class="legend-item t-emerald"><span class="swatch c-emerald"></span> <span class="sym">vₓ</span>: Horiz. Velocity</div>
-                    <div class="legend-item t-amber"><span class="swatch c-amber"></span> <span class="sym">vᵧ</span>: Vert. Velocity</div>
-                    <div class="legend-item t-blue"><span class="swatch swatch-thick c-blue"></span> <span class="sym">v</span>: Total Velocity</div>
-                    <div class="legend-item t-purple"><span class="swatch swatch-thick c-purple"></span> <span class="sym">a</span>: Acceleration (g)</div>
                 </div>
                 </details>
             </div>
