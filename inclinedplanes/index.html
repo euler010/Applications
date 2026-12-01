@@ -259,6 +259,48 @@
     .active\:bg-slate-300:active { background-color: #cbd5e1; }
     .active\:bg-blue-800:active { background-color: #1e40af; }
 
+    /* ---------- Vectors / Energy panel ---------- */
+    .panel-tabs { display: inline-flex; gap: 2px; padding: 3px; border-radius: 0.5rem; background-color: #f1f5f9; }
+    .panel-tab {
+      padding: 0.25rem 0.75rem; border-radius: 0.375rem;
+      font-size: 0.875rem; line-height: 1.25rem; font-weight: 600; color: #64748b;
+      transition: color 150ms, background-color 150ms, box-shadow 150ms;
+    }
+    .panel-tab:hover { color: #0f172a; }
+    .panel-tab:focus-visible { outline: 2px solid #3b82f6; outline-offset: 1px; }
+    .panel-tab.is-active { background-color: #ffffff; color: #0f172a; box-shadow: 0 1px 2px 0 rgb(15 23 42 / 0.12); }
+
+    .energy-view { display: flex; flex-direction: column; gap: 0.375rem; }
+    .energy-view.hidden { display: none; }
+    .energy-plot { position: relative; height: 120px; margin-left: 34px; }
+    .energy-gridline { position: absolute; left: 0; right: 0; height: 0; border-top: 1px solid #e2e8f0; }
+    .energy-gridline.is-base { border-top-color: #94a3b8; }
+    .energy-tick {
+      position: absolute; right: calc(100% + 6px); transform: translateY(-50%);
+      font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 11px; color: #94a3b8; white-space: nowrap;
+    }
+    .energy-bars { position: absolute; inset: 0; display: flex; justify-content: space-around; align-items: flex-end; gap: 8px; padding: 0 4px; }
+    .energy-col { position: relative; flex: 1 1 0%; max-width: 76px; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; }
+    .energy-col.hidden { display: none; }
+    .energy-val {
+      font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 12px; font-weight: 700; color: #0f172a;
+      margin-bottom: 4px; white-space: nowrap;
+    }
+    .energy-bar { width: 70%; max-width: 44px; min-height: 0; border-radius: 4px 4px 0 0; }
+    .energy-bar.pe { background-color: #2563eb; }
+    .energy-bar.ke { background-color: #0d9488; }
+    .energy-bar.th { background-color: #ea580c; }
+    .energy-bar.tot { background-color: #334155; }
+    .energy-labels { display: flex; justify-content: space-around; gap: 8px; margin-left: 34px; padding: 0 4px; }
+    .energy-label { flex: 1 1 0%; max-width: 76px; text-align: center; font-size: 13px; line-height: 1.2; font-weight: 600; color: #1e293b; }
+    .energy-label.hidden { display: none; }
+    .energy-label small { display: block; font-size: 11px; font-weight: 500; color: #64748b; margin-top: 2px; white-space: nowrap; }
+    .energy-readout {
+      display: flex; justify-content: center; gap: 1.25rem;
+      font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 12px; color: #334155;
+    }
+    .energy-note { font-size: 12px; line-height: 1.35; color: #64748b; text-align: center; min-height: 1.35em; margin: 0; }
+
     /* ---------- Responsive ---------- */
     /* Phones: taller canvas so the ramp, centre-of-mass diagram and buttons don't overlap */
     @media (max-width: 639px) {
@@ -397,18 +439,19 @@
       <!-- Right Column: Vectors, Incline Angle & Surface Friction -->
       <div id="rightCol" class="w-full lg:w-[380px] xl:w-[420px] flex flex-col gap-[20px] shrink-0">
         
-        <!-- Vectors Panel -->
+        <!-- Vectors / Energy Panel -->
         <div class="bg-white rounded-2xl border border-slate-200 shadow-xs p-4 flex flex-col gap-3">
           <div class="flex items-center justify-between">
-            <h2 class="font-bold text-sm text-slate-900 flex items-center gap-2">
-              <span>Vectors</span>
-            </h2>
+            <div class="panel-tabs" role="tablist" aria-label="Panel view">
+              <button type="button" role="tab" id="tabVectors" class="panel-tab is-active" aria-selected="true" aria-controls="vectorsView">Vectors</button>
+              <button type="button" role="tab" id="tabEnergy" class="panel-tab" aria-selected="false" aria-controls="energyView" tabindex="-1">Energy</button>
+            </div>
             <button id="btnToggleAllVectors" class="text-xs text-blue-600 hover:text-blue-800 font-semibold cursor-pointer">
               Toggle All
             </button>
           </div>
 
-          <div class="flex flex-col gap-1.5 text-xs">
+          <div id="vectorsView" role="tabpanel" aria-labelledby="tabVectors" class="flex flex-col gap-1.5 text-xs">
             <!-- Net Force (defaulted unchecked at top) -->
             <label class="flex items-center justify-between p-2 rounded-lg hover:bg-slate-50 border border-transparent hover:border-slate-200 cursor-pointer transition">
               <div class="flex items-center space-x-2.5">
@@ -462,6 +505,27 @@
                 <span class="font-medium text-slate-800">Tension Force (F<sub>T</sub>)</span>
               </div>
             </label>
+          </div>
+
+          <!-- Energy bar graphs -->
+          <div id="energyView" role="tabpanel" aria-labelledby="tabEnergy" class="energy-view hidden">
+            <div class="energy-plot" id="energyPlot">
+              <div id="energyGrid"></div>
+              <div class="energy-bars">
+                <div class="energy-col" id="colPE"><span class="energy-val" id="valPE">0.0 J</span><div class="energy-bar pe" id="barPE"></div></div>
+                <div class="energy-col" id="colKE"><span class="energy-val" id="valKE">0.0 J</span><div class="energy-bar ke" id="barKE"></div></div>
+                <div class="energy-col hidden" id="colTH"><span class="energy-val" id="valTH">0.0 J</span><div class="energy-bar th" id="barTH"></div></div>
+                <div class="energy-col" id="colTOT"><span class="energy-val" id="valTOT">0.0 J</span><div class="energy-bar tot" id="barTOT"></div></div>
+              </div>
+            </div>
+            <div class="energy-labels">
+              <div class="energy-label">Potential<small>mgh</small></div>
+              <div class="energy-label">Kinetic<small>&frac12;mv&sup2;</small></div>
+              <div class="energy-label hidden" id="lblTH">Thermal<small>F<sub>k</sub>&middot;d</small></div>
+              <div class="energy-label">Total<small id="lblTotalFormula">PE + KE</small></div>
+            </div>
+            <div class="energy-readout"><span id="txtEnergyH">h = 0.00 m</span><span id="txtEnergyV">v = 0.00 m/s</span></div>
+            <p class="energy-note" id="energyNote"></p>
           </div>
         </div>
 
@@ -574,6 +638,11 @@
       acceleration: 0.0, // m/s^2
       simTime: 0.0, // s
       isSliding: false,
+
+      // Energy tracking
+      thermal: 0.0,         // J, work done by kinetic friction since the run started
+      energySnapshot: null, // energies at the moment the block reached the end of the ramp
+      panelMode: 'vectors', // 'vectors' | 'energy'
 
       // Ramp geometry in physical units
       rampLength: 6.0, // meters
@@ -1244,16 +1313,30 @@
 
       if (state.isPlaying && !state.isDragging) {
         const forces = calculateForces();
-        state.acceleration = forces.accel;
-        state.velocity += state.acceleration * dt;
-        state.blockDistAlongIncline += state.velocity * dt;
+        const a = forces.accel;
+        const v0 = state.velocity;
+        const s0 = state.blockDistAlongIncline;
+        state.acceleration = a;
+        // Exact step for constant acceleration (keeps total energy flat on a frictionless ramp)
+        state.blockDistAlongIncline = s0 + v0 * dt + 0.5 * a * dt * dt;
+        state.velocity = v0 + a * dt;
         state.simTime += dt;
 
         // Incline boundary handling
         const { minDist, maxDist } = getTravelLimits();
-
-        if (state.blockDistAlongIncline > maxDist || state.blockDistAlongIncline < minDist) {
+        const hitEnd = state.blockDistAlongIncline > maxDist || state.blockDistAlongIncline < minDist;
+        if (hitEnd) {
           state.blockDistAlongIncline = Math.max(minDist, Math.min(maxDist, state.blockDistAlongIncline));
+        }
+        const ds = state.blockDistAlongIncline - s0;
+        if (forces.frictionType === 'Kinetic') {
+          state.thermal += Math.abs(forces.friction) * Math.abs(ds);
+        }
+
+        if (hitEnd) {
+          // Freeze the energy bars at the moment of arrival, before the block is stopped
+          const vEnd = Math.sqrt(Math.max(0, v0 * v0 + 2 * a * ds));
+          state.energySnapshot = computeEnergy(vEnd);
           state.velocity = 0;
           state.acceleration = 0;
           state.isPlaying = false;
@@ -1267,9 +1350,144 @@
       }
 
       updateTelemetry();
+      if (state.panelMode === 'energy') updateEnergyPanel();
       draw();
       requestAnimationFrame(simLoop);
     }
+
+    // --- Energy ---
+    // PE is measured from the lowest point the block can reach, so it reaches zero at the bottom.
+    function computeEnergy(speed = Math.abs(state.velocity)) {
+      const thetaRad = (state.angleDeg * Math.PI) / 180;
+      const { maxDist } = getTravelLimits();
+      const h = Math.max(0, maxDist - state.blockDistAlongIncline) * Math.sin(thetaRad);
+      const pe = state.mass * state.gravity * h;
+      const ke = 0.5 * state.mass * speed * speed;
+      const th = state.thermal;
+      return { h, v: speed, pe, ke, th, total: pe + ke + th };
+    }
+
+    function resetEnergyTracking() {
+      state.thermal = 0;
+      state.energySnapshot = null;
+    }
+
+    const tabVectors = document.getElementById('tabVectors');
+    const tabEnergy = document.getElementById('tabEnergy');
+    const vectorsView = document.getElementById('vectorsView');
+    const energyView = document.getElementById('energyView');
+    const energyGrid = document.getElementById('energyGrid');
+    const energyPlot = document.getElementById('energyPlot');
+    const energyNote = document.getElementById('energyNote');
+    const energyEls = {};
+    ['PE', 'KE', 'TH', 'TOT'].forEach(k => {
+      energyEls[k] = { col: document.getElementById('col' + k), bar: document.getElementById('bar' + k), val: document.getElementById('val' + k) };
+    });
+    const lblTH = document.getElementById('lblTH');
+    const lblTotalFormula = document.getElementById('lblTotalFormula');
+    const txtEnergyH = document.getElementById('txtEnergyH');
+    const txtEnergyV = document.getElementById('txtEnergyV');
+
+    function niceStep(raw) {
+      const p = Math.pow(10, Math.floor(Math.log10(raw)));
+      for (const m of [1, 2, 2.5, 5, 10]) if (m * p >= raw - 1e-9) return m * p;
+      return 10 * p;
+    }
+    function formatEnergy(j) {
+      return j >= 1000 ? Math.round(j).toString() : j.toFixed(1);
+    }
+    function formatTick(j) {
+      return Number.isInteger(j) ? j.toString() : (Math.round(j * 10) / 10).toString();
+    }
+
+    let energyAxis = { max: 0, step: 0 };
+    let lastGridKey = '';
+    function updateEnergyPanel() {
+      // Changing a parameter after the run ended makes the frozen values stale
+      const e = (state.runEnded && state.energySnapshot) ? state.energySnapshot : computeEnergy();
+      const frictionOn = state.muS > 0 || state.muK > 0;
+      const showThermal = frictionOn || e.th > 1e-6;
+
+      // Axis: fixed during a run (only grows), recomputed while paused
+      const peak = Math.max(e.pe, e.ke, e.th, e.total, 1e-6);
+      const step = niceStep((peak * 1.05) / 4);
+      const max = Math.max(step, Math.ceil((peak * 1.05) / step) * step);
+      if (!state.isPlaying || max > energyAxis.max) energyAxis = { max, step };
+
+      const plotH = energyPlot.clientHeight;
+      const barMaxPx = plotH - 22; // room for the value label above the tallest bar
+      const pxPerJ = barMaxPx / energyAxis.max;
+
+      const gridKey = `${energyAxis.max}|${energyAxis.step}|${plotH}`;
+      if (gridKey !== lastGridKey) {
+        lastGridKey = gridKey;
+        let html = '';
+        for (let v = 0; v <= energyAxis.max + 1e-9; v += energyAxis.step) {
+          const y = plotH - v * pxPerJ;
+          html += `<div class="energy-gridline${v === 0 ? ' is-base' : ''}" style="top:${y.toFixed(1)}px"><span class="energy-tick">${formatTick(v)}${v === 0 ? ' J' : ''}</span></div>`;
+        }
+        energyGrid.innerHTML = html;
+      }
+
+      const set = (k, val) => {
+        energyEls[k].bar.style.height = Math.max(0, val * pxPerJ).toFixed(1) + 'px';
+        energyEls[k].val.textContent = formatEnergy(val) + ' J';
+      };
+      set('PE', e.pe);
+      set('KE', e.ke);
+      set('TH', e.th);
+      set('TOT', e.total);
+      energyEls.TH.col.classList.toggle('hidden', !showThermal);
+      lblTH.classList.toggle('hidden', !showThermal);
+      lblTotalFormula.textContent = showThermal ? 'PE + KE + Th' : 'PE + KE';
+
+      txtEnergyH.textContent = `h = ${e.h.toFixed(2)} m`;
+      txtEnergyV.textContent = `v = ${e.v.toFixed(2)} m/s`;
+
+      let note = 'h is measured from the block\'s lowest point.';
+      if (state.runEnded && state.energySnapshot) note = 'Values shown as the block reached the end.';
+      else if (state.enableTension && state.tension !== 0) note = 'Tension does work on the block, so the total changes.';
+      energyNote.textContent = note;
+    }
+
+    function setPanelMode(mode) {
+      const energy = mode === 'energy';
+      if (energy && !vectorsView.classList.contains('hidden')) {
+        // Keep the panel about the same height so the layout doesn't jump
+        energyView.style.minHeight = vectorsView.offsetHeight + 'px';
+      }
+      state.panelMode = mode;
+      tabVectors.classList.toggle('is-active', !energy);
+      tabEnergy.classList.toggle('is-active', energy);
+      tabVectors.setAttribute('aria-selected', String(!energy));
+      tabEnergy.setAttribute('aria-selected', String(energy));
+      tabVectors.tabIndex = energy ? -1 : 0;
+      tabEnergy.tabIndex = energy ? 0 : -1;
+      vectorsView.classList.toggle('hidden', energy);
+      energyView.classList.toggle('hidden', !energy);
+      btnToggleAllVectors.style.visibility = energy ? 'hidden' : '';
+      if (energy) updateEnergyPanel();
+    }
+
+    tabVectors.addEventListener('click', () => setPanelMode('vectors'));
+    tabEnergy.addEventListener('click', () => setPanelMode('energy'));
+    [tabVectors, tabEnergy].forEach(tab => tab.addEventListener('keydown', (ev) => {
+      if (ev.key === 'ArrowLeft' || ev.key === 'ArrowRight') {
+        ev.preventDefault();
+        const next = state.panelMode === 'vectors' ? 'energy' : 'vectors';
+        setPanelMode(next);
+        (next === 'energy' ? tabEnergy : tabVectors).focus();
+      }
+    }));
+
+    // After the run has ended, changing a physical parameter makes the frozen arrival values stale
+    document.addEventListener('input', (ev) => {
+      if (ev.target.matches('input[type=range], input[type=number]')) state.energySnapshot = null;
+    });
+    document.addEventListener('change', (ev) => {
+      if (ev.target.matches('#chkEnableTension, input[type=number]')) state.energySnapshot = null;
+    });
+    presetButtons.forEach(btn => btn.addEventListener('click', () => { state.energySnapshot = null; }));
 
     let lastTelemetryKey = '';
     function updateTelemetry() {
@@ -1333,6 +1551,7 @@
           state.acceleration = 0;
           state.simTime = 0;
           state.isSliding = false;
+          resetEnergyTracking();
         }
         state.runEnded = false;
         state.hasPlayed = true;
@@ -1351,6 +1570,7 @@
       state.acceleration = 0;
       state.simTime = 0;
       state.isSliding = false;
+      resetEnergyTracking();
       updatePlayPauseButton();
       draw();
     });
@@ -1366,6 +1586,7 @@
       state.acceleration = 0;
       state.simTime = 0;
       state.isSliding = false;
+      resetEnergyTracking();
 
       // 2. Physical defaults
       state.angleDeg = 30.0;
@@ -1634,6 +1855,7 @@
         state.isPlaying = false;
         state.hasPlayed = false;
         state.runEnded = false;
+        resetEnergyTracking();
         state.velocity = 0;
         state.acceleration = 0;
         updatePlayPauseButton();
