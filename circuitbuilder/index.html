@@ -900,6 +900,7 @@ function buildChains() {
   for (const e of live) if (!used.has(e)) walk(e);                          // closed loops with no junction
   for (const e of els) if (!live.includes(e)) e.chain = null;
   chains = newChains;
+  routeCredit.clear();                 // branch bookkeeping belongs to the old chains
   chainsOut = new Map(); chainsIn = new Map();
   for (const ch of chains) { (chainsOut.get(ch.tail) || chainsOut.set(ch.tail, []).get(ch.tail)).push(ch); (chainsIn.get(ch.head) || chainsIn.set(ch.head, []).get(ch.head)).push(ch); }
   // carry the markers over to the new chains; markers on parts that no longer carry current go away
@@ -1620,16 +1621,19 @@ function snapVoltmeter(e) {
   if (e.type !== 'voltmeter') return false;
   const on = (x, y) => els.some(o => o !== e && o.type !== 'voltmeter' && (isEndOf(o, x, y) || onWire(o, x, y)));
   if (on(e.x1, e.y1) && on(e.x2, e.y2)) return false;            // already measuring something
-  const mx = (e.x1 + e.x2) / 2, my = (e.y1 + e.y2) / 2;
-  if (mx !== Math.round(mx) || my !== Math.round(my)) return false;
-  const onLine = (o, x, y) => (o.x1 === o.x2 && x === o.x1 && y >= Math.min(o.y1, o.y2) && y <= Math.max(o.y1, o.y2)) ||
-                              (o.y1 === o.y2 && y === o.y1 && x >= Math.min(o.x1, o.x2) && x <= Math.max(o.x1, o.x2));
-  const w = els.find(o => o !== e && o.type !== 'voltmeter' && onLine(o, mx, my));     // the wire or part under the dial
+  const mx = (e.x1 + e.x2) / 2, my = (e.y1 + e.y2) / 2;             // the dial (may sit between grid points)
+  const len = Math.max(1, Math.round(Math.hypot(e.x2 - e.x1, e.y2 - e.y1)));
+  // the wire or part whose line passes closest under the dial (within half a grid square)
+  let w = null, best = 0.51;
+  for (const o of els) {
+    if (o === e || o.type === 'voltmeter') continue;
+    if (o.x1 === o.x2) { const d = Math.abs(mx - o.x1); if (d < best && my >= Math.min(o.y1, o.y2) - 0.5 && my <= Math.max(o.y1, o.y2) + 0.5) { best = d; w = o; } }
+    else if (o.y1 === o.y2) { const d = Math.abs(my - o.y1); if (d < best && mx >= Math.min(o.x1, o.x2) - 0.5 && mx <= Math.max(o.x1, o.x2) + 0.5) { best = d; w = o; } }
+  }
   if (!w) return false;
-  const half = Math.max(1, Math.round(Math.hypot(e.x2 - e.x1, e.y2 - e.y1) / 2)), vert = w.x1 === w.x2;
-  for (const sh of [0, 1, -1, 2, -2]) {
-    const cx = vert ? mx : mx + sh, cy = vert ? my + sh : my;
-    const p1 = vert ? [cx, cy - half] : [cx - half, cy], p2 = vert ? [cx, cy + half] : [cx + half, cy];
+  const vert = w.x1 === w.x2, along = vert ? my : mx, start = Math.round(along - len / 2);
+  for (const sh of [0, 1, -1, 2, -2]) {          // slide a little if a lead would hang off a corner or sit inside a part
+    const a = start + sh, p1 = vert ? [w.x1, a] : [a, w.y1], p2 = vert ? [w.x1, a + len] : [a + len, w.y1];
     if (on(...p1) && on(...p2)) { [e.x1, e.y1] = p1; [e.x2, e.y2] = p2; e.autoSign = true; return true; }
   }
   return false;
