@@ -547,6 +547,9 @@
       };
     }
 
+    // Where the block starts on load, Reset and Default (metres from the top of the ramp)
+    const START_DIST = 1.0;
+
     // --- State Variables ---
     const state = {
       // Physical parameters
@@ -565,8 +568,8 @@
       isPlaying: false,
       hasPlayed: false, // true once a run has started (paused mid-run => Resume)
       runEnded: false,  // true when the block reached the end of the ramp (=> Replay)
-      startDist: 1.5,
-      blockDistAlongIncline: 1.5, // meters from top apex down the incline
+      startDist: START_DIST,
+      blockDistAlongIncline: START_DIST, // meters from top apex down the incline
       velocity: 0.0, // m/s (positive = down the incline, negative = up the incline)
       acceleration: 0.0, // m/s^2
       simTime: 0.0, // s
@@ -1325,7 +1328,7 @@
         const atEnd = state.blockDistAlongIncline >= maxDist - 0.05 || state.blockDistAlongIncline <= minDist + 0.05;
         if (state.runEnded || (atEnd && state.hasPlayed)) {
           // Reset block to starting position before playing again
-          state.blockDistAlongIncline = (state.startDist > minDist + 0.1 && state.startDist < maxDist - 0.1) ? state.startDist : 1.5;
+          state.blockDistAlongIncline = (state.startDist > minDist + 0.1 && state.startDist < maxDist - 0.1) ? state.startDist : START_DIST;
           state.velocity = 0;
           state.acceleration = 0;
           state.simTime = 0;
@@ -1342,8 +1345,8 @@
       state.isPlaying = false;
       state.hasPlayed = false;
       state.runEnded = false;
-      state.blockDistAlongIncline = 1.5;
-      state.startDist = 1.5;
+      state.blockDistAlongIncline = START_DIST;
+      state.startDist = START_DIST;
       state.velocity = 0;
       state.acceleration = 0;
       state.simTime = 0;
@@ -1357,8 +1360,8 @@
       state.isPlaying = false;
       state.hasPlayed = false;
       state.runEnded = false;
-      state.blockDistAlongIncline = 1.5;
-      state.startDist = 1.5;
+      state.blockDistAlongIncline = START_DIST;
+      state.startDist = START_DIST;
       state.velocity = 0;
       state.acceleration = 0;
       state.simTime = 0;
