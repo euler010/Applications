@@ -110,6 +110,7 @@
     .w-6 { width: 1.5rem; }
     .w-12 { width: 3rem; }
     .w-14 { width: 3.5rem; }
+    .w-16 { width: 4rem; }
     .w-24 { width: 6rem; }
     .w-full { width: 100%; }
     .min-w-0 { min-width: 0; }
@@ -198,9 +199,9 @@
     .text-center { text-align: center; }
     .text-right { text-align: right; }
     .font-mono { font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
-    .text-\[11px\] { font-size: 11px; }
-    .text-xs { font-size: 0.75rem; line-height: 1rem; }
-    .text-sm { font-size: 0.875rem; line-height: 1.25rem; }
+    .text-\[11px\] { font-size: 12px; } /* enlarged from 11px */
+    .text-xs { font-size: 0.8125rem; line-height: 1.125rem; } /* enlarged from 12px */
+    .text-sm { font-size: 0.9375rem; line-height: 1.375rem; } /* enlarged from 14px */
     .text-lg { font-size: 1.125rem; line-height: 1.75rem; }
     .font-medium { font-weight: 500; }
     .font-semibold { font-weight: 600; }
@@ -353,11 +354,11 @@
 
             <!-- Tension Slider Container with + and - fine adjustment buttons -->
             <div id="tensionSliderContainer" class="flex-1 opacity-40 pointer-events-none transition-opacity duration-200 flex items-center gap-2">
-              <span id="lblTensionMin" class="font-mono text-[11px] text-slate-400 shrink-0 w-12 text-right">-49.0 N</span>
+              <span id="lblTensionMin" class="font-mono text-[11px] text-slate-400 shrink-0 w-16 whitespace-nowrap text-right">-49.0 N</span>
               <button id="btnTensionMinus" type="button" disabled class="w-6 h-6 flex items-center justify-center rounded-md bg-slate-100 hover:bg-slate-200 active:bg-slate-300 text-slate-700 font-bold text-xs border border-slate-300 shadow-2xs transition select-none cursor-pointer shrink-0" title="Decrease tension by 0.1 N">−</button>
               <input type="range" id="sliderTension" min="-49" max="49" step="0.1" value="-20" disabled class="w-full h-2 bg-slate-200 rounded-lg cursor-pointer accent-purple-600">
               <button id="btnTensionPlus" type="button" disabled class="w-6 h-6 flex items-center justify-center rounded-md bg-slate-100 hover:bg-slate-200 active:bg-slate-300 text-slate-700 font-bold text-xs border border-slate-300 shadow-2xs transition select-none cursor-pointer shrink-0" title="Increase tension by 0.1 N">+</button>
-              <span id="lblTensionMax" class="font-mono text-[11px] text-slate-400 shrink-0 w-12 text-left">+49.0 N</span>
+              <span id="lblTensionMax" class="font-mono text-[11px] text-slate-400 shrink-0 w-16 whitespace-nowrap text-left">+49.0 N</span>
             </div>
 
             <!-- Vector Values Checkbox -->
@@ -777,7 +778,7 @@
 
     function drawVectorLabel(labelText, x, y, color = '#1e293b', align = 'center') {
       ctx.save();
-      ctx.font = '600 12px Inter, sans-serif';
+      ctx.font = '600 13px Inter, sans-serif';
 
       // Parse subscript tags for precise inline measuring
       const cleanParts = [];
@@ -797,14 +798,14 @@
 
       let totalWidth = 0;
       cleanParts.forEach(p => {
-        ctx.font = p.isSub ? '600 9px Inter, sans-serif' : '600 12px Inter, sans-serif';
+        ctx.font = p.isSub ? '600 10.5px Inter, sans-serif' : '600 13px Inter, sans-serif';
         totalWidth += ctx.measureText(p.text).width;
       });
 
       const padX = 5;
       const padY = 3;
       const boxW = Math.round(totalWidth + padX * 2);
-      const boxH = 20;
+      const boxH = 22;
 
       let drawX = Math.round(x);
       if (align === 'center') drawX = Math.round(x - boxW / 2);
@@ -824,10 +825,10 @@
       // Render text fragments with crisp integer baseline alignment
       let curX = drawX + padX;
       cleanParts.forEach(p => {
-        ctx.font = p.isSub ? '600 9.5px Inter, sans-serif' : '600 12px Inter, sans-serif';
+        ctx.font = p.isSub ? '600 10.5px Inter, sans-serif' : '600 13px Inter, sans-serif';
         ctx.fillStyle = color;
         const subOffset = p.isSub ? 3 : 0;
-        ctx.fillText(p.text, Math.round(curX), Math.round(drawY + 14 + subOffset));
+        ctx.fillText(p.text, Math.round(curX), Math.round(drawY + 15 + subOffset));
         curX += ctx.measureText(p.text).width;
       });
 
@@ -847,14 +848,14 @@
       ctx.save();
       // Acceleration value above Center of Mass, displayed only when Net Force is checked
       if (state.showNetForce) {
-        ctx.font = '600 12px "JetBrains Mono", monospace';
+        ctx.font = '600 13px "JetBrains Mono", monospace';
         ctx.fillStyle = '#0f172a';
         ctx.textAlign = 'center';
         ctx.fillText(`a = ${currentAccel.toFixed(2)} m/s²`, dotX, dotY - 52);
       }
 
       // Center of mass text label
-      ctx.font = '600 11px Inter, sans-serif';
+      ctx.font = '600 12px Inter, sans-serif';
       ctx.fillStyle = '#64748b';
       ctx.textAlign = 'center';
       ctx.fillText('Center of Mass', dotX, dotY - 14);
@@ -958,7 +959,7 @@
 
         // Measure text width to guarantee adequate clearance from the vertical arrow
         ctx.save();
-        ctx.font = '600 12px Inter, sans-serif';
+        ctx.font = '600 13px Inter, sans-serif';
         const cleanMeasureText = fgLabelText.replace(/<\/?sub>/g, '');
         const labelW = ctx.measureText(cleanMeasureText).width + 10;
         ctx.restore();
