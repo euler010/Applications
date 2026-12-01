@@ -6,7 +6,7 @@
 <title>Banked Curve Lab</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=Public+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
 <style>
 /* Layout: a lab bench — 3D track and cross-section FBD side by side, one control strip beneath driving both */
 :root {
@@ -22,9 +22,10 @@
   --f-fric: #9333ea;      /* friction */
   --f-net: #15803d;       /* net / centripetal */
   --ground-fill: #c9d1db;
-  --font-display: "Bricolage Grotesque", "Segoe UI", system-ui, sans-serif;
-  --font-body: "Public Sans", "Segoe UI", system-ui, sans-serif;
-  --font-mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+  /* Inter everywhere */
+  --font-display: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-body: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-mono: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
@@ -61,7 +62,7 @@ header p { margin: 0; color: var(--muted); max-width: 62ch; }
 #trackPanel { display: flex; flex-direction: column; padding-bottom: 0; overflow: hidden; }
 #trackPanel #stage { flex: 1 1 auto; border-radius: 6px 6px 0 0; }
 .panel-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
-.label { font-family: var(--font-mono); font-size: 11.5px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+.label { font-family: var(--font-body); font-size: 13px; font-weight: 500; color: var(--muted); }
 #stage { position: relative; width: 100%; aspect-ratio: 4 / 2.295; max-width: 100%; background: linear-gradient(180deg, var(--sky-top) 0%, var(--sky-bottom) 70%); border-radius: 6px; overflow: hidden; touch-action: none; }
 #stage canvas { display: block; width: 100%; height: 100%; }
 .hint { position: absolute; left: 10px; bottom: 8px; font-size: 12px; color: var(--muted); pointer-events: none; }
@@ -114,7 +115,7 @@ input[type=range] { width: 100%; accent-color: var(--accent); height: 28px; marg
           mask: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 20' preserveAspectRatio='none'><path d='M0.6 12.2 L2.8 11 L5.2 19.2 L9.5 0.4 L10 0.4' fill='none' stroke='black' stroke-width='1.4' stroke-linejoin='round' stroke-linecap='round' vector-effect='non-scaling-stroke'/></svg>") no-repeat 0 0 / 100% 100%;
 }
 .rad::after { content: ""; position: absolute; top: 0; left: calc(0.8em - 1px); right: 0; height: 1.4px; background: currentColor; }
-.note { margin: 0; color: var(--muted); font-size: 13.5px; max-width: 75ch; }
+.note { margin: 0; color: var(--muted); font-size: 13.5px; }
 @media (max-width: 560px) {
   .slider-row { grid-template-columns: minmax(0, 1fr) auto; }
   .slider-row > label { grid-column: 1; }
@@ -489,10 +490,11 @@ input[type=range] { width: 100%; accent-color: var(--accent); height: 28px; marg
     el('polygon', { points: `${x2},${y2} ${bx - uy * hw},${by + ux * hw} ${bx + uy * hw},${by - ux * hw}`, fill: color, opacity: dashed ? 0.7 : 1 });
   }
   function text(x, y, str, color, opts = {}) {
-    const t = el('text', { x, y, fill: color, 'font-family': 'JetBrains Mono, ui-monospace, monospace', 'font-size': opts.size || 13, 'font-weight': opts.weight || 600, 'text-anchor': opts.anchor || 'start', 'dominant-baseline': 'middle' });
+    const t = el('text', { x, y, fill: color, 'font-family': 'Inter, "Segoe UI", system-ui, sans-serif', 'font-size': (opts.size || 13) * FBD_TEXT_SCALE, 'font-weight': opts.weight || 600, 'text-anchor': opts.anchor || 'start', 'dominant-baseline': 'middle' });
     t.innerHTML = str; return t;
   }
   // subscript, then a zero-width tspan that shifts the baseline back up (an empty tspan is ignored by browsers)
+  const FBD_TEXT_SCALE = 1.12;   // all FBD text, slightly larger
   const SUB = s => `<tspan font-size="70%" dy="3.5">${s}</tspan><tspan dy="-3.5">​</tspan>`;   // subscript scales with its label
 
   // Force scale shown above the FBD, in real screen pixels for a 1000 kg car
@@ -561,11 +563,14 @@ input[type=range] { width: 100%; accent-color: var(--accent); height: 28px; marg
       arrow(C.x, C.y + 2, C.x - netLen, C.y + 2, cF, false, 3);
       // left of the arrow tip when it fits, otherwise under the arrow starting at its tip; never over the car
       const netLbl = 'F' + SUB('net') + (friction ? ' = mv²/r' : ' = F' + SUB('N') + ' sin θ');
-      const lblW = friction ? 115 : 160;
-      // follows the arrow tip; when it reaches the left edge it stops and eases down below the arrow (no jumps)
+      const lblW = (friction ? 115 : 160) * FBD_TEXT_SCALE;
+      // Sits on the arrow's line, just left of its tip. As it nears the left edge it eases down below the line
+      // while still left of the tip, and is fully below before the tip can pass it, so the text never touches the arrow.
       const xWant = C.x - netLen - 8, xMin = 30 + lblW;
-      const over = Math.max(0, xMin - xWant);
-      const lbl = text(Math.max(xWant, xMin), C.y + 2 + Math.min(16, over * 0.5), netLbl, cF, { size: 13.7, anchor: 'end' });
+      const DROP = 23, EASE = 36;                                   // px below the line when clear; distance over which it eases down
+      const t = Math.min(1, Math.max(0, 1 - (xWant - xMin) / EASE));
+      const drop = DROP * t * t * (3 - 2 * t);                      // smoothstep: no jumps
+      const lbl = text(Math.max(xWant, xMin), C.y + 2 + drop, netLbl, cF, { size: 13.7, anchor: 'end' });
       lbl.setAttribute('stroke', css('--panel')); lbl.setAttribute('stroke-width', 4);
       lbl.setAttribute('paint-order', 'stroke'); lbl.setAttribute('stroke-linejoin', 'round');
     }
