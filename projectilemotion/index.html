@@ -34,14 +34,21 @@
         }
         input[type=range] { accent-color: #2563eb; }
 
-        /* ---------- Layout ---------- */
-        .page { min-height: 100vh; display: flex; flex-direction: column; align-items: center;
-                justify-content: flex-start; padding: 0.5rem; background-color: #fff; }
-        .page-header { width: 100%; max-width: 64rem; margin-bottom: 0.5rem; text-align: center; }
-        .page-title { font-size: 1.125rem; line-height: 1.75rem; font-weight: 700;
+        /* ---------- Layout ----------
+           The page is a fixed 1056px-wide design (exactly the laptop layout) that is
+           scaled as a whole to fit the window or iframe (see layout() in the script).
+           Phones get their own arrangement under .phone (further below). */
+        body.page { background-color: #fff; overflow-x: hidden; }
+        #viewport { position: relative; }
+        #stage { position: absolute; left: 0; top: 0; width: 1056px; padding: 1rem;
+                 transform-origin: 0 0; background-color: #fff; }
+        .page-header { width: 100%; margin-bottom: 0.5rem; text-align: center; }
+        .page-title { font-size: 1.25rem; line-height: 1.75rem; font-weight: 700;
                       letter-spacing: -0.025em; color: #1e293b; }
-        .layout { width: 100%; max-width: 64rem; display: grid;
-                  grid-template-columns: repeat(1, minmax(0, 1fr)); gap: 0.75rem; align-items: start; }
+        /* Panel = former 5/12 width minus 100px; simulation column takes the extra 100px */
+        .layout { width: 100%; display: grid;
+                  grid-template-columns: minmax(0, 1fr) calc((100% - 11rem) * 5 / 12 + 4rem - 100px);
+                  gap: 1rem; align-items: start; }
         .sim-col { display: flex; flex-direction: column; gap: 0.625rem; }
         .card { background-color: #fff; border: 1px solid #e2e8f0; border-radius: 0.75rem;
                 box-shadow: 0 1px 2px 0 rgb(0 0 0 / 0.05); }
@@ -49,19 +56,21 @@
                        display: flex; align-items: center; justify-content: center; }
         #simCanvas { width: 100%; min-width: 0; }
         .controls { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end;
-                    gap: 0.5rem; padding: 0.75rem; }
+                    gap: 0.75rem; padding: 0.75rem; }
         .panel { display: flex; flex-direction: column; gap: 0.875rem; padding: 1rem; }
 
-        @media (min-width: 768px) {
-            .page { padding: 1rem; }
-            .page-title { font-size: 1.25rem; line-height: 1.75rem; }
-            .layout { gap: 1rem; }
-            .controls { gap: 0.75rem; }
-        }
-        @media (min-width: 1024px) {
-            /* Panel = former 5/12 width minus 100px; simulation column takes the extra 100px */
-            .layout { grid-template-columns: minmax(0, 1fr) calc((100% - 11rem) * 5 / 12 + 4rem - 100px); }
-        }
+        /* Collapsible sections: always open (and headings hidden) on computers */
+        html:not(.phone) .collapsible > summary { display: none; }
+
+        /* Dark-themed scroll bars wherever something scrolls */
+        html, .panel { scrollbar-color: #475569 #1e293b; }
+        ::-webkit-scrollbar { width: 12px; height: 12px; }
+        ::-webkit-scrollbar-track { background: #1e293b; }
+        ::-webkit-scrollbar-thumb { background: #475569; border-radius: 6px; border: 2px solid #1e293b; }
+        ::-webkit-scrollbar-thumb:hover { background: #64748b; }
+
+        /* Touch: no double-tap zoom delay on controls */
+        button, input, label, summary { touch-action: manipulation; }
 
         /* ---------- Buttons ---------- */
         .btn { padding: 0.5rem 1rem; font-weight: 600; border-radius: 0.5rem; display: flex;
@@ -137,9 +146,55 @@
         .tele-value { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
                       font-weight: 600; color: #1e293b; }
         .telemetry .section-label { font-weight: 700; }
+
+        /* ---------- Phones (narrow, or short landscape) ----------
+           Animation on top (portrait) or left (landscape), centered in the space the
+           controls don't use. Buttons and sliders always visible; display options and
+           telemetry in collapsible sections. Every control at least 44px tall. */
+        html.phone, html.phone body { height: 100%; overflow: hidden; }
+        .phone #viewport { position: fixed; inset: 0; }
+        .phone #stage { position: absolute; inset: 0; width: auto; padding: 6px; transform: none;
+                        display: flex; flex-direction: column; gap: 6px; }
+        .phone .page-header { margin: 0; flex: none; }
+        .phone .page-title { font-size: 1rem; line-height: 1.4rem; }
+        .phone .layout { flex: 1; min-height: 0; gap: 6px;
+                         grid-template-columns: minmax(0, 1fr);
+                         grid-template-rows: minmax(0, 1fr) auto auto; align-items: stretch; }
+        .phone .sim-col { display: contents; }
+        .phone .canvas-wrap { grid-row: 1; grid-column: 1; min-height: 0; height: 100%; padding: 4px; }
+        .phone .controls { grid-row: 2; grid-column: 1; display: grid; grid-template-columns: 1fr 1fr;
+                           gap: 6px; padding: 6px; }
+        .phone .btn { min-height: 44px; justify-content: center; padding: 0 0.375rem; white-space: nowrap; }
+        .phone .panel { grid-row: 3; grid-column: 1; max-height: calc(var(--app-h, 100vh) * 0.44);
+                        overflow-y: auto; overscroll-behavior: contain; padding: 0.625rem 0.75rem;
+                        gap: 0.5rem; scrollbar-width: thin; }
+        .phone .panel-title { margin-bottom: 0.25rem; }
+        .phone .slider-group { margin-bottom: 0.25rem; }
+        .phone .slider-head { margin-bottom: 0; }
+        .phone .slider { height: 44px; border-radius: 0; background: linear-gradient(#e2e8f0, #e2e8f0) center / 100% 8px no-repeat; }
+        .phone .slider::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: 28px; height: 28px;
+                                               border-radius: 50%; background: #2563eb; border: none; }
+        .phone .slider::-moz-range-thumb { width: 28px; height: 28px; border-radius: 50%; background: #2563eb; border: none; }
+        .phone .collapsible > summary { display: list-item; min-height: 44px; padding: 0.7rem 0.5rem; cursor: pointer;
+                                        font-size: 0.875rem; line-height: 1.25rem; font-weight: 700; color: #334155;
+                                        background-color: #f8fafc; border: 1px solid #e2e8f0; border-radius: 0.5rem; }
+        .phone .collapsible[open] > summary { margin-bottom: 0.25rem; }
+        .phone .collapsible .toggles { margin-top: 0.25rem; padding-top: 0.5rem; }
+        .phone .toggle { min-height: 44px; }
+        .phone .toggle input { width: 22px; height: 22px; }
+        .phone .collapsible + .collapsible, .phone .params + .collapsible { margin-top: 0; }
+
+        /* Phone landscape: animation left, controls in a column on the right */
+        .phone.landscape .layout { grid-template-columns: minmax(0, 1fr) minmax(270px, 39%);
+                                   grid-template-rows: auto minmax(0, 1fr); }
+        .phone.landscape .canvas-wrap { grid-column: 1; grid-row: 1 / span 2; }
+        .phone.landscape .controls { grid-column: 2; grid-row: 1; }
+        .phone.landscape .panel { grid-column: 2; grid-row: 2; max-height: none; }
     </style>
 </head>
 <body class="page">
+<div id="viewport">
+<div id="stage">
     <header class="page-header">
         <h1 class="page-title">
             Projectile Motion Vector Analysis
@@ -179,7 +234,7 @@
         <!-- Control Panel & Telemetry Column -->
         <div class="card panel">
 
-            <div>
+            <div class="params">
                 <h2 class="panel-title">
                     <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
                     Simulation Parameters
@@ -212,6 +267,8 @@
                     <input type="range" id="heightRange" min="0" max="35" value="15" step="0.5" class="slider">
                 </div>
 
+                <details class="collapsible" id="moreControls" open>
+                <summary>More controls</summary>
                 <!-- Toggles for Vectors and Acceleration -->
                 <div class="toggles">
                     <div class="section-label" style="text-transform: none;">Display Options:</div>
@@ -260,9 +317,12 @@
                     <div class="legend-item t-blue"><span class="swatch swatch-thick c-blue"></span> <span class="sym">v</span>: Total Velocity</div>
                     <div class="legend-item t-purple"><span class="swatch swatch-thick c-purple"></span> <span class="sym">a</span>: Acceleration (g)</div>
                 </div>
+                </details>
             </div>
 
             <!-- Live Telemetry -->
+            <details class="collapsible" id="showDetails" open>
+            <summary>Show details</summary>
             <div class="telemetry">
                 <h3 class="section-label">Live Telemetry</h3>
                 <div class="tele-grid">
@@ -284,10 +344,13 @@
                     </div>
                 </div>
             </div>
+            </details>
 
         </div>
 
     </main>
+</div>
+</div>
 
     <script>
         const canvas = document.getElementById('simCanvas');
@@ -297,19 +360,78 @@
         const logicalWidth = 600;
         const logicalHeight = 380; // 330 + 50 of extra room below the ground for downward vectors
 
-        // Size the canvas to fill its column (scale is set by width only, so extra height
-        // adds space without resizing the drawing), and stay sharp on High-DPI screens
+        // ---------- Responsive layout ----------
+        const DESIGN_WIDTH = 1056;   // the laptop layout, in CSS px (design size)
+        const viewportEl = document.getElementById('viewport');
+        const stageEl = document.getElementById('stage');
+        const collapsibles = document.querySelectorAll('details.collapsible');
+        let stageScale = 1;          // how much the whole page is scaled on computers
+        let isPhone = false;
+        let lastPhoneMode = null;
+
+        // Size the canvas (keeping its 600x380 shape) and render it at full device
+        // resolution: devicePixelRatio x the page's own scaling, so it stays sharp.
         function setupHiDPI() {
             const dpr = window.devicePixelRatio || 1;
-            const cssWidth = canvas.clientWidth || logicalWidth;
+            let cssWidth;
+            if (isPhone) {
+                // Fit inside the area the controls don't use, centered
+                const wrap = canvas.parentElement;
+                const cs = getComputedStyle(wrap);
+                const availW = wrap.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+                const availH = wrap.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
+                cssWidth = Math.max(60, Math.floor(Math.min(availW, availH * logicalWidth / logicalHeight)));
+                canvas.style.width = `${cssWidth}px`;
+            } else {
+                canvas.style.width = '';
+                cssWidth = canvas.clientWidth || logicalWidth;
+            }
             const viewScale = cssWidth / logicalWidth;
             const cssHeight = logicalHeight * viewScale;
-            const border = canvas.offsetHeight - canvas.clientHeight;
-            canvas.style.height = `${cssHeight + border}px`;
-            canvas.width = Math.round(cssWidth * dpr);
-            canvas.height = Math.round(cssHeight * dpr);
+            canvas.style.height = `${cssHeight}px`;
+            const k = dpr * stageScale;
+            canvas.width = Math.round(cssWidth * k);
+            canvas.height = Math.round(cssHeight * k);
             ctx.setTransform(1, 0, 0, 1, 0, 0);
-            ctx.scale(dpr * viewScale, dpr * viewScale);
+            ctx.scale(k * viewScale, k * viewScale);
+        }
+
+        // Choose phone vs. computer arrangement and scale the page to the window/iframe
+        function layout() {
+            const W = window.innerWidth, H = window.innerHeight;
+            const phone = W < 760 || (H < 500 && W > H);
+            const root = document.documentElement;
+            root.classList.toggle('phone', phone);
+            root.classList.toggle('landscape', phone && W > H);
+            root.style.setProperty('--app-h', `${H}px`);
+            if (phone !== lastPhoneMode) {
+                // Phones start with the extra sections collapsed; computers always show them
+                collapsibles.forEach(d => { d.open = !phone; });
+                lastPhoneMode = phone;
+            }
+            isPhone = phone;
+
+            if (phone) {
+                stageScale = 1;
+                stageEl.style.transform = '';
+                viewportEl.removeAttribute('style');
+            } else {
+                stageScale = 1;
+                stageEl.style.transform = '';
+                setupHiDPI();                              // lay out at design size first
+                const designH = stageEl.offsetHeight;
+                const fit = Math.min(W / DESIGN_WIDTH, H / designH);
+                // Never smaller than the current design on laptop-width screens
+                stageScale = W >= DESIGN_WIDTH ? Math.max(1, fit) : fit;
+                stageEl.style.transform = `scale(${stageScale})`;
+                const sw = DESIGN_WIDTH * stageScale, sh = designH * stageScale;
+                viewportEl.style.width = `${sw}px`;
+                viewportEl.style.height = `${sh}px`;
+                viewportEl.style.marginLeft = `${Math.max(0, (root.clientWidth - sw) / 2)}px`;
+                viewportEl.style.marginTop = `${Math.max(0, (H - sh) / 2)}px`;
+            }
+            setupHiDPI();
+            drawScene();
         }
 
         // UI Element References
@@ -998,30 +1120,27 @@
             resetSimulation();
         });
 
-        // Initialize display on load and adapt to display changes
-        window.onload = () => {
-            setupHiDPI();
-            resetSimulation();
-            requestAnimationFrame(animate);
-        };
+        // Initialize display and adapt to window/iframe resizing and phone rotation
+        layout();
+        resetSimulation();
+        requestAnimationFrame(animate);
+        window.addEventListener('load', layout);
+        window.addEventListener('resize', layout);
+        window.addEventListener('orientationchange', layout);
 
-        window.addEventListener('resize', () => {
-            setupHiDPI();
-            drawScene();
-        });
-
-        // Re-fit whenever the canvas column changes width.
-        // The resize is deferred to the next frame so changing the canvas height
-        // never happens inside the observer callback (avoids the "ResizeObserver loop" error).
-        let lastCanvasWidth = 0;
+        // Re-fit the canvas when its area changes size (e.g. a phone section opened/closed).
+        // Deferred to the next frame so it never runs inside the observer callback.
+        let lastFitKey = '';
         let fitPending = false;
         new ResizeObserver(() => {
             if (fitPending) return;
             fitPending = true;
             requestAnimationFrame(() => {
                 fitPending = false;
-                if (canvas.clientWidth === lastCanvasWidth) return;
-                lastCanvasWidth = canvas.clientWidth;
+                const wrap = canvas.parentElement;
+                const key = [isPhone, wrap.clientWidth, isPhone ? wrap.clientHeight : 0, stageScale, window.devicePixelRatio].join('|');
+                if (key === lastFitKey) return;
+                lastFitKey = key;
                 setupHiDPI();
                 drawScene();
             });
