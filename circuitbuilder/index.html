@@ -977,6 +977,25 @@ function stepChains(dt) {
     for (const ch of chains) ch.parts.sort((p, q) => p.d - q.d);
   }
 }
+// Clip that cuts a hole over the body of every part markers pass into (between its two pipe ends),
+// so a marker is hidden exactly where it is inside a part, whichever stretch of wire it is drawn from
+function carrierClip(c) {
+  const s = cell, hw = s * 0.3;
+  c.beginPath(); c.rect(-1e5, -1e5, 2e5, 2e5);
+  for (const e of els) {
+    if (e.type === 'wire' || e.type === 'fuse' || e.type === 'ammeter' || e.type === 'voltmeter') continue;
+    const segs = tubeSegs(e, P(e, 1), P(e, 2), s);
+    if (segs.length !== 2) continue;
+    const [, , px0, py0] = segs[0], [qx0, qy0] = segs[1];
+    const L = Math.hypot(qx0 - px0, qy0 - py0); if (L < 1e-6) continue;
+    const vx = (qx0 - px0) / L, vy = (qy0 - py0) / L;
+    const e0 = segs[0].plateEnd === undefined ? s * TUBE_OUT / 2 : 0, e1 = segs[1].plateEnd === undefined ? s * TUBE_OUT / 2 : 0;   // round pipe ends reach a little farther
+    if (L - e0 - e1 <= 0) continue;
+    const px = px0 + vx * e0, py = py0 + vy * e0, qx = qx0 - vx * e1, qy = qy0 - vy * e1;
+    c.moveTo(px - vy * hw, py + vx * hw); c.lineTo(qx - vy * hw, qy + vx * hw); c.lineTo(qx + vy * hw, qy - vx * hw); c.lineTo(px + vy * hw, py - vx * hw); c.closePath();
+  }
+  c.clip('evenodd');
+}
 function drawCarriers(c, e) {
   const ch = e.chain;
   if (!ch) return;
@@ -989,17 +1008,6 @@ function drawCarriers(c, e) {
   const hide = e.type === 'wire' || e.type === 'fuse' || e.type === 'ammeter' ? -1 : Math.min(SYMW[e.type], Lc * 0.92) / 2 + 0.06;   // hidden inside the part's symbol (fuse: flows behind its pill)
   const last = e === ch.els[ch.els.length - 1];
   c.save();
-  if (hide > 0) {     // markers slide into the part and out again: clip them to the pipe, so the part's end cuts them off
-    const segs = tubeSegs(e, P(e, 1), P(e, 2), s), hw = s * 0.3;
-    c.beginPath();
-    for (const g of segs) {
-      let [x1, y1, x2, y2] = g; const L = Math.hypot(x2 - x1, y2 - y1); if (L < 1e-6) continue;
-      const vx = (x2 - x1) / L, vy = (y2 - y1) / L, ext = g.plateEnd === undefined ? s * TUBE_OUT / 2 : 0;   // round pipe ends reach a little farther
-      x1 -= vx * ext; y1 -= vy * ext; x2 += vx * ext; y2 += vy * ext;
-      c.moveTo(x1 - vy * hw, y1 + vx * hw); c.lineTo(x2 - vy * hw, y2 + vx * hw); c.lineTo(x2 + vy * hw, y2 - vx * hw); c.lineTo(x1 + vy * hw, y1 - vx * hw); c.closePath();
-    }
-    c.clip();
-  }
   for (const p of ch.parts) {
     const d = p.d - e.s0;
     if (d < 0 || (last ? d > Lc + 1e-9 : d >= Lc)) continue;
@@ -1150,7 +1158,12 @@ function renderBuild(c, s, dt) {
     c.restore();
   }
   drawNodes(c);
-  if (showFlow) { stepChains(dt); for (const e of els) drawCarriers(c, e); }
+  if (showFlow) {
+    stepChains(dt);
+    c.save(); carrierClip(c);       // markers slide into parts and out again: each part's body hides them
+    for (const e of els) drawCarriers(c, e);
+    c.restore();
+  }
   for (const e of els) drawSymbol(c, e, P(e, 1), P(e, 2), s);
   drawAllLabels(c);
 
