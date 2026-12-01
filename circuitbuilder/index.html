@@ -1008,8 +1008,8 @@ function drawCarriers(c, e) {
     if (mode === 'conventional') {
       const k = s * 0.1;
       c.save(); c.translate(x, y); c.rotate(ang);
-      c.strokeStyle = COL.conv; c.lineWidth = s * 0.035; c.lineCap = 'round';   // short line tail behind the arrowhead
-      c.beginPath(); c.moveTo(-k * 2.1, 0); c.lineTo(-k * 0.3, 0); c.stroke();
+      c.fillStyle = COL.conv;                       // tapered tail behind the arrowhead
+      c.beginPath(); c.moveTo(-k * 2.4, 0); c.lineTo(-k * 0.4, -s * 0.03); c.lineTo(-k * 0.4, s * 0.03); c.closePath(); c.fill();
       c.beginPath(); c.moveTo(k, 0); c.lineTo(-k * 0.85, -k * 0.8); c.lineTo(-k * 0.4, 0); c.lineTo(-k * 0.85, k * 0.8); c.closePath();
       c.fillStyle = COL.conv; c.fill(); c.restore();
     } else {
