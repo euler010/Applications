@@ -123,7 +123,6 @@
   .stepB{flex:none;width:2.1rem;height:2.1rem;border:1px solid var(--line);border-radius:.5rem;background:#fff;color:var(--ink);
     font:600 1.35rem/1 Inter,system-ui,sans-serif;cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0;touch-action:none}
   .stepB:hover{border-color:var(--accent)} .stepB:active{background:#eef4ff}
-  #spdDn, #spdUp{background:var(--panel);border:1px solid #a9c1de} #spdDn:active, #spdUp:active{background:#c9def6}   /* match the panel behind them */
   .row input[type=range]{flex:1;min-width:0}
   #pop input[type=range]{flex:1;min-width:0;height:2rem;accent-color:var(--accent)}
   #pop input[type=number]{width:5.4rem;font-size:1.15rem;padding:.3rem .4rem}
@@ -168,7 +167,7 @@
     <div class="sec">
       <label class="row" style="margin-top:0"><input type="checkbox" id="chkVals"> Show values on parts</label>
       <label class="row" for="spd">Current speed</label>
-      <div class="row"><button type="button" class="stepB" id="spdDn" aria-label="Slower">−</button><input type="range" id="spd" min="0.2" max="5" step="0.05" value="1"><button type="button" class="stepB" id="spdUp" aria-label="Faster">+</button></div>
+      <div class="row"><input type="range" id="spd" min="0.2" max="5" step="0.05" value="1"></div>
       <div class="seg" id="modeSeg">
         <button data-mode="conventional" class="on">Conventional current</button>
         <button data-mode="electron">Electron flow</button>
@@ -2038,18 +2037,6 @@ document.querySelectorAll('#modeSeg button').forEach(b => b.addEventListener('cl
 }));
 $('chkVals').addEventListener('change', ev => { showVals = ev.target.checked; });
 $('spd').addEventListener('input', ev => { speedMul = parseFloat(ev.target.value); });
-// − / + beside the speed slider: 0.2 per press (on a 0.2 grid), hold to keep going
-[['spdDn', -1], ['spdUp', 1]].forEach(([id, dir]) => {
-  const btn = $(id), sl = $('spd'); let t = null;
-  const once = () => {
-    const v = Math.min(5, Math.max(0.2, Math.round((speedMul + dir * 0.2) / 0.2) * 0.2));
-    speedMul = +v.toFixed(2); sl.value = speedMul;
-  };
-  const stop = () => { clearTimeout(t); t = null; };
-  btn.addEventListener('pointerdown', ev => { ev.preventDefault(); once(); const rep = d => { t = setTimeout(() => { once(); rep(Math.max(45, d * 0.8)); }, d); }; rep(400); });
-  btn.addEventListener('pointerup', stop); btn.addEventListener('pointerleave', stop); btn.addEventListener('pointercancel', stop);
-  btn.addEventListener('keydown', ev => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); once(); } });
-});
 
 // ---------- examples menu (top right of the board) ----------
 const exWrap = $('exWrap');
