@@ -4,12 +4,15 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Projectile Motion Simulation</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
     <!-- Self-contained stylesheet (replaces the Tailwind CDN; no network needed) -->
     <style>
         /* ---------- Base reset (equivalent of Tailwind preflight) ---------- */
         *, ::before, ::after { box-sizing: border-box; border: 0 solid #e5e7eb; }
         html { line-height: 1.5; -webkit-text-size-adjust: 100%; tab-size: 4;
-               font-family: ui-sans-serif, system-ui, sans-serif; }
+               font-family: 'Inter', ui-sans-serif, system-ui, sans-serif; }
         body { margin: 0; line-height: inherit; }
         h1, h2, h3 { font-size: inherit; font-weight: inherit; margin: 0; }
         button, input { font-family: inherit; font-size: 100%; font-weight: inherit;
@@ -20,7 +23,7 @@
 
         /* ---------- Original page styles (unchanged) ---------- */
         body {
-            font-family: 'Inter', sans-serif;
+            font-family: 'Inter', ui-sans-serif, system-ui, sans-serif;
             background-color: #ffffff;
             color: #0f172a;
         }
@@ -99,7 +102,7 @@
 
         .toggles { margin-top: 0.75rem; padding-top: 0.75rem; border-top: 1px solid #e2e8f0; }
         .toggles > * + * { margin-top: 0.375rem; margin-bottom: 0; }
-        .section-label { color: #64748b; font-weight: 600; text-transform: uppercase;
+        .section-label { color: #64748b; font-weight: 600;
                          letter-spacing: 0.05em; font-size: 0.75rem; line-height: 1rem; margin-bottom: 0.25rem; }
         .toggle { display: flex; align-items: center; justify-content: space-between; padding: 0.375rem;
                   background-color: #f8fafc; border-radius: 0.5rem; cursor: pointer; border: 1px solid #e2e8f0;
@@ -143,7 +146,7 @@
         .tele-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.5rem;
                      font-size: 0.875rem; line-height: 1.25rem; }
         .tele-label { color: #64748b; display: block; font-size: 0.75rem; line-height: 1rem; }
-        .tele-value { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+        .tele-value { font-family: 'Inter', ui-sans-serif, system-ui, sans-serif; font-variant-numeric: tabular-nums;
                       font-weight: 600; color: #1e293b; }
         .telemetry .section-label { font-weight: 700; }
 
@@ -271,7 +274,7 @@
                 <summary>More controls</summary>
                 <!-- Toggles for Vectors and Acceleration -->
                 <div class="toggles">
-                    <div class="section-label" style="text-transform: none;">Display Options:</div>
+                    <div class="section-label">Display Options:</div>
 
                     <!-- Toggle Resultant Velocity Vector -->
                     <label class="toggle">
@@ -533,13 +536,13 @@
         function drawVectorLabel(ctx, label, color, x, y) {
             ctx.fillStyle = color;
             if (label.startsWith('v') && label.length > 1) {
-                ctx.font = 'bold 17.33px Inter, sans-serif'; // 16px + 1pt
+                ctx.font = 'bold 17.33px Inter, ui-sans-serif, system-ui, sans-serif'; // 16px + 1pt
                 ctx.fillText('v', x, y);
                 const baseWidth = ctx.measureText('v').width;
-                ctx.font = 'bold 12.33px Inter, sans-serif'; // 11px + 1pt
+                ctx.font = 'bold 12.33px Inter, ui-sans-serif, system-ui, sans-serif'; // 11px + 1pt
                 ctx.fillText(label.slice(1), x + baseWidth - 1.5, y + 3);
             } else {
-                ctx.font = 'bold 17.33px Inter, sans-serif';
+                ctx.font = 'bold 17.33px Inter, ui-sans-serif, system-ui, sans-serif';
                 ctx.fillText(label, x, y);
             }
         }
@@ -553,12 +556,12 @@
                          t: oy - m.actualBoundingBoxAscent, b: oy + m.actualBoundingBoxDescent, w: m.width };
             };
             if (label.startsWith('v') && label.length > 1) {
-                const main = boxOf('v', 'bold 17.33px Inter, sans-serif', 0, 0);
-                const sub = boxOf(label.slice(1), 'bold 12.33px Inter, sans-serif', main.w - 1.5, 3);
+                const main = boxOf('v', 'bold 17.33px Inter, ui-sans-serif, system-ui, sans-serif', 0, 0);
+                const sub = boxOf(label.slice(1), 'bold 12.33px Inter, ui-sans-serif, system-ui, sans-serif', main.w - 1.5, 3);
                 return { l: Math.min(main.l, sub.l), r: Math.max(main.r, sub.r),
                          t: Math.min(main.t, sub.t), b: Math.max(main.b, sub.b) };
             }
-            return boxOf(label, 'bold 17.33px Inter, sans-serif', 0, 0);
+            return boxOf(label, 'bold 17.33px Inter, ui-sans-serif, system-ui, sans-serif', 0, 0);
         }
 
         // Does the axis-aligned rectangle r intersect segment (x1,y1)-(x2,y2)? (Liang-Barsky clip)
@@ -779,7 +782,7 @@
 
             // Ground ticks (every 10 meters, fonts unchanged)
             ctx.fillStyle = '#64748b';
-            ctx.font = '12.33px Inter, sans-serif'; // 11px + 1pt
+            ctx.font = '12.33px Inter, ui-sans-serif, system-ui, sans-serif'; // 11px + 1pt
             for (let m = 0; m <= 80; m += 10) {
                 const pt = toCanvasCoords(m, 0);
                 if (pt.x < logicalWidth - 20) {
@@ -916,7 +919,7 @@
                 ctx.arc(launchPt.x, launchPt.y, 24, 0, -rad, isAnticlockwise);
                 ctx.stroke();
                 ctx.fillStyle = '#475569';
-                ctx.font = '12px Inter, sans-serif';
+                ctx.font = '12px Inter, ui-sans-serif, system-ui, sans-serif';
                 const textOffsetY = rad >= 0 ? launchPt.y - 12 : launchPt.y + 18;
                 ctx.fillText(angleDeg + '°', launchPt.x + 28, textOffsetY);
             }
@@ -978,7 +981,7 @@
                     obstacles.segments.push({ x1: launchPt.x + 24 * Math.cos(a1), y1: launchPt.y + 24 * Math.sin(a1),
                                               x2: launchPt.x + 24 * Math.cos(a2), y2: launchPt.y + 24 * Math.sin(a2), pad: 2 });
                 }
-                ctx.font = '12px Inter, sans-serif';
+                ctx.font = '12px Inter, ui-sans-serif, system-ui, sans-serif';
                 const m = ctx.measureText(angleDeg + '°');
                 const tx = launchPt.x + 28, ty = rad >= 0 ? launchPt.y - 12 : launchPt.y + 18;
                 obstacles.boxes.push({ l: tx - m.actualBoundingBoxLeft, r: tx + m.actualBoundingBoxRight,
@@ -1125,6 +1128,7 @@
         resetSimulation();
         requestAnimationFrame(animate);
         window.addEventListener('load', layout);
+        if (document.fonts && document.fonts.ready) document.fonts.ready.then(layout);   // re-fit once Inter has loaded
         window.addEventListener('resize', layout);
         window.addEventListener('orientationchange', layout);
 
