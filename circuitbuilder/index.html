@@ -426,6 +426,10 @@ function solve() {
     if (Math.abs(e.I) > 500) shortCircuit = true;
   }
   $('banner').style.display = shortCircuit ? 'block' : 'none';
+  for (const e of els) if (e.autoSign) {         // a voltmeter just clipped onto a wire: put + on the higher-potential side
+    delete e.autoSign;
+    if (meterVal(e) < -1e-6) { [e.x1, e.y1, e.x2, e.y2] = [e.x2, e.y2, e.x1, e.y1]; e.V = -e.V; }
+  }
   buildChains();
   updateReadings();
 }
@@ -1605,7 +1609,29 @@ const isEndOf = (w, x, y) => (w.x1 === x && w.y1 === y) || (w.x2 === x && w.y2 =
 function connectsAt(e, x, y) {
   return els.some(o => o !== e && (isEndOf(o, x, y) || onWire(o, x, y)));
 }
-function attachEnds(e) {
+// A voltmeter dropped with its dial on the circuit, but not with both leads on it, turns to lie along the wire under
+// its dial and clips its leads onto the circuit there (sliding along a little if a lead would hang off a corner).
+// Its + lead goes on the higher-potential side, so it reads a positive voltage.
+function snapVoltmeter(e) {
+  if (e.type !== 'voltmeter') return false;
+  const on = (x, y) => els.some(o => o !== e && o.type !== 'voltmeter' && (isEndOf(o, x, y) || onWire(o, x, y)));
+  if (on(e.x1, e.y1) && on(e.x2, e.y2)) return false;            // already measuring something
+  const mx = (e.x1 + e.x2) / 2, my = (e.y1 + e.y2) / 2;
+  if (mx !== Math.round(mx) || my !== Math.round(my)) return false;
+  const onLine = (o, x, y) => (o.x1 === o.x2 && x === o.x1 && y >= Math.min(o.y1, o.y2) && y <= Math.max(o.y1, o.y2)) ||
+                              (o.y1 === o.y2 && y === o.y1 && x >= Math.min(o.x1, o.x2) && x <= Math.max(o.x1, o.x2));
+  const w = els.find(o => o !== e && o.type !== 'voltmeter' && onLine(o, mx, my));     // the wire or part under the dial
+  if (!w) return false;
+  const half = Math.max(1, Math.round(Math.hypot(e.x2 - e.x1, e.y2 - e.y1) / 2)), vert = w.x1 === w.x2;
+  for (const sh of [0, 1, -1, 2, -2]) {
+    const cx = vert ? mx : mx + sh, cy = vert ? my + sh : my;
+    const p1 = vert ? [cx, cy - half] : [cx - half, cy], p2 = vert ? [cx, cy + half] : [cx + half, cy];
+    if (on(...p1) && on(...p2)) { [e.x1, e.y1] = p1; [e.x2, e.y2] = p2; e.autoSign = true; return true; }
+  }
+  return false;
+}
+function attachEnds(e, byEnd) {
+  if (!byEnd) snapVoltmeter(e);          // not while the user is placing one lead by hand
   if (e.type !== 'voltmeter' && e.type !== 'wire') {   // both ends on one wire → the part replaces that stretch (in series)
     const w = els.find(o => o !== e && onWire(o, e.x1, e.y1) && onWire(o, e.x2, e.y2));
     if (w) {
@@ -1724,7 +1750,7 @@ function endDrag(ev) {
     const sp = findSpliceFor(d.el, toGrid(ev));
     if (sp) applySplice(d.el, sp); else attachEnds(d.el);
     solve(); select(d.el); refit();
-  } else if (d.kind === 'end') { attachEnds(d.el); solve(); select(d.el); refit(); }
+  } else if (d.kind === 'end') { attachEnds(d.el, true); solve(); select(d.el); refit(); }
 }
 cv.addEventListener('pointerup', endDrag);
 cv.addEventListener('pointercancel', endDrag);
@@ -1849,7 +1875,7 @@ function select(e) {
   if (e.type === 'resistor' || e.type === 'bulb') h += slider('Resistance', 'R', 1, 100, 1, 'Ω', e);
   if (e.type === 'fuse') h += slider('Rating (max current)', 'rating', 0.5, 10, 0.5, 'A', e);
   if (e.type === 'ammeter') h += `<div class="help" style="margin-top:.4rem">Ideal ammeter (≈ 0 Ω). Place it <b>in series</b>. Shows the size of the current through it.</div>`;
-  if (e.type === 'voltmeter') h += `<div class="help" style="margin-top:.4rem">Ideal voltmeter (≈ ∞ Ω). Drag its two end circles onto the wires on either side of a part. Reads V(+) − V(−).</div>`;
+  if (e.type === 'voltmeter') h += `<div class="help" style="margin-top:.4rem">Ideal voltmeter (≈ ∞ Ω). Drop its dial on a wire or part to clip it on there, or drag its two end circles onto the wires on either side of a part. Reads V(+) − V(−).</div>`;
   if (locked) { selPanel.innerHTML = `<div class="title">${NAMES[e.type]}</div><div class="readings" id="rd"></div>`; updateReadings(); return; }
   h += `<div class="readings" id="rd"></div><div class="btns">`;
   if (e.type === 'switch') h += `<button class="b primary" id="bTog"></button>`;
