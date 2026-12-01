@@ -489,8 +489,8 @@ function tubeSegs(e, a, b, s) {
     A.plateEnd = 1; B.plateEnd = 0;   // which end meets the battery plate (0 = start, 1 = end); 'flat' would clash with Array.prototype.flat
     return [A, B];
   }
-  if (e.type === 'resistor') {    // pipe ends square at the centre of the resistor's end collars
-    const k = w / 2 - s * RES_LW / 2, A = [a.x, a.y, a.x + ux * (m - k), a.y + uy * (m - k)], B = [a.x + ux * (m + k), a.y + uy * (m + k), b.x, b.y];
+  if (e.type === 'resistor' || e.type === 'switch') {    // pipe ends square at the centre of the resistor's end collars / the switch's terminals
+    const k = e.type === 'switch' ? w / 2 : w / 2 - s * RES_LW / 2, A = [a.x, a.y, a.x + ux * (m - k), a.y + uy * (m - k)], B = [a.x + ux * (m + k), a.y + uy * (m + k), b.x, b.y];
     A.plateEnd = 1; B.plateEnd = 0;
     return [A, B];
   }
