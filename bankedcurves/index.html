@@ -83,12 +83,13 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--f-normal); 
 .eqs .r { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
 .eqs .r span:last-child { color: var(--muted); }
 .control { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
-/* label | slider | value | friction checkbox (mu and speed rows leave the last column empty so all sliders line up) */
-.slider-row { display: grid; grid-template-columns: 9.5rem minmax(0, 1fr) 7.5rem 19rem; align-items: center; gap: 4px 14px; }
-.slider-row > .check { padding-left: 12px; }
+/* friction checkbox | label | slider | value (mu and speed rows skip the first column so all sliders line up) */
+.slider-row { display: grid; grid-template-columns: 19rem 9.5rem minmax(0, 1fr) 7.5rem; align-items: center; gap: 4px 14px; }
+#fricControls .slider-row > :first-child { grid-column: 2; }
 @media (max-width: 900px) {
   .slider-row { grid-template-columns: 9.5rem minmax(0, 1fr) 7.5rem; }
-  .slider-row > .check { grid-column: 1 / -1; padding-left: 0; padding-top: 6px; }
+  .slider-row > .check { grid-column: 1 / -1; padding-bottom: 6px; }
+  #fricControls .slider-row > :first-child { grid-column: auto; }
 }
 .range-inline { display: flex; align-items: center; gap: 10px; min-width: 0; }
 .range-inline .end { font-family: var(--font-mono); font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; flex: none; }
@@ -128,6 +129,9 @@ input[type=range] { width: 100%; accent-color: var(--accent); height: 28px; marg
   .slider-row > label { grid-column: 1; }
   .slider-row > .big, .slider-row > .mid { grid-column: 2; grid-row: 1; }
   .slider-row > input, .slider-row > .track-wrap, .ticks { grid-column: 1 / -1; }
+  /* bank-angle row on phones: checkbox on top, then label + value, then the slider */
+  .slider-row > .check { grid-row: 1; }
+  .slider-row > .check + label, .slider-row > .check ~ .big { grid-row: 2; }
 }
 </style>
 </head>
@@ -174,6 +178,7 @@ input[type=range] { width: 100%; accent-color: var(--accent); height: 28px; marg
 
   <section class="panel control" aria-label="Controls">
     <div class="slider-row">
+      <label class="check" for="fric"><input type="checkbox" id="fric"> Friction <small id="fricHint">(frictionless, θ limited to 89°)</small></label>
       <label for="angle" class="label">Bank angle θ</label>
       <div class="range-inline">
         <span class="end" aria-hidden="true">0°</span>
@@ -181,7 +186,6 @@ input[type=range] { width: 100%; accent-color: var(--accent); height: 28px; marg
         <span class="end" id="angleMax" aria-hidden="true">89°</span>
       </div>
       <div class="big" id="angleOut">30.0°</div>
-      <label class="check" for="fric"><input type="checkbox" id="fric"> Friction <small id="fricHint">(frictionless, θ limited to 89°)</small></label>
     </div>
 
     <div class="fric-box">
