@@ -1008,8 +1008,10 @@ function drawCarriers(c, e) {
     if (mode === 'conventional') {
       const k = s * 0.1;
       c.save(); c.translate(x, y); c.rotate(ang);
-      c.beginPath(); c.moveTo(k, 0); c.lineTo(-k * 0.85, -k * 0.8); c.lineTo(-k * 0.4, 0); c.lineTo(-k * 0.85, k * 0.8); c.closePath();
-      c.fillStyle = COL.conv; c.fill(); c.restore();
+      const hl = k * 0.9, sw = s * 0.04;            // classic arrow: thick shaft and a triangular head
+      c.fillStyle = COL.conv; c.fillRect(-k * 2.2, -sw / 2, k * 2.2 - hl * 0.2, sw);
+      c.beginPath(); c.moveTo(k * 0.9, 0); c.lineTo(-hl * 0.4, -k * 0.8); c.lineTo(-hl * 0.4, k * 0.8); c.closePath();
+      c.fill(); c.restore();
     } else {
       const r = s * 0.116;                           // about 70% of the pipe's width
       const g = c.createRadialGradient(x - r * 0.35, y - r * 0.4, r * 0.1, x, y, r);
