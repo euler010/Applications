@@ -214,7 +214,7 @@
 // ---------- constants ----------
 const R_BATT_MIN = 1e-4;    // smallest internal resistance used (so a shorted ideal battery gives a huge but finite current)
 const LEAK = 1e-9;          // tiny conductance from every node to ground (handles floating parts)
-const BASE_SPEED = 0.09375; // grid cells per second per amp at the default speed (halved; the whole slider range scales with it)
+const BASE_SPEED = 0.046875; // grid cells per second per amp at the default speed (halved twice; the whole slider range scales with it)
 const MAX_SPEED = 10;
 const SPACING = 0.5;        // spacing of charge markers, in cells
 const TUBE_OUT = 0.34, TUBE_IN = 0.22;       // tube widths (× cell)
