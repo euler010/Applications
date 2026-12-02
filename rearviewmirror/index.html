@@ -84,21 +84,35 @@
       border: 0 solid var(--slate-200);
     }
     html {
+      height: 100%;
       line-height: 1.5;
       -webkit-text-size-adjust: 100%;
     }
     body {
       margin: 0;
-      min-height: 100vh;
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
+      height: 100%;
+      overflow: hidden;
       font-family: var(--font-body);
       background-color: var(--slate-50);
       color: var(--slate-900);
-      overflow-x: hidden;
       user-select: none;
       -webkit-user-select: none;
+    }
+
+    /* =========================================================
+       Stage: the whole page, designed at laptop size.
+       Computers: scaled by script to fit the window or iframe
+       (see applyLayout). Phones: rearranged, not scaled.
+       ========================================================= */
+    .stage {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 100%;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      transform-origin: 0 0;
     }
     h1, h2 {
       margin: 0;
@@ -115,6 +129,7 @@
       background: transparent;
       cursor: pointer;
       line-height: inherit;
+      touch-action: manipulation;
     }
     canvas { display: block; }
     sub {
@@ -130,8 +145,8 @@
        Top navigation bar
        ========================================================= */
     .topbar {
-      position: sticky;
-      top: 0;
+      position: relative;
+      flex: none;
       z-index: 50;
       background: var(--white);
       border-bottom: 1px solid var(--slate-200);
@@ -155,7 +170,7 @@
       color: var(--slate-900);
     }
     .topbar-meta {
-      display: none;
+      display: flex;
       align-items: center;
       gap: 16px;
       font-size: 12px;
@@ -170,22 +185,27 @@
        Page layout
        ========================================================= */
     .layout {
-      flex-grow: 1;
+      flex: none;
       width: 100%;
       max-width: 80rem;
-      margin: 0 auto;
-      padding: 12px;
+      margin: auto;              /* centered in the space below the title bar */
+      padding: 20px;
       display: grid;
-      grid-template-columns: minmax(0, 1fr);
+      grid-template-columns: repeat(12, minmax(0, 1fr));
       gap: 20px;
       align-items: start;
     }
+    /* Laptops and ordinary monitors: content sits right under the title bar,
+       as before. Large screens (enlarged more than 1.25x): centered vertically. */
+    body.top-anchored .layout { margin: 0 auto; }
     .stage-col {
+      grid-column: span 8 / span 8;
       display: flex;
       flex-direction: column;
       gap: 12px;
     }
     .side-col {
+      grid-column: span 4 / span 4;
       display: flex;
       flex-direction: column;
       gap: 16px;
@@ -198,12 +218,16 @@
       position: relative;
       width: 100%;
       max-width: 100%;
-      aspect-ratio: 16 / 9; /* 90% of the original 16:10 height */
+      aspect-ratio: 160 / 81; /* 90% of the original 16:9 height */
       background: var(--slate-900);
       border: 1px solid var(--slate-200);
       border-radius: 16px;
       overflow: hidden;
       box-shadow: var(--shadow-xl);
+    }
+    .scene {
+      position: absolute;
+      inset: 0;
     }
     .sim-canvas {
       position: absolute;
@@ -528,25 +552,201 @@
       cursor: pointer;
     }
 
+    /* Section headings that fold their section away on phones.
+       On computers they are plain headings. */
+    .collapse-head {
+      cursor: default;
+      text-align: left;
+    }
+    .collapse-toggle,
+    .chevron { display: none; }
+
     /* =========================================================
-       Breakpoints
+       Phones (narrower than 760 px, or short landscape screens).
+       The script adds .phone plus .portrait or .landscape to <body>.
        ========================================================= */
-    @media (min-width: 640px) {
-      .topbar-meta { display: flex; }
-      .layout { padding: 20px; }
-      .viewport { aspect-ratio: 160 / 81; } /* 90% of the original 16:9 height */
+    body.phone .topbar { padding: 8px 12px; }
+    body.phone .topbar-meta { display: none; }
+
+    body.phone .layout {
+      flex: 1 1 auto;
+      min-height: 0;
+      max-width: none;
+      margin: 0;
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      align-items: stretch;
+      gap: 8px;
     }
-    @media (min-width: 1024px) {
-      .layout { grid-template-columns: repeat(12, minmax(0, 1fr)); }
-      .stage-col { grid-column: span 8 / span 8; }
-      .side-col { grid-column: span 4 / span 4; }
+    body.phone .stage-col,
+    body.phone .side-col { grid-column: auto; }
+    body.phone .stage-col { flex: none; gap: 8px; }
+    body.phone .side-col {
+      flex: 1 1 auto;
+      min-height: 0;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      -webkit-overflow-scrolling: touch;
+      gap: 8px;
+      padding-bottom: 8px;
+      scrollbar-width: thin;
+      scrollbar-color: #475569 #1e293b;
     }
+    body.phone .side-col::-webkit-scrollbar { width: 8px; }
+    body.phone .side-col::-webkit-scrollbar-track { background: #1e293b; border-radius: 4px; }
+    body.phone .side-col::-webkit-scrollbar-thumb { background: #475569; border-radius: 4px; }
+
+    /* Scene on top, readouts underneath it so nothing covers the animation */
+    body.phone .viewport {
+      aspect-ratio: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      background: transparent;
+      border: 0;
+      border-radius: 0;
+      box-shadow: none;
+      overflow: visible;
+    }
+    body.phone .scene {
+      position: relative;
+      inset: auto;
+      background: var(--slate-900);
+      border: 1px solid var(--slate-200);
+      border-radius: 12px;
+      overflow: hidden;
+    }
+    body.phone.portrait .scene { aspect-ratio: 4 / 3; max-height: 45vh; }
+    body.phone .hud {
+      position: static;
+      display: grid;
+      grid-template-columns: 1.45fr 1fr 0.8fr;
+      gap: 6px;
+      padding: 0;
+    }
+    body.phone .hud-card {
+      width: auto;
+      flex-direction: column;
+      align-items: flex-start;
+      justify-content: flex-start;
+      gap: 0;
+      padding: 4px 8px;
+      box-shadow: var(--shadow-sm);
+      background: var(--white);
+    }
+    body.phone .hud-key { font-size: 12px; line-height: 16px; }
+    body.phone .hud-values {
+      flex-wrap: wrap;
+      justify-content: flex-start;
+      column-gap: 4px;
+      row-gap: 0;
+    }
+
+    /* Landscape: scene fills the left side, controls scroll on the right */
+    body.phone.landscape .layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 300px;
+      grid-template-rows: minmax(0, 1fr);
+      align-items: stretch;
+    }
+    body.phone.landscape .stage-col { min-height: 0; }
+    body.phone.landscape .viewport { flex: 1 1 auto; min-height: 0; }
+    body.phone.landscape .scene { flex: 1 1 auto; min-height: 0; }
+
+    /* Essential controls first, the rest folded into sections */
+    body.phone .panel { padding: 12px; border-radius: 12px; }
+    body.phone .controls { gap: 12px; }
+    body.phone .accel-block { order: 1; }
+    body.phone .button-row { order: 2; padding-top: 0; }
+    body.phone #moreControls { order: 3; }
+
+    body.phone .collapse-head,
+    body.phone .collapse-toggle {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      width: 100%;
+      min-height: 44px;
+      cursor: pointer;
+    }
+    body.phone .collapse-toggle {
+      padding: 0 12px;
+      border-radius: 12px;
+      background: var(--slate-50);
+      border: 1px solid var(--slate-200);
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--slate-700);
+    }
+    body.phone .chevron {
+      display: block;
+      width: 8px;
+      height: 8px;
+      margin-right: 4px;
+      border-right: 2px solid currentColor;
+      border-bottom: 2px solid currentColor;
+      transform: rotate(45deg);
+      transition: transform 0.15s ease;
+    }
+    body.phone .collapsed .chevron { transform: rotate(-45deg); }
+    body.phone #moreControls .collapse-body { margin-top: 12px; }
+    body.phone #moreControls.collapsed .collapse-body,
+    body.phone .presets.collapsed .preset-list,
+    body.phone .display-panel.collapsed .toggle-list { display: none; }
+    body.phone .display-panel.collapsed .panel-title { padding-bottom: 0; border-bottom: 0; }
+
+    body.phone .presets { display: block; padding: 0 12px; }
+    body.phone .presets .preset-list {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+      padding-bottom: 12px;
+    }
+    body.phone .panel-title { padding-bottom: 8px; }
+    body.phone .display-panel { padding-top: 0; padding-bottom: 0; }
+    body.phone .display-panel .toggle-list { margin: 0 0 12px; gap: 8px; }
+
+    /* Finger-sized targets: at least 44 px tall */
+    body.phone .btn,
+    body.phone .preset { min-height: 44px; }
+    body.phone .toggle { min-height: 48px; padding: 6px 10px; }
+    body.phone .checkbox { width: 22px; height: 22px; }
+    body.phone .slider {
+      height: 44px;
+      background: transparent;
+    }
+    body.phone .slider::-webkit-slider-runnable-track {
+      height: 8px;
+      background: var(--slate-200);
+      border-radius: 8px;
+    }
+    body.phone .slider::-webkit-slider-thumb {
+      width: 28px;
+      height: 28px;
+      margin-top: -10px;
+    }
+    body.phone .slider::-moz-range-track {
+      height: 8px;
+      background: var(--slate-200);
+      border-radius: 8px;
+    }
+    body.phone .slider::-moz-range-thumb { width: 22px; height: 22px; }
+    body.phone .control-head { margin-bottom: 0; }
+    body.phone .slider-scale { margin-top: 0; }
   </style>
 </head>
 <body>
+  <script>
+    // Pick the phone or computer layout before the first paint (applyLayout repeats this)
+    (function () {
+      var w = window.innerWidth, h = window.innerHeight;
+      if (w < 760 || (h < 500 && w > h)) document.body.classList.add('phone', w > h ? 'landscape' : 'portrait');
+    })();
+  </script>
+  <div id="stage" class="stage">
 
   <!-- Top Navigation Bar -->
-  <header class="topbar">
+  <header id="topbar" class="topbar">
     <div class="topbar-inner">
       <h1 class="app-title">
         Rear-View Mirror and Acceleration
@@ -559,11 +759,12 @@
   </header>
 
   <!-- Main Viewport and Controls Grid -->
-  <main class="layout">
+  <main id="layout" class="layout">
 
-    <div class="stage-col">
+    <div id="stageCol" class="stage-col">
       <div class="viewport">
 
+        <div class="scene">
         <!-- Interactive Canvas -->
         <canvas id="simCanvas" class="sim-canvas"></canvas>
 
@@ -573,6 +774,7 @@
           <div id="lbl-ft" class="vector-label label-tension">F<sub>T</sub></div>
           <div id="lbl-ftx" class="vector-label label-tension">F<sub>Tx</sub></div>
           <div id="lbl-fty" class="vector-label label-tension">F<sub>Ty</sub></div>
+        </div>
         </div>
 
         <!-- Centered HUD Readouts with Fixed Widths to Prevent Jitter -->
@@ -599,8 +801,8 @@
       </div>
 
       <!-- Classroom Presets Row -->
-      <div class="presets">
-        <span class="presets-title">Classroom Presets:</span>
+      <div id="presets" class="presets collapsible">
+        <button type="button" class="presets-title collapse-head">Classroom Presets:<span class="chevron" aria-hidden="true"></span></button>
         <div class="preset-list">
           <button id="presetCruise" class="preset preset-cruise">1. Cruise (a = 0)</button>
           <button id="presetAccel" class="preset preset-accel">2. Accelerate (+4.0 m/s²)</button>
@@ -611,10 +813,10 @@
     </div>
 
     <!-- Sidebar Controls -->
-    <div class="side-col">
-      <div class="panel controls">
+    <div id="sideCol" class="side-col">
+      <div id="controlsPanel" class="panel controls">
 
-        <div>
+        <div class="accel-block">
           <div class="control-head">
             <label for="accelSlider" class="control-label">
               <span class="dot dot-amber"></span>
@@ -625,7 +827,9 @@
           <input id="accelSlider" type="range" min="-20" max="20" step="0.1" value="0" class="slider">
         </div>
 
-        <div>
+        <div id="moreControls" class="collapsible">
+          <button type="button" class="collapse-toggle">More controls<span class="chevron" aria-hidden="true"></span></button>
+          <div class="collapse-body">
           <div class="control-head">
             <label for="velSlider" class="control-label">
               <span class="dot dot-sky"></span>
@@ -638,6 +842,7 @@
             <span>-40 m/s</span>
             <span>0 m/s</span>
             <span>+40 m/s</span>
+          </div>
           </div>
         </div>
 
@@ -654,8 +859,8 @@
         </div>
       </div>
 
-      <div class="panel">
-        <h2 class="panel-title">Physics Display and Visuals</h2>
+      <div id="displayPanel" class="panel display-panel collapsible">
+        <h2 class="panel-title"><button type="button" class="collapse-head">Physics Display and Visuals<span class="chevron" aria-hidden="true"></span></button></h2>
         <div class="toggle-list">
           <label class="toggle">
             <div class="toggle-text">
@@ -692,6 +897,7 @@
       </div>
     </div>
   </main>
+  </div>
 
   <script>
     const state = {
@@ -807,24 +1013,116 @@
     let canvasHeight = 450;
     let mirrorMount = { x: 416, y: 100 };
 
+    // ---------------------------------------------------------
+    // Layout and sizing
+    // Computers: the page keeps its laptop design (1280 px of content)
+    // and is scaled as a whole to fit the window or iframe. At 1280-1366 px
+    // wide it is shown at exactly its normal size; wider windows enlarge it
+    // in proportion; smaller or shorter windows shrink it so nothing is cut off.
+    // Phones (< 760 px wide, or short landscape): rearranged, never scaled.
+    // ---------------------------------------------------------
+    const stageEl = document.getElementById('stage');
+    const topbarEl = document.getElementById('topbar');
+    const layoutEl = document.getElementById('layout');
+    const stageColEl = document.getElementById('stageCol');
+    const sideColEl = document.getElementById('sideCol');
+    const presetsEl = document.getElementById('presets');
+    const displayPanelEl = document.getElementById('displayPanel');
+    const DESIGN_CONTENT_W = 1280; // width of the page content at normal size
+    const NORMAL_UNTIL_W = 1366;   // windows up to this wide show the page at normal size
+    let stageScale = 1;
+    let isPhone = null;
+
+    function setPhoneMode(phone) {
+      if (phone === isPhone) return;
+      isPhone = phone;
+      if (phone) {
+        // presets go below the essential controls; optional sections start folded
+        sideColEl.insertBefore(presetsEl, displayPanelEl);
+        document.querySelectorAll('.collapsible').forEach(setCollapsed.bind(null, true));
+      } else {
+        stageColEl.appendChild(presetsEl);
+        document.querySelectorAll('.collapsible').forEach(setCollapsed.bind(null, false));
+      }
+    }
+
+    function applyLayout() {
+      const W = window.innerWidth, H = window.innerHeight; // the iframe's size when embedded
+      const phone = W < 760 || (H < 500 && W > H);
+      document.body.classList.toggle('phone', phone);
+      document.body.classList.toggle('landscape', phone && W > H);
+      document.body.classList.toggle('portrait', phone && W <= H);
+      setPhoneMode(phone);
+
+      if (phone) {
+        stageScale = 1;
+        stageEl.style.width = '';
+        stageEl.style.height = '';
+        stageEl.style.transform = '';
+      } else {
+        const contentH = topbarEl.offsetHeight + layoutEl.offsetHeight;
+        stageScale = Math.min(W / DESIGN_CONTENT_W, H / contentH, Math.max(1, W / NORMAL_UNTIL_W));
+        stageEl.style.width = (W / stageScale) + 'px';
+        stageEl.style.height = (H / stageScale) + 'px';
+        stageEl.style.transform = stageScale === 1 ? '' : `scale(${stageScale})`;
+      }
+      document.body.classList.toggle('top-anchored', !phone && stageScale <= 1.25);
+      resizeCanvas();
+    }
+
     function resizeCanvas() {
-      const rect = canvas.getBoundingClientRect();
-      const dpr = window.devicePixelRatio || 1;
-      canvasWidth = rect.width;
-      canvasHeight = rect.height;
-      canvas.width = rect.width * dpr;
-      canvas.height = rect.height * dpr;
-      ctx.resetTransform();
-      ctx.scale(dpr, dpr);
+      // drawing coordinates = the canvas's own layout pixels (before page scaling)
+      const cssW = Math.max(1, canvas.clientWidth);
+      const cssH = Math.max(1, canvas.clientHeight);
+      // backing pixels = layout pixels x page scale x device pixel ratio, so it stays sharp
+      const ratio = Math.min((window.devicePixelRatio || 1) * stageScale, 4096 / cssW, 4096 / cssH);
+      canvasWidth = cssW;
+      canvasHeight = cssH;
+      canvas.width = Math.round(cssW * ratio);
+      canvas.height = Math.round(cssH * ratio);
+      ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
       mirrorMount = { x: canvasWidth * 0.52, y: canvasHeight * 0.22 };
     }
-    window.addEventListener('resize', resizeCanvas);
+
+    window.addEventListener('resize', applyLayout);
+    window.addEventListener('orientationchange', applyLayout);
+    if (window.visualViewport) window.visualViewport.addEventListener('resize', applyLayout);
+    if (window.ResizeObserver) {
+      // phone sections opening/closing, fonts arriving, etc.
+      new ResizeObserver(() => {
+        if (canvas.clientWidth !== canvasWidth || canvas.clientHeight !== canvasHeight) resizeCanvas();
+      }).observe(canvas);
+    }
+    // re-render sharply when the window moves to a screen with a different pixel density
+    (function watchDpr() {
+      const mq = window.matchMedia(`(resolution: ${window.devicePixelRatio || 1}dppx)`);
+      const onChange = () => { resizeCanvas(); watchDpr(); };
+      if (mq.addEventListener) mq.addEventListener('change', onChange, { once: true });
+    })();
+
+    // Foldable sections (phones only)
+    function setCollapsed(collapsed, section) {
+      section.classList.toggle('collapsed', collapsed);
+      const head = section.querySelector('.collapse-head, .collapse-toggle');
+      if (head) head.setAttribute('aria-expanded', String(!collapsed));
+    }
+    document.querySelectorAll('.collapsible').forEach(section => {
+      const head = section.querySelector('.collapse-head, .collapse-toggle');
+      head.addEventListener('click', () => {
+        if (!isPhone) return;
+        setCollapsed(!section.classList.contains('collapsed'), section);
+      });
+    });
 
     function getPointerPos(e) {
+      // screen position -> canvas drawing position, whatever scaling is applied to the page
       const rect = canvas.getBoundingClientRect();
       const cx = e.touches ? e.touches[0].clientX : e.clientX;
       const cy = e.touches ? e.touches[0].clientY : e.clientY;
-      return { x: cx - rect.left, y: cy - rect.top };
+      return {
+        x: (cx - rect.left) * (canvasWidth / rect.width),
+        y: (cy - rect.top) * (canvasHeight / rect.height)
+      };
     }
     function startDrag(e) {
       const p = getPointerPos(e);
@@ -1515,8 +1813,11 @@
       requestAnimationFrame(animate);
     }
 
+    applyLayout();
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(applyLayout);
+
     window.onload = function() {
-      resizeCanvas();
+      applyLayout();
       updateUI();
       lastTime = performance.now();
       requestAnimationFrame(animate);
