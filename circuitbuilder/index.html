@@ -1908,7 +1908,9 @@ function select(e) {
   h += `<div class="readings" id="rd"></div><div class="btns">`;
   if (e.type === 'switch') h += `<button class="b primary" id="bTog"></button>`;
   if (e.type === 'fuse') h += `<button class="b primary" id="bFix">Replace fuse</button>`;
-  if (e.type !== 'wire') h += `<button class="b" id="bRot">Rotate ⟳</button><button class="b" id="bRev">Flip ⇄</button>`;
+  // Flip only where the two ends differ: battery (+/−), voltmeter (+/−) and switch (hinge side). Resistors, fuses,
+  // ammeters (which show the size of the current) and bulbs look and behave the same either way round.
+  if (e.type !== 'wire') h += `<button class="b" id="bRot">Rotate ⟳</button>` + (['battery', 'voltmeter', 'switch'].includes(e.type) ? `<button class="b" id="bRev">Flip ⇄</button>` : '');
   h += `<button class="b danger" id="bDel">Delete</button></div>`;
   selPanel.innerHTML = h;
   selPanel.querySelectorAll('input[data-prop]').forEach(inp => bindValueInput(inp, () => setProp(e, inp.dataset.prop, inp.value, inp)));
