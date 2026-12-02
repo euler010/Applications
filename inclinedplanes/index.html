@@ -290,7 +290,7 @@
       font-family: 'Inter', sans-serif; font-variant-numeric: tabular-nums; font-size: 12px; font-weight: 700; color: #0f172a;
       margin-bottom: 4px; white-space: nowrap;
     }
-    .energy-bar { width: 80.5%; max-width: 50.6px; min-height: 0; border-radius: 4px 4px 0 0; } /* 15% wider than 70% / 44px */
+    .energy-bar { width: 92.6%; max-width: 58.2px; min-height: 0; border-radius: 4px 4px 0 0; } /* 1.15 x 1.15 wider than the original 70% / 44px */
     .energy-bar.pe { background-color: #2563eb; }   /* blue-600: the app's primary blue */
     .energy-bar.ke { background-color: #059669; }   /* emerald-600 */
     .energy-bar.th { background-color: #d97706; }   /* amber-600, as on the Pause button */
@@ -1431,11 +1431,26 @@
 
       // Draw point mass and net force in upper-left
       drawPointMassAndNetForce(forces, thetaRad, height);
+
+      // Keep the status badges and energy bars in step with every redraw
+      updateTelemetry();
+      if (state.panelMode === 'energy') updateEnergyPanel();
     }
 
     let lastTime = 0;
+    let rafId = null;
+
+    // The animation loop runs only while the simulation is playing. When nothing is moving,
+    // the canvas is redrawn only when something changes (controls, dragging, resizing).
+    function ensureLoop() {
+      if (rafId === null) {
+        lastTime = 0;
+        rafId = requestAnimationFrame(simLoop);
+      }
+    }
 
     function simLoop(timestamp) {
+      rafId = null;
       if (!lastTime) lastTime = timestamp;
       const dt = Math.min((timestamp - lastTime) / 1000, 0.05);
       lastTime = timestamp;
@@ -1478,10 +1493,8 @@
         state.isSliding = Math.abs(state.velocity) > VEL_THRESHOLD;
       }
 
-      updateTelemetry();
-      if (state.panelMode === 'energy') updateEnergyPanel();
       draw();
-      requestAnimationFrame(simLoop);
+      if (state.isPlaying) rafId = requestAnimationFrame(simLoop);
     }
 
     // --- Energy ---
@@ -1606,13 +1619,19 @@
     }));
 
     // After the run has ended, changing a physical parameter makes the frozen arrival values stale
+    function clearEnergySnapshot() {
+      if (state.energySnapshot) {
+        state.energySnapshot = null;
+        draw();
+      }
+    }
     document.addEventListener('input', (ev) => {
-      if (ev.target.matches('input[type=range], input[type=number]')) state.energySnapshot = null;
+      if (ev.target.matches('input[type=range], input[type=number]')) clearEnergySnapshot();
     });
     document.addEventListener('change', (ev) => {
-      if (ev.target.matches('#chkEnableTension, input[type=number]')) state.energySnapshot = null;
+      if (ev.target.matches('#chkEnableTension, input[type=number]')) clearEnergySnapshot();
     });
-    presetButtons.forEach(btn => btn.addEventListener('click', () => { state.energySnapshot = null; }));
+    presetButtons.forEach(btn => btn.addEventListener('click', clearEnergySnapshot));
 
     let lastTelemetryKey = '';
     function updateTelemetry() {
@@ -1666,6 +1685,7 @@
         state.isPlaying = false;
         state.hasPlayed = true;
         updatePlayPauseButton();
+        draw();
       } else {
         const { minDist, maxDist } = getTravelLimits();
         const atEnd = state.blockDistAlongIncline >= maxDist - 0.05 || state.blockDistAlongIncline <= minDist + 0.05;
@@ -1682,6 +1702,7 @@
         state.hasPlayed = true;
         state.isPlaying = true;
         updatePlayPauseButton();
+        ensureLoop();
       }
     });
 
@@ -2064,13 +2085,20 @@
     window.addEventListener('load', () => {
       resizeCanvas();
       updateTensionBounds();
+      draw();
       if (document.fonts) {
         document.fonts.ready.then(() => {
           draw();
         });
       }
-      requestAnimationFrame(simLoop);
     });
+
+    // The energy chart fills its panel; redraw the bars if the panel changes size
+    if (window.ResizeObserver) {
+      new ResizeObserver(() => {
+        if (state.panelMode === 'energy') updateEnergyPanel();
+      }).observe(energyPlot);
+    }
   </script>
 </body>
 </html>
