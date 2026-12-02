@@ -755,7 +755,19 @@
 
       const VELOCITY_THRESHOLD = 0.001;
 
-      if (!state.isSliding && Math.abs(state.velocity) < VELOCITY_THRESHOLD) {
+      // After a run ends the block rests against the end of the ramp. If the forces push it into
+      // that end, the end supports it: friction holds what it can and the end takes the rest.
+      const { minDist, maxDist } = getTravelLimits();
+      const atBottom = state.blockDistAlongIncline >= maxDist - 1e-6;
+      const atTop = state.blockDistAlongIncline <= minDist + 1e-6;
+      const pushedIntoEnd = (atBottom && F_drive > 0) || (atTop && F_drive < 0);
+
+      if (state.runEnded && !state.isPlaying && pushedIntoEnd && Math.abs(F_drive) > maxFs + 1e-5) {
+        friction = -Math.sign(F_drive) * maxFs;
+        frictionType = 'Static';
+        netParallelForce = 0;
+        accel = 0;
+      } else if (!state.isSliding && Math.abs(state.velocity) < VELOCITY_THRESHOLD) {
         // Block is currently at rest
         if (Math.abs(F_drive) <= maxFs + 1e-5) {
           friction = -F_drive; // static friction cancels driving force exactly
@@ -904,14 +916,100 @@
       });
 
       ctx.restore();
+      return { x: drawX, y: drawY, w: boxW, h: boxH };
+    }
+
+    // Box a label would occupy (same measuring as drawVectorLabel), without drawing it
+    function getLabelRect(labelText, x, y, align = 'center') {
+      ctx.save();
+      let totalWidth = 0;
+      const parts = labelText.split(/(<sub>.*?<\/sub>)/).filter(Boolean);
+      parts.forEach(part => {
+        const isSub = part.startsWith('<sub>');
+        ctx.font = isSub ? '600 10.5px Inter, sans-serif' : '600 13px Inter, sans-serif';
+        totalWidth += ctx.measureText(isSub ? part.slice(5, -6) : part).width;
+      });
+      ctx.restore();
+      const boxW = Math.round(totalWidth + 10);
+      const boxH = 22;
+      let drawX = Math.round(x);
+      if (align === 'center') drawX = Math.round(x - boxW / 2);
+      else if (align === 'right') drawX = Math.round(x - boxW);
+      return { x: drawX, y: Math.round(y - boxH / 2), w: boxW, h: boxH };
+    }
+
+    // Labels drawn so far this frame. Each new label is nudged in its own direction (nx, ny)
+    // until it no longer overlaps one already drawn.
+    let frameLabels = [];
+    function placeLabel(labelText, x, y, color, align, nx, ny) {
+      // A candidate position, pulled back inside the canvas if it would run off an edge
+      const fit = (cx, cy) => {
+        const r = getLabelRect(labelText, cx, cy, align);
+        const m = 2;
+        let dx = 0, dy = 0;
+        if (r.x < m) dx = m - r.x; else if (r.x + r.w > logicalWidth - m) dx = logicalWidth - m - (r.x + r.w);
+        if (r.y < m) dy = m - r.y; else if (r.y + r.h > logicalHeight - m) dy = logicalHeight - m - (r.y + r.h);
+        return { x: cx + dx, y: cy + dy, rect: { x: r.x + dx, y: r.y + dy, w: r.w, h: r.h } };
+      };
+      const clear = (c) => !frameLabels.some(r => rectsOverlap(c.rect, r));
+
+      let best = fit(x, y);
+      if (!clear(best)) {
+        // Try the preferred direction first, then sideways, then the opposite way
+        let found = null;
+        for (const [dx, dy] of [[nx, ny], [-ny, nx], [ny, -nx], [-nx, -ny]]) {
+          for (let i = 1; i <= 30 && !found; i++) {
+            const c = fit(x + dx * 4 * i, y + dy * 4 * i);
+            if (clear(c)) found = c;
+          }
+          if (found) break;
+        }
+        if (found) best = found;
+      }
+      const rect = drawVectorLabel(labelText, best.x, best.y, color, align);
+      frameLabels.push(rect);
+      return rect;
+    }
+
+    function segmentHitsRect(x1, y1, x2, y2, r, pad = 2) {
+      const n = Math.max(2, Math.ceil(Math.hypot(x2 - x1, y2 - y1) / 2));
+      for (let i = 0; i <= n; i++) {
+        const px = x1 + (x2 - x1) * i / n, py = y1 + (y2 - y1) * i / n;
+        if (px >= r.x - pad && px <= r.x + r.w + pad && py >= r.y - pad && py <= r.y + r.h + pad) return true;
+      }
+      return false;
+    }
+
+    function rectsOverlap(a, b, pad = 2) {
+      return a.x < b.x + b.w + pad && b.x < a.x + a.w + pad && a.y < b.y + b.h + pad && b.y < a.y + a.h + pad;
+    }
+
+    // Where the centre-of-mass diagram sits
+    function getPointMassPos(height) {
+      const compact = logicalWidth < 560;
+      return { dotX: compact ? 75 : 115, dotY: compact ? 112 : Math.round(height / 2) };
+    }
+
+    // Reserve the space of the centre-of-mass captions and dot so no force label is placed on them
+    function reservePointMassArea(forces, height) {
+      const { dotX, dotY } = getPointMassPos(height);
+      ctx.save();
+      if (state.showNetForce) {
+        const currentAccel = state.isPlaying ? state.acceleration : forces.accel;
+        ctx.font = '600 13px Inter, sans-serif';
+        const aw = ctx.measureText(`a = ${currentAccel.toFixed(2)} m/s²`).width;
+        frameLabels.push({ x: dotX - aw / 2, y: dotY - 52 - 13, w: aw, h: 17 });
+      }
+      ctx.font = '600 12px Inter, sans-serif';
+      const cw = ctx.measureText('Center of Mass').width;
+      ctx.restore();
+      frameLabels.push({ x: dotX - cw / 2, y: dotY - 14 - 12, w: cw, h: 16 });
+      frameLabels.push({ x: dotX - 7, y: dotY - 7, w: 14, h: 14 });
     }
 
     // Draw the point mass, acceleration, and net force ΣF in the left workspace
     function drawPointMassAndNetForce(forces, thetaRad, height) {
-      // Positioned with margin approximately equal to Play button width (~75px) from left
-      const compact = logicalWidth < 560;
-      const dotX = compact ? 75 : 115;
-      const dotY = compact ? 112 : Math.round(height / 2);
+      const { dotX, dotY } = getPointMassPos(height);
 
       // Current accel value
       const currentAccel = state.isPlaying ? state.acceleration : forces.accel;
@@ -922,7 +1020,8 @@
         ctx.font = '600 13px Inter, sans-serif';
         ctx.fillStyle = '#0f172a';
         ctx.textAlign = 'center';
-        ctx.fillText(`a = ${currentAccel.toFixed(2)} m/s²`, dotX, dotY - 52);
+        const aText = `a = ${currentAccel.toFixed(2)} m/s²`;
+        ctx.fillText(aText, dotX, dotY - 52);
       }
 
       // Center of mass text label
@@ -930,6 +1029,7 @@
       ctx.fillStyle = '#64748b';
       ctx.textAlign = 'center';
       ctx.fillText('Center of Mass', dotX, dotY - 14);
+
 
       // Center of mass indicator dot
       ctx.beginPath();
@@ -957,13 +1057,13 @@
           const fnetVal = Math.abs(forces.netParallelForce);
           const labelText = state.showVectorValues ? `ΣF = ${formatForceVal(fnetVal)} N` : 'ΣF';
           if (sign > 0) {
-            drawVectorLabel(labelText, fnetEndX + downRampUx * 12, fnetEndY + downRampUy * 12, '#b45309', 'left');
+            placeLabel(labelText, fnetEndX + downRampUx * 12, fnetEndY + downRampUy * 12, '#b45309', 'left', downRampUx, downRampUy);
           } else {
-            drawVectorLabel(labelText, fnetEndX - downRampUx * 12, fnetEndY - downRampUy * 12, '#b45309', 'right');
+            placeLabel(labelText, fnetEndX - downRampUx * 12, fnetEndY - downRampUy * 12, '#b45309', 'right', -downRampUx, -downRampUy);
           }
         } else {
           const zeroLabel = state.showVectorValues ? 'ΣF = 0 N' : 'ΣF = 0';
-          drawVectorLabel(zeroLabel, dotX + 18, dotY, '#b45309', 'left');
+          placeLabel(zeroLabel, dotX + 18, dotY, '#b45309', 'left', 0, 1);
         }
       }
     }
@@ -1004,19 +1104,18 @@
         else downhillList.push('Friction');
       }
 
-      // Parallel offset helper: Friction acts at CM (offset=0), Tension stays above it
+      // Parallel offset helper: arrows pointing the same way along the ramp get their own lanes,
+      // stacked outward in the order Friction (at the CM), Fgx, Tension. Lanes are 30px apart,
+      // so an outer arrow clears the label of the arrow beneath it.
+      const LANE_SPACING = 30;
+      const LANE_ORDER = ['Friction', 'Fgx', 'Tension'];
       function getParallelOffset(name, list) {
         if (list.length <= 1) return { x: 0, y: 0 };
-        let offset = 0;
-        if (name === 'Friction') {
-          offset = 0; // Friction acts directly at the center of mass
-        } else if (name === 'Tension') {
-          offset = 18; // Tension stays cleanly above friction into the outward normal
-        } else if (name === 'Fgx') {
-          offset = 14;
-        }
+        const present = LANE_ORDER.filter(n => list.includes(n));
+        const offset = present.indexOf(name) * LANE_SPACING;
         return { x: normUx * offset, y: normUy * offset };
       }
+
 
       // 1. GRAVITY VECTOR (Fg = mg)
       if (state.showGravity) {
@@ -1048,7 +1147,7 @@
         const dipY = Math.sin(smoothT * Math.PI) * 20;
         const fgLabelY = (fgEndY - 4) + dipY;
 
-        drawVectorLabel(fgLabelText, fgLabelX, fgLabelY, '#be123c', 'center');
+        placeLabel(fgLabelText, fgLabelX, fgLabelY, '#be123c', 'center', 0, 1);
 
         // Parallel & Perpendicular Components of Gravity
         if (state.showGravityComponents && state.angleDeg > 1 && state.angleDeg <= 89.9) {
@@ -1067,16 +1166,49 @@
           // Draw Perpendicular Component F_gy
           drawArrow(cmX, cmY, perpEndX, perpEndY, '#f43f5e', 2.0, true);
           const gyLabelX = perpEndX - 12;
-          const gyLabelY = perpEndY;
+          let gyLabelY = perpEndY;
           const gyLabelText = state.showVectorValues ? `F<sub>gy</sub> = ${formatForceVal(forces.Fg_perp)} N` : 'F<sub>gy</sub>';
-          drawVectorLabel(gyLabelText, gyLabelX, gyLabelY, '#e11d48', 'right');
+          // At shallow angles the Fgy tip sits just above the Fg tip; lift the label clear of the Fg label
+          for (let i = 0; i < 12; i++) {
+            const rect = getLabelRect(gyLabelText, gyLabelX, gyLabelY, 'right');
+            if (!frameLabels.some(r => rectsOverlap(rect, r))) break;
+            gyLabelY -= 4;
+          }
+          placeLabel(gyLabelText, gyLabelX, gyLabelY, '#e11d48', 'right', 0, -1);
 
           // Draw Parallel Component F_gx (smoothly positioned without abrupt jumps)
           drawArrow(paraStartX, paraStartY, paraEndX, paraEndY, '#fb7185', 2.0, true);
-          const gxLabelX = paraEndX + downRampUx * 12 + normUx * 14;
-          const gxLabelY = paraEndY + downRampUy * 12 + normUy * 14;
           const gxLabelText = state.showVectorValues ? `F<sub>gx</sub> = ${formatForceVal(forces.Fg_parallel)} N` : 'F<sub>gx</sub>';
-          drawVectorLabel(gxLabelText, gxLabelX, gxLabelY, '#e11d48', 'left');
+          let gxLabelX = paraEndX + downRampUx * 12 + normUx * 14;
+          let gxLabelY = paraEndY + downRampUy * 12 + normUy * 14;
+          let gxAlign = 'left';
+
+          // A downhill tension arrow runs in the lane just outside Fgx. If it would cross the
+          // Fgx label, put the label on the ramp side of the Fgx arrowhead instead.
+          if (state.enableTension && state.showTensionVector && forces.Ft > 0.05) {
+            const tOff = getParallelOffset('Tension', downhillList);
+            const tx1 = cmX + tOff.x, ty1 = cmY + tOff.y;
+            const tLen = forces.Ft * baseForceScale;
+            const tx2 = tx1 + downRampUx * tLen, ty2 = ty1 + downRampUy * tLen;
+            const outer = getLabelRect(gxLabelText, gxLabelX, gxLabelY, gxAlign);
+            if (segmentHitsRect(tx1, ty1, tx2, ty2, outer)) {
+              const innerX = paraEndX - downRampUx * 2 - normUx * 16;
+              const innerY = paraEndY - downRampUy * 2 - normUy * 16;
+              const inner = getLabelRect(gxLabelText, innerX, innerY, 'right');
+              if (!segmentHitsRect(tx1, ty1, tx2, ty2, inner) && !frameLabels.some(r => rectsOverlap(inner, r))) {
+                gxLabelX = innerX; gxLabelY = innerY; gxAlign = 'right';
+              } else {
+                // Ramp side is taken: slide the label further down the ramp until the arrow clears it
+                for (let i = 0; i < 20; i++) {
+                  const r = getLabelRect(gxLabelText, gxLabelX, gxLabelY, gxAlign);
+                  if (!segmentHitsRect(tx1, ty1, tx2, ty2, r)) break;
+                  gxLabelX += downRampUx * 4;
+                  gxLabelY += downRampUy * 4;
+                }
+              }
+            }
+          }
+          placeLabel(gxLabelText, gxLabelX, gxLabelY, '#e11d48', gxAlign, downRampUx, downRampUy);
 
           // Component projection dashed lines
           ctx.save();
@@ -1103,7 +1235,7 @@
         const fnLabelX = fnEndX + normUx * 14;
         const fnLabelY = fnEndY + normUy * 14;
         const fnLabelText = state.showVectorValues ? `F<sub>N</sub> = ${formatForceVal(forces.Fn)} N` : 'F<sub>N</sub>';
-        drawVectorLabel(fnLabelText, fnLabelX, fnLabelY, '#1d4ed8', 'left');
+        placeLabel(fnLabelText, fnLabelX, fnLabelY, '#1d4ed8', 'left', normUx, normUy);
       }
 
       // 3. FRICTION FORCE VECTOR (Fs or Fk)
@@ -1128,11 +1260,11 @@
         if (isUphill) {
           const ffLabelX = ffEndX + upRampUx * 23;
           const ffLabelY = ffEndY + upRampUy * 23;
-          drawVectorLabel(fLabelText, ffLabelX, ffLabelY, '#047857', 'right');
+          placeLabel(fLabelText, ffLabelX, ffLabelY, '#047857', 'right', upRampUx, upRampUy);
         } else {
           const ffLabelX = ffEndX + downRampUx * 23;
           const ffLabelY = ffEndY + downRampUy * 23;
-          drawVectorLabel(fLabelText, ffLabelX, ffLabelY, '#047857', 'left');
+          placeLabel(fLabelText, ffLabelX, ffLabelY, '#047857', 'left', downRampUx, downRampUy);
         }
       }
 
@@ -1155,15 +1287,11 @@
         const ftMagN = Math.abs(forces.Ft);
         const ftLabelText = state.showVectorValues ? `F<sub>T</sub> = ${formatForceVal(ftMagN)} N` : 'F<sub>T</sub>';
 
-        if (isUphill) {
-          const ftLabelX = ftEndX + tUx * 14 + normUx * 12;
-          const ftLabelY = ftEndY + tUy * 14 + normUy * 12;
-          drawVectorLabel(ftLabelText, ftLabelX, ftLabelY, '#7e22ce', 'right');
-        } else {
-          const ftLabelX = ftEndX + tUx * 14 + normUx * 12;
-          const ftLabelY = ftEndY + tUy * 14 + normUy * 12;
-          drawVectorLabel(ftLabelText, ftLabelX, ftLabelY, '#7e22ce', 'left');
-        }
+        const ftAlign = isUphill ? 'right' : 'left';
+        let ftLabelX = ftEndX + tUx * 14 + normUx * 12;
+        let ftLabelY = ftEndY + tUy * 14 + normUy * 12;
+        // Nudged outward (away from the ramp) if it would overlap another label
+        placeLabel(ftLabelText, ftLabelX, ftLabelY, '#7e22ce', ftAlign, normUx, normUy);
       }
     }
 
@@ -1295,6 +1423,8 @@
 
       // Calculate forces for rendering
       const forces = calculateForces();
+      frameLabels = [];
+      reservePointMassArea(forces, height);
 
       // Draw forces on the block
       drawForcesAndComponents(cmX, cmY, forces, thetaRad);
@@ -1390,10 +1520,12 @@
       return 10 * p;
     }
     function formatEnergy(j) {
-      return j >= 1000 ? Math.round(j).toString() : j.toFixed(1);
+      if (j >= 1000) return Math.round(j).toString();
+      if (j > 0 && j < 1) return j.toFixed(2); // small values keep enough precision to match their bars
+      return j.toFixed(1);
     }
     function formatTick(j) {
-      return Number.isInteger(j) ? j.toString() : (Math.round(j * 10) / 10).toString();
+      return parseFloat(j.toFixed(6)).toString(); // e.g. 0.025, 0.3 (not 0.30000000000000004)
     }
 
     let energyAxis = { max: 0, step: 0 };
@@ -1405,9 +1537,16 @@
       const showThermal = frictionOn || e.th > 1e-6;
 
       // Axis: fixed during a run (only grows), recomputed while paused
-      const peak = Math.max(e.pe, e.ke, e.th, e.total, 1e-6);
-      const step = niceStep((peak * 1.05) / 4);
-      const max = Math.max(step, Math.ceil((peak * 1.05) / step) * step);
+      const peak = Math.max(e.pe, e.ke, e.th, e.total);
+      let step, max;
+      if (peak < 1e-9) {
+        // Everything is zero (e.g. a flat ramp): show a plain 0-1 J axis
+        step = 0.25;
+        max = 1;
+      } else {
+        step = niceStep((peak * 1.05) / 4);
+        max = Math.max(step, Math.ceil((peak * 1.05) / step - 1e-9) * step);
+      }
       if (!state.isPlaying || max > energyAxis.max) energyAxis = { max, step };
 
       const plotH = energyPlot.clientHeight;
@@ -1418,7 +1557,9 @@
       if (gridKey !== lastGridKey) {
         lastGridKey = gridKey;
         let html = '';
-        for (let v = 0; v <= energyAxis.max + 1e-9; v += energyAxis.step) {
+        const nTicks = Math.round(energyAxis.max / energyAxis.step);
+        for (let i = 0; i <= nTicks; i++) {
+          const v = i * energyAxis.step;
           const y = plotH - v * pxPerJ;
           html += `<div class="energy-gridline${v === 0 ? ' is-base' : ''}" style="top:${y.toFixed(1)}px"><span class="energy-tick">${formatTick(v)}${v === 0 ? ' J' : ''}</span></div>`;
         }
@@ -1632,7 +1773,8 @@
 
     // Incline Angle Slider & Input
     function setAngle(deg) {
-      let clamped = Math.max(0, Math.min(90, deg));
+      // Snap to the slider's 0.5° steps so the box, the slider and the physics always agree
+      let clamped = Math.round(Math.max(0, Math.min(90, deg)) * 2) / 2;
       state.angleDeg = clamped;
       sliderAngle.value = clamped;
       numAngle.value = Number.isInteger(clamped) ? clamped : clamped.toFixed(1);
