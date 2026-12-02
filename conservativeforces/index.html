@@ -329,6 +329,19 @@ function smoothPath(p) {
 }
 // round tick spacing for a graph axis covering about `range` joules (at most ~7 ticks)
 const niceStep = range => [5, 10, 20, 25, 50, 100, 200, 250, 500, 1000].find(st => range / st <= 7) || 2000;
+// W = Fd cos θ, with the variables in italics, centered on x
+function drawWorkEquation(cx, y) {
+  const size = 22;
+  const parts = [["W", true], [" = ", false], ["F", true], ["d", true], [" cos ", false], ["θ", true]];
+  ctx.save();
+  const font = it => `${it ? "italic " : ""}600 ${size}px Inter, system-ui, sans-serif`;
+  let w = 0;
+  for (const [t, it] of parts) { ctx.font = font(it); w += ctx.measureText(t).width; }
+  let x = cx - w / 2;
+  ctx.fillStyle = "#0f172a"; ctx.textBaseline = "middle"; ctx.textAlign = "left";
+  for (const [t, it] of parts) { ctx.font = font(it); ctx.fillText(t, x, y); x += ctx.measureText(t).width; }
+  ctx.restore();
+}
 const STATE_COL = s => s > 0 ? "#16a34a" : s < 0 ? "#dc2626" : "#6b7280";
 const STATE_WORD = s => s > 0 ? "positive" : s < 0 ? "negative" : "≈ zero";
 const deg5 = cos => Math.round(Math.acos(Math.max(-1, Math.min(1, cos))) * 180 / Math.PI / 5) * 5;
@@ -760,6 +773,7 @@ function GravityScene() {
       text(t && t.dist > 0 ? t.dist.toFixed(2) + " m" : "—", P.x + 200, ry, 16, "#0f172a", "center", 600);
       text(t && t.path.length > 1 ? fmtJ(t.work) : "—", P.x + 352, ry, 16, "#0f172a", "center", 600);
     }
+    drawWorkEquation(P.x + P.w / 2, ty + 161);   // W = Fd cos θ, centered in the space below the table
 
   }
 
@@ -1193,6 +1207,7 @@ function FrictionScene() {
       text(t && t.dist > 0 ? t.dist.toFixed(2) + " m" : "—", P.x + 200, ry, 16, "#0f172a", "center", 600);
       text(t && t.path.length > 1 ? fmtJ(t.work) : "—", P.x + 352, ry, 16, "#0f172a", "center", 600);
     }
+    drawWorkEquation(P.x + P.w / 2, ty + 161);   // W = Fd cos θ, centered in the space below the table
 
   }
 
@@ -1673,6 +1688,7 @@ function TensionScene() {
       text(t && t.dist > 0 ? t.dist.toFixed(2) + " m" : "—", P.x + 200, ry, 16, "#0f172a", "center", 600);
       text(t && t.path.length > 1 ? fmtJ(t.work) : "—", P.x + 352, ry, 16, "#0f172a", "center", 600);
     }
+    drawWorkEquation(P.x + P.w / 2, ty + 161);   // W = Fd cos θ, centered in the space below the table
 
   }
 
@@ -2289,6 +2305,7 @@ function SpringScene() {
       text(t && t.dist > 0 ? t.dist.toFixed(2) + " m" : "—", P.x + 200, ry, 16, "#0f172a", "center", 600);
       text(t && t.path.length > 1 ? fmtJ(t.work) : "—", P.x + 352, ry, 16, "#0f172a", "center", 600);
     }
+    drawWorkEquation(P.x + P.w / 2, ty + 161);   // W = Fd cos θ, centered in the space below the table
 
   }
 
