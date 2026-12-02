@@ -84,9 +84,68 @@ canvas{display:block;width:100%;height:190px}
 @media (max-width:640px){.transport{justify-content:flex-start;margin-left:0}}
 @media (max-width:640px){.graphs{grid-template-columns:1fr}}
 @media (max-width:520px){.readouts{grid-template-columns:repeat(2,minmax(0,1fr))}.check{margin-left:0}}
+/* ---------- Fit any screen ----------
+   Computers: the page keeps its normal layout and size up to a 1600 x 900 window.
+   Bigger windows (SmartBoard, 4K) show the same page enlarged as a whole, as if
+   a 1600 x 900 window were magnified to fill the screen. It never shrinks.
+   Phones (< 768 px wide, or short landscape): rearranged, never scaled. */
+[hidden]{display:none!important}
+#fit{transform-origin:0 0}
+html{scrollbar-color:#5b6472 #1a2029}
+.sheet{scrollbar-color:#5b6472 #1a2029}
+html::-webkit-scrollbar,.sheet::-webkit-scrollbar{width:12px;height:12px}
+html::-webkit-scrollbar-track,.sheet::-webkit-scrollbar-track{background:#1a2029}
+html::-webkit-scrollbar-thumb,.sheet::-webkit-scrollbar-thumb{background:#5b6472;border-radius:6px;border:3px solid #1a2029}
+.dock{display:grid;gap:8px;min-width:0}
+/* phones */
+body.phone .wrap{padding-block:10px calc(var(--barH,62px) + 14px);gap:10px}
+body.phone .lab{grid-template-columns:1fr;gap:10px}
+body.phone .leftcol,body.phone .transport{display:none}
+body.phone .stagecol{gap:10px}
+body.phone .topbar{min-height:0}
+body.phone h1{font-size:20px}
+body.phone .dock{position:sticky;top:0;z-index:5;background:var(--bg);padding-block:6px;margin-block:-6px}
+body.phone .readouts{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+body.phone .ro{padding:6px 8px;border-radius:10px;gap:0}
+body.phone .ro span{font-size:11px}
+body.phone .ro strong{font-size:15px}
+body.phone .ro em{font-size:10px;margin-left:2px}
+body.phone .graphs{grid-template-columns:1fr}
+body.phone canvas{height:150px}
+body.phone .pbar{display:block;position:fixed;left:0;right:0;bottom:0;z-index:20;background:var(--surface);border-top:1px solid var(--line);
+  padding:8px max(12px,env(safe-area-inset-right,0px)) calc(8px + env(safe-area-inset-bottom,0px)) max(12px,env(safe-area-inset-left,0px))}
+.pbar-row{display:flex;gap:8px}
+body.phone .pbar button{height:46px;font-size:15px;flex:1;min-width:0;padding:0 10px}
+body.phone .pbar .play{flex:1.3}
+body.phone .pbar .morebtn{flex:1.35;white-space:nowrap;font-size:14px}
+.morebtn[aria-expanded=true]{background:var(--ink);color:var(--surface);border-color:var(--ink)}
+body.phone .sheet{display:block;position:fixed;left:0;right:0;bottom:var(--barH,62px);z-index:19;overflow:auto;overscroll-behavior:contain;
+  background:var(--surface);border-top:1px solid var(--line);box-shadow:0 -8px 20px rgba(0,0,0,.14);
+  padding:14px max(16px,env(safe-area-inset-right,0px)) 16px max(16px,env(safe-area-inset-left,0px))}
+.sheet-row{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center;margin-bottom:12px}
+body.phone .sheet .panel{border:0;border-radius:0;padding:0;background:none}
+body.phone .sheet .seg{height:46px}
+body.phone .sheet .seg button{height:44px;min-width:58px;font-size:14px}
+body.phone .check{min-height:44px;font-size:14px;margin:0}
+body.phone .step{width:44px;height:44px;font-size:20px}
+body.phone input[type=range]{height:44px;margin:0}
+body.phone .presets button{min-height:46px;font-size:14px}
+body.phone .ctl label{font-size:15px}
+/* phone landscape: animation and readouts on the left, graphs on the right */
+body.phone.landscape .wrap{padding-block:0 calc(var(--barH,62px) + 10px)}
+body.phone.landscape .topbar{display:none}
+body.phone.landscape .stagecol{grid-template-columns:minmax(0,1.12fr) minmax(0,1fr);column-gap:12px;align-items:start}
+body.phone.landscape .dock{grid-column:1;grid-row:1 / span 3;height:calc(100vh - var(--barH,62px));height:calc(100dvh - var(--barH,62px));
+  box-sizing:border-box;margin:0;padding-block:8px;align-content:center}
+body.phone.landscape .graphs{grid-column:2;grid-row:1;padding-top:8px}
+body.phone.landscape .status{grid-column:2;grid-row:2}
+body.phone.landscape h1{font-size:18px}
+body.phone.landscape canvas{height:130px}
+body.phone.landscape .sheet{left:auto;top:0;width:min(440px,50vw);box-shadow:-8px 0 20px rgba(0,0,0,.14);border-top:0;border-left:1px solid var(--line)}
 </style>
 </head>
 <body>
+<div id="fit">
 <div class="wrap">
   <section class="lab">
 
@@ -195,10 +254,14 @@ canvas{display:block;width:100%;height:190px}
   </section>
 
 </div>
+</div>
+<div class="pbar" id="pbar" hidden><div class="pbar-row" id="pbarRow"><button type="button" class="morebtn" id="moreBtn" aria-expanded="false" aria-controls="sheet">More controls</button></div></div>
+<div class="sheet" id="sheet" hidden role="region" aria-label="More controls"><div class="sheet-row" id="sheetRow"></div></div>
 
 <script>
 (function(){
 const $=id=>document.getElementById(id);
+let S=1; /* page scale on big screens */
 const TMAX=10, TRUN=12, XLIM=10, LX=50, RX=950, PPM=(RX-LX)/20, FLOOR=150, K=0.605;
 const P={x0:-9,v0:0,a:0.6};
 let t=0, running=false, ended=false, endReason='', simSpeed=1, tEnd=TMAX;
@@ -319,7 +382,7 @@ const graphs=[{id:'gx',key:'x',fn:pos},{id:'gv',key:'v',fn:vel},{id:'ga',key:'a'
 function nice(r){const raw=r/4,p=Math.pow(10,Math.floor(Math.log10(raw))),m=raw/p;return (m<1.5?1:m<3?2:m<7?5:10)*p}
 function ranges(){const tg=Math.min(tEnd,TMAX),v1=Math.abs(P.v0),v2=Math.abs(vel(tg));const vm=Math.max(1,Math.ceil(Math.max(v1,v2)+0.5));const am=Math.max(1,Math.ceil(Math.abs(P.a)+0.5));const xs=[pos(0),pos(tg)];const tt=turnTime();if(tt!==null&&tt<=TMAX)xs.push(pos(tt));const lo=Math.floor(Math.min(-10,...xs)/5)*5,hi=Math.ceil(Math.max(10,...xs)/5)*5;return {x:[lo,hi],v:[-vm,vm],a:[-am,am]}}
 let R=ranges();
-function sizeCanvas(c){const dpr=window.devicePixelRatio||1,w=c.clientWidth,h=c.clientHeight;if(c.width!==Math.round(w*dpr)||c.height!==Math.round(h*dpr)){c.width=Math.round(w*dpr);c.height=Math.round(h*dpr)}return {w,h,dpr}}
+function sizeCanvas(c){const w=c.clientWidth,h=c.clientHeight,dpr=Math.min((window.devicePixelRatio||1)*S,4096/Math.max(1,w),4096/Math.max(1,h));if(c.width!==Math.round(w*dpr)||c.height!==Math.round(h*dpr)){c.width=Math.round(w*dpr);c.height=Math.round(h*dpr)}return {w,h,dpr}}
 function drawGraphs(){const cs=getComputedStyle(document.documentElement);const col={grid:cs.getPropertyValue('--grid').trim(),line:cs.getPropertyValue('--line').trim(),muted:cs.getPropertyValue('--muted').trim(),ink:cs.getPropertyValue('--ink').trim(),axis:cs.getPropertyValue('--axis').trim()};
   const showPred=$('pred').checked,tt=turnTime();
   for(const g of graphs){const {w,h,dpr}=sizeCanvas(g.cv),c=g.ctx;c.setTransform(dpr,0,0,dpr,0,0);c.clearRect(0,0,w,h);
@@ -364,7 +427,38 @@ $('play').addEventListener('click',()=>{if(ended)reset();running=!running;setPla
 $('reset').addEventListener('click',reset);
 document.querySelectorAll('[data-s]').forEach(b=>b.addEventListener('click',()=>{simSpeed=parseFloat(b.dataset.s);document.querySelectorAll('[data-s]').forEach(o=>o.setAttribute('aria-pressed',o===b?'true':'false'))}));
 $('pred').addEventListener('change',drawGraphs);
-window.addEventListener('resize',drawGraphs);
+/* ---------- fit any screen ---------- */
+const REF_W=1600,REF_H=900;
+const q=sel=>document.querySelector(sel);
+const fitEl=$('fit'),stagecol=q('.stagecol'),topbar=q('.topbar'),header=q('.topbar header'),transport=q('.transport'),
+  stageEl=q('.stage'),readoutsEl=q('.readouts'),graphsEl=q('.graphs'),statusEl=$('status'),leftcol=q('.leftcol'),panelEl=q('.panel'),
+  playBtn=$('play'),resetBtn=$('reset'),segEl=transport.querySelector('.seg'),predL=$('pred').closest('label'),
+  pbar=$('pbar'),pbarRow=$('pbarRow'),moreBtn=$('moreBtn'),sheet=$('sheet'),sheetRow=$('sheetRow');
+const dock=document.createElement('div');dock.className='dock';
+let layoutMode='';
+function setSheet(open){sheet.hidden=!open;moreBtn.setAttribute('aria-expanded',String(open));moreBtn.textContent=open?'Close controls':'More controls';fitSheet()}
+function fitSheet(){sheet.style.maxHeight='';sheet.style.left='';sheet.style.width='';if(sheet.hidden)return;
+  if(layoutMode==='portrait'){const top=Math.max(0,dock.getBoundingClientRect().bottom)+8;sheet.style.maxHeight=Math.max(180,innerHeight-pbar.offsetHeight-top)+'px'}
+  else if(layoutMode==='landscape'){sheet.style.left=Math.round(dock.getBoundingClientRect().right+6)+'px';sheet.style.width='auto'}}
+moreBtn.addEventListener('click',()=>setSheet(sheet.hidden));
+function setMode(m){if(m===layoutMode)return;const was=layoutMode;layoutMode=m;
+  if(m==='desktop'){topbar.prepend(header);transport.append(predL,segEl,resetBtn,playBtn);stagecol.insertBefore(stageEl,graphsEl);stagecol.insertBefore(readoutsEl,statusEl);leftcol.append(panelEl);dock.remove();setSheet(false);return}
+  if(!was||was==='desktop'){stagecol.insertBefore(dock,graphsEl);dock.append(stageEl,readoutsEl);pbarRow.insertBefore(resetBtn,moreBtn);pbarRow.insertBefore(playBtn,moreBtn);sheetRow.append(segEl,predL);sheet.append(panelEl);setSheet(false)}
+  if(m==='landscape')dock.prepend(header);else topbar.prepend(header)}
+function applyLayout(){const W=innerWidth,H=innerHeight;
+  const phone=W<768||(H<500&&W>H&&W<1024);
+  document.body.classList.toggle('phone',phone);document.body.classList.toggle('landscape',phone&&W>H);document.body.classList.toggle('portrait',phone&&W<=H);
+  pbar.hidden=!phone;setMode(phone?(W>H?'landscape':'portrait'):'desktop');
+  S=phone?1:Math.max(1,Math.min(W/REF_W,H/REF_H));
+  if(S>1.0005){fitEl.style.width=(W/S)+'px';fitEl.style.transform=`scale(${S})`}else{S=1;fitEl.style.width='';fitEl.style.transform=''}
+  document.documentElement.style.setProperty('--barH',(phone?pbar.offsetHeight:0)+'px');
+  fitSheet();drawGraphs()}
+window.addEventListener('resize',applyLayout);
+window.addEventListener('orientationchange',applyLayout);
+if(window.visualViewport)visualViewport.addEventListener('resize',applyLayout);
+window.addEventListener('scroll',fitSheet,{passive:true});
+if(window.ResizeObserver){let roT=0;const ro=new ResizeObserver(()=>{cancelAnimationFrame(roT);roT=requestAnimationFrame(drawGraphs)});document.querySelectorAll('canvas').forEach(c=>ro.observe(c))}
+(function watchDpr(){try{const mq=matchMedia(`(resolution: ${window.devicePixelRatio||1}dppx)`);mq.addEventListener('change',()=>{drawGraphs();watchDpr()},{once:true})}catch(e){}})();
 try{matchMedia('(prefers-color-scheme: dark)').addEventListener('change',drawGraphs)}catch(e){}
 new MutationObserver(drawGraphs).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
 
@@ -387,6 +481,7 @@ function animSleep(t){const b=0.5-0.5*Math.cos(2*Math.PI*t/3.6);
   $('zhead').setAttribute('transform',`translate(0,${(-1.6*b).toFixed(2)})`);$('zpaw').setAttribute('transform',`translate(0,${(-1.4*b).toFixed(2)})`);
   for(let i=0;i<3;i++){const z=$('z'+i),p=((t/3.6)+i/3)%1,x=164+p*30+Math.sin(p*6)*3,y=92-p*60,sc=0.8+p,o=p<0.15?p/0.15:1-(p-0.15)/0.85;z.setAttribute('transform',`translate(${x.toFixed(1)},${y.toFixed(1)}) scale(${sc.toFixed(2)})`);z.setAttribute('opacity',Math.max(0,o).toFixed(2))}}
 reset();
+applyLayout();
 if(document.fonts&&document.fonts.ready)document.fonts.ready.then(drawGraphs);
 requestAnimationFrame(frame);
 })();
