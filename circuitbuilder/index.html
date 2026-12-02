@@ -96,6 +96,16 @@
   #topRight{position:absolute;top:1rem;right:1rem;z-index:6;display:flex;gap:.5rem;align-items:flex-start}
   #modeSeg{display:none;background:#fff;margin-top:.8rem}
   #exWrap{position:relative}
+  #selWrap{position:relative;opacity:0;visibility:hidden;transition:opacity .2s,visibility 0s linear .2s}
+  #selWrap.show{opacity:1;visibility:visible;transition:opacity .2s,visibility 0s}
+  #selBtn{background:#fff;box-shadow:0 4px 14px rgba(15,23,42,.10)}
+  #selMenu{display:none;position:absolute;right:0;top:calc(100% + .35rem);width:18rem;background:#fff;border:1px solid var(--line);border-radius:.7rem;
+    box-shadow:0 10px 30px rgba(15,23,42,.14);padding:.8rem .9rem}
+  #selWrap.open #selMenu{display:block}
+  #selMenu .title{font-weight:600;font-size:1.1rem;margin-bottom:.3rem}
+  #selMenu .help{color:#475569;line-height:1.4}
+  #selMenu .readings{margin:.5rem 0 .2rem;line-height:1.5}
+  #selMenu .btns{margin-top:.6rem}
   #btnEx{box-shadow:0 4px 14px rgba(15,23,42,.10);padding:.55rem 1rem;white-space:nowrap}
   #exMenu{position:absolute;right:0;top:calc(100% + .35rem);min-width:15rem;background:#fff;border:1px solid var(--line);border-radius:.7rem;
     box-shadow:0 10px 30px rgba(15,23,42,.18);padding:.35rem;display:none}
@@ -174,10 +184,7 @@
       </div>
     </div>
 
-    <div class="sec" id="selSec" style="display:none">
-      <h2>Selected</h2>
-      <div id="selPanel"></div>
-    </div>
+
 
 
   </aside>
@@ -185,6 +192,10 @@
     <canvas id="cv"></canvas>
     <div id="legend"></div>
     <div id="topRight">
+      <div id="selWrap">                <!-- appears while a battery or voltmeter is selected -->
+        <button class="b" id="selBtn" aria-haspopup="true" aria-expanded="false"></button>
+        <div id="selMenu"><div id="selPanel"></div></div>
+      </div>
       <div id="exWrap">
         <button class="b" id="btnEx" aria-haspopup="true" aria-expanded="false">Examples ▾</button>
         <div id="exMenu" role="menu">
@@ -1888,41 +1899,26 @@ function placeFree(el) {
 }
 
 // ---------- selection panel ----------
-const selSec = $('selSec'), selPanel = $('selPanel');
-function slider(label, prop, min, max, step, unit, e) {
-  return `<label class="row">${label}</label>
-    <div class="row">${stepBtn(prop, -1, min, max, step)}<input type="range" data-prop="${prop}" min="${min}" max="${max}" step="${step}" value="${e[prop]}">${stepBtn(prop, 1, min, max, step)}</div>
-    <div class="row"><input type="number" data-prop="${prop}" min="0" step="${step}" value="${e[prop]}"> ${unit}</div>`;
-}
+const selPanel = $('selPanel'), selWrap = $('selWrap'), selBtn = $('selBtn');
+// Only batteries and voltmeters get an info box: a button left of Examples that opens it (info + Flip)
 function select(e) {
   sel = e;
-  if (!e || appMode !== 'build') { sel = null; selSec.style.display = 'none'; return; }
-  selSec.style.display = '';
+  if (!e || appMode !== 'build') sel = null;
+  const show = sel && (sel.type === 'battery' || sel.type === 'voltmeter');
+  selWrap.classList.toggle('show', !!show);
+  if (!show) { selWrap.classList.remove('open'); selBtn.setAttribute('aria-expanded', 'false'); return; }   // fades out with its last content
+  selBtn.textContent = NAMES[e.type] + ' ▾';
   let h = `<div class="title">${NAMES[e.type]}</div>`;
-  if (e.type === 'battery') h += slider('EMF', 'emf', 0.5, 120, 0.5, 'V', e) + slider('Internal resistance', 'rint', 0, 5, 0.1, 'Ω', e);
-  if (e.type === 'resistor' || e.type === 'bulb') h += slider('Resistance', 'R', 1, 100, 1, 'Ω', e);
-  if (e.type === 'fuse') h += slider('Rating (max current)', 'rating', 0.5, 10, 0.5, 'A', e);
-  if (e.type === 'ammeter') h += `<div class="help" style="margin-top:.4rem">Ideal ammeter (≈ 0 Ω). Place it <b>in series</b>. Shows the size of the current through it.</div>`;
-  if (e.type === 'voltmeter') h += `<div class="help" style="margin-top:.4rem">Ideal voltmeter (≈ ∞ Ω). Drop its dial on a wire or part to clip it on there, or drag its two end circles onto the wires on either side of a part. Reads V(+) − V(−).</div>`;
-  if (locked) { selPanel.innerHTML = `<div class="title">${NAMES[e.type]}</div><div class="readings" id="rd"></div>`; updateReadings(); return; }
-  h += `<div class="readings" id="rd"></div><div class="btns">`;
-  if (e.type === 'switch') h += `<button class="b primary" id="bTog"></button>`;
-  if (e.type === 'fuse') h += `<button class="b primary" id="bFix">Replace fuse</button>`;
-  // Flip only where the two ends differ: battery (+/−), voltmeter (+/−) and switch (hinge side). Resistors, fuses,
-  // ammeters (which show the size of the current) and bulbs look and behave the same either way round.
-  if (e.type !== 'wire') h += `<button class="b" id="bRot">Rotate ⟳</button>` + (['battery', 'voltmeter', 'switch'].includes(e.type) ? `<button class="b" id="bRev">Flip ⇄</button>` : '');
-  h += `<button class="b danger" id="bDel">Delete</button></div>`;
+  if (e.type === 'battery') h += `<div class="help">Source of EMF. Current leaves its <b>+</b> terminal (the long plate). Click the battery to change its voltage.</div>`;
+  if (e.type === 'voltmeter') h += `<div class="help">Ideal voltmeter (≈ ∞ Ω). Drop its dial on a wire or part to clip it on there, or drag its two end circles onto either side of a part. Reads V(+) − V(−).</div>`;
+  h += `<div class="readings" id="rd"></div>`;
+  if (!locked) h += `<div class="btns"><button class="b" id="bRev">${e.type === 'battery' ? 'Flip terminals ⇄' : 'Flip leads ⇄'}</button></div>`;
   selPanel.innerHTML = h;
-  selPanel.querySelectorAll('input[data-prop]').forEach(inp => bindValueInput(inp, () => setProp(e, inp.dataset.prop, inp.value, inp)));
-  bindSteppers(selPanel, e);
-  const on = (id, f) => { const b = $(id); if (b) b.onclick = f; };
-  on('bTog', () => { pushUndo(); e.closed = !e.closed; solve(); });
-  on('bFix', () => { pushUndo(); e.blown = false; solve(); });
-  on('bRot', () => rotate(e));
-  on('bRev', () => reverse(e));
-  on('bDel', () => removeEl(e));
+  const f = $('bRev'); if (f) f.onclick = () => { reverse(e); select(e); };
   updateReadings();
 }
+selBtn.addEventListener('click', () => { const o = !selWrap.classList.contains('open'); selWrap.classList.toggle('open', o); selBtn.setAttribute('aria-expanded', String(o)); });
+document.addEventListener('pointerdown', ev => { if (!selWrap.contains(ev.target)) { selWrap.classList.remove('open'); selBtn.setAttribute('aria-expanded', 'false'); } });
 function updateReadings() {
   if (popEl) { const r = $('popRead'); if (r) r.innerHTML = popReading(popEl); if (!els.includes(popEl)) hidePop(); }
   if (!sel) return;
