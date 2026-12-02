@@ -49,10 +49,6 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
 .check.off{opacity:.45;cursor:not-allowed}.check.off input{cursor:not-allowed}
 .ctl{display:grid;gap:4px;min-width:150px}.ctl-top{display:flex;justify-content:space-between;align-items:baseline;gap:8px}.ctl label{font-weight:600;font-size:13px}.ctl output{font-family:var(--mono);font-variant-numeric:tabular-nums;font-size:13px;color:var(--x)}.ctl .unit{color:var(--muted);font-size:12px}
 input[type=range]{width:100%;margin:0;accent-color:var(--x);height:22px}
-@media (max-width:760px){.main{display:flex;flex-direction:column;align-items:stretch}.left,.right{display:contents}
-  .tools{order:1}.vtfig{order:2}.pb{order:3}.stage{order:4}#xfig{order:5}.readouts{order:6}
-  .side{flex-direction:row;flex-wrap:wrap;align-items:center;background:none;border:0;padding:0}.side .sub{display:none}.side .seg{display:inline-flex}.side .seg button{flex:none;padding:0 11px}
-  .readouts{grid-template-columns:repeat(2,minmax(0,1fr))!important}}
 .check{display:inline-flex;gap:9px;align-items:center;font-size:13px;color:var(--muted);cursor:pointer;user-select:none}
 .check input{appearance:none;-webkit-appearance:none;margin:0;width:38px;height:22px;border-radius:999px;background:var(--line);position:relative;cursor:pointer;transition:background .18s;flex:none}
 .check input::after{content:"";position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:50%;background:var(--surface);box-shadow:0 1px 2px rgba(0,0,0,.25);transition:transform .18s}
@@ -78,11 +74,57 @@ figcaption small{font-family:var(--mono);font-weight:400;font-size:12px;color:va
 .ro.v strong{color:var(--v)} .ro.x strong{color:var(--x)} .ro.d strong{color:var(--a)}
 .status{margin:0;min-height:1.55em;color:var(--muted);font-size:14px}
 .hide{display:none}
-@media (max-width:620px){#gv{height:250px}}
+html{scrollbar-color:#5a6575 #1a2029}
+::-webkit-scrollbar{width:12px;height:12px;background:#1a2029}::-webkit-scrollbar-thumb{background:#5a6575;border-radius:6px;border:3px solid #1a2029}::-webkit-scrollbar-corner{background:#1a2029}
+.more-tog{display:none}
+/* large screens: whole page scaled up from its 1072 px design width (never below 1) */
+#shell{position:relative}
+html.scaled body{overflow:hidden}
+html.scaled .wrap{position:absolute;left:0;top:0;width:1040px;max-width:none;margin:0;transform-origin:0 0}
+html.scaled .status{min-height:3.1em}
+/* phones: portrait (< 760 px) and short landscape */
+.phone .main{display:flex;flex-direction:column;align-items:stretch}
+.phone .left,.phone .right{display:contents}
+.phone .tools{order:1}.phone .vtfig{order:2}.phone .pb{order:3}.phone .stage{order:4}.phone .readouts{order:5}.phone #xfig{order:6}
+.phone .side{flex-direction:row;flex-wrap:wrap;align-items:center;background:none;border:0;padding:0;gap:8px}
+.phone .side .sub{display:none}
+.phone .side .seg{display:inline-flex}.phone .side .seg button{flex:none;padding:0 14px}
+.phone .side .row{flex:1 1 auto}
+.phone .more-tog{display:inline-flex;align-items:center;justify-content:center;order:4}
+.phone .opt{order:5}
+.phone .side:not(.open) .opt{display:none}
+.phone .ctl{flex:1 1 100%}
+.phone .readouts{grid-template-columns:repeat(2,minmax(0,1fr))}
+.phone button,.phone select{height:44px;font-size:14px}
+.phone .seg{height:44px}.phone .seg button{height:42px}
+.phone .check{min-height:44px}
+.phone .check input,.phone .check.sm input{width:46px;height:28px}
+.phone .check input::after,.phone .check.sm input::after{top:3px;left:3px;width:22px;height:22px}
+.phone .check input:checked::after,.phone .check.sm input:checked::after{transform:translateX(18px)}
+.phone input[type=range]{height:44px;-webkit-appearance:none;appearance:none;background:transparent}
+.phone input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:3px;background:var(--line)}
+.phone input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:28px;height:28px;border-radius:50%;background:var(--x);border:0;margin-top:-11px}
+.phone input[type=range]::-moz-range-track{height:6px;border-radius:3px;background:var(--line)}
+.phone input[type=range]::-moz-range-thumb{width:28px;height:28px;border-radius:50%;background:var(--x);border:0}
+.phone #gv{height:250px}
+/* short landscape phones: graphs on the left fill the height, controls in a narrow column on the right */
+.land .wrap{padding-block:8px 24px;gap:8px}
+.land h1{font-size:18px}
+.land .main{display:grid;grid-template-columns:minmax(0,1fr) 230px;gap:10px;align-items:start}
+.land .left{display:grid;gap:8px}
+.land .right{display:flex;flex-direction:column;gap:8px;position:sticky;top:8px;max-height:calc(100vh - 16px);overflow-y:auto}
+.land .side{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:8px}
+.land .side .seg{display:flex;flex:1 1 100%}.land .side .seg button{flex:1;padding:0 6px}
+.land .side .row{flex:1 1 100%}.land .more-tog{flex:1 1 100%}
+.land figure{padding:8px 10px 6px}
+.land #gv{height:max(130px,calc(100vh - 242px))}
+.land .readouts{grid-template-columns:minmax(0,1fr)}.land .ro{padding:5px 10px}
 </style>
+<script>(function(){var d=document.documentElement,W=d.clientWidth||innerWidth,H=innerHeight;if(W<760||(H<500&&W>H)){d.classList.add('phone');if(W>H&&W>=560)d.classList.add('land')}})()</script>
 </head>
 <body>
-<div class="wrap">
+<div id="shell">
+<div class="wrap" id="wrap">
   <header>
     <h1>Kittymatics: Velocity and Displacement</h1>  </header>
 
@@ -149,8 +191,8 @@ figcaption small{font-family:var(--mono);font-weight:400;font-size:12px;color:va
       <button type="button" data-m="free" aria-pressed="true">Freehand</button>
       <button type="button" data-m="line" aria-pressed="false">Segments</button>
     </div>
-    <label class="check" id="snapL"><input type="checkbox" role="switch" id="snap"> Snap to grid</label>
-    <select id="ex" aria-label="Load an example graph">
+    <label class="check opt" id="snapL"><input type="checkbox" role="switch" id="snap"> Snap to grid</label>
+    <select id="ex" class="opt" aria-label="Load an example graph">
       <option value="">Examples…</option>
       <option value="0,0;3,3;7,3;10,0">Speed up, cruise, stop</option>
       <option value="0,4;10,-4">Turnaround</option>
@@ -159,21 +201,23 @@ figcaption small{font-family:var(--mono);font-weight:400;font-size:12px;color:va
     </select>
     <div class="row"><button type="button" id="undo" disabled>Undo</button>
     <button type="button" id="clear" disabled>Clear</button></div>
-    <div class="ctl">
+    <div class="ctl opt">
       <div class="ctl-top"><label for="x0">Initial Position</label><span><output id="x0o">0.0</output> <span class="unit">m</span></span></div>
       <input type="range" id="x0" min="-10" max="10" step="0.5" value="0">
     </div>
+    <button type="button" class="more-tog" aria-expanded="false" data-l="drawing">More drawing controls</button>
   </div>
   <div class="side pb" aria-label="Playback">
     <p class="sub">Playback</p>
     <div class="row"><button type="button" class="play" id="play" disabled>Play</button>
     <button type="button" id="reset">Reset</button></div>
-    <div class="seg mono" role="group" aria-label="Playback speed">
+    <div class="seg mono opt" role="group" aria-label="Playback speed">
       <button type="button" data-s="0.5" aria-pressed="false">0.5×</button>
       <button type="button" data-s="1" aria-pressed="true">1×</button>
       <button type="button" data-s="2" aria-pressed="false">2×</button>
     </div>
-    <label class="check"><input type="checkbox" role="switch" id="showx" checked> Show x–t graph</label>
+    <label class="check opt"><input type="checkbox" role="switch" id="showx" checked> Show x–t graph</label>
+    <button type="button" class="more-tog" aria-expanded="false" data-l="playback">More playback controls</button>
   </div>
   <div class="readouts">
     <div class="ro"><span>Time:</span><strong id="rt">0.00<em>s</em></strong></div>
@@ -186,10 +230,12 @@ figcaption small{font-family:var(--mono);font-weight:400;font-size:12px;color:va
   </div>
   <p class="status" id="status" aria-live="polite"></p>
 </div>
+</div>
 
 <script>
 (function(){
 const $=id=>document.getElementById(id);
+let SCALE=1;
 const TMAX=10,VMAX=5,LX=50,RX=950,FLOOR=150,K=0.4356,MIN_DT=0.05,SNAP=0.5;
 let XTSTEP=1,XTLO=-2,XTHI=2,X0=0,XLO=-10,XHI=10,TICK=1,PPM=(RX-LX)/20;
 let pts=[],cum=[0],hist=[];
@@ -341,7 +387,7 @@ function dispArrow(X,xm){const X0p=xToX(X0),y=FLOOR+52,len=X-X0p,line=$('dLine')
 
 /* ---------- canvases ---------- */
 const gv=$('gv'),cv=gv.getContext('2d'),gx=$('gx'),cx=gx.getContext('2d');
-function geom(c){const dpr=window.devicePixelRatio||1,w=c.clientWidth,h=c.clientHeight;if(c.width!==Math.round(w*dpr)||c.height!==Math.round(h*dpr)){c.width=Math.round(w*dpr);c.height=Math.round(h*dpr)}return {w,h,dpr,L:46,Rr:w-14,T:12,B:h-26}}
+function geom(c){const dpr=(window.devicePixelRatio||1)*SCALE,w=c.clientWidth,h=c.clientHeight;if(c.width!==Math.round(w*dpr)||c.height!==Math.round(h*dpr)){c.width=Math.round(w*dpr);c.height=Math.round(h*dpr)}return {w,h,dpr,L:46,Rr:w-14,T:12,B:h-26}}
 const tpx=(g,tt)=>g.L+tt/TMAX*(g.Rr-g.L), vpy=(g,v)=>g.B-(v+VMAX)/(2*VMAX)*(g.B-g.T);
 const pxT=(g,x)=>(x-g.L)/(g.Rr-g.L)*TMAX, pyV=(g,y)=>(g.B-y)/(g.B-g.T)*2*VMAX-VMAX;
 function colors(){const cs=getComputedStyle(document.documentElement),C=k=>cs.getPropertyValue('--'+k).trim();return {grid:C('grid'),line:C('line'),muted:C('muted'),ink:C('ink'),axis:C('axis'),v:C('v'),x:C('x'),pos:C('pos'),neg:C('neg'),posT:C('posT'),negT:C('negT'),surface:C('surface')}}
@@ -367,7 +413,7 @@ function candidate(rt,rv){let tt=clamp(rt,0,TMAX),v=clamp(rv,-VMAX,VMAX);
   return {t:tt,v,ok:true}}
 
 function drawVT(col){const g=geom(gv),c=cv;c.setTransform(g.dpr,0,0,g.dpr,0,0);c.clearRect(0,0,g.w,g.h);
-  const py=frameAxes(c,g,col,-VMAX,VMAX,1,0),px=tt=>tpx(g,tt),y0=py(0);
+  const py=frameAxes(c,g,col,-VMAX,VMAX,(g.B-g.T)<170?2:1,0),px=tt=>tpx(g,tt),y0=py(0);
   const n=pts.length;
   // area swept so far
   if(n>1&&t>0){c.beginPath();c.moveTo(px(0),y0);for(let i=0;i<n&&pts[i].t<t;i++)c.lineTo(px(pts[i].t),py(pts[i].v));c.lineTo(px(t),py(vel(t)));c.lineTo(px(t),y0);c.closePath();
@@ -445,7 +491,7 @@ function changed(){rebuild();computeRange();drawAxis();resetPlay()}
 function pushHist(){hist.push({p:pts.map(q=>({...q})),x0:X0});if(hist.length>200)hist.shift()}
 function say(msg){flash=msg;flashT=performance.now()+2600;status();setTimeout(status,2700)}
 
-function evtPt(e){const r=gv.getBoundingClientRect(),g=geom(gv),x=e.clientX-r.left,y=e.clientY-r.top;return {x,y,t:pxT(g,x),v:pyV(g,y),g}}
+function evtPt(e){const r=gv.getBoundingClientRect(),g=geom(gv),k=r.width?gv.clientWidth/r.width:1,x=(e.clientX-r.left)*k,y=(e.clientY-r.top)*k;return {x,y,t:pxT(g,x),v:pyV(g,y),g}}
 function hitPt(p,touch){const g=p.g,R=touch?18:10;let best=-1,bd=R;pts.forEach((q,i)=>{const d=Math.hypot(tpx(g,q.t)-p.x,vpy(g,q.v)-p.y);if(d<=bd){bd=d;best=i}});return best}
 function rdp(a,eps,g){if(a.length<3)return a;const A=a[0],B=a[a.length-1],ax=tpx(g,A.t),ay=vpy(g,A.v),bx=tpx(g,B.t),by=vpy(g,B.v),L=Math.hypot(bx-ax,by-ay)||1;let dm=0,id=0;
   for(let i=1;i<a.length-1;i++){const x=tpx(g,a[i].t),y=vpy(g,a[i].v),d=Math.abs((bx-ax)*(ay-y)-(ax-x)*(by-ay))/L;if(d>dm){dm=d;id=i}}
@@ -498,6 +544,21 @@ window.addEventListener('resize',()=>{dirty=true});
 try{matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>{dirty=true})}catch(e){}
 new MutationObserver(()=>{dirty=true}).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
 
+/* ---------- responsive layout ---------- */
+const DW=1072;
+function layout(){const de=document.documentElement,W=de.clientWidth||innerWidth,H=innerHeight,wrap=$('wrap'),shell=$('shell');
+  const phone=W<760||(H<500&&W>H);de.classList.toggle('phone',phone);de.classList.toggle('land',phone&&W>H&&W>=560);
+  let s=1;
+  if(!phone&&W>=DW){de.classList.add('scaled');wrap.style.transform='none';const h=wrap.offsetHeight;s=Math.max(1,Math.min(W/DW,H/h));if(s<1.002)s=1;
+    if(s>1){wrap.style.left=((W-DW*s)/2).toFixed(1)+'px';wrap.style.top=Math.max(0,(H-h*s)/2).toFixed(1)+'px';wrap.style.transform=`scale(${s.toFixed(4)})`;shell.style.height=H+'px'}}
+  if(s===1){de.classList.remove('scaled');wrap.style.transform='';wrap.style.left='';wrap.style.top='';shell.style.height=''}
+  if(Math.abs(s-SCALE)>1e-4){SCALE=s}
+  dirty=true}
+let layoutPending=false;const requestLayout=()=>{if(layoutPending)return;layoutPending=true;requestAnimationFrame(()=>{layoutPending=false;layout()})};
+window.addEventListener('resize',requestLayout);window.addEventListener('orientationchange',requestLayout);
+try{new ResizeObserver(requestLayout).observe($('wrap'))}catch(e){}
+document.querySelectorAll('.more-tog').forEach(b=>b.addEventListener('click',()=>{const p=b.closest('.side'),o=!p.classList.contains('open');p.classList.toggle('open',o);b.setAttribute('aria-expanded',String(o));b.textContent=(o?'Fewer ':'More ')+b.dataset.l+' controls';requestLayout()}));
+layout();
 let lastNow=null,tick=0;
 function frame(now){if(lastNow===null)lastNow=now;const rdt=Math.min((now-lastNow)/1000,0.05);lastNow=now;const sdt=rdt*simSpeed;
   if(running){t+=sdt;if(t>=tEnd){t=tEnd;running=false;ended=true;setButtons();status()}
