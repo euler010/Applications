@@ -765,8 +765,13 @@
     }
 
     // Pixels per newton: 2.25 px/N normally, scaled down when forces are large so arrows stay on the canvas
+    // Longest the gravity arrow is ever drawn; the ramp layout reserves exactly this much room below it
+    function getGravityArrowMax(height) {
+      return Math.min(110, Math.max(60, height * 0.23));
+    }
+
     function getForceScale(forces) {
-      const budgetPx = Math.max(60, logicalHeight * 0.23);
+      const budgetPx = getGravityArrowMax(logicalHeight);
       const scale = Math.min(2.25, budgetPx / Math.max(forces.Fg, 1e-6));
       return scale * state.vectorScaleMultiplier;
     }
@@ -1013,6 +1018,14 @@
           }
           if (found) break;
         }
+        // Last resort: search outward in widening rings for the nearest free spot
+        for (let rad = 8; rad <= 200 && !found; rad += 8) {
+          for (let k = 0; k < 24 && !found; k++) {
+            const a = (k / 24) * Math.PI * 2;
+            const c = fit(x + Math.cos(a) * rad, y + Math.sin(a) * rad);
+            if (clear(c)) found = c;
+          }
+        }
         if (found) best = found;
       }
       const rect = drawVectorLabel(labelText, best.x, best.y, color, align);
@@ -1037,6 +1050,17 @@
     function getPointMassPos(height) {
       const compact = logicalWidth < 560;
       return { dotX: compact ? 75 : 115, dotY: compact ? 112 : Math.round(height / 2) };
+    }
+
+    // Reserve the space under the status badges and the Play/Reset/Default buttons (HTML on top of the canvas)
+    function reserveOverlayAreas() {
+      const cr = canvas.getBoundingClientRect();
+      if (!cr.width) return;
+      ['badgeStatus', 'btnPlayPause', 'btnReset', 'btnDefault'].forEach(id => {
+        const el = document.getElementById(id);
+        const r = (id === 'badgeStatus' ? el.parentElement : el).getBoundingClientRect();
+        if (r.width) frameLabels.push({ x: r.left - cr.left - 4, y: r.top - cr.top - 4, w: r.width + 8, h: r.height + 8 });
+      });
     }
 
     // Reserve the space of the centre-of-mass captions and dot so no force label is placed on them
@@ -1362,18 +1386,26 @@
       ctx.fillStyle = bgGrad;
       ctx.fillRect(0, 0, width, height);
 
-      // Incline geometry: Fixed Right Point (groundX, groundY) moved 5px higher (height - 109)
+      // Incline geometry, sized to use the full height of the canvas:
+      //  - at 90° the top of the ramp sits TOP_MARGIN below the top edge;
+      //  - at 0° the gravity arrow and its label end BOTTOM_MARGIN above the bottom edge.
       const thetaRad = (state.angleDeg * Math.PI) / 180;
-      const groundY = height - 109;
-      // Proportional incline length
+      const TOP_MARGIN = 14;
+      const BOTTOM_MARGIN = 8;
+      const FG_LABEL_BELOW_TIP = 7;  // the Fg label's lower edge sits this far below the arrow tip
+      const gravityMax = getGravityArrowMax(height);
+      const halfBlockPerPx = state.blockHeight / state.rampLength / 2; // block's half-height per px of ramp
+      const bottomReserve = BOTTOM_MARGIN + FG_LABEL_BELOW_TIP + gravityMax; // below the block's centre at 0°
+      // Tallest ramp that fits both limits (the block's centre sits half a block above the ground)
+      const L_fit = (height - TOP_MARGIN - bottomReserve) / (1 - halfBlockPerPx);
       const compact = width < 560;
-      const L_px = compact
-        ? Math.min(width * 0.57, height - 85, 275.8, width - 150)
-        : Math.min(width * 0.57, height - 85, 275.8);
-      // Anchored right toe point; on narrow canvases keep it left of the Play/Reset/Default buttons
-      const groundX = compact
-        ? Math.round(Math.min((width + L_px) / 2, width - 130))
-        : Math.round((width + L_px) / 2);
+      const L_px = Math.max(60, compact
+        ? Math.min(L_fit, width * 0.57, width - 150)
+        : Math.min(L_fit, width * 0.57));
+      // Ground as low as the 0° gravity arrow and label allow
+      const groundY = Math.round(height - bottomReserve + halfBlockPerPx * L_px);
+      // Anchored right toe point, kept left of the Play/Reset/Default buttons so a vertical ramp clears them
+      const groundX = Math.round(Math.min((width + L_px) / 2, width - 140));
 
       const apexX = groundX - L_px * Math.cos(thetaRad);
       const apexY = groundY - L_px * Math.sin(thetaRad);
@@ -1473,6 +1505,7 @@
       // Calculate forces for rendering
       const forces = calculateForces();
       frameLabels = [];
+      reserveOverlayAreas();
       reservePointMassArea(forces, height);
 
       // Draw forces on the block
