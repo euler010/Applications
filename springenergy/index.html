@@ -96,8 +96,8 @@
   <div class="stat"><div class="sl">Equilibrium Stretch</div><div class="sv" id="mStretch" style="color:#e11d48"></div></div>
   <div class="stat"><div class="sl">Period</div><div class="sv" id="mT" style="color:#2563eb"></div></div>
   <div class="stat"><div class="sl">Amplitude</div><div class="sv" id="mA" style="color:#7c3aed"></div></div>
-  <div class="stat"><div class="sl">Position y</div><div class="sv" id="mY" style="color:#e4572e"></div></div>
-  <div class="stat"><div class="sl">Velocity</div><div class="sv" id="mV" style="color:#059669"></div></div>
+  <div class="stat"><div class="sl">Position y</div><div class="sv" id="mY" style="color:#2e86de"></div></div>
+  <div class="stat"><div class="sl">Velocity</div><div class="sv" id="mV" style="color:#e4572e"></div></div>
 </div>
 
 <script>
@@ -259,10 +259,10 @@
     // Position marker: block center to axis
     const ybPx = hToPx(yb);
     ctx.save();
-    ctx.setLineDash([4, 4]); ctx.strokeStyle = '#e4572e'; ctx.lineWidth = 1.5;
+    ctx.setLineDash([4, 4]); ctx.strokeStyle = '#2e86de'; ctx.lineWidth = 1.5;
     ctx.beginPath(); ctx.moveTo(ax, ybPx); ctx.lineTo(bx - bwPx / 2 - 4, ybPx); ctx.stroke();
     ctx.restore();
-    ctx.fillStyle = '#e4572e';
+    ctx.fillStyle = '#2e86de';
     ctx.beginPath(); ctx.arc(bx - bwPx / 2 - 4, ybPx, 3.5, 0, Math.PI * 2); ctx.fill();
     ctx.font = `600 ${F * 0.85 + PT2}px Inter,sans-serif`; ctx.textAlign = 'left'; ctx.textBaseline = 'bottom';
     ctx.fillText(`y = ${fmt(yb - y0, 2)} m`, ax + 14, ybPx - 3);
@@ -273,7 +273,7 @@
   }
 
   // ---------- Vectors ----------
-  const VCOL = { y: '#e4572e', x: '#c026d3', v: '#059669' };
+  const VCOL = { y: '#2e86de', x: '#27ae60', v: '#e4572e' };   // same colors as the U_g, U_s and KE bars
 
   function vArrow(ctx, x, yFrom, yTo, color, width) {
     const len = yTo - yFrom, dir = Math.sign(len), L = Math.abs(len);
