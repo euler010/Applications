@@ -28,6 +28,8 @@
   .row3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.35em}
   .row3 button{font-size:.82em;padding-inline:.15em}
   .row2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:.45em}
+  .chk{display:flex;align-items:center;gap:.45em;font-size:.9em;font-weight:600;margin-top:.5em;cursor:pointer}
+  .chk input{width:1.15em;height:1.15em;accent-color:var(--accent);margin:0;cursor:pointer}
   #kSl{width:100%;accent-color:var(--accent);height:1.2em;margin:0}
   #kOut{font-variant-numeric:tabular-nums;color:var(--accent);font-weight:700;font-size:.9em}
   button{font:inherit;font-size:.9em;padding:.45em .3em;border-radius:8px;border:1px solid var(--line);background:#fff;color:var(--ink);cursor:pointer;width:100%;min-width:0;white-space:nowrap}
@@ -73,6 +75,7 @@
       <h2>Spring constant k</h2>
       <output id="kOut">40 N/m</output>
       <input type="range" id="kSl" min="20" max="200" step="1" value="40">
+      <label class="chk"><input type="checkbox" id="vecChk"> Vectors</label>
     </section>
     <section>
       <h2>Origin</h2>
@@ -264,7 +267,59 @@
     ctx.font = `600 ${F * 0.85 + PT2}px Inter,sans-serif`; ctx.textAlign = 'left'; ctx.textBaseline = 'bottom';
     ctx.fillText(`y = ${fmt(yb - y0, 2)} m`, ax + 14, ybPx - 3);
 
+    if ($('vecChk').checked) drawVectors(bx, bwPx, ybPx, oPx, seqPx, F);
+
     drawAxis();
+  }
+
+  // ---------- Vectors ----------
+  const VCOL = { y: '#e4572e', x: '#c026d3', v: '#059669' };
+
+  function vArrow(ctx, x, yFrom, yTo, color, width) {
+    const len = yTo - yFrom, dir = Math.sign(len), L = Math.abs(len);
+    if (L < 2) return false;                                   // too short to draw
+    const head = Math.min(14, Math.max(7, L * 0.4)), hw = head * 0.55;
+    ctx.save();
+    ctx.strokeStyle = color; ctx.fillStyle = color; ctx.lineWidth = width; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(x, yFrom); ctx.lineTo(x, yTo - dir * head * 0.9); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(x, yTo); ctx.lineTo(x - hw, yTo - dir * head); ctx.lineTo(x + hw, yTo - dir * head); ctx.closePath(); ctx.fill();
+    ctx.restore();
+    return true;
+  }
+
+  // italic letter with a small arrow over it (vector notation)
+  function vecLabel(ctx, letter, x, y, color, size, align) {
+    ctx.save();
+    ctx.font = `italic 700 ${size}px Inter,sans-serif`; ctx.textBaseline = 'middle';
+    const w = ctx.measureText(letter).width;
+    const left = align === 'right' ? x - w : x;
+    ctx.fillStyle = color; ctx.textAlign = 'left';
+    ctx.fillText(letter, left, y);
+    const ay = y - size * 0.72, x1 = left, x2 = left + Math.max(w, size * 0.55) + 2;
+    ctx.strokeStyle = color; ctx.lineWidth = Math.max(1.3, size / 14);
+    ctx.beginPath(); ctx.moveTo(x1, ay); ctx.lineTo(x2, ay); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(x2, ay); ctx.lineTo(x2 - size * 0.22, ay - size * 0.14); ctx.moveTo(x2, ay); ctx.lineTo(x2 - size * 0.22, ay + size * 0.14); ctx.stroke();
+    ctx.restore();
+  }
+
+  function drawVectors(bx, bwPx, ybPx, oPx, seqPx, F) {
+    const ctx = sctx, size = F + PT2, w = Math.max(3, SH / 200);
+    // position from the chosen origin (y) and from spring equilibrium (x), side by side left of the block
+    const xY = bx - bwPx * 1.35, xX = bx - bwPx * 0.85;
+    if (vArrow(ctx, xY, oPx, ybPx, VCOL.y, w)) vecLabel(ctx, 'y', xY - 8, (oPx + ybPx) / 2, VCOL.y, size, 'right');
+    if (vArrow(ctx, xX, seqPx, ybPx, VCOL.x, w)) vecLabel(ctx, 'x', xX - 8, (seqPx + ybPx) / 2, VCOL.x, size, 'right');
+    // tails marked with a small dot so the starting point is clear
+    ctx.fillStyle = VCOL.y; ctx.beginPath(); ctx.arc(xY, oPx, w * 0.9, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = VCOL.x; ctx.beginPath(); ctx.arc(xX, seqPx, w * 0.9, 0, Math.PI * 2); ctx.fill();
+    // velocity from the block's center; longest at the largest possible speed
+    const vmax = maxAmp() * omega();
+    if (vmax > 0) {
+      const lenPx = (vNow() / vmax) * 0.85 * pxPerM();
+      const tip = ybPx - lenPx;                                  // +v is up = smaller px
+      ctx.save(); ctx.shadowColor = 'rgba(255,255,255,.9)'; ctx.shadowBlur = 3;
+      if (vArrow(ctx, bx, ybPx, tip, VCOL.v, w * 1.1)) vecLabel(ctx, 'v', bx + 10, tip + Math.sign(lenPx) * size * 0.6, VCOL.v, size, 'left');
+      ctx.restore();
+    }
   }
 
   function drawAxis() {
@@ -469,6 +524,7 @@
     kSl.value = '40';
     $('kOut').textContent = '40 N/m';
     $('speed').value = '0.25';
+    $('vecChk').checked = false;
     resetMotion();
   });
   $('speed').addEventListener('change', e => speed = parseFloat(e.target.value));
