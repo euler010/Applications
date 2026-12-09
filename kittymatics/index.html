@@ -179,13 +179,13 @@ body.phone.landscape .sheet{left:auto;top:0;width:min(440px,50vw);box-shadow:-8p
           <g id="off" opacity="0"><path id="offArrow" fill="#2861a6"/><text id="offText" y="101" fill="#2861a6" font-size="15" font-family="Inter, system-ui, sans-serif"></text></g>
           <g id="cat"><g id="pitch">
             <g id="tw"><g id="tail"><path d="M82 96 C44 88 36 30 58 18 C70 12 76 26 66 30" stroke="#121214" stroke-width="9" fill="none" stroke-linecap="round"/></g></g>
-            <g id="backL" stroke-linejoin="round" stroke-width="3"><g id="w0" fill="#0c0c0e" stroke="#0c0c0e"><path id="pl0"/><path id="pu0"/><circle id="ph0" r="16" stroke="none"/><circle id="pk0" r="5.5" stroke="none"/></g><g id="w2" fill="#08080a" stroke="#08080a"><path id="pl2"/><path id="pu2"/><circle id="ps2" r="10.5" stroke="none"/><circle id="pk2" r="6" stroke="none"/></g></g>
+            <g id="backL" stroke-linejoin="round" stroke-width="3"><g id="w0" fill="#0c0c0e" stroke="#0c0c0e"><path id="pl0"/><path id="pp0"/><path id="pt0" fill="none" stroke="#55555f" stroke-width="1.2" stroke-linecap="round"/><path id="pu0"/><circle id="ph0" r="16" stroke="none"/><circle id="pk0" r="5.5" stroke="none"/></g><g id="w2" fill="#08080a" stroke="#08080a"><path id="pl2"/><path id="pp2"/><path id="pt2" fill="none" stroke="#55555f" stroke-width="1.2" stroke-linecap="round"/><path id="pu2"/><circle id="ps2" r="10.5" stroke="none"/><circle id="pk2" r="6" stroke="none"/></g></g>
             <g id="bw"><ellipse cx="135" cy="112" rx="58" ry="24" fill="#121214"/>
             <path d="M78 110 C78 94 92 84 110 84 C130 84 150 89 162 96 L152 112 L94 116 Z" fill="#121214"/>
             <path d="M146 92 C164 90 176 86 186 82 L206 94 C206 110 202 124 195 133 C187 140 168 140 154 133 Z" fill="#121214"/>
             <path d="M94 92 Q138 82 176 94 Q140 94 98 98 Z" fill="#2a2a31" opacity="0.55"/>
             <path d="M110 92 Q140 86 164 95 Q140 94 114 96 Z" fill="#34343c" opacity="0.5"/></g>
-            <g id="frontL" stroke-linejoin="round" stroke-width="3"><g id="w1" fill="#121214" stroke="#121214"><path id="pl1"/><path id="pu1"/><circle id="ph1" r="15" stroke="none"/><circle id="pk1" r="5.5" stroke="none"/></g><g id="w3" fill="#121214" stroke="#121214"><path id="pl3"/><path id="pu3"/><circle id="ps3" r="10.5" stroke="none"/><circle id="pk3" r="6" stroke="none"/></g></g>
+            <g id="frontL" stroke-linejoin="round" stroke-width="3"><g id="w1" fill="#121214" stroke="#121214"><path id="pl1"/><path id="pp1"/><path id="pt1" fill="none" stroke="#55555f" stroke-width="1.2" stroke-linecap="round"/><path id="pu1"/><circle id="ph1" r="15" stroke="none"/><circle id="pk1" r="5.5" stroke="none"/></g><g id="w3" fill="#121214" stroke="#121214"><path id="pl3"/><path id="pp3"/><path id="pt3" fill="none" stroke="#55555f" stroke-width="1.2" stroke-linecap="round"/><path id="pu3"/><circle id="ps3" r="10.5" stroke="none"/><circle id="pk3" r="6" stroke="none"/></g></g>
             <g id="headAll">
               <polygon id="earL" fill="#121214"/><polygon id="earR" fill="#121214"/>
               <path d="M179 84 C175.5 74 178.5 62 185 58 C191 54.5 199 53 206 53 C213 53 221 54.5 227 58 C233.5 62 236.5 74 233 84 C229 94 219 100 206 100 C193 100 183 94 179 84 Z" fill="#121214"/>
@@ -291,7 +291,7 @@ function joints(i,hx,hy,fx,fy,extra){const dx=fx-hx,dy=fy-hy;let d=Math.hypot(dx
 function quad(x1,y1,x2,y2,w1,w2){const dx=x2-x1,dy=y2-y1,L=Math.hypot(dx,dy)||1,nx=-dy/L,ny=dx/L;
   return `M${(x1+nx*w1/2).toFixed(2)} ${(y1+ny*w1/2).toFixed(2)} L${(x2+nx*w2/2).toFixed(2)} ${(y2+ny*w2/2).toFixed(2)} L${(x2-nx*w2/2).toFixed(2)} ${(y2-ny*w2/2).toFixed(2)} L${(x1-nx*w1/2).toFixed(2)} ${(y1-ny*w1/2).toFixed(2)} Z`}
 const LJ=[0,1,2,3].map(i=>joints(i,HIP[i][0],HIP[i][1],FOOT[i][0],FOOT[i][1],0));
-const GS={f:1,D:0.65,H:0,crouch:0.5,bw:0,br:0,tail:3,pitch:0,W:0,fb:0,hl:1,hcf:0,hb:0},GW={f:1.05,D:0.65,H:7,crouch:8,bw:1.1,br:0,tail:5,pitch:0.3,W:45,fb:6,hl:0.7,hcf:0.2,hb:-4},GR={f:2.6,D:0.38,H:13,crouch:8,bw:0.5,br:3,tail:10,pitch:1.2,W:80,fb:6,hl:1,hcf:0.2,hb:-6};
+const GS={f:1,D:0.65,H:0,crouch:0.5,bw:0,br:0,tail:3,pitch:0,W:0,fb:0,hl:1,hcf:0,hb:0},GW={f:1.05,D:0.65,H:7,crouch:3.5,bw:1.1,br:0,tail:5,pitch:0.3,W:45,fb:6,hl:0.7,hcf:0.2,hb:-4},GR={f:2.6,D:0.38,H:13,crouch:8,bw:0.5,br:3,tail:10,pitch:1.2,W:80,fb:6,hl:1,hcf:0.2,hb:-6};
 function lerpG(A,B,s){const o={};for(const k in A)o[k]=A[k]+(B[k]-A[k])*s;return o}
 function gait(u){let g=u<=80?lerpG(GS,GW,u/80):lerpG(GW,GR,Math.min(1,(u-80)/200));if(u>280)g.f=GR.f*Math.sqrt(u/280);return g}
 function swingX(s,S,D){const p0=-S/2,p1=S/2,m=-0.5*S*(1-D)/D;const s2=s*s,s3=s2*s;return (2*s3-3*s2+1)*p0+(s3-2*s2+s)*m+(-2*s3+3*s2)*p1+(s3-s2)*m}
@@ -325,12 +325,33 @@ function turnFeet(xm){const pr=turn.p,p=Math.min(1,pr),th=headingAt(p),thEnd=bas
       if(u>=1){f.pos=to;pos=to;lift=0;if(st.sched)f.done++;f.st=null}}
     let L=toLocal(pos,th,cx);
     {const dx=L.lx-hx,dz=L.lz-ZL[i],dy=gr-lift-hy,h=Math.hypot(dx,dz),mh=Math.sqrt(Math.max(0,R*R*0.99-dy*dy));if(h>mh&&h>0){const k=mh/h;L={lx:hx+dx*k,lz:ZL[i]+dz*k}}}
-    FZ[i]=L.lz;LJ[i]=joints(i,hx,hy,L.lx,gr-lift,0)}}
+    FZ[i]=L.lz;GY=gr;PA[i]=A0+(PAWBEND?0.6*lift/LIFT[i]:0);LJ[i]=joints(i,hx,hy,L.lx,gr-lift,0)}}
+
+/* paws: compact rounded paw drawn at the leg's end; the leg itself is unchanged */
+let PAWMODE='round',PAWBEND=true,GY=FY;const PA=[0,0,0,0];
+const PAWL=[7.5,7.5,6.2,6.2],PR=[5.6,5.6,5.0,5.0],PK=0.8,PWR=5,A0=0.04;
+const sm=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x)};
+function pawAng(i,stance,s){if(!PAWBEND||stance)return A0;const m=Math.min(1,us/60),front=i>=2,peak=front?0.75:0.55,reach=-0.12;let d;
+  if(s<0.35)d=peak*sm(s/0.35);else if(s<0.8)d=peak+(reach-peak)*sm((s-0.35)/0.45);else d=reach-reach*sm((s-0.8)/0.2);
+  return A0+d*m}
+function pawGeo(i){const ey=LJ[i][5],wy=ey-PWR*0.92,r=PR[i],L=PAWL[i];let a=PA[i];
+  const lim=(GY-r*PK-wy)/L;if(Math.sin(a)>lim)a=Math.asin(Math.max(-1,Math.min(1,lim)));
+  return {wx:LJ[i][4],wy,tx:LJ[i][4]+L*Math.cos(a),ty:wy+L*Math.sin(a)}}
+function pawD(Wx,Wy,Tx,Ty,r,f,beans){const dx=Tx-Wx,dy=Ty-Wy,L=Math.hypot(dx,dy);let ux=f,uy=0;if(L>0.5){ux=dx/L;uy=dy/L}
+  const nx=-uy*f,ny=ux*f,B=(th,rr)=>[Tx+ux*rr*Math.cos(th)+nx*rr*PK*Math.sin(th),Ty+uy*rr*Math.cos(th)+ny*rr*PK*Math.sin(th)],pt=[];
+  const th0=-1.95,th1=1.7,N=40;
+  for(let j=0;j<=N;j++){const th=th0+(th1-th0)*j/N;let rr=r;if(beans){const t=(th+0.7)/1.9;if(t>0&&t<1)rr=r*(1+0.14*Math.abs(Math.sin(3*Math.PI*t)))}pt.push(B(th,rr))}
+  const wt=[Wx-nx*PWR,Wy-ny*PWR],wb=[Wx+nx*PWR*0.95,Wy+ny*PWR*0.95],sb=pt[pt.length-1],qc=[(sb[0]+wb[0])/2+nx*0.8,(sb[1]+wb[1])/2+ny*0.8];
+  for(let j=1;j<=6;j++){const t=j/6,a=(1-t)*(1-t),b=2*t*(1-t),c=t*t;pt.push([a*sb[0]+b*qc[0]+c*wb[0],a*sb[1]+b*qc[1]+c*wb[1]])}
+  pt.push(wt);let toes='';
+  if(beans)for(const th of [-0.07,0.57]){const p=B(th,r*1.02),q=B(th,r*0.55);toes+=`M${p[0].toFixed(2)} ${p[1].toFixed(2)}L${q[0].toFixed(2)} ${q[1].toFixed(2)}`}
+  return ['M'+pt.map(p=>p[0].toFixed(2)+' '+p[1].toFixed(2)).join('L')+'Z',toes]}
+function toeXY(i){const g=pawGeo(i);return [g.tx,g.ty]}
 function rig(th,headY,thHead){const c=Math.cos(th),s=Math.sin(th),ch=Math.cos(thHead===undefined?th:thHead);
   for(const q of PARTS){const dxp=(q.ax-150)*c+q.z*s,sx=(c>=0?1:-1)*Math.max(q.m,Math.abs(c));q.el.setAttribute('transform',`translate(${(150+dxp).toFixed(2)},0) scale(${sx.toFixed(4)},1) translate(${-q.ax},0)`)}
   const P=(x,z)=>150+(x-150)*c+z*s;
   for(let i=0;i<4;i++){const [hx,hy,kx,ky,ex,ey]=LJ[i],z=ZL[i],W=WID[i],HX=P(hx,z),KX=P(kx,(z+FZ[i])/2),EX=P(ex,FZ[i]);
-    $('pu'+i).setAttribute('d',quad(HX,hy,KX,ky,W[0],W[1]));$('pl'+i).setAttribute('d',quad(KX,ky,EX,ey,W[2],W[3]));
+    $('pu'+i).setAttribute('d',quad(HX,hy,KX,ky,W[0],W[1]));if(PAWMODE==='flat'){$('pl'+i).setAttribute('d',quad(KX,ky,EX,ey,W[2],W[3]));$('pp'+i).setAttribute('d','');$('pt'+i).setAttribute('d','')}else{const g=pawGeo(i),pd=pawD(EX,g.wy,P(g.tx,FZ[i]),g.ty,PR[i],c>=0?1:-1,PAWMODE==='beans'),cr=W[3]/2;$('pl'+i).setAttribute('d',quad(KX,ky,EX,g.wy,W[2],W[3])+`M${(EX-cr).toFixed(2)} ${g.wy.toFixed(2)}a${cr} ${cr} 0 1 0 ${2*cr} 0a${cr} ${cr} 0 1 0 ${-2*cr} 0Z`);$('pp'+i).setAttribute('d',pd[0]);$('pt'+i).setAttribute('d',pd[1])}
     $('pk'+i).setAttribute('cx',KX.toFixed(2));$('pk'+i).setAttribute('cy',ky.toFixed(2));
     const top=$(i>=2?'ps'+i:'ph'+i);top.setAttribute('cx',HX.toFixed(2));top.setAttribute('cy',hy.toFixed(2))}
   const nb=th>Math.PI/2;if(nb!==nearBack){nearBack=nb;const B=$('backL'),F=$('frontL');if(nb){B.appendChild($('w1'));B.appendChild($('w3'));F.appendChild($('w0'));F.appendChild($('w2'))}else{B.appendChild($('w0'));B.appendChild($('w2'));F.appendChild($('w1'));F.appendChild($('w3'))}}
@@ -356,12 +377,12 @@ function poseCat(dt,uTarget){
   ph+=2*Math.PI*cur.f*dt;
   const ty=cur.crouch+cur.bw*Math.cos(ph*2)+cur.br*Math.cos(ph);sy+=(ty-sy)*Math.min(1,dt*12);
   sp+=(cur.pitch*Math.sin(ph)-sp)*Math.min(1,dt*10);
-  const S=us*cur.D/cur.f,ground=FY-sy,hc=cur.hcf*cur.crouch;
+  GY=FY-sy;const S=us*cur.D/cur.f,ground=FY-sy,hc=cur.hcf*cur.crouch;
   for(let i=0;i<4;i++){const front=i>=2,cx=CEN[i]+(front?cur.fb:cur.hb),gy=ground;let u=(ph/(2*Math.PI)+OFF[i])%1;if(u<0)u+=1;let fx,fy,extra=0;
     if(u<cur.D){const s=u/cur.D;fx=cx+S/2-S*s;fy=gy}
     else{const s=(u-cur.D)/(1-cur.D);fx=cx+swingX(s,S,cur.D);
       if(front){fy=gy-cur.H*0.35*Math.sin(Math.PI*s);extra=cur.W*Math.max(0,Math.sin(Math.PI*Math.min(1,s*1.35)))}else fy=gy-cur.H*cur.hl*Math.sin(Math.PI*s)}
-    LJ[i]=joints(i,HIP[i][0],HIP[i][1]-(front?0:hc),fx,fy,extra)}
+    PA[i]=u<cur.D?A0:pawAng(i,false,(u-cur.D)/(1-cur.D));LJ[i]=joints(i,HIP[i][0],HIP[i][1]-(front?0:hc),fx,fy,extra)}
   $('pitch').setAttribute('transform',`rotate(${sp.toFixed(3)} 140 112)`);
   $('tail').setAttribute('transform',`rotate(${(cur.tail*Math.sin(ph*0.5)).toFixed(2)} 82 100)`);
   headY=-0.4*(sy-cur.crouch);
