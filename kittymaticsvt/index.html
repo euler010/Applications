@@ -333,7 +333,7 @@ function turnFeet(xm){const pr=turn.p,p=Math.min(1,pr),th=headingAt(p),thEnd=bas
 
 /* paws: compact rounded paw drawn at the leg's end; the leg itself is unchanged */
 let PAWMODE='round',PAWBEND=true,GY=FY;const PA=[0,0,0,0];
-const PAWL=[7.5,7.5,6.2,6.2],PR=[5.6,5.6,5.0,5.0],PK=0.8,PWR=5,A0=0.04;
+const PAWL=[6.75,6.75,5.58,5.58],PR=[5.04,5.04,4.5,4.5],PK=0.8,PWR=4.5,A0=0.04;
 const sm=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x)};
 function pawAng(i,stance,s){if(!PAWBEND||stance)return A0;const m=Math.min(1,us/60),front=i>=2,peak=front?0.75:0.55,reach=-0.12;let d;
   if(s<0.35)d=peak*sm(s/0.35);else if(s<0.8)d=peak+(reach-peak)*sm((s-0.35)/0.45);else d=reach-reach*sm((s-0.8)/0.2);
