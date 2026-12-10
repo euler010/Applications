@@ -272,7 +272,7 @@ let rawPts = [];          // freehand stroke (world coords), not yet created
 let lastRaw = null;       // stroke used for the current track (so smoothing can be changed)
 let track = null;
 let cart = { mode: 'floor', x: 1.5, y: 0, vx: 0, vy: 0, s: 0, v: 0, side: 1,
-             tx: 1, ty: 0, ux: 0, uy: 1, cool: 0 };
+             tx: 1, ty: 0, ux: 0, uy: 1, cool: 0, exS: null, exX: 0, exY: 0 };
 let running = false, released = false;
 let E0 = 0;               // specific mechanical energy (J/kg) used by the integrator
 let refE = null;          // specific energy at release (J/kg)
@@ -396,6 +396,18 @@ function trackAt(s) {
   return { x: T.x[lo] + (T.x[hi] - T.x[lo]) * f, y: T.y[lo] + (T.y[hi] - T.y[lo]) * f, tx: tx / m, ty: ty / m };
 }
 
+function leavesTrack(p, ux, uy) {
+  // Confirm a departure against the real shape of the track just ahead: where would she be a short
+  // distance on as a projectile, and is that point actually off the track on her side? This stops a
+  // tiny wobble in a hand-drawn curve from detaching her where the track really curves toward her
+  // (which used to let her drop through the track).
+  const dir = Math.sign(cart.v) || 1, d = 0.08, sAhead = cart.s + dir * d;
+  if (sAhead <= 0 || sAhead >= track.L) return true;          // at an end: let her go
+  const q = trackAt(sAhead), tau = d / Math.max(Math.abs(cart.v), 0.3);
+  const px = p.x + cart.v * p.tx * tau, py = p.y + cart.v * p.ty * tau - 0.5 * G * tau * tau;
+  return (px - q.x) * ux + (py - q.y) * uy > 0;
+}
+
 function curvAt(s) {
   // curvature vector dT/ds, from tangents a short distance either side
   const h = 0.06, s0 = Math.max(0, s - h), s1 = Math.min(track.L, s + h);
@@ -412,13 +424,21 @@ function nearestOnTrack(x, y) {
   return { s: T.s[bi], d: Math.sqrt(best) };
 }
 
+const EX_ARC = 0.12, EX_CLEAR = 0.2;            // m: piece of track ignored after leaving it; distance that re-arms it
+function clearExclusion() {
+  if (cart.exS !== null && Math.hypot(cart.x - cart.exX, cart.y - cart.exY) > EX_CLEAR) cart.exS = null;
+}
 function hitTrack(x0, y0, x1, y1) {
   const T = track;
   const mnx = Math.min(x0, x1), mxx = Math.max(x0, x1), mny = Math.min(y0, y1), mxy = Math.max(y0, y1);
   if (mxx < T.minX || mnx > T.maxX || mxy < T.minY || mny > T.maxY) return null;
   let best = null;
   const rx = x1 - x0, ry = y1 - y0;
+  const ex = cart.exS;
   for (let i = 0; i < T.n - 1; i++) {
+    // just after leaving the track (or bouncing off it), skip only the short piece she left from,
+    // so she can't "land" on the spot she is leaving but still hits any other part of the track
+    if (ex !== null && Math.abs(T.s[i] - ex) < EX_ARC && Math.abs(T.s[i + 1] - ex) < EX_ARC) continue;
     const cx = T.x[i], cy = T.y[i], dx = T.x[i + 1], dy = T.y[i + 1];
     if (Math.max(cx, dx) < mnx || Math.min(cx, dx) > mxx || Math.max(cy, dy) < mny || Math.min(cy, dy) > mxy) continue;
     const sx = dx - cx, sy = dy - cy, den = rx * sy - ry * sx;
@@ -454,13 +474,15 @@ function placeOnTrack(s, fromX, fromY, preferUp) {
   const p = trackAt(s), nx = -p.ty, ny = p.tx;
   const d = (fromX - p.x) * nx + (fromY - p.y) * ny;
   cart.side = (preferUp || Math.abs(d) < 0.02) ? (ny >= 0 ? 1 : -1) : (d > 0 ? 1 : -1);
+  cart.exS = null;
   if (cart.mode !== 'track') rebaseFace(cart.tx, cart.ty, p.tx, p.ty);
   cart.mode = 'track'; cart.s = s;
 }
 
 function trackToAir() {
   const f = cartFrame();
-  Object.assign(cart, { mode: 'air', x: f.x, y: f.y, vx: f.vx, vy: f.vy, tx: f.tx, ty: f.ty, ux: f.ux, uy: f.uy, cool: 0.06 });
+  Object.assign(cart, { mode: 'air', x: f.x, y: f.y, vx: f.vx, vy: f.vy, tx: f.tx, ty: f.ty, ux: f.ux, uy: f.uy, cool: 0,
+                        exS: cart.s, exX: f.x, exY: f.y });
 }
 
 const SETTLE = 0.3;        // m/s: elastic mode settles onto a surface when the speed into it is below this
@@ -480,7 +502,7 @@ function landOnTrack(hit, x0, y0, preferUp, rolling) {
       cart.vx -= 2 * vn * nx; cart.vy -= 2 * vn * ny;
       const side = (x0 - p.x) * nx + (y0 - p.y) * ny >= 0 ? 1 : -1;
       cart.x = p.x + side * nx * 0.003; cart.y = Math.max(0, p.y + side * ny * 0.003);
-      cart.cool = 0.02;
+      cart.cool = 0; cart.exS = s; cart.exX = cart.x; cart.exY = cart.y;
       return;
     }
     // gentle contact (or rolling onto the track from the floor): keep the full speed, directed along the track
@@ -528,7 +550,7 @@ function step(dt) {
       // normal force per unit mass along the cart's "up" (away from the track): N/m = v^2 (k . u) + g u_y
       const ux = -p.ty * cart.side, uy = p.tx * cart.side, k = curvAt(cart.s);
       const nPerM = cart.v * cart.v * (k.kx * ux + k.ky * uy) + G * uy;
-      if (nPerM < 0) { trackToAir(); return; }   // track can only push, so the cart leaves it
+      if (nPerM < 0 && leavesTrack(p, ux, uy)) { trackToAir(); return; }   // track can only push, so she leaves it
     }
   } else if (cart.mode === 'air') {
     const x0 = cart.x, y0 = cart.y;
@@ -537,6 +559,7 @@ function step(dt) {
     const sp2 = cart.vx * cart.vx + cart.vy * cart.vy, tgt = 2 * (E0 - G * cart.y);
     if (tgt > 0 && sp2 > 1e-10) { const k = Math.sqrt(tgt / sp2); cart.vx *= k; cart.vy *= k; }
     walls();
+    clearExclusion();
     if (cart.cool > 0) cart.cool -= dt;
     else if (track) {
       const hit = hitTrack(x0, y0, cart.x, cart.y);
@@ -567,6 +590,7 @@ function step(dt) {
     }
     cart.x += cart.vx * dt;
     walls();
+    clearExclusion();
     if (cart.cool > 0) cart.cool -= dt;
     else if (track && Math.abs(cart.vx) > 1e-6) {
       const hit = hitTrack(x0, 0.003, cart.x, 0.003);
@@ -785,7 +809,7 @@ $('bClear').onclick = () => {
   // stop the run and leave the cart where it is, so a new track can be drawn right away
   if (cart.mode === 'track' && track) trackToAir();
   running = false; released = false; refE = null; lostE = 0; heatE = 0; saved = null;
-  cart.vx = cart.vy = cart.v = 0; cart.cool = 0;
+  cart.vx = cart.vy = cart.v = 0; cart.cool = 0; cart.exS = null;
   if (cart.mode !== 'floor') setUpright();
   track = null; lastRaw = null; rawPts = [];
   drawing = false; dragging = false; activePointer = null;
@@ -827,7 +851,7 @@ function overCart(w) {
 
 function dropCart() {
   // decide where the cart ends up after being placed at (cart.x, cart.y)
-  cart.vx = 0; cart.vy = 0; cart.v = 0; cart.cool = 0;
+  cart.vx = 0; cart.vy = 0; cart.v = 0; cart.cool = 0; cart.exS = null;
   if (track) {
     const n = nearestOnTrack(cart.x, cart.y);
     if (n.d < SNAP) { placeOnTrack(n.s, cart.x, cart.y, false); return; }
