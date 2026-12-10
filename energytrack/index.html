@@ -97,11 +97,6 @@ button:disabled{opacity:.38;cursor:default}
       <div id="lost"></div>
     </div>
 
-    <div class="box read">
-      <span>Height, h</span><b id="rH">0.00 m</b>
-      <span>Speed, v</span><b id="rV">0.00 m/s</b>
-      <span>g</span><b>9.8 m/s²</b>
-    </div>
 
     <div class="box">
       <div class="ctl">
@@ -115,6 +110,11 @@ button:disabled{opacity:.38;cursor:default}
         <label><input type="checkbox" id="cFix" checked> Fix to track</label>
         <label><input type="checkbox" id="cElastic"> Elastic collisions</label>
       </div>
+    </div>
+    <div class="box read">
+      <span>Height, h</span><b id="rH">0.00 m</b>
+      <span>Speed, v</span><b id="rV">0.00 m/s</b>
+      <span>g</span><b>9.8 m/s²</b>
     </div>
     <div class="note">Height is measured from the floor (U<sub>g</sub> = 0 at the floor). The track is frictionless. With <b>Fix to track</b> checked, the cart stays on the track like a roller-coaster car until it runs off an end; unchecked, it falls off wherever the track can no longer hold it (for example, near the top of a loop if it is too slow). If the cart lands on a surface from the air, it keeps only the part of its velocity along that surface, so some energy is lost in the impact. With <b>Elastic collisions</b> checked, it bounces off the floor and track instead, losing no energy, and settles onto a surface once its bounces become very small. Walls are always elastic.</div>
   </div>
