@@ -43,7 +43,19 @@ button:disabled{opacity:.38;cursor:default}
 .seg button+button{border-left:1px solid var(--line)}
 .seg button.on{background:var(--ink);color:#fff}
 .box{border:1px solid var(--line);border-radius:.6em;padding:.7em}
-.box h2{font-size:.9em;margin:0 0 .5em 0;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.04em}
+.box h2{font-size:.9em;margin:0 0 .5em 0;color:var(--muted);font-weight:600}
+.switch{display:inline-flex;align-items:center;gap:.55em;cursor:pointer;color:var(--muted);font-weight:600}
+.switch input{appearance:none;-webkit-appearance:none;margin:0;width:38px;height:22px;border-radius:999px;background:var(--line);position:relative;cursor:pointer;transition:background .18s;flex:none}
+.switch input::after{content:"";position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.25);transition:transform .18s}
+.switch input:checked{background:var(--ink)}
+.switch input:checked::after{transform:translateX(16px)}
+.switch input:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.switch:has(input:checked){color:#000}
+.ebox.off .fill{visibility:hidden}
+.ebox.off .col{background:transparent}
+.ebox.off .labs small{visibility:hidden}
+.ebox.off #lost{display:none!important}
+@media (prefers-reduced-motion:reduce){.switch input,.switch input::after{transition:none}}
 .plot{position:relative;display:flex;gap:.7em;height:clamp(140px,30vh,420px);
   border-bottom:2px solid var(--ink);padding:0 .3em}
 .col{flex:1;position:relative;background:#f1f3f8;border-radius:.35em .35em 0 0}
@@ -83,8 +95,8 @@ button:disabled{opacity:.38;cursor:default}
       <div class="seg"><button id="tFree" class="on">Freehand</button><button id="tLine">Line</button></div>
     </div>
 
-    <div class="box">
-      <h2>Energy</h2>
+    <div class="box ebox off" id="ebox">
+      <h2><label class="switch"><input type="checkbox" id="cEnergy"> Energy</label></h2>
       <div class="plot" id="plot">
         <div class="col"><div class="fill ke" id="fKE"></div></div>
         <div class="col"><div class="fill ug" id="fUG"></div></div>
@@ -287,7 +299,15 @@ function hitTrack(x0, y0, x1, y1) {
 }
 
 // ---------- cart helpers ----------
-function setUpright() { cart.tx = 1; cart.ty = 0; cart.ux = 0; cart.uy = 1; }
+// Which way she faces, along the cart frame's +x (the tangent): +1 or -1.
+// faceC follows faceT smoothly so she visibly turns around.
+let faceT = 1, faceC = 1;
+const TURN_TIME = 0.3;                        // s for a full turn
+function rebaseFace(ax, ay, bx, by) {
+  // the frame's tangent changes from a to b: keep her facing the same way in the world
+  if (ax * bx + ay * by < 0) { faceT = -faceT; faceC = -faceC; }
+}
+function setUpright() { rebaseFace(cart.tx, cart.ty, 1, 0); cart.tx = 1; cart.ty = 0; cart.ux = 0; cart.uy = 1; }
 
 function cartFrame() {
   if (cart.mode === 'track' && track) {
@@ -302,6 +322,7 @@ function placeOnTrack(s, fromX, fromY, preferUp) {
   const p = trackAt(s), nx = -p.ty, ny = p.tx;
   const d = (fromX - p.x) * nx + (fromY - p.y) * ny;
   cart.side = (preferUp || Math.abs(d) < 0.02) ? (ny >= 0 ? 1 : -1) : (d > 0 ? 1 : -1);
+  if (cart.mode !== 'track') rebaseFace(cart.tx, cart.ty, p.tx, p.ty);
   cart.mode = 'track'; cart.s = s;
 }
 
@@ -522,7 +543,8 @@ function draw() {
   ctx.beginPath(); ctx.ellipse(0, 0.01, CART_W * 0.45, 0.03, 0, 0, Math.PI * 2); ctx.fill();
   if (kittyImg.complete && kittyImg.naturalWidth) {
     // flip back to image orientation (y down), then place the wheel bottoms on the contact point
-    ctx.scale(KITTY_M, -KITTY_M);
+    const fs = Math.sin(faceC * Math.PI / 2);                 // turning: squeeze through edge-on
+    ctx.scale(KITTY_M * (Math.sign(fs || faceT) * Math.max(0.08, Math.abs(fs))), -KITTY_M);
     ctx.drawImage(kittyImg, 30 - KITTY_CX, 10 - KITTY_CY, 230, 210);
   }
   ctx.restore();
@@ -573,6 +595,7 @@ function updateUI() {
   $('vKE').textContent = e.ke.toFixed(1) + ' J';
   $('vUG').textContent = e.ug.toFixed(1) + ' J';
   $('vTOT').textContent = tot.toFixed(1) + ' J';
+  $('ebox').classList.toggle('off', !$('cEnergy').checked);
   const lostEl = $('lost');
   if (refE !== null && lostE > 0.005 * Math.max(refE, 0.1)) {
     lostEl.style.display = 'block';
@@ -710,7 +733,7 @@ cv.addEventListener('pointerdown', e => {
     const f = cartFrame();
     dragging = true; running = false; released = false; refE = null; lostE = 0; heatE = 0;
     grabOff = { x: w.x - f.x, y: w.y - f.y };
-    Object.assign(cart, { mode: 'drag', x: f.x, y: f.y, vx: 0, vy: 0 });
+    Object.assign(cart, { mode: 'drag', x: f.x, y: f.y, vx: 0, vy: 0, tx: f.tx, ty: f.ty });
     setUpright();
     cv.style.cursor = 'grabbing';
   } else if (!running) {
@@ -772,6 +795,14 @@ function frame(now) {
   if (running) {
     const sim = fdt * speedF, n = Math.max(1, Math.ceil(sim / 0.0005)), h = sim / n;
     for (let i = 0; i < n; i++) step(h);
+  }
+  if (running) {
+    const f = cartFrame(), vt = f.vx * f.tx + f.vy * f.ty;
+    if (Math.abs(vt) > 0.05) faceT = Math.sign(vt);         // face the way she is moving
+  }
+  if (faceC !== faceT) {
+    const stepF = 2 * fdt / TURN_TIME;
+    faceC = faceT > faceC ? Math.min(faceT, faceC + stepF) : Math.max(faceT, faceC - stepF);
   }
   draw(); updateUI();
   requestAnimationFrame(frame);
