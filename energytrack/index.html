@@ -184,7 +184,9 @@ html.phone.land h1{font-size:15px}
     <path d="M176 81 C182 70 190 65.5 206 65.5 C222 65.5 230 70 236 81" fill="none" stroke="#00000040" stroke-width="2" stroke-linecap="round"/></g>
             </g>
   </g>
-</g></svg>
+</g>
+<g id="velG" display="none"><path id="velLine" stroke="#1f9d55" stroke-width="3.5" stroke-linecap="round" fill="none"/><path id="velHead" fill="#1f9d55"/><text id="velLab" fill="#1f9d55" font-family="Inter, system-ui, sans-serif" font-style="italic" font-weight="700">v</text></g>
+</svg>
     <div class="info">
       <button type="button" id="infoBtn" aria-label="About this simulation" aria-expanded="false" aria-controls="infoPop">i</button>
       <div id="infoPop" role="dialog" aria-label="About this simulation" hidden>Height is measured from the floor (U<sub>g</sub> = 0 at the floor). The track is frictionless unless <b>Friction</b> is checked; then a small amount of kinetic friction (μ = 0.05) acts on the track and the floor, turning mechanical energy into thermal energy (the red <b>Thermal</b> bar). The <b>Total</b> bar is mechanical plus thermal energy, so it stays constant. With <b>Fix to track</b> checked, the cat stays on the track like a roller-coaster car until it runs off an end; unchecked, it falls off wherever the track can no longer hold it (for example, near the top of a loop if it is too slow). If the cat lands on a surface from the air, it keeps only the part of its velocity along that surface, so some energy is lost in the impact. With <b>Elastic collisions</b> checked, it bounces off the floor and track instead, losing no energy, and settles onto a surface once its bounces become very small. Walls are always elastic.</div>
@@ -226,7 +228,7 @@ html.phone.land h1{font-size:15px}
       <div class="chk">
         <label><input type="checkbox" id="cFric"> Friction</label>
         <label><input type="checkbox" id="cFix" checked> Fix to track</label>
-        <label><input type="checkbox" id="cVel" checked> Velocity vector</label>
+        <label><input type="checkbox" id="cVel"> Velocity vector</label>
         <label><input type="checkbox" id="cHeight" checked> Height line</label>
         <label><input type="checkbox" id="cElastic"> Elastic collisions</label>
       </div>
@@ -676,20 +678,21 @@ function draw() {
   ctx.restore();
   placeRider(f, cx, cy);
 
-  // velocity vector
-  if ($('cVel').checked) {
-    const sp = Math.hypot(f.vx, f.vy);
-    if (sp > 0.05) {
-      const mid = RIDER_MID;
-      const [ox, oy] = toPx(f.x + f.ux * mid, f.y + f.uy * mid);
-      const k = 0.22 * S;                    // px per (m/s)
-      const ex = ox + f.vx * k, ey = oy - f.vy * k;
-      arrow(ox, oy, ex, ey, '#1f9d55');
-      ctx.font = `italic 700 ${Math.max(12, SV * 0.3)}px Inter, system-ui, sans-serif`;
-      ctx.fillStyle = '#1f9d55'; ctx.textBaseline = 'middle';
-      ctx.fillText('v', ex + 6, ey - 8);
-    }
-  }
+  // velocity vector: drawn in the SVG layer so it sits on top of her
+  const velG = $('velG'), sp = Math.hypot(f.vx, f.vy);
+  if ($('cVel').checked && sp > 0.05) {
+    const mid = RIDER_MID;
+    const [ox, oy] = toPx(f.x + f.ux * mid, f.y + f.uy * mid);
+    const k = 0.22 * S;                      // px per (m/s)
+    const ex = ox + f.vx * k, ey = oy - f.vy * k;
+    const a = Math.atan2(ey - oy, ex - ox), L = Math.hypot(ex - ox, ey - oy), hd = Math.min(14, L * 0.45);
+    $('velLine').setAttribute('d', `M${ox.toFixed(1)} ${oy.toFixed(1)}L${(ex - Math.cos(a) * hd * 0.6).toFixed(1)} ${(ey - Math.sin(a) * hd * 0.6).toFixed(1)}`);
+    $('velHead').setAttribute('d', `M${ex.toFixed(1)} ${ey.toFixed(1)}L${(ex - hd * Math.cos(a - 0.45)).toFixed(1)} ${(ey - hd * Math.sin(a - 0.45)).toFixed(1)}L${(ex - hd * Math.cos(a + 0.45)).toFixed(1)} ${(ey - hd * Math.sin(a + 0.45)).toFixed(1)}Z`);
+    const lab = $('velLab');
+    lab.setAttribute('x', (ex + 6).toFixed(1)); lab.setAttribute('y', (ey - 8 + 0.35 * Math.max(12, SV * 0.3)).toFixed(1));
+    lab.setAttribute('font-size', Math.max(12, SV * 0.3).toFixed(1));
+    velG.removeAttribute('display');
+  } else velG.setAttribute('display', 'none');
 }
 
 function roundRect(x, y, w, h, r) {
@@ -1048,7 +1051,8 @@ function frame(now) {
     const f = cartFrame(), vt = f.vx * f.tx + f.vy * f.ty;
     if (Math.abs(vt) > 0.05) faceT = Math.sign(vt);         // face the way she is moving
   }
-  if (faceC !== faceT) {
+  if (!released) faceC = faceT;               // not in a run (dragged, reset, new track): no half-finished turn
+  if (running && faceC !== faceT) {          // a turn in progress freezes while paused
     const stepF = 2 * fdt / TURN_TIME;
     faceC = faceT > faceC ? Math.min(faceT, faceC + stepF) : Math.max(faceT, faceC - stepF);
   }
