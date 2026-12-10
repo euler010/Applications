@@ -74,12 +74,12 @@ button:disabled{opacity:.38;cursor:default}
 .chk{display:flex;flex-wrap:wrap;gap:.3em 1em;font-size:.88em;margin-bottom:.6em}
 .chk label{display:flex;align-items:center;gap:.3em;cursor:pointer}
 .info{position:absolute;top:12px;right:12px;z-index:3}
-#infoBtn{width:34px;height:34px;border-radius:50%;border:2px solid #9aa1b0;background:#fff;color:#7d8596;
+#infoBtn{width:34px;height:34px;border-radius:50%;border:2px solid #9aa1b0;background:transparent;color:#7d8596;
   font:italic 700 18px/1 Georgia,"Times New Roman",serif;padding:0;cursor:pointer;display:grid;place-items:center;box-shadow:0 1px 3px #0000001a}
 #infoBtn:hover,#infoBtn[aria-expanded="true"]{border-color:#6b7386;color:#4d5566}
 #infoBtn:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 #infoPop{position:absolute;top:44px;right:0;width:min(420px,calc(100vw - 40px));background:#fff;border:1px solid var(--line);
-  border-radius:10px;box-shadow:0 8px 24px #0000001f;padding:.9em 1em;font-size:.82em;line-height:1.5;color:var(--ink)}
+  border-radius:10px;box-shadow:0 8px 24px #0000001f;padding:.9em 1em;font-size:calc(.82em + 1pt);line-height:1.5;color:var(--ink)}
 #infoPop[hidden]{display:none}
 
 /* ===== Screen-size handling =====
@@ -434,7 +434,7 @@ function hitTrack(x0, y0, x1, y1) {
 // Which way she faces, along the cart frame's +x (the tangent): +1 or -1.
 // faceC follows faceT smoothly so she visibly turns around.
 let faceT = 1, faceC = 1;
-const TURN_TIME = 0.4;                        // s for a full turn
+const TURN_TIME = 0.3;                        // s for a full turn
 function rebaseFace(ax, ay, bx, by) {
   // the frame's tangent changes from a to b: keep her facing the same way in the world
   if (ax * bx + ay * by < 0) { faceT = -faceT; faceC = -faceC; }
@@ -588,7 +588,14 @@ function draw() {
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.clearRect(0, 0, cw, ch);
   { const gsky = ctx.createLinearGradient(0, 0, 0, floorPy); gsky.addColorStop(0, '#9fd3f3'); gsky.addColorStop(1, '#eef8fe');
-    ctx.fillStyle = gsky; ctx.fillRect(0, 0, cw, floorPy); }
+    ctx.fillStyle = gsky; ctx.fillRect(0, 0, cw, floorPy);
+    // a couple of soft clouds
+    ctx.fillStyle = '#ffffffcc';
+    for (const [fx, fy, r] of [[0.27, 0.15, 1.1], [0.64, 0.1, 1.3]]) {
+      const x = fx * cw, y = fy * floorPy, k = r * SV * 0.55;
+      ctx.beginPath(); ctx.ellipse(x, y, 1.6 * k, 0.55 * k, 0, 0, Math.PI * 2); ctx.ellipse(x - 0.7 * k, y - 0.25 * k, 0.7 * k, 0.5 * k, 0, 0, Math.PI * 2);
+      ctx.ellipse(x + 0.5 * k, y - 0.35 * k, 0.8 * k, 0.6 * k, 0, 0, Math.PI * 2); ctx.fill();
+    } }
 
   // height ruler
   ctx.fillStyle = '#8a92a6'; ctx.strokeStyle = '#8a92a6';
