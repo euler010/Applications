@@ -17,7 +17,9 @@
 html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);
   font-family:"Inter",system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;font-size:var(--fs);overflow:hidden}
 #app{display:flex;height:100vh;width:100vw}
-#stage{flex:1;position:relative;min-width:0}
+#main{flex:1;display:flex;flex-direction:column;min-width:0}
+#bar{flex:none;background:var(--panel);border-bottom:1px solid var(--line);padding:.6em 1em}
+#stage{flex:1;position:relative;min-width:0;min-height:0}
 #c{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:crosshair}
 #hint{position:absolute;left:50%;top:42%;transform:translate(-50%,-50%);color:var(--muted);
   font-size:1.35em;pointer-events:none;text-align:center;line-height:1.5;transition:opacity .4s}
@@ -65,12 +67,14 @@ button:disabled{opacity:.38;cursor:default}
 </head>
 <body>
 <div id="app">
+  <div id="main">
+  <header id="bar"><h1>Conservation of Energy</h1></header>
   <div id="stage">
     <canvas id="c"></canvas>
     <div id="hint">Draw a track with your mouse or finger,<br>then press <b>Create</b>.</div>
   </div>
+  </div>
   <div id="panel">
-    <h1>Conservation of Energy</h1>
     <div class="btns">
       <button id="bCreate" class="primary">Create</button>
       <button id="bRelease" class="go">Release</button>
