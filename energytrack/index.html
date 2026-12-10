@@ -90,15 +90,15 @@ button:disabled{opacity:.38;cursor:default}
       <div class="plot" id="plot">
         <div class="col"><div class="fill ke" id="fKE"></div></div>
         <div class="col"><div class="fill ug" id="fUG"></div></div>
-        <div class="col"><div class="fill tot" id="fTOT"></div></div>
         <div class="col" id="colTH" hidden><div class="fill th" id="fTH"></div></div>
+        <div class="col"><div class="fill tot" id="fTOT"></div></div>
         <div id="ref"><span>E at release</span></div>
       </div>
       <div class="labs">
         <div>KE<small id="vKE">0.0 J</small></div>
         <div>U<sub>g</sub><small id="vUG">0.0 J</small></div>
-        <div>Total<small id="vTOT">0.0 J</small></div>
         <div id="labTH" hidden>Thermal<small id="vTH">0.0 J</small></div>
+        <div>Total<small id="vTOT">0.0 J</small></div>
       </div>
       <div id="lost"></div>
     </div>
@@ -123,7 +123,7 @@ button:disabled{opacity:.38;cursor:default}
       <span>Speed, v</span><b id="rV">0.00 m/s</b>
       <span>g</span><b>9.8 m/s²</b>
     </div>
-    <div class="note">Height is measured from the floor (U<sub>g</sub> = 0 at the floor). The track is frictionless unless <b>Friction</b> is checked; then a small amount of kinetic friction (μ = 0.05) acts on the track and the floor, turning mechanical energy into thermal energy (the red <b>Thermal</b> bar), so the Total bar drops below the release line. With <b>Fix to track</b> checked, the cart stays on the track like a roller-coaster car until it runs off an end; unchecked, it falls off wherever the track can no longer hold it (for example, near the top of a loop if it is too slow). If the cart lands on a surface from the air, it keeps only the part of its velocity along that surface, so some energy is lost in the impact. With <b>Elastic collisions</b> checked, it bounces off the floor and track instead, losing no energy, and settles onto a surface once its bounces become very small. Walls are always elastic.</div>
+    <div class="note">Height is measured from the floor (U<sub>g</sub> = 0 at the floor). The track is frictionless unless <b>Friction</b> is checked; then a small amount of kinetic friction (μ = 0.05) acts on the track and the floor, turning mechanical energy into thermal energy (the red <b>Thermal</b> bar). The <b>Total</b> bar is mechanical plus thermal energy, so it stays on the release line. With <b>Fix to track</b> checked, the cart stays on the track like a roller-coaster car until it runs off an end; unchecked, it falls off wherever the track can no longer hold it (for example, near the top of a loop if it is too slow). If the cart lands on a surface from the air, it keeps only the part of its velocity along that surface, so some energy is lost in the impact. With <b>Elastic collisions</b> checked, it bounces off the floor and track instead, losing no energy, and settles onto a surface once its bounces become very small. Walls are always elastic.</div>
   </div>
 </div>
 
@@ -559,7 +559,7 @@ function arrow(x0, y0, x1, y1, col) {
 
 // ---------- UI ----------
 function updateUI() {
-  const e = energies(), tot = e.ke + e.ug;
+  const e = energies(), tot = e.ke + e.ug + heatE * mass;   // Total = mechanical + thermal
   const ref = refE !== null ? refE * mass : null;
   const max = Math.max(ref !== null ? ref : tot, 0.5) * 1.15;
   const pct = v => clamp(v / max * 100, 0, 100) + '%';
