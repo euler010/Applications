@@ -49,8 +49,6 @@ button:disabled{opacity:.38;cursor:default}
 .col{flex:1;position:relative;background:#f1f3f8;border-radius:.35em .35em 0 0}
 .fill{position:absolute;left:0;right:0;bottom:0;height:0;border-radius:.35em .35em 0 0}
 .fill.ke{background:var(--ke)} .fill.ug{background:var(--ug)} .fill.tot{background:var(--tot)} .fill.th{background:var(--th)}
-#ref{position:absolute;left:0;right:0;border-top:2px dashed #444;display:none;pointer-events:none}
-#ref span{position:absolute;right:0;top:-1.4em;font-size:.7em;color:#444;background:#fffc;padding:0 .2em}
 .labs{display:flex;gap:.7em;padding:.35em .3em 0}
 .labs div{flex:1;text-align:center;font-weight:700;line-height:1.25}
 .labs small{display:block;font-weight:500;color:var(--muted);font-size:.8em}
@@ -92,7 +90,6 @@ button:disabled{opacity:.38;cursor:default}
         <div class="col"><div class="fill ug" id="fUG"></div></div>
         <div class="col" id="colTH" hidden><div class="fill th" id="fTH"></div></div>
         <div class="col"><div class="fill tot" id="fTOT"></div></div>
-        <div id="ref"><span>E at release</span></div>
       </div>
       <div class="labs">
         <div>KE<small id="vKE">0.0 J</small></div>
@@ -574,8 +571,6 @@ function updateUI() {
   $('vKE').textContent = e.ke.toFixed(1) + ' J';
   $('vUG').textContent = e.ug.toFixed(1) + ' J';
   $('vTOT').textContent = tot.toFixed(1) + ' J';
-  const refEl = $('ref');
-  if (ref !== null) { refEl.style.display = 'block'; refEl.style.bottom = pct(ref); } else refEl.style.display = 'none';
   const lostEl = $('lost');
   if (refE !== null && lostE > 0.005 * Math.max(refE, 0.1)) {
     lostEl.style.display = 'block';
