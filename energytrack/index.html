@@ -16,7 +16,7 @@
 *{box-sizing:border-box}
 html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);
   font-family:"Inter",system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;font-size:var(--fs);overflow:hidden}
-#app{display:flex;height:100vh;width:100vw}
+#app{display:flex;height:100vh;height:100dvh;width:100vw}
 #main{flex:1;display:flex;flex-direction:column;min-width:0}
 #bar{flex:none;background:var(--panel);border-bottom:1px solid var(--line);padding:.6em 1em}
 #stage{flex:1;position:relative;min-width:0;min-height:0}
@@ -57,7 +57,7 @@ button:disabled{opacity:.38;cursor:default}
 .ebox.off .labs small{visibility:hidden}
 .ebox.off #lost{display:none!important}
 @media (prefers-reduced-motion:reduce){.switch input,.switch input::after{transition:none}}
-.plot{position:relative;display:flex;gap:.7em;height:clamp(140px,30vh,420px);
+.plot{position:relative;display:flex;gap:.7em;height:clamp(140px,calc(30vh / var(--z,1)),420px);
   border-bottom:2px solid var(--ink);padding:0 .3em}
 .col{flex:1;position:relative;background:#f1f3f8;border-radius:.35em .35em 0 0}
 .fill{position:absolute;left:0;right:0;bottom:0;height:0;border-radius:.35em .35em 0 0}
@@ -81,6 +81,55 @@ button:disabled{opacity:.38;cursor:default}
 #infoPop{position:absolute;top:44px;right:0;width:min(420px,calc(100vw - 40px));background:#fff;border:1px solid var(--line);
   border-radius:10px;box-shadow:0 8px 24px #0000001f;padding:.9em 1em;font-size:.82em;line-height:1.5;color:var(--ink)}
 #infoPop[hidden]{display:none}
+
+/* ===== Screen-size handling =====
+   Laptops/desktops: unchanged. Large screens (SmartBoard, 4K): the panel, title bar and info circle are
+   zoomed by --z (set in layout() from a 1600 x 900 reference, never below 1). The canvas always fills
+   the rest of the window. Phones: rearranged (html.phone), see below. */
+#panel,#bar,.info{zoom:var(--z,1)}
+#hint{font-size:calc(1.35em * var(--z,1))}
+#more>summary{display:none}
+#more>.morebody{display:flex;flex-direction:column;gap:.85em}
+#panel{scrollbar-color:#4b5263 #1f232b;scrollbar-width:auto}
+#panel::-webkit-scrollbar{width:12px}
+#panel::-webkit-scrollbar-track{background:#1f232b}
+#panel::-webkit-scrollbar-thumb{background:#4b5263;border-radius:6px;border:2px solid #1f232b}
+
+/* Phones (narrow, or short landscape): essentials always visible, the rest in "More controls",
+   finger-sized controls. */
+html.phone{--fs:15px}
+html.phone #bar{padding:.45em .8em}
+html.phone h1{font-size:16px}
+html.phone #panel{padding:.6em .7em;gap:.6em;overscroll-behavior:contain}
+html.phone button{min-height:44px}
+html.phone .seg button{min-height:44px}
+html.phone .tools{font-size:.95em}
+html.phone #more>summary{display:flex;align-items:center;min-height:44px;padding:0 .8em;border:1px solid var(--line);
+  border-radius:.5em;background:#eef2f9;font-weight:600;cursor:pointer;list-style:none;user-select:none}
+html.phone #more>summary::-webkit-details-marker{display:none}
+html.phone #more>summary::before{content:"\25B8";margin-right:.5em;transition:transform .15s}
+html.phone #more[open]>summary::before{transform:rotate(90deg)}
+html.phone #more[open]>summary{margin-bottom:.6em}
+html.phone #more>.morebody{gap:.6em}
+html.phone .chk{gap:0 1.2em}
+html.phone .chk label{min-height:44px}
+html.phone .chk input[type=checkbox]{width:22px;height:22px}
+html.phone .switch{min-height:44px}
+html.phone .ctl input[type=range]{height:44px}
+html.phone .plot{height:clamp(120px,24vh,220px)}
+html.phone #infoBtn{width:44px;height:44px}
+html.phone #infoPop{top:52px;max-height:calc(100% - 64px);overflow:auto;width:min(420px,calc(100vw - 24px))}
+html.phone .info{top:8px;right:8px}
+/* portrait: animation on top, controls docked underneath */
+html.phone:not(.land) #app{flex-direction:column}
+html.phone:not(.land) #main{flex:1 1 auto;min-height:0}
+html.phone:not(.land) #panel{width:100%;flex:none;max-height:58%;border-left:0;border-top:1px solid var(--line)}
+html.phone:not(.land) .btns{grid-template-columns:repeat(4,1fr);gap:.4em}
+html.phone:not(.land) .btns button{padding:.3em .2em;font-size:.92em;line-height:1.15}
+/* short landscape: animation on the left, a narrow scrolling panel on the right */
+html.phone.land #panel{width:min(280px,36vw)}
+html.phone.land #bar{padding:.3em .8em}
+html.phone.land h1{font-size:15px}
 </style>
 </head>
 <body>
@@ -154,6 +203,7 @@ button:disabled{opacity:.38;cursor:default}
       <div class="seg"><button id="tFree" class="on">Freehand</button><button id="tLine">Line</button></div>
     </div>
 
+    <details id="more" open><summary>More controls</summary><div class="morebody">
     <div class="box ebox off" id="ebox">
       <h2><label class="switch"><input type="checkbox" id="cEnergy"> Energy</label></h2>
       <div class="plot" id="plot">
@@ -191,6 +241,7 @@ button:disabled{opacity:.38;cursor:default}
       <span>Speed, v</span><b id="rV">0.00 m/s</b>
       <span>g</span><b>9.8 m/s²</b>
     </div>
+    </div></details>
   </div>
 </div>
 
@@ -234,7 +285,25 @@ let strokeBase = 0, strokeFromTrack = false, lineEnd = null, hoverEnd = null;
 let everDrew = false;
 
 // ---------- coordinates ----------
+// ---------- screen-size handling ----------
+const REF_W = 1600, REF_H = 900, REF_FS = 19.25;   // reference window and its panel font size
+const phoneMQ = window.matchMedia('(max-width: 759px), (max-height: 500px) and (orientation: landscape)');
+let wasPhone = null;
+function layout() {
+  const W = window.innerWidth, H = window.innerHeight, phone = phoneMQ.matches;
+  const root = document.documentElement;
+  root.classList.toggle('phone', phone);
+  root.classList.toggle('land', phone && W > H);
+  // panel font size exactly as before on laptops: clamp(13px, 0.95vw + 0.45vh, 24px)
+  const fsNow = Math.min(24, Math.max(13, 0.0095 * W + 0.0045 * H));
+  const u = Math.min(W / REF_W, H / REF_H);
+  const z = phone ? 1 : Math.max(1, REF_FS * u / fsNow);   // only ever scales up
+  root.style.setProperty('--z', z.toFixed(4));
+  if (phone !== wasPhone) { const m = document.getElementById('more'); if (m) m.open = !phone; wasPhone = phone; }
+}
+
 function resize() {
+  layout();
   const r = cv.getBoundingClientRect();
   dpr = window.devicePixelRatio || 1;
   cw = r.width; ch = r.height;
@@ -970,6 +1039,9 @@ function frame(now) {
 }
 
 window.addEventListener('resize', resize);
+// the stage also changes size when "More controls" opens on a phone, or the iframe is resized
+const stageRO = new ResizeObserver(() => resize());
+stageRO.observe(document.getElementById('stage'));
 resize();
 cart.x = Math.min(1.5, W_m / 2);
 requestAnimationFrame(frame);
