@@ -310,6 +310,12 @@ function resize() {
   cv.width = Math.round(cw * dpr); cv.height = Math.round(ch * dpr);
   floorPy = ch - Math.max(26, ch * 0.075);
   S = (floorPy - Math.max(14, ch * 0.03)) / WORLD_H;
+  // if the drawing area got narrower than what is already drawn (a phone's "More controls" opening and
+  // closing, or a resized window/iframe), zoom out just enough to keep the whole track on screen
+  let need = 0;
+  if (track) need = Math.max(need, track.maxX);
+  for (const q of rawPts) need = Math.max(need, q.x);
+  if (need > 0 && cw / S < need + 0.15) S = cw / (need + 0.15);
   SV = S * WS;
   W_m = cw / S;
   if (cart.mode !== 'track') cart.x = clamp(cart.x, CART_W / 2, W_m - CART_W / 2);
@@ -735,7 +741,7 @@ function updateUI() {
   b.className = running ? 'pause' : 'go';
 }
 
-function snapshot() { return JSON.parse(JSON.stringify(cart)); }
+function snapshot() { return { cart: JSON.parse(JSON.stringify(cart)), faceT, faceC }; }
 
 function startRelease() {
   saved = snapshot();
@@ -751,7 +757,7 @@ $('bRelease').onclick = () => {
 };
 $('bReset').onclick = () => {
   if (!saved) return;
-  cart = JSON.parse(JSON.stringify(saved));
+  cart = JSON.parse(JSON.stringify(saved.cart)); faceT = saved.faceT; faceC = saved.faceC;
   if (cart.mode === 'track' && !track) { cart.mode = 'air'; }
   running = false; released = false; refE = null; lostE = 0; heatE = 0;
 };
@@ -763,7 +769,7 @@ $('bCreate').onclick = () => {
   if (wasOn) trackToAir();
   track = T; lastRaw = rawPts; rawPts = [];
   if (wasOn) { cart.vx = cart.vy = 0; dropCart(); }
-  released = false; refE = null; lostE = 0; heatE = 0;
+  released = false; refE = null; lostE = 0; heatE = 0; saved = null;   // the old release point was on the old track
 };
 $('bClear').onclick = () => {
   // stop the run and leave the cart where it is, so a new track can be drawn right away
@@ -772,9 +778,10 @@ $('bClear').onclick = () => {
   cart.vx = cart.vy = cart.v = 0; cart.cool = 0;
   if (cart.mode !== 'floor') setUpright();
   track = null; lastRaw = null; rawPts = [];
-  drawing = false; dragging = false;
+  drawing = false; dragging = false; activePointer = null;
   cv.style.cursor = 'crosshair';
   flashHint('Draw a new track, then press <b>Create</b>.');
+  resize();                                   // back to the normal scale if it had been zoomed out
 };
 
 $('sMass').oninput = e => { mass = +e.target.value; $('oMass').textContent = mass.toFixed(1) + ' kg'; };
@@ -787,6 +794,8 @@ $('sSmooth').oninput = e => {
     if (on) { trackToAir(); cart.vx = cart.vy = 0; }
     track = T;
     if (on) dropCart();
+    // the track changed, so a paused run can't simply resume: start fresh from here
+    running = false; released = false; refE = null; lostE = 0; heatE = 0; saved = null;
   }
 };
 $('sSpeed').oninput = e => { speedF = SPEEDS[+e.target.value]; $('oSpeed').textContent = speedF + '×'; };
@@ -848,7 +857,9 @@ window.addEventListener('keydown', e => {
   if (e.key === 'l' || e.key === 'L') setTool('line');
 });
 
+let activePointer = null;   // only one finger/pen/mouse at a time draws or drags
 cv.addEventListener('pointerdown', e => {
+  if (activePointer !== null) return;
   const w = evW(e);
   if (overCart(w)) {
     const f = cartFrame();
@@ -871,11 +882,13 @@ cv.addEventListener('pointerdown', e => {
     lineEnd = null;
     if (!everDrew) { everDrew = true; $('hint').style.opacity = 0; }
   } else return;
+  activePointer = e.pointerId;
   cv.setPointerCapture(e.pointerId);
   e.preventDefault();
 });
 
 cv.addEventListener('pointermove', e => {
+  if (activePointer !== null && e.pointerId !== activePointer) return;
   const w = evW(e);
   if (dragging) {
     cart.x = clamp(w.x - grabOff.x, CART_W / 2, W_m - CART_W / 2);
@@ -892,7 +905,9 @@ cv.addEventListener('pointermove', e => {
   }
 });
 
-function endPointer() {
+function endPointer(e) {
+  if (activePointer === null || e.pointerId !== activePointer) return;
+  activePointer = null;
   if (dragging) { dragging = false; dropCart(); cv.style.cursor = 'grab'; }
   if (drawing) {
     drawing = false;
@@ -908,6 +923,7 @@ function endPointer() {
 }
 cv.addEventListener('pointerup', endPointer);
 cv.addEventListener('pointercancel', endPointer);
+cv.addEventListener('lostpointercapture', endPointer);   // safety: never leave a pointer stuck
 
 // ---------- info circle ----------
 {
