@@ -579,7 +579,8 @@ function energies() {
 function draw() {
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.clearRect(0, 0, cw, ch);
-  ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, cw, floorPy);
+  { const gsky = ctx.createLinearGradient(0, 0, 0, floorPy); gsky.addColorStop(0, '#9fd3f3'); gsky.addColorStop(1, '#eef8fe');
+    ctx.fillStyle = gsky; ctx.fillRect(0, 0, cw, floorPy); }
 
   // height ruler
   ctx.fillStyle = '#8a92a6'; ctx.strokeStyle = '#8a92a6';
@@ -593,15 +594,16 @@ function draw() {
   }
   ctx.stroke();
 
-  // floor
-  ctx.fillStyle = '#c8ccd6'; ctx.fillRect(0, floorPy, cw, ch - floorPy);
-  ctx.save();
-  ctx.beginPath(); ctx.rect(0, floorPy, cw, ch - floorPy); ctx.clip();
-  ctx.strokeStyle = '#aeb3c0'; ctx.lineWidth = 1.5;
+  // floor (mowed grass stripes)
+  { const gg = ctx.createLinearGradient(0, floorPy, 0, ch); gg.addColorStop(0, '#78c45a'); gg.addColorStop(1, '#4f9a3d');
+    ctx.fillStyle = gg; ctx.fillRect(0, floorPy, cw, ch - floorPy); }
+  ctx.fillStyle = '#ffffff14';
+  for (let x = 0; x < cw; x += 80) ctx.fillRect(x, floorPy, 40, ch - floorPy);
+  ctx.strokeStyle = '#55a33f'; ctx.lineWidth = 1.6; ctx.lineCap = 'round';
   ctx.beginPath();
-  for (let x = -ch; x < cw + ch; x += 16) { ctx.moveTo(x, ch); ctx.lineTo(x + (ch - floorPy), floorPy); }
-  ctx.stroke(); ctx.restore();
-  ctx.strokeStyle = '#3a4152'; ctx.lineWidth = 3;
+  for (let x = 2, i = 0; x < cw; x += 5, i++) { const hh = 5 * (0.55 + 0.45 * ((i * 7) % 5) / 4); ctx.moveTo(x, floorPy + 2); ctx.lineTo(x + ((i % 3) - 1) * 1.5, floorPy - hh); }
+  ctx.stroke();
+  ctx.strokeStyle = '#3d7d2c'; ctx.lineWidth = 2.5;
   ctx.beginPath(); ctx.moveTo(0, floorPy); ctx.lineTo(cw, floorPy); ctx.stroke();
 
   // created track
