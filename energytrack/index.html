@@ -426,7 +426,7 @@ function hitTrack(x0, y0, x1, y1) {
 // Which way she faces, along the cart frame's +x (the tangent): +1 or -1.
 // faceC follows faceT smoothly so she visibly turns around.
 let faceT = 1, faceC = 1;
-const TURN_TIME = 0.6;                        // s for a full turn
+const TURN_TIME = 0.4;                        // s for a full turn
 function rebaseFace(ax, ay, bx, by) {
   // the frame's tangent changes from a to b: keep her facing the same way in the world
   if (ax * bx + ay * by < 0) { faceT = -faceT; faceC = -faceC; }
