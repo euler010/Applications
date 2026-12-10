@@ -1,0 +1,755 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Conservation of Energy: Track and Cart</title>
+<meta name="claude:search" content="Interactive physics simulation for conservation of energy. Students freehand-draw a track, smooth it into a curve, drag a cart onto it and release it while kinetic and gravitational potential energy bar graphs update live. Like a roller coaster or skate park energy simulator, with an option to keep the cart fixed to the track or let it fall off.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,400;0,500;0,600;0,700;1,700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#ffffff; --panel:#ffffff; --ink:#1d2433; --muted:#6b7386; --line:#d9deea;
+  --ke:#e8743b; --ug:#2f80c9; --tot:#7a5cc4; --accent:#2f80c9; --go:#2e9d5b;
+  --fs: clamp(13px, 0.95vw + 0.45vh, 24px);
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);
+  font-family:"Inter",system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;font-size:var(--fs);overflow:hidden}
+#app{display:flex;height:100vh;width:100vw}
+#stage{flex:1;position:relative;min-width:0}
+#c{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:crosshair}
+#hint{position:absolute;left:50%;top:42%;transform:translate(-50%,-50%);color:var(--muted);
+  font-size:1.35em;pointer-events:none;text-align:center;line-height:1.5;transition:opacity .4s}
+#panel{width:clamp(240px,25vw,460px);background:var(--panel);border-left:1px solid var(--line);
+  display:flex;flex-direction:column;padding:1em;gap:.85em;overflow-y:auto}
+h1{font-size:18px;margin:0;line-height:1.25}
+.sub{color:var(--muted);font-size:.85em;margin-top:.15em}
+.steps{font-size:.8em;color:var(--muted);margin:0;padding-left:1.2em;line-height:1.45}
+.btns{display:grid;grid-template-columns:1fr 1fr;gap:.5em}
+button{font:inherit;font-weight:600;padding:.6em .4em;border-radius:.5em;border:1px solid var(--line);
+  background:#eef2f9;color:var(--ink);cursor:pointer;touch-action:manipulation}
+button:hover:not(:disabled){filter:brightness(.96)}
+button.primary{background:var(--accent);color:#fff;border-color:var(--accent)}
+button.go{background:var(--go);color:#fff;border-color:var(--go)}
+button.pause{background:#d9932b;color:#fff;border-color:#d9932b}
+button:disabled{opacity:.38;cursor:default}
+.tools{display:flex;align-items:center;gap:.5em;font-size:.88em}
+.tools span{color:var(--muted);font-weight:600}
+.seg{display:flex;flex:1;border:1px solid var(--line);border-radius:.5em;overflow:hidden}
+.seg button{flex:1;border:0;border-radius:0;background:#fff;font-weight:600;padding:.45em .3em}
+.seg button+button{border-left:1px solid var(--line)}
+.seg button.on{background:var(--ink);color:#fff}
+.box{border:1px solid var(--line);border-radius:.6em;padding:.7em}
+.box h2{font-size:.9em;margin:0 0 .5em 0;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.04em}
+.plot{position:relative;display:flex;gap:.7em;height:clamp(140px,30vh,420px);
+  border-bottom:2px solid var(--ink);padding:0 .3em}
+.col{flex:1;position:relative;background:#f1f3f8;border-radius:.35em .35em 0 0}
+.fill{position:absolute;left:0;right:0;bottom:0;height:0;border-radius:.35em .35em 0 0}
+.fill.ke{background:var(--ke)} .fill.ug{background:var(--ug)} .fill.tot{background:var(--tot)}
+#ref{position:absolute;left:0;right:0;border-top:2px dashed #444;display:none;pointer-events:none}
+#ref span{position:absolute;right:0;top:-1.4em;font-size:.7em;color:#444;background:#fffc;padding:0 .2em}
+.labs{display:flex;gap:.7em;padding:.35em .3em 0}
+.labs div{flex:1;text-align:center;font-weight:700;line-height:1.25}
+.labs small{display:block;font-weight:500;color:var(--muted);font-size:.8em}
+#lost{font-size:.78em;color:#a1462b;margin-top:.5em;display:none;line-height:1.35}
+.read{display:grid;grid-template-columns:auto 1fr;gap:.2em .8em;font-size:.9em}
+.read b{font-variant-numeric:tabular-nums;text-align:right}
+.ctl{display:grid;grid-template-columns:auto 1fr auto;gap:.45em .6em;align-items:center;font-size:.88em}
+.ctl input[type=range]{width:100%}
+.ctl output{font-variant-numeric:tabular-nums;min-width:3.6em;text-align:right}
+.chk{display:flex;flex-wrap:wrap;gap:.3em 1em;font-size:.88em;margin-top:.5em}
+.chk label{display:flex;align-items:center;gap:.3em;cursor:pointer}
+.note{font-size:.75em;color:var(--muted);line-height:1.4}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="stage">
+    <canvas id="c"></canvas>
+    <div id="hint">Draw a track with your mouse or finger,<br>then press <b>Create</b>.</div>
+  </div>
+  <div id="panel">
+    <div class="btns">
+      <button id="bCreate" class="primary">Create</button>
+      <button id="bRelease" class="go">Release</button>
+      <button id="bReset">Reset Cart</button>
+      <button id="bClear">Clear Track</button>
+    </div>
+    <div class="tools"><span>Draw tool</span>
+      <div class="seg"><button id="tFree" class="on">Freehand</button><button id="tLine">Line</button></div>
+    </div>
+
+    <div class="box">
+      <h2>Energy</h2>
+      <div class="plot" id="plot">
+        <div class="col"><div class="fill ke" id="fKE"></div></div>
+        <div class="col"><div class="fill ug" id="fUG"></div></div>
+        <div class="col"><div class="fill tot" id="fTOT"></div></div>
+        <div id="ref"><span>E at release</span></div>
+      </div>
+      <div class="labs">
+        <div>KE<small id="vKE">0.0 J</small></div>
+        <div>U<sub>g</sub><small id="vUG">0.0 J</small></div>
+        <div>Total<small id="vTOT">0.0 J</small></div>
+      </div>
+      <div id="lost"></div>
+    </div>
+
+    <div class="box read">
+      <span>Height, h</span><b id="rH">0.00 m</b>
+      <span>Speed, v</span><b id="rV">0.00 m/s</b>
+      <span>g</span><b>9.8 m/s²</b>
+    </div>
+
+    <div class="box">
+      <div class="ctl">
+        <label for="sMass">Mass</label><input id="sMass" type="range" min="0.5" max="5" step="0.5" value="1"><output id="oMass">1.0 kg</output>
+        <label for="sSmooth">Smoothing</label><input id="sSmooth" type="range" min="1" max="5" step="1" value="5"><output id="oSmooth">Very high</output>
+        <label for="sSpeed">Playback</label><input id="sSpeed" type="range" min="0" max="3" step="1" value="3"><output id="oSpeed">1×</output>
+      </div>
+      <div class="chk">
+        <label><input type="checkbox" id="cVel" checked> Velocity vector</label>
+        <label><input type="checkbox" id="cHeight" checked> Height line</label>
+        <label><input type="checkbox" id="cFix" checked> Fix to track</label>
+        <label><input type="checkbox" id="cElastic"> Elastic collisions</label>
+      </div>
+    </div>
+    <div class="note">Height is measured from the floor (U<sub>g</sub> = 0 at the floor). The track is frictionless. With <b>Fix to track</b> checked, the cart stays on the track like a roller-coaster car until it runs off an end; unchecked, it falls off wherever the track can no longer hold it (for example, near the top of a loop if it is too slow). If the cart lands on a surface from the air, it keeps only the part of its velocity along that surface, so some energy is lost in the impact. With <b>Elastic collisions</b> checked, it bounces off the floor and track instead, losing no energy, and settles onto a surface once its bounces become very small. Walls are always elastic.</div>
+  </div>
+</div>
+
+<script>
+(() => {
+'use strict';
+const G = 9.8, WORLD_H = 10;                 // metres of workspace above the floor
+const CART_W = 0.7, CART_H = 0.3, WHEEL_R = 0.09, BODY_Y = WHEEL_R * 1.7;
+const SNAP = 0.35;                            // m: dropping the cart this close to the track snaps it on
+const SMOOTH_PASSES = [4, 10, 22, 40, 65];
+const SMOOTH_NAMES = ['Very low', 'Low', 'Medium', 'High', 'Very high'];
+const SPEEDS = [0.25, 0.5, 0.75, 1];
+
+const cv = document.getElementById('c'), ctx = cv.getContext('2d');
+const $ = id => document.getElementById(id);
+
+let cw = 0, ch = 0, dpr = 1, S = 50, floorPy = 0, W_m = 10;
+
+// ---------- state ----------
+let rawPts = [];          // freehand stroke (world coords), not yet created
+let lastRaw = null;       // stroke used for the current track (so smoothing can be changed)
+let track = null;
+let cart = { mode: 'floor', x: 1.5, y: 0, vx: 0, vy: 0, s: 0, v: 0, side: 1,
+             tx: 1, ty: 0, ux: 0, uy: 1, cool: 0 };
+let running = false, released = false;
+let E0 = 0;               // specific mechanical energy (J/kg) used by the integrator
+let refE = null;          // specific energy at release (J/kg)
+let lostE = 0;            // specific energy lost in impacts (J/kg)
+let saved = null;         // cart state at release, for Reset
+let mass = 1, speedF = 1;
+let drawing = false, dragging = false, grabOff = { x: 0, y: 0 };
+let tool = 'free';        // 'free' or 'line'
+let strokeBase = 0, strokeFromTrack = false, lineEnd = null, hoverEnd = null;
+let everDrew = false;
+
+// ---------- coordinates ----------
+function resize() {
+  const r = cv.getBoundingClientRect();
+  dpr = window.devicePixelRatio || 1;
+  cw = r.width; ch = r.height;
+  cv.width = Math.round(cw * dpr); cv.height = Math.round(ch * dpr);
+  floorPy = ch - Math.max(26, ch * 0.075);
+  S = (floorPy - Math.max(14, ch * 0.03)) / WORLD_H;
+  W_m = cw / S;
+  if (cart.mode !== 'track') cart.x = clamp(cart.x, CART_W / 2, W_m - CART_W / 2);
+}
+const toPx = (x, y) => [x * S, floorPy - y * S];
+const toW = (px, py) => ({ x: px / S, y: (floorPy - py) / S });
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+
+// ---------- track building ----------
+function resample(pts, ds) {
+  if (pts.length < 2) return pts.slice();
+  const out = [{ x: pts[0].x, y: pts[0].y }];
+  let need = ds;
+  for (let i = 1; i < pts.length; i++) {
+    let a = { x: pts[i - 1].x, y: pts[i - 1].y };
+    const b = pts[i];
+    let seg = Math.hypot(b.x - a.x, b.y - a.y);
+    while (seg >= need) {
+      const t = need / seg;
+      const p = { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t };
+      out.push(p); a = p;
+      seg = Math.hypot(b.x - a.x, b.y - a.y);
+      need = ds;
+    }
+    need -= seg;
+  }
+  const L = pts[pts.length - 1], o = out[out.length - 1];
+  if (Math.hypot(L.x - o.x, L.y - o.y) > ds * 0.3) out.push({ x: L.x, y: L.y });
+  return out;
+}
+
+function buildTrack(raw) {
+  let p = resample(raw, 0.05);
+  if (p.length < 4) return null;
+  const passes = SMOOTH_PASSES[+$('sSmooth').value - 1];
+  for (let k = 0; k < passes; k++) {
+    const q = p.map(o => ({ x: o.x, y: o.y }));
+    for (let i = 1; i < p.length - 1; i++) {
+      q[i].x = (p[i - 1].x + 2 * p[i].x + p[i + 1].x) / 4;
+      q[i].y = (p[i - 1].y + 2 * p[i].y + p[i + 1].y) / 4;
+    }
+    p = q;
+  }
+  p.forEach(o => { o.y = clamp(o.y, 0, WORLD_H); o.x = clamp(o.x, 0, W_m); });
+  p = resample(p, 0.02);
+  const n = p.length;
+  if (n < 5) return null;
+  const T = { n, x: new Float64Array(n), y: new Float64Array(n), s: new Float64Array(n),
+              tx: new Float64Array(n), ty: new Float64Array(n), L: 0,
+              minX: Infinity, maxX: -Infinity, minY: Infinity, maxY: -Infinity };
+  for (let i = 0; i < n; i++) {
+    T.x[i] = p[i].x; T.y[i] = p[i].y;
+    if (i) T.s[i] = T.s[i - 1] + Math.hypot(p[i].x - p[i - 1].x, p[i].y - p[i - 1].y);
+    T.minX = Math.min(T.minX, p[i].x); T.maxX = Math.max(T.maxX, p[i].x);
+    T.minY = Math.min(T.minY, p[i].y); T.maxY = Math.max(T.maxY, p[i].y);
+  }
+  T.L = T.s[n - 1];
+  if (T.L < 0.4) return null;
+  for (let i = 0; i < n; i++) {
+    const a = Math.max(0, i - 2), b = Math.min(n - 1, i + 2);
+    let dx = T.x[b] - T.x[a], dy = T.y[b] - T.y[a];
+    const m = Math.hypot(dx, dy) || 1;
+    T.tx[i] = dx / m; T.ty[i] = dy / m;
+  }
+  return T;
+}
+
+function trackAt(s) {
+  const T = track;
+  s = clamp(s, 0, T.L);
+  let lo = 0, hi = T.n - 1;
+  while (hi - lo > 1) { const m = (lo + hi) >> 1; if (T.s[m] <= s) lo = m; else hi = m; }
+  const d = (T.s[hi] - T.s[lo]) || 1e-9, f = (s - T.s[lo]) / d;
+  let tx = T.tx[lo] + (T.tx[hi] - T.tx[lo]) * f, ty = T.ty[lo] + (T.ty[hi] - T.ty[lo]) * f;
+  const m = Math.hypot(tx, ty) || 1;
+  return { x: T.x[lo] + (T.x[hi] - T.x[lo]) * f, y: T.y[lo] + (T.y[hi] - T.y[lo]) * f, tx: tx / m, ty: ty / m };
+}
+
+function curvAt(s) {
+  // curvature vector dT/ds, from tangents a short distance either side
+  const h = 0.06, s0 = Math.max(0, s - h), s1 = Math.min(track.L, s + h);
+  const a = trackAt(s0), b = trackAt(s1), d = (s1 - s0) || 1e-9;
+  return { kx: (b.tx - a.tx) / d, ky: (b.ty - a.ty) / d };
+}
+
+function nearestOnTrack(x, y) {
+  const T = track; let best = Infinity, bi = 0;
+  for (let i = 0; i < T.n; i++) {
+    const d = (T.x[i] - x) ** 2 + (T.y[i] - y) ** 2;
+    if (d < best) { best = d; bi = i; }
+  }
+  return { s: T.s[bi], d: Math.sqrt(best) };
+}
+
+function hitTrack(x0, y0, x1, y1) {
+  const T = track;
+  const mnx = Math.min(x0, x1), mxx = Math.max(x0, x1), mny = Math.min(y0, y1), mxy = Math.max(y0, y1);
+  if (mxx < T.minX || mnx > T.maxX || mxy < T.minY || mny > T.maxY) return null;
+  let best = null;
+  const rx = x1 - x0, ry = y1 - y0;
+  for (let i = 0; i < T.n - 1; i++) {
+    const cx = T.x[i], cy = T.y[i], dx = T.x[i + 1], dy = T.y[i + 1];
+    if (Math.max(cx, dx) < mnx || Math.min(cx, dx) > mxx || Math.max(cy, dy) < mny || Math.min(cy, dy) > mxy) continue;
+    const sx = dx - cx, sy = dy - cy, den = rx * sy - ry * sx;
+    if (Math.abs(den) < 1e-14) continue;
+    const t = ((cx - x0) * sy - (cy - y0) * sx) / den;
+    const u = ((cx - x0) * ry - (cy - y0) * rx) / den;
+    if (t >= 0 && t <= 1 && u >= 0 && u <= 1 && (!best || t < best.t)) best = { t, i, u };
+  }
+  return best;
+}
+
+// ---------- cart helpers ----------
+function setUpright() { cart.tx = 1; cart.ty = 0; cart.ux = 0; cart.uy = 1; }
+
+function cartFrame() {
+  if (cart.mode === 'track' && track) {
+    const p = trackAt(cart.s);
+    return { x: p.x, y: p.y, tx: p.tx, ty: p.ty, ux: -p.ty * cart.side, uy: p.tx * cart.side,
+             vx: cart.v * p.tx, vy: cart.v * p.ty };
+  }
+  return { x: cart.x, y: cart.y, tx: cart.tx, ty: cart.ty, ux: cart.ux, uy: cart.uy, vx: cart.vx, vy: cart.vy };
+}
+
+function placeOnTrack(s, fromX, fromY, preferUp) {
+  const p = trackAt(s), nx = -p.ty, ny = p.tx;
+  const d = (fromX - p.x) * nx + (fromY - p.y) * ny;
+  cart.side = (preferUp || Math.abs(d) < 0.02) ? (ny >= 0 ? 1 : -1) : (d > 0 ? 1 : -1);
+  cart.mode = 'track'; cart.s = s;
+}
+
+function trackToAir() {
+  const f = cartFrame();
+  Object.assign(cart, { mode: 'air', x: f.x, y: f.y, vx: f.vx, vy: f.vy, tx: f.tx, ty: f.ty, ux: f.ux, uy: f.uy, cool: 0.06 });
+}
+
+const SETTLE = 0.3;        // m/s: elastic mode settles onto a surface when the speed into it is below this
+const elastic = () => $('cElastic').checked;
+
+function landOnTrack(hit, x0, y0, preferUp, rolling) {
+  const T = track, i = hit.i;
+  const s = T.s[i] + hit.u * (T.s[i + 1] - T.s[i]);
+  const p = trackAt(s);
+  let vt = cart.vx * p.tx + cart.vy * p.ty;
+  const sp2 = cart.vx * cart.vx + cart.vy * cart.vy, sp = Math.sqrt(sp2);
+  if (elastic()) {
+    const nx = -p.ty, ny = p.tx, vn = cart.vx * nx + cart.vy * ny;
+    if (!rolling && Math.abs(vn) >= SETTLE) {
+      // elastic bounce: reverse the velocity component perpendicular to the track
+      cart.vx -= 2 * vn * nx; cart.vy -= 2 * vn * ny;
+      const side = (x0 - p.x) * nx + (y0 - p.y) * ny >= 0 ? 1 : -1;
+      cart.x = p.x + side * nx * 0.003; cart.y = Math.max(0, p.y + side * ny * 0.003);
+      cart.cool = 0.02;
+      return;
+    }
+    // gentle contact (or rolling onto the track from the floor): keep the full speed, directed along the track
+    vt = (Math.sign(vt) || 1) * sp;
+  } else lostE += 0.5 * (sp2 - vt * vt);
+  placeOnTrack(s, x0, y0, preferUp);
+  cart.v = vt;
+  E0 = 0.5 * vt * vt + G * p.y;
+}
+
+function walls() {
+  const lo = CART_W / 2, hi = W_m - CART_W / 2;
+  if (cart.x < lo) { cart.x = lo; cart.vx = Math.abs(cart.vx); }
+  if (cart.x > hi) { cart.x = hi; cart.vx = -Math.abs(cart.vx); }
+}
+
+// ---------- physics ----------
+function step(dt) {
+  if (cart.mode === 'track') {
+    let p = trackAt(cart.s);
+    const a = -G * p.ty;                     // tangential acceleration on a frictionless track
+    cart.v += a * dt;
+    cart.s += cart.v * dt;
+    if (cart.s < 0 || cart.s > track.L) {    // ran off an end of the track
+      cart.s = clamp(cart.s, 0, track.L);
+      trackToAir();
+      return;
+    }
+    p = trackAt(cart.s);
+    const tgt = 2 * (E0 - G * p.y);          // keep KE + U_g fixed (removes integration drift)
+    if (tgt > 0) cart.v = (Math.sign(cart.v) || Math.sign(a) || 1) * Math.sqrt(tgt);
+    if (!$('cFix').checked) {
+      // normal force per unit mass along the cart's "up" (away from the track): N/m = v^2 (k . u) + g u_y
+      const ux = -p.ty * cart.side, uy = p.tx * cart.side, k = curvAt(cart.s);
+      const nPerM = cart.v * cart.v * (k.kx * ux + k.ky * uy) + G * uy;
+      if (nPerM < 0) { trackToAir(); return; }   // track can only push, so the cart leaves it
+    }
+  } else if (cart.mode === 'air') {
+    const x0 = cart.x, y0 = cart.y;
+    cart.vy -= G * dt;
+    cart.x += cart.vx * dt; cart.y += cart.vy * dt;
+    const sp2 = cart.vx * cart.vx + cart.vy * cart.vy, tgt = 2 * (E0 - G * cart.y);
+    if (tgt > 0 && sp2 > 1e-10) { const k = Math.sqrt(tgt / sp2); cart.vx *= k; cart.vy *= k; }
+    walls();
+    if (cart.cool > 0) cart.cool -= dt;
+    else if (track) {
+      const hit = hitTrack(x0, y0, cart.x, cart.y);
+      if (hit) { landOnTrack(hit, x0, y0, false, false); return; }
+    }
+    if (cart.y <= 0 && elastic() && Math.abs(cart.vy) >= SETTLE) {
+      cart.y = -cart.y; cart.vy = Math.abs(cart.vy);   // elastic bounce off the floor
+    } else if (cart.y <= 0 && elastic()) {
+      // gentle contact: settle onto the floor keeping the full speed, directed horizontally
+      const sp = Math.hypot(cart.vx, cart.vy);
+      cart.y = 0; cart.vy = 0; cart.mode = 'floor';
+      if (Math.abs(cart.vx) > 1e-6) cart.vx = Math.sign(cart.vx) * sp; else lostE += 0.5 * sp * sp;
+      E0 = 0.5 * cart.vx * cart.vx;
+      setUpright();
+    } else if (cart.y <= 0) {                 // lands on the floor: vertical motion is stopped
+      cart.y = 0;
+      lostE += 0.5 * cart.vy * cart.vy;
+      cart.vy = 0; cart.mode = 'floor';
+      E0 = 0.5 * cart.vx * cart.vx;
+      setUpright();
+    }
+  } else if (cart.mode === 'floor') {
+    const x0 = cart.x;
+    cart.x += cart.vx * dt;
+    walls();
+    if (cart.cool > 0) cart.cool -= dt;
+    else if (track && Math.abs(cart.vx) > 1e-6) {
+      const hit = hitTrack(x0, 0.003, cart.x, 0.003);
+      if (hit) landOnTrack(hit, x0, 0.003, true, true);
+    }
+  }
+}
+
+// ---------- energy ----------
+function energies() {
+  const f = cartFrame();
+  const v2 = f.vx * f.vx + f.vy * f.vy;
+  const h = Math.max(0, f.y);
+  return { h, v: Math.sqrt(v2), ke: 0.5 * mass * v2, ug: mass * G * h };
+}
+
+// ---------- drawing ----------
+function draw() {
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, cw, ch);
+  ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, cw, floorPy);
+
+  // height ruler
+  ctx.fillStyle = '#8a92a6'; ctx.strokeStyle = '#8a92a6';
+  ctx.font = `${Math.max(10, S * 0.24)}px Inter, system-ui, sans-serif`;
+  ctx.textBaseline = 'middle';
+  ctx.beginPath();
+  for (let m = 1; m <= WORLD_H; m++) {
+    const y = floorPy - m * S;
+    ctx.moveTo(0, y); ctx.lineTo(8, y);
+    ctx.fillText(m + ' m', 11, y);
+  }
+  ctx.stroke();
+
+  // floor
+  ctx.fillStyle = '#c8ccd6'; ctx.fillRect(0, floorPy, cw, ch - floorPy);
+  ctx.save();
+  ctx.beginPath(); ctx.rect(0, floorPy, cw, ch - floorPy); ctx.clip();
+  ctx.strokeStyle = '#aeb3c0'; ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  for (let x = -ch; x < cw + ch; x += 16) { ctx.moveTo(x, ch); ctx.lineTo(x + (ch - floorPy), floorPy); }
+  ctx.stroke(); ctx.restore();
+  ctx.strokeStyle = '#3a4152'; ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.moveTo(0, floorPy); ctx.lineTo(cw, floorPy); ctx.stroke();
+
+  // created track
+  if (track) {
+    const T = track;
+    ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    const path = () => { ctx.beginPath(); for (let i = 0; i < T.n; i++) { const [px, py] = toPx(T.x[i], T.y[i]); i ? ctx.lineTo(px, py) : ctx.moveTo(px, py); } };
+    path(); ctx.strokeStyle = '#2b3140'; ctx.lineWidth = Math.max(5, S * 0.1); ctx.stroke();
+    path(); ctx.strokeStyle = '#8f99ad'; ctx.lineWidth = Math.max(1.5, S * 0.03); ctx.stroke();
+  }
+  // raw stroke
+  if (rawPts.length > 1) {
+    ctx.setLineDash([7, 6]); ctx.strokeStyle = '#7a86a0'; ctx.lineWidth = 2.5; ctx.lineCap = 'round';
+    ctx.beginPath();
+    rawPts.forEach((p, i) => { const [px, py] = toPx(p.x, p.y); i ? ctx.lineTo(px, py) : ctx.moveTo(px, py); });
+    ctx.stroke(); ctx.setLineDash([]);
+  }
+  // line tool preview
+  if (drawing && tool === 'line' && lineEnd && rawPts.length) {
+    const a = toPx(rawPts[rawPts.length - 1].x, rawPts[rawPts.length - 1].y), b = toPx(lineEnd.x, lineEnd.y);
+    ctx.strokeStyle = '#2f80c9'; ctx.lineWidth = 2.5; ctx.setLineDash([7, 6]);
+    ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke(); ctx.setLineDash([]);
+    ctx.fillStyle = '#2f80c9'; ctx.beginPath(); ctx.arc(b[0], b[1], 4, 0, Math.PI * 2); ctx.fill();
+  }
+  // ends you can continue from
+  if (!running && !dragging) {
+    for (const e of drawEnds()) {
+      const [px, py] = toPx(e.x, e.y), hot = hoverEnd && hoverEnd.x === e.x && hoverEnd.y === e.y;
+      ctx.strokeStyle = hot ? '#2f80c9' : '#9aa3b5'; ctx.lineWidth = hot ? 3 : 2; ctx.fillStyle = '#fff';
+      ctx.beginPath(); ctx.arc(px, py, hot ? 8 : 5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    }
+  }
+
+  const f = cartFrame();
+  const [cx, cy] = toPx(f.x, f.y);
+
+  // snap preview while dragging
+  if (dragging && track) {
+    const n = nearestOnTrack(f.x, f.y);
+    if (n.d < SNAP) {
+      const p = trackAt(n.s), [sx, sy] = toPx(p.x, p.y);
+      ctx.strokeStyle = '#2e9d5b'; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.arc(sx, sy, S * 0.22, 0, Math.PI * 2); ctx.stroke();
+    }
+  }
+
+  // height line
+  if ($('cHeight').checked && f.y > 0.02) {
+    ctx.strokeStyle = '#2f80c9'; ctx.setLineDash([5, 5]); ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx, floorPy); ctx.stroke(); ctx.setLineDash([]);
+    ctx.font = `600 ${Math.max(12, S * 0.28)}px Inter, system-ui, sans-serif`;
+    const txt = 'h = ' + f.y.toFixed(2) + ' m';
+    const tw = ctx.measureText(txt).width, ty = (cy + floorPy) / 2;
+    const tx = cx + 8 + tw > cw ? cx - 8 - tw : cx + 8;
+    ctx.fillStyle = '#ffffffd0'; ctx.fillRect(tx - 3, ty - S * 0.2, tw + 6, S * 0.4);
+    ctx.fillStyle = '#2f80c9'; ctx.textBaseline = 'middle'; ctx.fillText(txt, tx, ty);
+  }
+
+  // cart (drawn in metres in its own frame: x along the surface, y "up" off the surface)
+  ctx.save();
+  ctx.setTransform(dpr * f.tx * S, -dpr * f.ty * S, dpr * f.ux * S, -dpr * f.uy * S, dpr * cx, dpr * cy);
+  ctx.fillStyle = '#00000022';
+  ctx.beginPath(); ctx.ellipse(0, 0.01, CART_W * 0.45, 0.03, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#d6453a'; ctx.strokeStyle = '#7d211a'; ctx.lineWidth = 0.025;
+  ctx.beginPath(); roundRect(-CART_W / 2, BODY_Y, CART_W, CART_H, 0.06); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = '#ffffff55';
+  ctx.beginPath(); roundRect(-CART_W / 2 + 0.06, BODY_Y + CART_H * 0.55, CART_W - 0.12, CART_H * 0.22, 0.03); ctx.fill();
+  for (const wx of [-CART_W * 0.3, CART_W * 0.3]) {
+    ctx.fillStyle = '#262a33'; ctx.beginPath(); ctx.arc(wx, WHEEL_R, WHEEL_R, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#c9ced8'; ctx.beginPath(); ctx.arc(wx, WHEEL_R, WHEEL_R * 0.4, 0, Math.PI * 2); ctx.fill();
+  }
+  ctx.restore();
+
+  // velocity vector
+  if ($('cVel').checked) {
+    const sp = Math.hypot(f.vx, f.vy);
+    if (sp > 0.05) {
+      const mid = BODY_Y + CART_H / 2;
+      const [ox, oy] = toPx(f.x + f.ux * mid, f.y + f.uy * mid);
+      const k = 0.22 * S;                    // px per (m/s)
+      const ex = ox + f.vx * k, ey = oy - f.vy * k;
+      arrow(ox, oy, ex, ey, '#1f9d55');
+      ctx.font = `italic 700 ${Math.max(12, S * 0.3)}px Inter, system-ui, sans-serif`;
+      ctx.fillStyle = '#1f9d55'; ctx.textBaseline = 'middle';
+      ctx.fillText('v', ex + 6, ey - 8);
+    }
+  }
+}
+
+function roundRect(x, y, w, h, r) {
+  ctx.moveTo(x + r, y); ctx.lineTo(x + w - r, y); ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+  ctx.lineTo(x + w, y + h - r); ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+  ctx.lineTo(x + r, y + h); ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+  ctx.lineTo(x, y + r); ctx.quadraticCurveTo(x, y, x + r, y); ctx.closePath();
+}
+
+function arrow(x0, y0, x1, y1, col) {
+  const a = Math.atan2(y1 - y0, x1 - x0), L = Math.hypot(x1 - x0, y1 - y0), hd = Math.min(14, L * 0.45);
+  ctx.strokeStyle = col; ctx.fillStyle = col; ctx.lineWidth = 3.5; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1 - Math.cos(a) * hd * 0.6, y1 - Math.sin(a) * hd * 0.6); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(x1, y1);
+  ctx.lineTo(x1 - hd * Math.cos(a - 0.45), y1 - hd * Math.sin(a - 0.45));
+  ctx.lineTo(x1 - hd * Math.cos(a + 0.45), y1 - hd * Math.sin(a + 0.45));
+  ctx.closePath(); ctx.fill();
+}
+
+// ---------- UI ----------
+function updateUI() {
+  const e = energies(), tot = e.ke + e.ug;
+  const ref = refE !== null ? refE * mass : null;
+  const max = Math.max(ref !== null ? ref : tot, 0.5) * 1.15;
+  const pct = v => clamp(v / max * 100, 0, 100) + '%';
+  $('fKE').style.height = pct(e.ke); $('fUG').style.height = pct(e.ug); $('fTOT').style.height = pct(tot);
+  $('vKE').textContent = e.ke.toFixed(1) + ' J';
+  $('vUG').textContent = e.ug.toFixed(1) + ' J';
+  $('vTOT').textContent = tot.toFixed(1) + ' J';
+  const refEl = $('ref');
+  if (ref !== null) { refEl.style.display = 'block'; refEl.style.bottom = pct(ref); } else refEl.style.display = 'none';
+  const lostEl = $('lost');
+  if (refE !== null && lostE > 0.005 * Math.max(refE, 0.1)) {
+    lostEl.style.display = 'block';
+    lostEl.textContent = (lostE * mass).toFixed(1) + ' J of mechanical energy was lost when the cart hit a surface (inelastic landing).';
+  } else lostEl.style.display = 'none';
+  $('rH').textContent = e.h.toFixed(2) + ' m';
+  $('rV').textContent = e.v.toFixed(2) + ' m/s';
+
+  $('bCreate').disabled = running || rawPts.length < 2;
+  $('bReset').disabled = !saved;
+  $('bClear').disabled = !track && rawPts.length < 2;
+  $('sSmooth').disabled = running;
+  const b = $('bRelease');
+  const label = !released ? 'Release' : running ? 'Pause' : 'Resume';
+  if (b.textContent !== label) b.textContent = label;
+  b.className = running ? 'pause' : 'go';
+}
+
+function snapshot() { return JSON.parse(JSON.stringify(cart)); }
+
+function startRelease() {
+  saved = snapshot();
+  const f = cartFrame();
+  E0 = 0.5 * (f.vx * f.vx + f.vy * f.vy) + G * f.y;
+  refE = E0; lostE = 0;
+  released = true; running = true;
+}
+
+$('bRelease').onclick = () => {
+  if (!released) startRelease();
+  else running = !running;
+};
+$('bReset').onclick = () => {
+  if (!saved) return;
+  cart = JSON.parse(JSON.stringify(saved));
+  if (cart.mode === 'track' && !track) { cart.mode = 'air'; }
+  running = false; released = false; refE = null; lostE = 0;
+};
+$('bCreate').onclick = () => {
+  if (rawPts.length < 2) return;
+  const T = buildTrack(rawPts);
+  if (!T) { flashHint('That track is too short. Draw a longer one.'); return; }
+  const wasOn = cart.mode === 'track' && track;
+  if (wasOn) trackToAir();
+  track = T; lastRaw = rawPts; rawPts = [];
+  if (wasOn) { cart.vx = cart.vy = 0; dropCart(); }
+  released = false; refE = null; lostE = 0;
+};
+$('bClear').onclick = () => {
+  // stop the run and leave the cart where it is, so a new track can be drawn right away
+  if (cart.mode === 'track' && track) trackToAir();
+  running = false; released = false; refE = null; lostE = 0; saved = null;
+  cart.vx = cart.vy = cart.v = 0; cart.cool = 0;
+  if (cart.mode !== 'floor') setUpright();
+  track = null; lastRaw = null; rawPts = [];
+  drawing = false; dragging = false;
+  cv.style.cursor = 'crosshair';
+  flashHint('Draw a new track, then press <b>Create</b>.');
+};
+
+$('sMass').oninput = e => { mass = +e.target.value; $('oMass').textContent = mass.toFixed(1) + ' kg'; };
+$('sSmooth').oninput = e => {
+  $('oSmooth').textContent = SMOOTH_NAMES[+e.target.value - 1];
+  if (track && lastRaw && !running) {
+    const T = buildTrack(lastRaw);
+    if (!T) return;
+    const on = cart.mode === 'track';
+    if (on) { trackToAir(); cart.vx = cart.vy = 0; }
+    track = T;
+    if (on) dropCart();
+  }
+};
+$('sSpeed').oninput = e => { speedF = SPEEDS[+e.target.value]; $('oSpeed').textContent = speedF + '×'; };
+
+let hintTimer = null;
+function flashHint(msg) {
+  const h = $('hint'); h.innerHTML = msg; h.style.opacity = 1;
+  clearTimeout(hintTimer); hintTimer = setTimeout(() => { h.style.opacity = 0; }, 2200);
+}
+
+// ---------- pointer: draw track or drag cart ----------
+function evW(e) { const r = cv.getBoundingClientRect(); return toW(e.clientX - r.left, e.clientY - r.top); }
+
+function overCart(w) {
+  const f = cartFrame(), mid = BODY_Y + CART_H / 2;
+  const cx = f.x + f.ux * mid, cy = f.y + f.uy * mid;
+  return Math.hypot(w.x - cx, w.y - cy) < Math.max(0.55, 26 / S);
+}
+
+function dropCart() {
+  // decide where the cart ends up after being placed at (cart.x, cart.y)
+  cart.vx = 0; cart.vy = 0; cart.v = 0; cart.cool = 0;
+  if (track) {
+    const n = nearestOnTrack(cart.x, cart.y);
+    if (n.d < SNAP) { placeOnTrack(n.s, cart.x, cart.y, false); return; }
+  }
+  setUpright();
+  if (cart.y < 0.06) { cart.y = 0; cart.mode = 'floor'; } else cart.mode = 'air';
+}
+
+// endpoints a new stroke can continue from: the uncreated drawing, or else the created track
+function drawEnds() {
+  const src = rawPts.length > 1 ? rawPts : (track && lastRaw ? lastRaw : null);
+  return src ? [src[src.length - 1], src[0]] : [];
+}
+function nearEnd(p) {
+  const tol = 22 / S;
+  for (const e of drawEnds()) if (Math.hypot(p.x - e.x, p.y - e.y) < tol) return e;
+  return null;
+}
+function clampW(w) { return { x: clamp(w.x, 0, W_m), y: clamp(w.y, 0, WORLD_H) }; }
+function lineTarget(w) {
+  // snap nearly horizontal / vertical lines (within 3 degrees) to exact
+  const a = rawPts[rawPts.length - 1], p = clampW(w);
+  const dx = p.x - a.x, dy = p.y - a.y, t = Math.tan(3 * Math.PI / 180);
+  if (Math.abs(dy) < Math.abs(dx) * t) p.y = a.y;
+  else if (Math.abs(dx) < Math.abs(dy) * t) p.x = a.x;
+  return p;
+}
+function setTool(t) {
+  tool = t;
+  $('tFree').classList.toggle('on', t === 'free'); $('tLine').classList.toggle('on', t === 'line');
+}
+$('tFree').onclick = () => setTool('free');
+$('tLine').onclick = () => setTool('line');
+window.addEventListener('keydown', e => {
+  if (e.target.tagName === 'INPUT') return;
+  if (e.key === 'f' || e.key === 'F') setTool('free');
+  if (e.key === 'l' || e.key === 'L') setTool('line');
+});
+
+cv.addEventListener('pointerdown', e => {
+  const w = evW(e);
+  if (overCart(w)) {
+    const f = cartFrame();
+    dragging = true; running = false; released = false; refE = null; lostE = 0;
+    grabOff = { x: w.x - f.x, y: w.y - f.y };
+    Object.assign(cart, { mode: 'drag', x: f.x, y: f.y, vx: 0, vy: 0 });
+    setUpright();
+    cv.style.cursor = 'grabbing';
+  } else if (!running) {
+    drawing = true;
+    const p = clampW(w), end = nearEnd(p);
+    strokeFromTrack = false;
+    if (end) {
+      // continue the existing drawing (or the created track) from the end that was grabbed
+      const src = rawPts.length > 1 ? rawPts : lastRaw;
+      strokeFromTrack = src !== rawPts;
+      rawPts = end === src[0] ? src.slice().reverse() : src.slice();
+    } else rawPts = [p];
+    strokeBase = rawPts.length;
+    lineEnd = null;
+    if (!everDrew) { everDrew = true; $('hint').style.opacity = 0; }
+  } else return;
+  cv.setPointerCapture(e.pointerId);
+  e.preventDefault();
+});
+
+cv.addEventListener('pointermove', e => {
+  const w = evW(e);
+  if (dragging) {
+    cart.x = clamp(w.x - grabOff.x, CART_W / 2, W_m - CART_W / 2);
+    cart.y = clamp(w.y - grabOff.y, 0, WORLD_H);
+  } else if (drawing) {
+    if (tool === 'line') lineEnd = lineTarget(w);
+    else {
+      const p = clampW(w), l = rawPts[rawPts.length - 1];
+      if (Math.hypot(p.x - l.x, p.y - l.y) * S >= 2) rawPts.push(p);
+    }
+  } else {
+    hoverEnd = running ? null : nearEnd(clampW(w));
+    cv.style.cursor = overCart(w) ? 'grab' : (running ? 'default' : hoverEnd ? 'cell' : 'crosshair');
+  }
+});
+
+function endPointer() {
+  if (dragging) { dragging = false; dropCart(); cv.style.cursor = 'grab'; }
+  if (drawing) {
+    drawing = false;
+    if (tool === 'line' && lineEnd) {
+      const a = rawPts[rawPts.length - 1];
+      if (Math.hypot(lineEnd.x - a.x, lineEnd.y - a.y) * S >= 6) rawPts.push(lineEnd);
+    }
+    lineEnd = null;
+    const added = rawPts.length > strokeBase;
+    if (!added && (strokeBase < 2 || strokeFromTrack)) rawPts = [];
+    else if (tool === 'free' && strokeBase === 1 && rawPts.length < 3) rawPts = [];
+  }
+}
+cv.addEventListener('pointerup', endPointer);
+cv.addEventListener('pointercancel', endPointer);
+
+// ---------- loop ----------
+let last = performance.now();
+function frame(now) {
+  const fdt = Math.min(0.05, (now - last) / 1000); last = now;
+  if (running) {
+    const sim = fdt * speedF, n = Math.max(1, Math.ceil(sim / 0.0005)), h = sim / n;
+    for (let i = 0; i < n; i++) step(h);
+  }
+  draw(); updateUI();
+  requestAnimationFrame(frame);
+}
+
+window.addEventListener('resize', resize);
+resize();
+cart.x = Math.min(1.5, W_m / 2);
+requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
