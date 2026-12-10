@@ -10,7 +10,7 @@
 <style>
 :root{
   --bg:#ffffff; --panel:#ffffff; --ink:#1d2433; --muted:#6b7386; --line:#d9deea;
-  --ke:#e8743b; --ug:#2f80c9; --tot:#7a5cc4; --accent:#2f80c9; --go:#2e9d5b;
+  --ke:#e8743b; --ug:#2f80c9; --tot:#7a5cc4; --th:#c8433f; --accent:#2f80c9; --go:#2e9d5b;
   --fs: clamp(13px, 0.95vw + 0.45vh, 24px);
 }
 *{box-sizing:border-box}
@@ -48,7 +48,7 @@ button:disabled{opacity:.38;cursor:default}
   border-bottom:2px solid var(--ink);padding:0 .3em}
 .col{flex:1;position:relative;background:#f1f3f8;border-radius:.35em .35em 0 0}
 .fill{position:absolute;left:0;right:0;bottom:0;height:0;border-radius:.35em .35em 0 0}
-.fill.ke{background:var(--ke)} .fill.ug{background:var(--ug)} .fill.tot{background:var(--tot)}
+.fill.ke{background:var(--ke)} .fill.ug{background:var(--ug)} .fill.tot{background:var(--tot)} .fill.th{background:var(--th)}
 #ref{position:absolute;left:0;right:0;border-top:2px dashed #444;display:none;pointer-events:none}
 #ref span{position:absolute;right:0;top:-1.4em;font-size:.7em;color:#444;background:#fffc;padding:0 .2em}
 .labs{display:flex;gap:.7em;padding:.35em .3em 0}
@@ -91,12 +91,14 @@ button:disabled{opacity:.38;cursor:default}
         <div class="col"><div class="fill ke" id="fKE"></div></div>
         <div class="col"><div class="fill ug" id="fUG"></div></div>
         <div class="col"><div class="fill tot" id="fTOT"></div></div>
+        <div class="col" id="colTH" hidden><div class="fill th" id="fTH"></div></div>
         <div id="ref"><span>E at release</span></div>
       </div>
       <div class="labs">
         <div>KE<small id="vKE">0.0 J</small></div>
         <div>U<sub>g</sub><small id="vUG">0.0 J</small></div>
         <div>Total<small id="vTOT">0.0 J</small></div>
+        <div id="labTH" hidden>Thermal<small id="vTH">0.0 J</small></div>
       </div>
       <div id="lost"></div>
     </div>
@@ -113,6 +115,7 @@ button:disabled{opacity:.38;cursor:default}
         <label><input type="checkbox" id="cHeight" checked> Height line</label>
         <label><input type="checkbox" id="cFix" checked> Fix to track</label>
         <label><input type="checkbox" id="cElastic"> Elastic collisions</label>
+        <label><input type="checkbox" id="cFric"> Friction</label>
       </div>
     </div>
     <div class="box read">
@@ -120,7 +123,7 @@ button:disabled{opacity:.38;cursor:default}
       <span>Speed, v</span><b id="rV">0.00 m/s</b>
       <span>g</span><b>9.8 m/s²</b>
     </div>
-    <div class="note">Height is measured from the floor (U<sub>g</sub> = 0 at the floor). The track is frictionless. With <b>Fix to track</b> checked, the cart stays on the track like a roller-coaster car until it runs off an end; unchecked, it falls off wherever the track can no longer hold it (for example, near the top of a loop if it is too slow). If the cart lands on a surface from the air, it keeps only the part of its velocity along that surface, so some energy is lost in the impact. With <b>Elastic collisions</b> checked, it bounces off the floor and track instead, losing no energy, and settles onto a surface once its bounces become very small. Walls are always elastic.</div>
+    <div class="note">Height is measured from the floor (U<sub>g</sub> = 0 at the floor). The track is frictionless unless <b>Friction</b> is checked; then a small amount of kinetic friction (μ = 0.05) acts on the track and the floor, turning mechanical energy into thermal energy (the red <b>Thermal</b> bar), so the Total bar drops below the release line. With <b>Fix to track</b> checked, the cart stays on the track like a roller-coaster car until it runs off an end; unchecked, it falls off wherever the track can no longer hold it (for example, near the top of a loop if it is too slow). If the cart lands on a surface from the air, it keeps only the part of its velocity along that surface, so some energy is lost in the impact. With <b>Elastic collisions</b> checked, it bounces off the floor and track instead, losing no energy, and settles onto a surface once its bounces become very small. Walls are always elastic.</div>
   </div>
 </div>
 
@@ -149,6 +152,8 @@ let running = false, released = false;
 let E0 = 0;               // specific mechanical energy (J/kg) used by the integrator
 let refE = null;          // specific energy at release (J/kg)
 let lostE = 0;            // specific energy lost in impacts (J/kg)
+let heatE = 0;            // specific energy turned into thermal energy by friction (J/kg)
+const MU = 0.05;          // coefficient of kinetic friction when Friction is checked
 let saved = null;         // cart state at release, for Reset
 let mass = 1, speedF = 1;
 let drawing = false, dragging = false, grabOff = { x: 0, y: 0 };
@@ -301,6 +306,7 @@ function trackToAir() {
 
 const SETTLE = 0.3;        // m/s: elastic mode settles onto a surface when the speed into it is below this
 const elastic = () => $('cElastic').checked;
+const friction = () => $('cFric').checked;
 
 function landOnTrack(hit, x0, y0, preferUp, rolling) {
   const T = track, i = hit.i;
@@ -336,8 +342,16 @@ function walls() {
 function step(dt) {
   if (cart.mode === 'track') {
     let p = trackAt(cart.s);
-    const a = -G * p.ty;                     // tangential acceleration on a frictionless track
+    const a = -G * p.ty;                     // tangential acceleration from gravity
+    const mu = friction() ? MU : 0;
+    let nAbs = 0;                            // normal force per unit mass, for friction
+    if (mu) { const k = curvAt(cart.s), nx = -p.ty, ny = p.tx; nAbs = Math.abs(cart.v * cart.v * (k.kx * nx + k.ky * ny) + G * ny); }
+    if (mu && Math.abs(cart.v) < 0.03 && Math.abs(a) <= mu * nAbs) {
+      // nearly stopped where friction can hold it: the cart comes to rest
+      heatE += 0.5 * cart.v * cart.v; cart.v = 0; E0 = G * p.y; return;
+    }
     cart.v += a * dt;
+    const sPrev = cart.s;
     cart.s += cart.v * dt;
     if (cart.s < 0 || cart.s > track.L) {    // ran off an end of the track
       cart.s = clamp(cart.s, 0, track.L);
@@ -345,6 +359,10 @@ function step(dt) {
       return;
     }
     p = trackAt(cart.s);
+    if (mu) {                                // friction work = mu N |ds| leaves as thermal energy
+      const take = Math.min(mu * nAbs * Math.abs(cart.s - sPrev), Math.max(0, E0 - G * p.y));
+      E0 -= take; heatE += take;
+    }
     const tgt = 2 * (E0 - G * p.y);          // keep KE + U_g fixed (removes integration drift)
     if (tgt > 0) cart.v = (Math.sign(cart.v) || Math.sign(a) || 1) * Math.sqrt(tgt);
     if (!$('cFix').checked) {
@@ -383,6 +401,11 @@ function step(dt) {
     }
   } else if (cart.mode === 'floor') {
     const x0 = cart.x;
+    if (friction() && cart.vx) {             // friction on the floor slows the cart: a = mu g
+      const sp = Math.abs(cart.vx), ns = Math.max(0, sp - MU * G * dt);
+      heatE += 0.5 * (sp * sp - ns * ns); cart.vx = Math.sign(cart.vx) * ns;
+      E0 = 0.5 * cart.vx * cart.vx;
+    }
     cart.x += cart.vx * dt;
     walls();
     if (cart.cool > 0) cart.cool -= dt;
@@ -541,6 +564,9 @@ function updateUI() {
   const max = Math.max(ref !== null ? ref : tot, 0.5) * 1.15;
   const pct = v => clamp(v / max * 100, 0, 100) + '%';
   $('fKE').style.height = pct(e.ke); $('fUG').style.height = pct(e.ug); $('fTOT').style.height = pct(tot);
+  const showTH = friction() || heatE > 0;
+  $('colTH').hidden = $('labTH').hidden = !showTH;
+  $('fTH').style.height = pct(heatE * mass); $('vTH').textContent = (heatE * mass).toFixed(1) + ' J';
   $('vKE').textContent = e.ke.toFixed(1) + ' J';
   $('vUG').textContent = e.ug.toFixed(1) + ' J';
   $('vTOT').textContent = tot.toFixed(1) + ' J';
@@ -570,7 +596,7 @@ function startRelease() {
   saved = snapshot();
   const f = cartFrame();
   E0 = 0.5 * (f.vx * f.vx + f.vy * f.vy) + G * f.y;
-  refE = E0; lostE = 0;
+  refE = E0; lostE = 0; heatE = 0;
   released = true; running = true;
 }
 
@@ -582,7 +608,7 @@ $('bReset').onclick = () => {
   if (!saved) return;
   cart = JSON.parse(JSON.stringify(saved));
   if (cart.mode === 'track' && !track) { cart.mode = 'air'; }
-  running = false; released = false; refE = null; lostE = 0;
+  running = false; released = false; refE = null; lostE = 0; heatE = 0;
 };
 $('bCreate').onclick = () => {
   if (rawPts.length < 2) return;
@@ -592,12 +618,12 @@ $('bCreate').onclick = () => {
   if (wasOn) trackToAir();
   track = T; lastRaw = rawPts; rawPts = [];
   if (wasOn) { cart.vx = cart.vy = 0; dropCart(); }
-  released = false; refE = null; lostE = 0;
+  released = false; refE = null; lostE = 0; heatE = 0;
 };
 $('bClear').onclick = () => {
   // stop the run and leave the cart where it is, so a new track can be drawn right away
   if (cart.mode === 'track' && track) trackToAir();
-  running = false; released = false; refE = null; lostE = 0; saved = null;
+  running = false; released = false; refE = null; lostE = 0; heatE = 0; saved = null;
   cart.vx = cart.vy = cart.v = 0; cart.cool = 0;
   if (cart.mode !== 'floor') setUpright();
   track = null; lastRaw = null; rawPts = [];
@@ -681,7 +707,7 @@ cv.addEventListener('pointerdown', e => {
   const w = evW(e);
   if (overCart(w)) {
     const f = cartFrame();
-    dragging = true; running = false; released = false; refE = null; lostE = 0;
+    dragging = true; running = false; released = false; refE = null; lostE = 0; heatE = 0;
     grabOff = { x: w.x - f.x, y: w.y - f.y };
     Object.assign(cart, { mode: 'drag', x: f.x, y: f.y, vx: 0, vy: 0 });
     setUpright();
