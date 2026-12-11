@@ -994,9 +994,9 @@ function quad(x1, y1, x2, y2, w1, w2) {
   const dx = x2 - x1, dy = y2 - y1, L = Math.hypot(dx, dy) || 1, nx = -dy / L, ny = dx / L;
   return `M${(x1+nx*w1/2).toFixed(2)} ${(y1+ny*w1/2).toFixed(2)} L${(x2+nx*w2/2).toFixed(2)} ${(y2+ny*w2/2).toFixed(2)} L${(x2-nx*w2/2).toFixed(2)} ${(y2-ny*w2/2).toFixed(2)} L${(x1-nx*w1/2).toFixed(2)} ${(y1-ny*w1/2).toFixed(2)} Z`;
 }
-// Riding pose "Braced": body lowered 13 units, tipped 2 deg front-down about (140,110), head 2 forward and
-// 5 lower, tail 8 deg lower. Paws stay on the board; the legs bend to reach.
-const CR_D = 13, CR_TILT = 2, CR_HDX = 2, CR_HDROP = 5, CR_TAIL = -8;
+// Riding pose "Ready": body lowered 7 units, head 1 forward and 2 lower. Paws stay on the board; the legs
+// bend to reach. (Option B "Braced" was: CR_D 13, CR_TILT 2, CR_HDX 2, CR_HDROP 5, CR_TAIL -8.)
+const CR_D = 7, CR_TILT = 0, CR_HDX = 1, CR_HDROP = 2, CR_TAIL = 0;
 const crA = CR_TILT * Math.PI / 180, crC = Math.cos(crA), crS = Math.sin(crA);
 const crPt = (x, y) => [140 + (x - 140) * crC - (y - 110) * crS, 110 + (x - 140) * crS + (y - 110) * crC + CR_D];
 const CROUCH_T = `translate(0 ${CR_D}) rotate(${CR_TILT} 140 110)`;
