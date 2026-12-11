@@ -994,14 +994,25 @@ function quad(x1, y1, x2, y2, w1, w2) {
   const dx = x2 - x1, dy = y2 - y1, L = Math.hypot(dx, dy) || 1, nx = -dy / L, ny = dx / L;
   return `M${(x1+nx*w1/2).toFixed(2)} ${(y1+ny*w1/2).toFixed(2)} L${(x2+nx*w2/2).toFixed(2)} ${(y2+ny*w2/2).toFixed(2)} L${(x2-nx*w2/2).toFixed(2)} ${(y2-ny*w2/2).toFixed(2)} L${(x1-nx*w1/2).toFixed(2)} ${(y1-ny*w1/2).toFixed(2)} Z`;
 }
-// Riding pose "Ready": body lowered 7 units, head 1 forward and 2 lower. Paws stay on the board; the legs
-// bend to reach. (Option B "Braced" was: CR_D 13, CR_TILT 2, CR_HDX 2, CR_HDROP 5, CR_TAIL -8.)
-const CR_D = 7, CR_TILT = 0, CR_HDX = 1, CR_HDROP = 2, CR_TAIL = 0;
-const crA = CR_TILT * Math.PI / 180, crC = Math.cos(crA), crS = Math.sin(crA);
-const crPt = (x, y) => [140 + (x - 140) * crC - (y - 110) * crS, 110 + (x - 140) * crS + (y - 110) * crC + CR_D];
-const CROUCH_T = `translate(0 ${CR_D}) rotate(${CR_TILT} 140 110)`;
-const HEAD_D = (() => { const [x, y] = crPt(206, 77); return [x - 206 + CR_HDX, y - 77 + CR_HDROP]; })();
-const LJ = [0, 1, 2, 3].map(i => { const [hx, hy] = crPt(HIP[i][0], HIP[i][1]); return joints(i, hx, hy, FOOT[i][0], FOOT[i][1]); });
+// Riding pose: standing upright at rest, easing into the "Braced" crouch while she moves.
+// Braced = body 13 units lower, tipped 2 deg front-down about (140,110), head 2 forward and 5 lower,
+// tail 8 deg lower. Paws stay on the board; the legs bend to reach. crouchK blends 0 (upright) to 1 (braced).
+const BR_D = 13, BR_TILT = 2, BR_HDX = 2, BR_HDROP = 5, BR_TAIL = -8;
+const CROUCH_TIME = 0.35;                     // s to sink into (or rise out of) the crouch
+const REST_DELAY = 0.4;                       // s she must be nearly still before standing back up
+let crouchK = 0, crouchTarget = 0, stillTime = 0;
+let CROUCH_T = '', TAIL_T = '', HEAD_D = [0, 0];
+let LJ = [0, 1, 2, 3].map(i => joints(i, HIP[i][0], HIP[i][1], FOOT[i][0], FOOT[i][1]));
+function setCrouch(k) {
+  const e = k * k * (3 - 2 * k);              // ease in and out
+  const d = BR_D * e, tilt = BR_TILT * e, a = tilt * Math.PI / 180, cA = Math.cos(a), sA = Math.sin(a);
+  const crPt = (x, y) => [140 + (x - 140) * cA - (y - 110) * sA, 110 + (x - 140) * sA + (y - 110) * cA + d];
+  CROUCH_T = `translate(0 ${d.toFixed(3)}) rotate(${tilt.toFixed(3)} 140 110)`;
+  TAIL_T = ` rotate(${(BR_TAIL * e).toFixed(3)} 84 98)`;
+  const [hx, hy] = crPt(206, 77); HEAD_D = [hx - 206 + BR_HDX * e, hy - 77 + BR_HDROP * e];
+  LJ = [0, 1, 2, 3].map(i => { const [x, y] = crPt(HIP[i][0], HIP[i][1]); return joints(i, x, y, FOOT[i][0], FOOT[i][1]); });
+}
+setCrouch(0);
 const PAWL = [6.08, 6.08, 5.02, 5.02], PR = [4.54, 4.54, 4.05, 4.05], PK = 0.8, PWR = 4.05, A0 = 0.04;
 function pawGeo(i) {
   const ey = LJ[i][5], wy = ey - PWR * 0.92, r = PR[i], L = PAWL[i]; let a = A0;
@@ -1022,8 +1033,7 @@ function pawD(Wx, Wy, Tx, Ty, r, f) {
   pt.push(wt);
   return 'M' + pt.map(p => p[0].toFixed(2) + ' ' + p[1].toFixed(2)).join('L') + 'Z';
 }
-const PARTS = [['tw', 82, 0, 0.5], ['bw', 140, 0, 0.48]].map(([id, ax, z, m]) => ({ el: K$(id), ax, z, m,
-  pose: CROUCH_T + (id === 'tw' ? ` rotate(${CR_TAIL} 84 98)` : '') }));
+const PARTS = [['tw', 82, 0, 0.5], ['bw', 140, 0, 0.48]].map(([id, ax, z, m]) => ({ el: K$(id), ax, z, m, tail: id === 'tw' }));
 const HC = 206, mirA = a => a.map((v, i) => i % 2 === 0 ? 2 * HC - v : v), lerpA = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
 const WR = [[216,90,236,84,258,86],[216,92,238,92,260,98],[216,94,234,98,252,108]], WL = [[200,90,180,84,160,86],[200,92,178,94,158,100],[200,94,182,98,164,108]];
 const WR_M = WL.map(mirA), WL_M = WR.map(mirA);
@@ -1034,14 +1044,15 @@ function kHead(t) {
   K$('nose').setAttribute('transform', `translate(${(-6 * t).toFixed(2)},0)`);
   K$('sheen').setAttribute('transform', `translate(${(-2 * t).toFixed(2)},0)`);
 }
-let nearBack = null, rigTh = null, rigThHead = null;
+let nearBack = null, rigTh = null, rigThHead = null, rigK = null;
 function rig(th, thHead) {
-  if (th === rigTh && thHead === rigThHead) return;
-  rigTh = th; rigThHead = thHead;
+  if (th === rigTh && thHead === rigThHead && crouchK === rigK) return;
+  if (crouchK !== rigK) setCrouch(crouchK);
+  rigTh = th; rigThHead = thHead; rigK = crouchK;
   const c = Math.cos(th), s = Math.sin(th), ch = Math.cos(thHead);
   for (const q of PARTS) {
     const dxp = (q.ax - 150) * c + q.z * s, sx = (c >= 0 ? 1 : -1) * Math.max(q.m, Math.abs(c));
-    q.el.setAttribute('transform', `translate(${(150 + dxp).toFixed(2)},0) scale(${sx.toFixed(4)},1) translate(${-q.ax},0) ${q.pose}`);
+    q.el.setAttribute('transform', `translate(${(150 + dxp).toFixed(2)},0) scale(${sx.toFixed(4)},1) translate(${-q.ax},0) ${CROUCH_T}${q.tail ? TAIL_T : ''}`);
   }
   const P = (x, z) => 150 + (x - 150) * c + z * s;
   for (let i = 0; i < 4; i++) {
@@ -1094,6 +1105,16 @@ function frame(now) {
   if (running && faceC !== faceT) {          // a turn in progress freezes while paused
     const stepF = 2 * fdt / TURN_TIME;
     faceC = faceT > faceC ? Math.min(faceT, faceC + stepF) : Math.max(faceT, faceC - stepF);
+  }
+  // crouch while moving, stand up once she has been still for a moment (or isn't in a run)
+  if (running) {
+    const f = cartFrame(), sp = Math.hypot(f.vx, f.vy);
+    if (sp > 0.15) { crouchTarget = 1; stillTime = 0; }
+    else if (sp < 0.05) { stillTime += fdt; if (stillTime > REST_DELAY) crouchTarget = 0; }
+  } else if (!released) { crouchTarget = 0; stillTime = 0; }
+  if (crouchK !== crouchTarget && (running || !released)) {   // freezes while paused, like her turn
+    const st = fdt / CROUCH_TIME;
+    crouchK = crouchTarget > crouchK ? Math.min(1, crouchK + st) : Math.max(0, crouchK - st);
   }
   draw(); updateUI();
   requestAnimationFrame(frame);
