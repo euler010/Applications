@@ -994,7 +994,14 @@ function quad(x1, y1, x2, y2, w1, w2) {
   const dx = x2 - x1, dy = y2 - y1, L = Math.hypot(dx, dy) || 1, nx = -dy / L, ny = dx / L;
   return `M${(x1+nx*w1/2).toFixed(2)} ${(y1+ny*w1/2).toFixed(2)} L${(x2+nx*w2/2).toFixed(2)} ${(y2+ny*w2/2).toFixed(2)} L${(x2-nx*w2/2).toFixed(2)} ${(y2-ny*w2/2).toFixed(2)} L${(x1-nx*w1/2).toFixed(2)} ${(y1-ny*w1/2).toFixed(2)} Z`;
 }
-const LJ = [0, 1, 2, 3].map(i => joints(i, HIP[i][0], HIP[i][1], FOOT[i][0], FOOT[i][1]));
+// Riding pose "Braced": body lowered 13 units, tipped 2 deg front-down about (140,110), head 2 forward and
+// 5 lower, tail 8 deg lower. Paws stay on the board; the legs bend to reach.
+const CR_D = 13, CR_TILT = 2, CR_HDX = 2, CR_HDROP = 5, CR_TAIL = -8;
+const crA = CR_TILT * Math.PI / 180, crC = Math.cos(crA), crS = Math.sin(crA);
+const crPt = (x, y) => [140 + (x - 140) * crC - (y - 110) * crS, 110 + (x - 140) * crS + (y - 110) * crC + CR_D];
+const CROUCH_T = `translate(0 ${CR_D}) rotate(${CR_TILT} 140 110)`;
+const HEAD_D = (() => { const [x, y] = crPt(206, 77); return [x - 206 + CR_HDX, y - 77 + CR_HDROP]; })();
+const LJ = [0, 1, 2, 3].map(i => { const [hx, hy] = crPt(HIP[i][0], HIP[i][1]); return joints(i, hx, hy, FOOT[i][0], FOOT[i][1]); });
 const PAWL = [6.08, 6.08, 5.02, 5.02], PR = [4.54, 4.54, 4.05, 4.05], PK = 0.8, PWR = 4.05, A0 = 0.04;
 function pawGeo(i) {
   const ey = LJ[i][5], wy = ey - PWR * 0.92, r = PR[i], L = PAWL[i]; let a = A0;
@@ -1015,7 +1022,8 @@ function pawD(Wx, Wy, Tx, Ty, r, f) {
   pt.push(wt);
   return 'M' + pt.map(p => p[0].toFixed(2) + ' ' + p[1].toFixed(2)).join('L') + 'Z';
 }
-const PARTS = [['tw', 82, 0, 0.5], ['bw', 140, 0, 0.48]].map(([id, ax, z, m]) => ({ el: K$(id), ax, z, m }));
+const PARTS = [['tw', 82, 0, 0.5], ['bw', 140, 0, 0.48]].map(([id, ax, z, m]) => ({ el: K$(id), ax, z, m,
+  pose: CROUCH_T + (id === 'tw' ? ` rotate(${CR_TAIL} 84 98)` : '') }));
 const HC = 206, mirA = a => a.map((v, i) => i % 2 === 0 ? 2 * HC - v : v), lerpA = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
 const WR = [[216,90,236,84,258,86],[216,92,238,92,260,98],[216,94,234,98,252,108]], WL = [[200,90,180,84,160,86],[200,92,178,94,158,100],[200,94,182,98,164,108]];
 const WR_M = WL.map(mirA), WL_M = WR.map(mirA);
@@ -1033,7 +1041,7 @@ function rig(th, thHead) {
   const c = Math.cos(th), s = Math.sin(th), ch = Math.cos(thHead);
   for (const q of PARTS) {
     const dxp = (q.ax - 150) * c + q.z * s, sx = (c >= 0 ? 1 : -1) * Math.max(q.m, Math.abs(c));
-    q.el.setAttribute('transform', `translate(${(150 + dxp).toFixed(2)},0) scale(${sx.toFixed(4)},1) translate(${-q.ax},0)`);
+    q.el.setAttribute('transform', `translate(${(150 + dxp).toFixed(2)},0) scale(${sx.toFixed(4)},1) translate(${-q.ax},0) ${q.pose}`);
   }
   const P = (x, z) => 150 + (x - 150) * c + z * s;
   for (let i = 0; i < 4; i++) {
@@ -1053,7 +1061,7 @@ function rig(th, thHead) {
     else { B.appendChild(K$('w0')); B.appendChild(K$('w2')); F.appendChild(K$('w1')); F.appendChild(K$('w3')); }
   }
   kHead((1 - ch) / 2);
-  K$('headAll').setAttribute('transform', `translate(${((HC - 150) * c + 150 - HC).toFixed(2)},0)`);
+  K$('headAll').setAttribute('transform', `translate(${((HC - 150) * c + 150 - HC + HEAD_D[0] * c).toFixed(2)},${HEAD_D[1].toFixed(2)})`);
   const bs = (c >= 0 ? 1 : -1) * Math.max(0.2, Math.abs(c));
   K$('board').setAttribute('transform', `translate(${KITTY_CX} 0) scale(${bs.toFixed(4)} 1) translate(${-KITTY_CX} 0)`);
 }
