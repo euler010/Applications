@@ -744,6 +744,14 @@ function arrow(x0, y0, x1, y1, col) {
 }
 
 // ---------- UI ----------
+function roundToSum(parts, scale) {
+  // round each part to 1/scale so the rounded parts add up to the rounded total
+  const v = parts.map(x => Math.max(0, x) * scale), target = Math.round(v.reduce((a, b) => a + b, 0));
+  const fl = v.map(Math.floor); let left = target - fl.reduce((a, b) => a + b, 0);
+  const order = v.map((x, i) => [x - fl[i], i]).sort((a, b) => b[0] - a[0]);
+  for (let j = 0; left > 0 && j < order.length; j++, left--) fl[order[j][1]]++;
+  return fl.map(x => x / scale);
+}
 function updateUI() {
   const e = energies(), tot = e.ke + e.ug + heatE * mass;   // Total = mechanical + thermal
   const ref = refE !== null ? refE * mass : null;
@@ -752,10 +760,14 @@ function updateUI() {
   $('fKE').style.height = pct(e.ke); $('fUG').style.height = pct(e.ug); $('fTOT').style.height = pct(tot);
   const showTH = friction() || heatE > 0;
   $('colTH').hidden = $('labTH').hidden = !showTH;
-  $('fTH').style.height = pct(heatE * mass); $('vTH').textContent = (heatE * mass).toFixed(1) + ' J';
-  $('vKE').textContent = e.ke.toFixed(1) + ' J';
-  $('vUG').textContent = e.ug.toFixed(1) + ' J';
-  $('vTOT').textContent = tot.toFixed(1) + ' J';
+  $('fTH').style.height = pct(heatE * mass);
+  // Displayed values (to 0.1 J) always add up to the displayed Total: round the Total, then round the
+  // parts so they sum to it exactly (largest-remainder method).
+  const [rKE, rUG, rTH] = roundToSum([e.ke, e.ug, heatE * mass], 10);
+  $('vKE').textContent = rKE.toFixed(1) + ' J';
+  $('vUG').textContent = rUG.toFixed(1) + ' J';
+  $('vTH').textContent = rTH.toFixed(1) + ' J';
+  $('vTOT').textContent = (rKE + rUG + rTH).toFixed(1) + ' J';
   $('ebox').classList.toggle('off', !$('cEnergy').checked);
   const lostEl = $('lost');
   if (refE !== null && lostE > 0.005 * Math.max(refE, 0.1)) {
