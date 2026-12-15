@@ -194,6 +194,7 @@
     .pb-8 { padding-bottom: 2rem; }
     .pt-1 { padding-top: 0.25rem; }
     .pt-\[20px\] { padding-top: 20px; }
+    .pt-\[6px\] { padding-top: 6px; }
 
     /* ---------- Typography ---------- */
     .text-left { text-align: left; }
@@ -343,7 +344,7 @@
     .friction-sliders { display: flex; flex-direction: column; justify-content: center; gap: 0.625rem; min-width: 0; }
 
     /* ---------- App switcher ---------- */
-    #appHeaderRow { min-height: 3.5rem; display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; }
+    #appHeaderRow { min-height: 3rem; display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; }
     .app-tabs { flex-shrink: 0; }
     #dropView { height: calc(var(--app-vh, 100vh) - var(--app-header-h, 57px)); }
     #dropView[hidden] { display: none; }
@@ -486,7 +487,7 @@
     </div>
   </header>
 
-  <main id="inclineView" role="tabpanel" aria-labelledby="tabAppIncline" class="max-w-[1600px] mx-auto px-[20px] pt-[20px] pb-8">
+  <main id="inclineView" role="tabpanel" aria-labelledby="tabAppIncline" class="max-w-[1600px] mx-auto px-[20px] pt-[6px] pb-8">
     <!-- Phone layout: filled by script on narrow or short screens (scene first, essentials, then collapsible sections) -->
     <div id="phoneLayout"><div id="phoneStage"></div><div id="phoneSide"></div></div>
     <div id="splitLayout" class="flex flex-col lg:flex-row gap-3 items-start">
@@ -1009,7 +1010,9 @@
     return { x: DROP_X, y: Y0 - 0.5 * g * tt * tt, v: g * tt, done: t >= T_DROP };
   }
 
-  const RIGHT_MAX = geom(15).right;   // fixed scale: the widest scene (smallest angle) always fits
+  // Scale: the starting angle's scene (30°) sets it, so the incline loads large; steeper angles keep that
+  // scale, and shallower (wider) scenes zoom out just enough to fit.
+  const RIGHT_REF = geom(30).right;
 
   // ---------- State ----------
   let G = geom(30);
@@ -1066,7 +1069,7 @@
   let sc = 1, ox = 0, oy = 0;
   function layout() {
     const pad = Math.max(12, Math.min(SW, SH) * 0.04);
-    sc = Math.min((SW - 2 * pad) / (RIGHT_MAX - LEFT), (SH - 2 * pad) / (TOP - BOT));
+    sc = Math.min((SW - 2 * pad) / (Math.max(RIGHT_REF, G.right) - LEFT), (SH - 2 * pad) / (TOP - BOT));
     const cw = (G.right - LEFT) * sc;
     ox = (SW - cw) / 2 - LEFT * sc;
     oy = (SH - (TOP - BOT) * sc) / 2 + TOP * sc;
@@ -1350,7 +1353,7 @@
           const d = dropFrame.contentDocument;
           if (!d) return;
           const st = d.createElement('style');
-          st.textContent = 'body > header { display: none; } main { padding-top: 0.8em; }';
+          st.textContent = 'body > header { display: none; } main { padding-top: 6px; }';
           d.head.appendChild(st);
           dropFrame.contentWindow.__hostScale = uiScale;
           dropFrame.contentWindow.dispatchEvent(new Event('resize'));
@@ -3096,7 +3099,8 @@
       } else if (large) {
         // Scene grows to fill the height (never shrinks below its usual size)
         const Lh = H / uiScale;
-        const extra = Lh - appHeaderEl.offsetHeight - 20 - 32 - leftColEl.offsetHeight;
+        const mainPad = parseFloat(getComputedStyle(inclineViewEl).paddingTop) + parseFloat(getComputedStyle(inclineViewEl).paddingBottom);
+        const extra = Lh - appHeaderEl.offsetHeight - mainPad - leftColEl.offsetHeight;
         if (extra > 0) {
           const current = box.offsetHeight;
           box.style.maxHeight = 'none';
