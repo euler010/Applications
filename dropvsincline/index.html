@@ -68,8 +68,8 @@
     <section>
       <h2>Motion</h2>
       <div class="row2">
-        <button class="primary" id="playBtn">Pause</button>
-        <button id="restartBtn">Restart</button>
+        <button class="primary" id="playBtn">Play</button>
+        <button id="resetBtn">Reset</button>
       </div>
       <label class="lbl" for="speed">Speed</label>
       <select id="speed">
@@ -416,7 +416,7 @@
     $('mTd').textContent = `${fmt(Math.min(t, T_DROP), 2)} s`;
     $('mVi').textContent = `${fmt(b.v, 2)} m/s`;
     $('mTi').textContent = `${fmt(Math.min(t, G.tEnd), 2)} s`;
-    playBtn.textContent = running ? 'Pause' : (t >= tMax() ? 'Replay' : 'Play');
+    playBtn.textContent = running ? 'Pause' : 'Play';
   }
 
   function draw() { drawScene(); drawBars(); readouts(); }
@@ -440,14 +440,13 @@
     else { if (t >= tMax()) t = 0; running = true; }
     draw();
   });
-  $('restartBtn').addEventListener('click', () => { t = 0; running = true; draw(); });
+  $('resetBtn').addEventListener('click', () => { t = 0; running = false; draw(); });
   $('speed').addEventListener('change', e => { speed = parseFloat(e.target.value); });
   angSl.addEventListener('input', () => {
     G = geom(parseInt(angSl.value, 10));
     $('angOut').textContent = `${G.deg}°`;
     t = 0; running = false; draw();
   });
-  angSl.addEventListener('change', () => { t = 0; running = true; draw(); });
   $('eChk').addEventListener('change', e => {
     document.body.classList.toggle('showE', e.target.checked);
     resize();
@@ -457,7 +456,6 @@
   window.addEventListener('resize', resize);
   resize();
   requestAnimationFrame(frame);
-  setTimeout(() => { if (t === 0) { running = true; draw(); } }, 600);
   if (document.fonts) document.fonts.ready.then(draw);
 })();
 </script>
