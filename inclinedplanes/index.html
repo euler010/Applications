@@ -1268,14 +1268,17 @@
       const left = cx - (3 * bw + 2 * gap) / 2;
       const axL = left - gap, axR = left + 3 * bw + 3 * gap;
       const cTot = css.getPropertyValue('--tot').trim();
-      const items = [['U_g', Ug, cUG, left], ['KE', KE, cKE, left + bw + gap], ['Total', E_TOT, cTot, left + 2 * (bw + gap)]];
-      for (const [lab, val, col, bx] of items) {
+      // Light fills with darker outlines, like the cubes: U_g light blue, KE light red, total light purple
+      const items = [['U_g', Ug, '#93c5fd', '#1d4ed8', left], ['KE', KE, '#fca5a5', '#b91c1c', left + bw + gap],
+                     ['Total', E_TOT, '#d8b4fe', '#7e22ce', left + 2 * (bw + gap)]];
+      for (const [lab, val, col, edge, bx] of items) {
         const yTop = Ypx(val);
         ctx.fillStyle = col;
         ctx.fillRect(bx, yTop, bw, bot - yTop);
+        if (bot - yTop > 2) { ctx.strokeStyle = edge; ctx.lineWidth = 2; ctx.strokeRect(bx + 1, yTop + 1, bw - 2, bot - yTop - 1); }
         ctx.font = `700 ${f * 0.85}px Inter, system-ui, sans-serif`; ctx.textAlign = 'center';
-        if (bot - yTop > f * 1.5) { ctx.fillStyle = '#fff'; ctx.textBaseline = 'top'; ctx.fillText(`${fmt(val, 1)} J`, bx + bw / 2, yTop + f * 0.3); }
-        else { ctx.fillStyle = col; ctx.textBaseline = 'bottom'; ctx.fillText(`${fmt(val, 1)} J`, bx + bw / 2, yTop - 3); }
+        if (bot - yTop > f * 1.5) { ctx.fillStyle = '#1d2433'; ctx.textBaseline = 'top'; ctx.fillText(`${fmt(val, 1)} J`, bx + bw / 2, yTop + f * 0.3); }
+        else { ctx.fillStyle = edge; ctx.textBaseline = 'bottom'; ctx.fillText(`${fmt(val, 1)} J`, bx + bw / 2, yTop - 3); }
         ctx.textBaseline = 'top'; ctx.fillStyle = '#1d2433'; ctx.font = `700 ${f * 0.9}px Inter, system-ui, sans-serif`;
         if (lab === 'U_g') {
           const w = ctx.measureText('U').width;
