@@ -722,6 +722,7 @@
     --dropFill:#93c5fd; --inclFill:#fca5a5;
   }
   *{box-sizing:border-box}
+  input,select,button,output{font-family:inherit}
   html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);
     font-family:"Inter",system-ui,sans-serif;}
   body{display:flex;flex-direction:column;height:100vh;overflow:hidden;font-size:clamp(13px,1.15vw + .35vh,26px)}
@@ -803,7 +804,7 @@
 </main>
 
 <div id="stats">
-  <div class="stat"><div class="sl">Height h</div><div class="sv" id="mH" style="color:#7c3aed"></div></div>
+  <div class="stat"><div class="sl">Height h</div><div class="sv" id="mH" style="color:#64748b"></div></div>
   <div class="stat"><div class="sl">Incline Angle</div><div class="sv" id="mAng" style="color:var(--accent)"></div></div>
   <div class="stat"><div class="sl">Dropped: Speed</div><div class="sv" id="mVd" style="color:var(--drop)"></div></div>
   <div class="stat"><div class="sl">Dropped: Time</div><div class="sv" id="mTd" style="color:var(--drop)"></div></div>
@@ -1037,7 +1038,7 @@
 
     // height dimension
     const xa = X(DIM_X), ya = Y(Y0), yb = Y(S / 2), hd = f * 0.45;
-    ctx.strokeStyle = '#7c3aed'; ctx.fillStyle = '#7c3aed'; ctx.lineWidth = 2;
+    ctx.strokeStyle = '#64748b'; ctx.fillStyle = '#64748b'; ctx.lineWidth = 2;
     ctx.beginPath(); ctx.moveTo(xa, ya + hd); ctx.lineTo(xa, yb - hd); ctx.stroke();
     ctx.beginPath(); ctx.moveTo(xa, ya); ctx.lineTo(xa - hd * 0.6, ya + hd); ctx.lineTo(xa + hd * 0.6, ya + hd); ctx.closePath(); ctx.fill();
     ctx.beginPath(); ctx.moveTo(xa, yb); ctx.lineTo(xa - hd * 0.6, yb - hd); ctx.lineTo(xa + hd * 0.6, yb - hd); ctx.closePath(); ctx.fill();
