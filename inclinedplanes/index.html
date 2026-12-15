@@ -629,7 +629,7 @@
             <!-- Net Force (defaulted unchecked at top) -->
             <label class="flex items-center justify-between p-2 rounded-lg hover:bg-slate-50 border border-transparent hover:border-slate-200 cursor-pointer transition">
               <div class="flex items-center space-x-2.5">
-                <input type="checkbox" role="switch" id="chkNetForce" class="switch text-amber-500 focus:ring-amber-400 border-slate-300 cursor-pointer">
+                <input type="checkbox" role="switch" id="chkNetForce" checked class="switch text-amber-500 focus:ring-amber-400 border-slate-300 cursor-pointer">
                 <span class="w-2.5 h-2.5 rounded-full bg-amber-500 shrink-0"></span>
                 <span class="font-medium text-slate-800">Net Force (ΣF)</span>
               </div>
@@ -1538,7 +1538,7 @@
       showGravityComponents: false,
       showNormal: false,
       showFriction: false,
-      showNetForce: false, // Net Force on point mass defaulted to unchecked
+      showNetForce: true, // Net Force on point mass is on by default
       showVectorValues: false, // displays numerical magnitudes with vector labels
       vectorScaleMultiplier: 1.0,
 
@@ -1973,7 +1973,7 @@
 
       // Center of mass indicator dot
       ctx.beginPath();
-      ctx.arc(dotX, dotY, 6, 0, Math.PI * 2);
+      ctx.arc(dotX, dotY, 4.5, 0, Math.PI * 2);
       ctx.fillStyle = '#fca5a5';
       ctx.fill();
       ctx.strokeStyle = '#b91c1c';
@@ -2821,12 +2821,12 @@
       state.tension = -20.0;
       updateTensionBounds();
 
-      // 5. Vectors defaults (all unchecked by default)
+      // 5. Vectors defaults (only Net Force on)
       state.showGravity = false;
       state.showGravityComponents = false;
       state.showNormal = false;
       state.showFriction = false;
-      state.showNetForce = false;
+      state.showNetForce = true;
       state.showTensionVector = true;
       state.showVectorValues = false;
 
@@ -2834,7 +2834,7 @@
       chkGravityComponents.checked = false;
       chkNormal.checked = false;
       chkFriction.checked = false;
-      chkNetForce.checked = false;
+      chkNetForce.checked = true;
       chkTensionVector.checked = true;
       chkShowVectorValues.checked = false;
 
