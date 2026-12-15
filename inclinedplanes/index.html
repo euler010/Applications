@@ -243,6 +243,7 @@
     input.switch:checked { background-color: currentColor; }
     input.switch:checked::after { transform: translateX(14px); }
     input.switch:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+    #vectorsView > label { -webkit-user-select: none; user-select: none; } /* no text highlight on a double press */
     input[type=checkbox]:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
     input[type=range]:disabled, button:disabled { cursor: default; }
     .shadow-xs { box-shadow: 0 1px 2px 0 rgb(0 0 0 / 0.05); }
@@ -822,6 +823,7 @@
   .chk input.switch:checked{background:var(--accent)}
   .chk input.switch:checked::after{transform:translateX(1em)}
   .chk input.switch:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+  .chk{-webkit-user-select:none;user-select:none}
   #angSl{width:100%;accent-color:var(--accent);height:1.2em;margin:0}
   #angOut{font-variant-numeric:tabular-nums;color:var(--accent);font-weight:700;font-size:.9em}
   .note{font-size:.78em;color:var(--muted);line-height:1.35}
@@ -928,6 +930,16 @@
 
 <script>
 (() => {
+  // One flip per press: a pill toggle ignores further clicks for 0.4 s after it flips, so a double-tap,
+  // a bouncy SmartBoard or pen touch, or a double-click doesn't flip it back and forth.
+  document.addEventListener('click', (e) => {
+    const el = e.target;
+    if (!(el instanceof HTMLInputElement) || !el.classList.contains('switch')) return;
+    const now = performance.now();
+    if (now - (+el.dataset.lastFlip || 0) < 400) { e.preventDefault(); return; }
+    el.dataset.lastFlip = String(now);
+  }, true);
+
   // Screen-size classes: phones (under 760px wide, or short landscape) get a rearranged layout
   const de = document.documentElement;
   const controls = document.getElementById('controls'), stats = document.getElementById('stats'), tog = document.getElementById('detailsTog');
@@ -1354,6 +1366,16 @@
   </script>
 
   <script>
+    // One flip per press: a pill toggle ignores further clicks for 0.4 s after it flips, so a double-tap,
+    // a bouncy SmartBoard or pen touch, or a double-click doesn't flip it back and forth.
+    document.addEventListener('click', (e) => {
+      const el = e.target;
+      if (!(el instanceof HTMLInputElement) || !el.classList.contains('switch')) return;
+      const now = performance.now();
+      if (now - (+el.dataset.lastFlip || 0) < 400) { e.preventDefault(); return; }
+      el.dataset.lastFlip = String(now);
+    }, true);
+
     // ---------- App switcher: Inclined Plane Simulator / Free Fall vs. Incline ----------
     (() => {
       const header = document.getElementById('appHeader');
