@@ -1538,6 +1538,7 @@
       showGravityComponents: false,
       showNormal: false,
       showFriction: false,
+      fitAllVectors: true, // see fitRamp
       showNetForce: true, // Net Force on point mass is on by default
       showVectorValues: false, // displays numerical magnitudes with vector labels
       vectorScaleMultiplier: 1.0,
@@ -2259,9 +2260,12 @@
       obstacles.push({ x: dotX - 62, y: dotY - 72, w: 124, h: 84 }); // Center of Mass caption, dot and a = … line
       // Room is kept only for the vectors that are switched on (at their longest), so a steep ramp grows into
       // the space above when they're off, and turning one on shrinks the ramp just enough to fit it
-      const wantN = state.showNormal;
-      const wantT = state.enableTension && state.showTensionVector;
-      const wantF = state.showFriction && (state.muS > 0 || state.muK > 0);
+      // Until the angle is first changed (on load and after Default), room is kept for all of them, so switching
+      // vectors on in the opening view never resizes the ramp.
+      const all = state.fitAllVectors;
+      const wantN = all || state.showNormal;
+      const wantT = all || (state.enableTension && state.showTensionVector);
+      const wantF = all || (state.showFriction && (state.muS > 0 || state.muK > 0));
       const key = [state.angleDeg, width, height, phoneUI, wantN, wantT, wantF, JSON.stringify(obstacles)].join('|');
       if (rampFitCache.key === key) return rampFitCache.value;
 
@@ -2271,7 +2275,7 @@
       const halfBlockPerPx = state.blockHeight / state.rampLength / 2;
       const bottomReserve = BOTTOM_MARGIN + FG_LABEL_BELOW_TIP + G;     // room for a flat ramp's gravity arrow
       const xR = phoneUI ? width - 20 : width - 140;                    // right toe stays left of the buttons
-      const xL0 = phoneUI ? EDGE : Math.min(dotX + 70, xR * 0.4);       // preferred left edge: past the CoM diagram
+      const xL0 = phoneUI ? EDGE : Math.min(dotX + 150, xR * 0.4);      // left edge: past the CoM diagram and its ΣF arrow
       const cs = Math.cos(thetaRad), sn = Math.sin(thetaRad);
       const LW = 78, LH = 20;                                           // a force label with its value
       const startFrac = START_DIST / state.rampLength;
@@ -2777,6 +2781,7 @@
     });
 
     btnDefault.addEventListener('click', () => {
+      state.fitAllVectors = true; // the opening view: room kept for every vector
       // 1. Reset simulation motion state
       state.isPlaying = false;
       state.hasPlayed = false;
@@ -2852,8 +2857,8 @@
       draw();
     }
 
-    sliderAngle.addEventListener('input', (e) => setAngle(parseFloat(e.target.value)));
-    numAngle.addEventListener('change', (e) => setAngle(parseFloat(e.target.value) || 0));
+    sliderAngle.addEventListener('input', (e) => { state.fitAllVectors = false; setAngle(parseFloat(e.target.value)); });
+    numAngle.addEventListener('change', (e) => { state.fitAllVectors = false; setAngle(parseFloat(e.target.value) || 0); });
 
     // Tension controls
     function setTensionControlsEnabled(on) {
