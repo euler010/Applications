@@ -230,6 +230,19 @@
     .antialiased { -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; }
     input.accent-purple-600 { accent-color: #9333ea; }
     input[type=checkbox] { accent-color: currentColor; }
+    /* Pill toggles (styled checkboxes) for the vectors; "on" takes the vector's own colour */
+    input.switch {
+      -webkit-appearance: none; appearance: none; flex: none; position: relative; margin: 0;
+      width: 32px; height: 18px; border-radius: 9999px; background-color: #cbd5e1; cursor: pointer;
+      transition: background-color 150ms;
+    }
+    input.switch::after {
+      content: ''; position: absolute; top: 2px; left: 2px; width: 14px; height: 14px; border-radius: 50%;
+      background: #ffffff; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.25); transition: transform 150ms;
+    }
+    input.switch:checked { background-color: currentColor; }
+    input.switch:checked::after { transform: translateX(14px); }
+    input.switch:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
     input[type=checkbox]:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
     input[type=range]:disabled, button:disabled { cursor: default; }
     .shadow-xs { box-shadow: 0 1px 2px 0 rgb(0 0 0 / 0.05); }
@@ -440,6 +453,9 @@
     html.phone .friction-option, html.phone .friction-trigger { min-height: 44px; }
     html.phone #moreControlsCard label[for] { min-height: 44px; display: inline-flex; align-items: center; }
     html.phone input[type=checkbox] { width: 20px; height: 20px; }
+    html.phone input.switch { width: 46px; height: 28px; }
+    html.phone input.switch::after { top: 3px; left: 3px; width: 22px; height: 22px; }
+    html.phone input.switch:checked::after { transform: translateX(18px); }
     /* Short landscape phones: scene on the left fills the height, controls in a scrolling column on the right */
     html.phone.land #phoneLayout { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 10px; align-items: start; }
     html.phone.land #phoneSide { overflow-y: auto; gap: 10px; padding-right: 2px; }
@@ -612,7 +628,7 @@
             <!-- Net Force (defaulted unchecked at top) -->
             <label class="flex items-center justify-between p-2 rounded-lg hover:bg-slate-50 border border-transparent hover:border-slate-200 cursor-pointer transition">
               <div class="flex items-center space-x-2.5">
-                <input type="checkbox" id="chkNetForce" class="w-4 h-4 rounded text-amber-500 focus:ring-amber-400 border-slate-300 cursor-pointer">
+                <input type="checkbox" role="switch" id="chkNetForce" class="switch text-amber-500 focus:ring-amber-400 border-slate-300 cursor-pointer">
                 <span class="w-2.5 h-2.5 rounded-full bg-amber-500 shrink-0"></span>
                 <span class="font-medium text-slate-800">Net Force (ΣF)</span>
               </div>
@@ -621,7 +637,7 @@
             <!-- Gravity -->
             <label class="flex items-center justify-between p-2 rounded-lg hover:bg-slate-50 border border-transparent hover:border-slate-200 cursor-pointer transition">
               <div class="flex items-center space-x-2.5">
-                <input type="checkbox" id="chkGravity" class="w-4 h-4 rounded text-rose-600 focus:ring-rose-500 border-slate-300 cursor-pointer">
+                <input type="checkbox" role="switch" id="chkGravity" class="switch text-rose-600 focus:ring-rose-500 border-slate-300 cursor-pointer">
                 <span class="w-2.5 h-2.5 rounded-full bg-rose-600 shrink-0"></span>
                 <span class="font-medium text-slate-800">Gravity (F<sub>g</sub>)</span>
               </div>
@@ -630,7 +646,7 @@
             <!-- Gravity Components -->
             <label class="flex items-center justify-between p-2 rounded-lg hover:bg-slate-50 border border-transparent hover:border-slate-200 cursor-pointer transition">
               <div class="flex items-center space-x-2.5">
-                <input type="checkbox" id="chkGravityComponents" class="w-4 h-4 rounded text-rose-500 focus:ring-rose-400 border-slate-300 cursor-pointer">
+                <input type="checkbox" role="switch" id="chkGravityComponents" class="switch text-rose-500 focus:ring-rose-400 border-slate-300 cursor-pointer">
                 <span class="w-2.5 h-2.5 rounded-full bg-rose-400 shrink-0"></span>
                 <span class="font-medium text-slate-800">Gravity Components (F<sub>gx</sub> and F<sub>gy</sub>)</span>
               </div>
@@ -639,7 +655,7 @@
             <!-- Normal Force -->
             <label class="flex items-center justify-between p-2 rounded-lg hover:bg-slate-50 border border-transparent hover:border-slate-200 cursor-pointer transition">
               <div class="flex items-center space-x-2.5">
-                <input type="checkbox" id="chkNormal" class="w-4 h-4 rounded text-blue-600 focus:ring-blue-500 border-slate-300 cursor-pointer">
+                <input type="checkbox" role="switch" id="chkNormal" class="switch text-blue-600 focus:ring-blue-500 border-slate-300 cursor-pointer">
                 <span class="w-2.5 h-2.5 rounded-full bg-blue-600 shrink-0"></span>
                 <span class="font-medium text-slate-800">Normal Force (F<sub>N</sub>)</span>
               </div>
@@ -648,7 +664,7 @@
             <!-- Friction Force -->
             <label class="flex items-center justify-between p-2 rounded-lg hover:bg-slate-50 border border-transparent hover:border-slate-200 cursor-pointer transition">
               <div class="flex items-center space-x-2.5">
-                <input type="checkbox" id="chkFriction" class="w-4 h-4 rounded text-emerald-600 focus:ring-emerald-500 border-slate-300 cursor-pointer">
+                <input type="checkbox" role="switch" id="chkFriction" class="switch text-emerald-600 focus:ring-emerald-500 border-slate-300 cursor-pointer">
                 <span class="w-2.5 h-2.5 rounded-full bg-emerald-600 shrink-0"></span>
                 <span class="font-medium text-slate-800">Friction Force (F<sub>s</sub> or F<sub>k</sub>)</span>
               </div>
@@ -657,7 +673,7 @@
             <!-- Tension Vector (dynamic) -->
             <label id="lblChkTensionVector" class="flex items-center justify-between p-2 rounded-lg hover:bg-slate-50 border border-transparent hover:border-slate-200 cursor-pointer transition hidden">
               <div class="flex items-center space-x-2.5">
-                <input type="checkbox" id="chkTensionVector" checked class="w-4 h-4 rounded text-purple-600 focus:ring-purple-500 border-slate-300 cursor-pointer">
+                <input type="checkbox" role="switch" id="chkTensionVector" checked class="switch text-purple-600 focus:ring-purple-500 border-slate-300 cursor-pointer">
                 <span class="w-2.5 h-2.5 rounded-full bg-purple-600 shrink-0"></span>
                 <span class="font-medium text-slate-800">Tension Force (F<sub>T</sub>)</span>
               </div>
