@@ -243,7 +243,7 @@
     input.switch:checked { background-color: currentColor; }
     input.switch:checked::after { transform: translateX(14px); }
     input.switch:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
-    #vectorsView > label { -webkit-user-select: none; user-select: none; } /* no text highlight on a double press */
+    #vectorsView > label, label[for="chkEnableTension"], label[for="chkShowVectorValues"] { -webkit-user-select: none; user-select: none; } /* no text highlight on a double press */
     input[type=checkbox]:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
     input[type=range]:disabled, button:disabled { cursor: default; }
     .shadow-xs { box-shadow: 0 1px 2px 0 rgb(0 0 0 / 0.05); }
@@ -561,7 +561,7 @@
           <div class="flex flex-col sm:flex-row sm:items-center gap-4">
             <!-- Tension Checkbox -->
             <div class="flex items-center space-x-2 shrink-0">
-              <input type="checkbox" id="chkEnableTension" class="w-4 h-4 rounded text-purple-600 focus:ring-purple-500 border-slate-300 cursor-pointer">
+              <input type="checkbox" role="switch" id="chkEnableTension" class="switch text-purple-600 focus:ring-purple-500 border-slate-300 cursor-pointer">
               <label for="chkEnableTension" class="font-semibold text-xs text-slate-800 cursor-pointer select-none">
                 Tension Force (F<sub>T</sub>)
               </label>
@@ -578,7 +578,7 @@
 
             <!-- Vector Values Checkbox -->
             <div class="flex items-center space-x-2 shrink-0">
-              <input type="checkbox" id="chkShowVectorValues" class="w-4 h-4 rounded text-blue-600 focus:ring-blue-500 border-slate-300 cursor-pointer">
+              <input type="checkbox" role="switch" id="chkShowVectorValues" class="switch text-blue-600 focus:ring-blue-500 border-slate-300 cursor-pointer">
               <label for="chkShowVectorValues" class="font-semibold text-xs text-slate-800 cursor-pointer select-none whitespace-nowrap">
                 Vector Values
               </label>
