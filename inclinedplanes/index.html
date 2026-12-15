@@ -908,8 +908,8 @@
     <!-- 2. Incline angle -->
     <section>
       <h2>Incline angle θ</h2>
-      <output id="angOut">30°</output>
-      <input type="range" id="angSl" min="15" max="75" step="1" value="30">
+      <output id="angOut">20°</output>
+      <input type="range" id="angSl" min="15" max="75" step="1" value="20">
     </section>
     <button type="button" class="more-tog" aria-expanded="false">More controls</button>
     <!-- 3. Energy bar graphs -->
@@ -1068,12 +1068,12 @@
     return { x: DROP_X, y: Y0 - 0.5 * g * tt * tt, v: g * tt, done: t >= T_DROP };
   }
 
-  // Scale: the starting angle's scene (30°) sets it, so the incline loads large; steeper angles keep that
+  // Scale: the starting angle's scene (20°) sets it, so the incline loads large; steeper angles keep that
   // scale, and shallower (wider) scenes zoom out just enough to fit.
-  const RIGHT_REF = geom(30).right;
+  const RIGHT_REF = geom(20).right;
 
   // ---------- State ----------
-  let G = geom(30);
+  let G = geom(20);
   let t = 0, running = false, speed = 0.5;
   const tMax = () => Math.max(T_DROP, G.tEnd);
 
@@ -2235,6 +2235,107 @@
       }
     }
 
+    // Ramp sizing: the largest ramp, at the current angle, that fits the canvas together with the block at its
+    // starting spot and room for every force vector that could be switched on there (at their longest), clear of
+    // the badges, the Play/Reset/Default buttons and the Center of Mass diagram. Steeper angles shrink it to fit.
+    function getOverlayRects() {
+      const cr = canvas.getBoundingClientRect();
+      if (!cr.width) return [];
+      const k = logicalWidth / cr.width; // on-screen px -> canvas layout px
+      const out = [];
+      ['badgeStatus', 'btnPlayPause', 'btnReset', 'btnDefault'].forEach(id => {
+        const el = document.getElementById(id);
+        const r = (id === 'badgeStatus' ? el.parentElement : el).getBoundingClientRect();
+        if (r.width) out.push({ x: (r.left - cr.left) * k - 4, y: (r.top - cr.top) * k - 4, w: r.width * k + 8, h: r.height * k + 8 });
+      });
+      return out;
+    }
+
+    let rampFitCache = { key: '', value: null };
+    function fitRamp(width, height, thetaRad) {
+      const phoneUI = document.documentElement.classList.contains('phone');
+      const obstacles = getOverlayRects();
+      const { dotX, dotY } = getPointMassPos(height);
+      obstacles.push({ x: dotX - 62, y: dotY - 72, w: 124, h: 84 }); // Center of Mass caption, dot and a = … line
+      const key = [state.angleDeg, width, height, phoneUI, JSON.stringify(obstacles)].join('|');
+      if (rampFitCache.key === key) return rampFitCache.value;
+
+      const TOP_MARGIN = 14, BOTTOM_MARGIN = 8, EDGE = 6;
+      const FG_LABEL_BELOW_TIP = 7;  // the Fg label's lower edge sits this far below the arrow tip
+      const G = getGravityArrowMax(height) * state.vectorScaleMultiplier; // longest any force arrow gets
+      const halfBlockPerPx = state.blockHeight / state.rampLength / 2;
+      const bottomReserve = BOTTOM_MARGIN + FG_LABEL_BELOW_TIP + G;     // room for a flat ramp's gravity arrow
+      const xR = phoneUI ? width - 20 : width - 140;                    // right toe stays left of the buttons
+      const xL0 = phoneUI ? EDGE : Math.min(dotX + 70, xR * 0.4);       // preferred left edge: past the CoM diagram
+      const cs = Math.cos(thetaRad), sn = Math.sin(thetaRad);
+      const LW = 78, LH = 20;                                           // a force label with its value
+      const startFrac = START_DIST / state.rampLength;
+
+      // shift 0: centred between xL0 and xR; shift 1: pushed right against xR
+      const layoutFor = (L, shift = 0) => {
+        const groundY = Math.round(height - bottomReserve + halfBlockPerPx * L);
+        const centred = Math.min(xR, Math.max(xL0 + L * cs, (xL0 + xR) / 2 + L * cs / 2));
+        const groundX = Math.round(centred + (xR - centred) * shift);
+        return { L_px: L, groundX, groundY };
+      };
+      const segHits = (x1, y1, x2, y2, r) => segmentHitsRect(x1, y1, x2, y2, r);
+      const inside = (r) => r.y >= TOP_MARGIN + 6 && r.y + r.h <= height;    // labels are pushed back on-canvas sideways
+      const fitsAt = (L, shift) => {
+        const { groundX, groundY } = layoutFor(L, shift);
+        const apexX = groundX - L * cs, apexY = groundY - L * sn;
+        if (apexX < xL0 - 0.5 || apexY < TOP_MARGIN) return false;           // left end stays past the CoM diagram
+        // ramp outline
+        const segs = [[apexX, apexY, groundX, groundY], [apexX, apexY, apexX, groundY]];
+        // block at its starting spot and the vectors that could be drawn from it
+        const bh = state.blockHeight * L / state.rampLength;
+        const cx = apexX + cs * L * startFrac + sn * bh / 2, cy = apexY + sn * L * startFrac - cs * bh / 2;
+        const half = bh * 0.75;
+        const boxes = [{ x: cx - half, y: cy - half, w: 2 * half, h: 2 * half }];
+        const nx = sn, ny = -cs, ux = -cs, uy = -sn;                    // outward normal, up the ramp
+        const fn = G * cs;                                              // normal force
+        if (fn > 1) {
+          const tx = cx + nx * fn, ty = cy + ny * fn;
+          segs.push([cx, cy, tx, ty]);
+          boxes.push({ x: tx + nx * 14, y: ty + ny * 14 - LH / 2 - 6, w: LW, h: LH });
+        }
+        // up-ramp tension (one lane out) and up-ramp friction (on the centre)
+        for (const [off, len, gap] of [[30, G, 14], [0, G * Math.min(1, 1.2 * cs), 23]]) {
+          if (len < 1) continue;
+          const sx = cx + nx * off, sy = cy + ny * off, tx = sx + ux * len, ty = sy + uy * len;
+          segs.push([sx, sy, tx, ty]);
+          const lx = tx + ux * gap + nx * (off ? 12 : 0), ly = ty + uy * gap + ny * (off ? 12 : 0);
+          boxes.push({ x: lx - LW, y: ly - LH / 2, w: LW, h: LH });
+        }
+        // Labels only need to stay on the canvas (they slide clear of captions and buttons by themselves);
+        // the block and the arrows must also stay clear of the badges, buttons and Center of Mass diagram.
+        for (const b of boxes) if (!inside(b)) return false;
+        const bb = boxes[0];
+        if (bb.x < EDGE || bb.x + bb.w > width - EDGE) return false;
+        if (obstacles.some(o => rectsOverlap(boxes[0], o, 0))) return false;
+        for (const [x1, y1, x2, y2] of segs) {
+          if (Math.min(x1, x2) < EDGE || Math.max(x1, x2) > width - EDGE || Math.min(y1, y2) < TOP_MARGIN) return false;
+          if (obstacles.some(o => segHits(x1, y1, x2, y2, o))) return false;
+        }
+        return true;
+      };
+      const SHIFTS = [0, 0.25, 0.5, 0.75, 1];
+      const fits = (L) => SHIFTS.some(sh => fitsAt(L, sh));
+
+      let lo = 60, hi = Math.max(60, Math.min(xR - EDGE, height * 4));
+      if (!fits(lo)) hi = lo;
+      else if (fits(hi)) lo = hi;
+      else {
+        for (let i = 0; i < 18; i++) {
+          const mid = (lo + hi) / 2;
+          if (fits(mid)) lo = mid; else hi = mid;
+        }
+      }
+      const Lbest = Math.floor(lo);
+      const value = layoutFor(Lbest, SHIFTS.find(sh => fitsAt(Lbest, sh)) ?? 0);
+      rampFitCache = { key, value };
+      return value;
+    }
+
     let blockScreenCoords = { x: 0, y: 0, w: 0, h: 0, theta: 0 };
     let currentInclineGeometry = { apexX: 0, apexY: 0, L_px: 280, groundX: 0, groundY: 0 };
     let logicalWidth = 600;
@@ -2250,29 +2351,9 @@
       ctx.fillStyle = '#ffffff';
       ctx.fillRect(0, 0, width, height);
 
-      // Incline geometry, sized to use the full height of the canvas:
-      //  - at 90° the top of the ramp sits TOP_MARGIN below the top edge;
-      //  - at 0° the gravity arrow and its label end BOTTOM_MARGIN above the bottom edge.
+      // Incline geometry: as large as the current angle allows (see fitRamp)
       const thetaRad = (state.angleDeg * Math.PI) / 180;
-      const TOP_MARGIN = 14;
-      const BOTTOM_MARGIN = 8;
-      const FG_LABEL_BELOW_TIP = 7;  // the Fg label's lower edge sits this far below the arrow tip
-      const gravityMax = getGravityArrowMax(height);
-      const halfBlockPerPx = state.blockHeight / state.rampLength / 2; // block's half-height per px of ramp
-      const bottomReserve = BOTTOM_MARGIN + FG_LABEL_BELOW_TIP + gravityMax; // below the block's centre at 0°
-      // Tallest ramp that fits both limits (the block's centre sits half a block above the ground)
-      const L_fit = (height - TOP_MARGIN - bottomReserve) / (1 - halfBlockPerPx);
-      // On phones the Play/Reset/Default buttons sit below the scene, so the ramp can use more of the width
-      const phoneUI = document.documentElement.classList.contains('phone');
-      const L_px = Math.max(60, phoneUI
-        ? Math.min(L_fit, width - 110)
-        : Math.min(L_fit, width * 0.57));
-      // Ground as low as the 0° gravity arrow and label allow
-      const groundY = Math.round(height - bottomReserve + halfBlockPerPx * L_px);
-      // Anchored right toe point, kept left of the Play/Reset/Default buttons so a vertical ramp clears them
-      const groundX = Math.round(phoneUI
-        ? Math.min((width + L_px) / 2, width - 20)
-        : Math.min((width + L_px) / 2, width - 140));
+      const { L_px, groundX, groundY } = fitRamp(width, height, thetaRad);
 
       const apexX = groundX - L_px * Math.cos(thetaRad);
       const apexY = groundY - L_px * Math.sin(thetaRad);
