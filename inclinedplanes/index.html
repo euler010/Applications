@@ -1036,6 +1036,32 @@
     draw();
   }
 
+  // Where to put an angle label so it sits fully inside the wedge, clear of its sides and the arc.
+  // (vx, vy): where the slope meets the floor; wallX: the wedge's vertical back; th: the angle;
+  // ra: arc radius; w, h: the label's box. Returns the label's centre, or null if the wedge is too thin.
+  function placeAngleLabel(vx, vy, wallX, th, ra, w, h, pad) {
+    const tan = Math.tan(th), cos = Math.cos(th);
+    const fits = (cx, cy) => {
+      const L = cx - w / 2, R = cx + w / 2, T = cy - h / 2, B = cy + h / 2;
+      if (L < wallX + pad || B > vy - pad || R > vx) return false;
+      if (vy - T > (vx - R) * tan - pad / cos) return false;          // stays under the sloped side
+      const nx = Math.max(L, Math.min(vx, R)), ny = Math.max(T, Math.min(vy, B));
+      return Math.hypot(nx - vx, ny - vy) >= ra + pad;                  // stays clear of the arc
+    };
+    const ux = -Math.cos(th / 2), uy = -Math.sin(th / 2), rt = ra + pad + Math.max(w, h) / 2;
+    const tx = vx + ux * rt, ty = vy + uy * rt;                          // ideal spot: just beyond the arc's middle
+    let best = null, bestD = Infinity;
+    const reach = ra + 8 * Math.max(w, h);
+    for (let y = vy - pad - h / 2; y >= vy - reach; y -= 2) {
+      for (let x = vx - w / 2; x >= Math.max(wallX + pad + w / 2, vx - reach); x -= 2) {
+        if (!fits(x, y)) continue;
+        const d = Math.hypot(x - tx, y - ty);
+        if (d < bestD) { bestD = d; best = { x, y }; }
+      }
+    }
+    return best;
+  }
+
   // ---------- Scene mapping ----------
   let sc = 1, ox = 0, oy = 0;
   function layout() {
@@ -1148,11 +1174,13 @@
     ctx.strokeStyle = '#1d4ed8'; ctx.lineWidth = 2;
     ctx.beginPath(); ctx.arc(X(G.xInt), Y(0), ra, -Math.PI, -Math.PI + G.th); ctx.stroke();
     ctx.fillStyle = '#1d4ed8'; ctx.font = `700 ${f * 0.9}px Inter, system-ui, sans-serif`;
-    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    const am = Math.PI - G.th / 2, lw = ctx.measureText(`${G.deg}°`).width;
-    let lx = X(G.xInt) + (ra + f * 1.1) * Math.cos(am), ly = Y(0) - (ra + f * 0.9) * Math.sin(am);
-    lx = Math.max(X(0) + lw / 2 + f * 0.3, lx); ly = Math.min(Y(0) - f * 0.7, ly);
-    ctx.fillText(`${G.deg}°`, lx, ly);
+    ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
+    const angTxt = `${G.deg}°`, lw = ctx.measureText(angTxt).width, lh = f * 0.9 * 0.74;
+    // Inside the wedge, clear of its lines and the arc; if the wedge is too thin, on the floor past the foot
+    let pos = placeAngleLabel(X(G.xInt), Y(0), X(0), G.th, ra, lw, lh, Math.max(4, f * 0.25));
+    // (past where the incline block stops, just above the dashed finish line)
+    if (!pos) pos = { x: X(G.T2.x) + (S / 2) * sc + f * 0.5 + lw / 2, y: Y(S / 2) - 3 - lh / 2 };
+    ctx.fillText(angTxt, pos.x, pos.y + lh / 2);
 
     floor(ctx);
 
@@ -1720,6 +1748,32 @@
       return { x: drawX, y: Math.round(y - boxH / 2), w: boxW, h: boxH };
     }
 
+    // Where to put an angle label so it sits fully inside the wedge, clear of its sides and the arc.
+    // (vx, vy): where the slope meets the floor; wallX: the wedge's vertical back; th: the angle;
+    // ra: arc radius; w, h: the label's box. Returns the label's centre, or null if the wedge is too thin.
+    function placeAngleLabel(vx, vy, wallX, th, ra, w, h, pad) {
+      const tan = Math.tan(th), cos = Math.cos(th);
+      const fits = (cx, cy) => {
+        const L = cx - w / 2, R = cx + w / 2, T = cy - h / 2, B = cy + h / 2;
+        if (L < wallX + pad || B > vy - pad || R > vx) return false;
+        if (vy - T > (vx - R) * tan - pad / cos) return false;          // stays under the sloped side
+        const nx = Math.max(L, Math.min(vx, R)), ny = Math.max(T, Math.min(vy, B));
+        return Math.hypot(nx - vx, ny - vy) >= ra + pad;                  // stays clear of the arc
+      };
+      const ux = -Math.cos(th / 2), uy = -Math.sin(th / 2), rt = ra + pad + Math.max(w, h) / 2;
+      const tx = vx + ux * rt, ty = vy + uy * rt;                          // ideal spot: just beyond the arc's middle
+      let best = null, bestD = Infinity;
+      const reach = ra + 8 * Math.max(w, h);
+      for (let y = vy - pad - h / 2; y >= vy - reach; y -= 2) {
+        for (let x = vx - w / 2; x >= Math.max(wallX + pad + w / 2, vx - reach); x -= 2) {
+          if (!fits(x, y)) continue;
+          const d = Math.hypot(x - tx, y - ty);
+          if (d < bestD) { bestD = d; best = { x, y }; }
+        }
+      }
+      return best;
+    }
+
     // Labels drawn so far this frame. Each new label is nudged in its own direction (nx, ny)
     // until it no longer overlaps one already drawn.
     let frameLabels = [];
@@ -2198,14 +2252,15 @@
         const angText = `${Number.isInteger(state.angleDeg) ? state.angleDeg : state.angleDeg.toFixed(1)}°`;
         ctx.font = '700 13px Inter, sans-serif';
         const tw = ctx.measureText(angText).width;
-        const am = thetaRad / 2;
-        let lx = groundX - (ra + 6 + tw / 2) * Math.cos(am);
-        let ly = groundY - (ra + 9) * Math.sin(am);
-        ly = Math.min(groundY - 10, ly);
+        const th13 = 13 * 0.74;
+        // Inside the wedge, clear of its lines and the arc; if the wedge is too thin, on the floor past the foot
+        let pos = placeAngleLabel(groundX, groundY, apexX, thetaRad, ra, tw, th13, 4);
+        if (!pos) pos = { x: groundX + 8 + tw / 2, y: groundY - 6 - th13 / 2 };
+        const lx = pos.x, ly = pos.y;
         ctx.fillStyle = '#1d4ed8';
         ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-        ctx.fillText(angText, lx, ly);
+        ctx.textBaseline = 'alphabetic';
+        ctx.fillText(angText, lx, ly + th13 / 2);
         ctx.restore();
         angleLabelRect = { x: lx - tw / 2 - 2, y: ly - 9, w: tw + 4, h: 18 };
       }
