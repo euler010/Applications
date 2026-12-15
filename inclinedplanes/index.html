@@ -32,7 +32,7 @@
       margin-left: 0.04em;
     }
     input[type=range] {
-      accent-color: #2563eb;
+      accent-color: #1d4ed8;
     }
   </style>
   <!-- Replacement for the Tailwind CDN: hand-written equivalents of every utility class the app uses.
@@ -213,10 +213,10 @@
     .tracking-wider { letter-spacing: 0.05em; }
     .text-white { color: #ffffff; }
     .text-slate-400 { color: #94a3b8; }
-    .text-slate-500 { color: #64748b; }
-    .text-slate-700 { color: #334155; }
-    .text-slate-800 { color: #1e293b; }
-    .text-slate-900 { color: #0f172a; }
+    .text-slate-500 { color: #475569; } /* muted, as in Free Fall vs. Incline */
+    .text-slate-700 { color: #1d2433; } /* ink */
+    .text-slate-800 { color: #1d2433; }
+    .text-slate-900 { color: #1d2433; }
     .text-amber-500 { color: #f59e0b; }
     .text-amber-700 { color: #b45309; }
     .text-blue-600 { color: #2563eb; }
@@ -291,10 +291,10 @@
       margin-bottom: 4px; white-space: nowrap;
     }
     .energy-bar { width: 92.6%; max-width: 58.2px; min-height: 0; border-radius: 4px 4px 0 0; } /* 1.15 x 1.15 wider than the original 70% / 44px */
-    .energy-bar.pe { background-color: #2563eb; }   /* blue-600: the app's primary blue */
-    .energy-bar.ke { background-color: #059669; }   /* emerald-600 */
-    .energy-bar.th { background-color: #d97706; }   /* amber-600, as on the Pause button */
-    .energy-bar.tot { background-color: #9333ea; }  /* purple-600 */
+    .energy-bar.pe { background-color: #2e86de; }   /* potential: Free Fall's U_g blue */
+    .energy-bar.ke { background-color: #e4572e; }   /* kinetic: Free Fall's KE orange-red */
+    .energy-bar.th { background-color: #0f9d8a; }   /* thermal: teal (colour-blind safe beside KE and total) */
+    .energy-bar.tot { background-color: #8e44ad; }  /* total: Free Fall's total purple */
     .energy-labels { display: flex; justify-content: space-around; gap: 8px; margin-left: 34px; padding: 0 4px; }
     .energy-label { flex: 1 1 0%; max-width: 76px; text-align: center; font-size: 13px; line-height: 1.2; font-weight: 600; color: #1e293b; }
     .energy-label.hidden { display: none; }
@@ -342,6 +342,59 @@
     .friction-option.is-selected { background-color: #eff6ff; color: #1d4ed8; font-weight: 600; }
     .friction-sliders { display: flex; flex-direction: column; justify-content: center; gap: 0.625rem; min-width: 0; }
 
+    /* ---------- App switcher ---------- */
+    #appHeaderRow { min-height: 3.5rem; display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; }
+    .app-tabs { flex-shrink: 0; }
+    #dropView { height: calc(100vh - var(--app-header-h, 57px)); height: calc(100dvh - var(--app-header-h, 57px)); }
+    #dropView[hidden] { display: none; }
+    #dropFrame { display: block; width: 100%; height: 100%; border: 0; }
+    @media (max-width: 639px) {
+      /* Phones: title on one row, the switcher full-width below it */
+      #appHeaderRow { flex-wrap: wrap; padding-top: 0.5rem; padding-bottom: 0.5rem; row-gap: 0.375rem; }
+      .app-tabs { width: 100%; }
+      .app-tabs .panel-tab { flex: 1 1 0%; }
+    }
+
+    /* ---------- Theme: matches "Free Fall vs. a Frictionless Incline" ---------- */
+    :root { --bg: #f5f7fb; --panel: #ffffff; --ink: #1d2433; --muted: #475569; --line: #d7dce6; --accent: #1d4ed8; }
+    body { background-color: var(--bg); color: var(--ink); }
+    #appHeader { background-color: var(--bg); }
+    #appTitle { color: var(--ink); }
+    .app-sub { font-size: 0.8125rem; color: var(--muted); font-weight: 500; }
+    #appTitleWrap { display: flex; align-items: baseline; flex-wrap: wrap; column-gap: 1rem; min-width: 0; }
+    /* Panels */
+    #canvasCard, #leftCol > div.bg-white, #rightCol > div.bg-white {
+      border-radius: 12px; border-color: var(--line); box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+    }
+    #canvasContainer { border-radius: 12px; }
+    /* Buttons */
+    #btnPlayPause { background-color: var(--accent); border: 1px solid var(--accent); border-radius: 8px; box-shadow: none; }
+    #btnPlayPause:hover { background-color: #1e40af; }
+    #btnPlayPause:active { background-color: #1e3a8a; }
+    #btnReset, #btnDefault, #btnTensionMinus, #btnTensionPlus {
+      background-color: #ffffff; border-color: var(--line); color: var(--ink); border-radius: 8px; box-shadow: none;
+    }
+    #btnReset:hover, #btnDefault:hover, #btnTensionMinus:hover, #btnTensionPlus:hover { background-color: #eef2fb; }
+    #btnToggleAllVectors { color: var(--accent); }
+    #btnToggleAllVectors:hover { color: #1e3a8a; }
+    #numAngle { border-color: var(--line); border-radius: 8px; color: var(--ink); }
+    /* Tabs (Vectors/Energy and the app switcher) */
+    .panel-tabs { background-color: #e9edf5; }
+    .panel-tab { color: var(--muted); }
+    .panel-tab:hover { color: var(--ink); }
+    .panel-tab.is-active { color: var(--accent); box-shadow: 0 1px 2px 0 rgb(15 23 42 / 0.1); }
+    /* Friction Type: styled like the Free Fall app's drop-down */
+    .friction-trigger { background-color: #ffffff; border-color: var(--line); color: var(--ink); border-radius: 8px; }
+    .friction-trigger:hover, .friction-menu.is-open .friction-trigger { background-color: #eef2fb; }
+    .friction-chevron { color: var(--muted); }
+    .friction-pop { border-color: var(--line); border-radius: 10px; }
+    .friction-option { color: var(--ink); }
+    .friction-option:hover, .friction-option:focus-visible { background-color: #eef2fb; }
+    .friction-option.is-selected { background-color: #eef2fb; color: var(--accent); }
+    .friction-head { color: var(--muted); border-bottom-color: #e9edf5; }
+    .energy-label { color: var(--ink); }
+    .energy-label small { color: var(--muted); }
+
     /* ---------- Responsive ---------- */
     /* Phones: taller canvas so the ramp, centre-of-mass diagram and buttons don't overlap */
     @media (max-width: 639px) {
@@ -365,17 +418,23 @@
     }
   </style>
 </head>
-<body class="bg-slate-50 text-slate-800 antialiased min-h-screen">
+<body class="antialiased min-h-screen">
   <!-- Header -->
-  <header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-xs">
-    <div class="max-w-[1600px] mx-auto px-[20px] h-14 flex items-center justify-between">
-      <h1 class="font-bold text-lg sm:text-xl text-slate-900 tracking-tight">
-        Inclined Plane Simulator
-      </h1>
+  <header id="appHeader" class="sticky top-0 z-30">
+    <div id="appHeaderRow" class="max-w-[1600px] mx-auto px-[20px]">
+      <div id="appTitleWrap">
+        <h1 id="appTitle" class="font-bold text-lg sm:text-xl tracking-tight">Inclined Plane Simulator</h1>
+        <span id="appSub" class="app-sub" hidden>Same height &rarr; same speed at the bottom</span>
+      </div>
+      <!-- Switch between the two apps -->
+      <div class="panel-tabs app-tabs" role="tablist" aria-label="Choose app">
+        <button type="button" role="tab" id="tabAppIncline" class="panel-tab is-active" aria-selected="true" aria-controls="inclineView">Inclined Plane</button>
+        <button type="button" role="tab" id="tabAppDrop" class="panel-tab" aria-selected="false" aria-controls="dropView" tabindex="-1">Free Fall vs. Incline</button>
+      </div>
     </div>
   </header>
 
-  <main class="max-w-[1600px] mx-auto px-[20px] pt-[20px] pb-8">
+  <main id="inclineView" role="tabpanel" aria-labelledby="tabAppIncline" class="max-w-[1600px] mx-auto px-[20px] pt-[20px] pb-8">
     <div id="splitLayout" class="flex flex-col lg:flex-row gap-3 items-start">
       
       <!-- Left Column: Simulation Canvas & Controls -->
@@ -642,7 +701,554 @@
     </div>
   </main>
 
+  <!-- Free Fall vs. a Frictionless Incline: runs in its own frame so its styles and script stay separate -->
+  <section id="dropView" role="tabpanel" aria-labelledby="tabAppDrop" hidden>
+    <iframe id="dropFrame" title="Free Fall vs. a Frictionless Incline"></iframe>
+  </section>
+
+  <script type="text/plain" id="dropAppSource">
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap" rel="stylesheet">
+<title>Free Fall vs. a Frictionless Incline</title>
+<style>
+  :root{
+    --bg:#f5f7fb; --panel:#ffffff; --ink:#1d2433; --muted:#475569; --line:#d7dce6;
+    --ke:#e4572e; --ug:#2e86de; --tot:#8e44ad; --accent:#1d4ed8;
+    --drop:#0e7490; --incl:#d97706;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);
+    font-family:"Inter",system-ui,sans-serif;}
+  body{display:flex;flex-direction:column;height:100vh;overflow:hidden;font-size:clamp(13px,1.15vw + .35vh,26px)}
+  header{padding:.45em 1em .3em;display:flex;align-items:baseline;gap:1em;flex-wrap:wrap}
+  header h1{margin:0;font-size:1.05em;font-weight:700}
+  header .sub{font-size:.8em;color:var(--muted)}
+  main{flex:1;display:flex;gap:.8em;padding:0 1em;min-height:0}
+  #left{flex:1;display:flex;flex-direction:column;gap:.8em;min-width:0;min-height:0}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:12px;box-shadow:0 1px 3px rgba(0,0,0,.05);position:relative;min-height:0}
+  #sceneWrap{flex:1}
+  #barsWrap{flex:0 0 36%;display:none}
+  body.showE #barsWrap{display:block}
+  canvas{display:block;width:100%;height:100%}
+  #controls{flex:0 0 clamp(212px,17.5vw,400px);display:flex;flex-direction:column;gap:1.1em;padding:1em .9em;overflow-y:auto}
+  #controls section{display:flex;flex-direction:column;gap:.5em}
+  #controls h2{margin:0;font-size:.9em;font-weight:700;color:var(--ink)}
+  .lbl{font-size:.85em;font-weight:600;margin-top:.2em}
+  .row2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:.45em}
+  .chk{display:flex;align-items:center;gap:.45em;font-size:.9em;font-weight:600;cursor:pointer}
+  .chk input{width:1.15em;height:1.15em;accent-color:var(--accent);margin:0;cursor:pointer}
+  #angSl{width:100%;accent-color:var(--accent);height:1.2em;margin:0}
+  #angOut{font-variant-numeric:tabular-nums;color:var(--accent);font-weight:700;font-size:.9em}
+  .note{font-size:.78em;color:var(--muted);line-height:1.35}
+  button{font:inherit;font-size:.9em;padding:.45em .3em;border-radius:8px;border:1px solid var(--line);background:#fff;color:var(--ink);cursor:pointer;width:100%;min-width:0;white-space:nowrap}
+  button:hover{background:#eef2fb}
+  button.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+  button.primary:hover{background:#1e40af}
+  select{font:inherit;font-size:.9em;padding:.4em .5em;border-radius:8px;border:1px solid var(--line);background:#fff;width:100%}
+  #stats{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:.6em;padding:.7em 1em .9em}
+  .stat{background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;padding:.55em .8em}
+  .sl{font-size:.8em;color:#475569;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .sv{font-size:.9em;font-weight:700;margin-top:.15em;font-variant-numeric:tabular-nums;white-space:nowrap}
+  @media (max-width:900px){#stats{grid-template-columns:repeat(3,minmax(0,1fr))}}
+  @media (max-width:700px){
+    body{height:auto;min-height:100vh;overflow:auto}
+    main{flex-direction:column}
+    #left{min-height:70vh}
+    #controls{flex:none}
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>Free Fall vs. a Frictionless Incline</h1>
+  <span class="sub">Same height &rarr; same speed at the bottom</span>
+</header>
+
+<main>
+  <div id="left">
+    <div class="card" id="sceneWrap"><canvas id="scene"></canvas></div>
+    <div class="card" id="barsWrap"><canvas id="bars"></canvas></div>
+  </div>
+  <aside class="card" id="controls">
+    <section>
+      <h2>Motion</h2>
+      <div class="row2">
+        <button class="primary" id="playBtn">Play</button>
+        <button id="resetBtn">Reset</button>
+      </div>
+      <label class="lbl" for="speed">Speed</label>
+      <select id="speed">
+        <option value="1">1×</option>
+        <option value="0.5" selected>½×</option>
+        <option value="0.25">¼×</option>
+        <option value="0.1">0.1×</option>
+      </select>
+    </section>
+    <section>
+      <h2>Incline angle θ</h2>
+      <output id="angOut">30°</output>
+      <input type="range" id="angSl" min="15" max="75" step="1" value="30">
+      <div class="note">Both blocks always start at the same height and fall the same height h.</div>
+    </section>
+    <section>
+      <h2>Display</h2>
+      <label class="chk"><input type="checkbox" id="eChk"> Energy bar graphs</label>
+    </section>
+  </aside>
+</main>
+
+<div id="stats">
+  <div class="stat"><div class="sl">Height h</div><div class="sv" id="mH" style="color:#7c3aed"></div></div>
+  <div class="stat"><div class="sl">Incline Angle</div><div class="sv" id="mAng" style="color:var(--accent)"></div></div>
+  <div class="stat"><div class="sl">Dropped: Speed</div><div class="sv" id="mVd" style="color:var(--drop)"></div></div>
+  <div class="stat"><div class="sl">Dropped: Time</div><div class="sv" id="mTd" style="color:var(--drop)"></div></div>
+  <div class="stat"><div class="sl">Incline: Speed</div><div class="sv" id="mVi" style="color:var(--incl)"></div></div>
+  <div class="stat"><div class="sl">Incline: Time</div><div class="sv" id="mTi" style="color:var(--incl)"></div></div>
+</div>
+
+<script>
+(() => {
+  // ---------- Physics constants (SI units) ----------
+  const g = 9.8;
+  const H = 2.0;        // height fallen by each block's center (m)
+  const S = 0.30;       // block side length (m)
+  const R = 0.8;        // radius of the small curved transition at the foot of the incline (m)
+  const m = 1.0;        // mass of each block (kg)
+  const Y0 = H + S / 2; // starting height of both blocks' centers (m); U_g = 0 when a block rests on the floor
+  const E_TOT = m * g * H;
+
+  const DROP_X = -1.05;                 // x of the dropped block's center (incline's vertical face is at x = 0)
+  const DIM_X = -0.5;                   // x of the height dimension arrow (between the dropped block and the incline)
+  const LEFT = DROP_X - S / 2 - 0.75;
+  const TOP = 2.55, BOT = -0.22;
+  const T_DROP = Math.sqrt(2 * H / g);
+
+  const fmt = (x, d) => (Math.abs(x) < 0.5 * 10 ** -d ? 0 : x).toFixed(d);
+
+  // ---------- Incline geometry & motion table ----------
+  function geom(deg) {
+    const th = deg * Math.PI / 180, sn = Math.sin(th), cs = Math.cos(th);
+    const hc0 = Y0 - (S / 2) * cs;                 // starting height of the block's bottom-center contact point
+    const L1 = (hc0 - R * (1 - cs)) / sn;          // length of the straight part travelled by the contact point
+    const P0 = { x: (S / 2) * cs, y: hc0 };
+    const apex = { x: 0, y: hc0 + (S / 2) * sn };
+    const T1 = { x: P0.x + L1 * cs, y: R * (1 - cs) };
+    const C = { x: T1.x + R * sn, y: R };
+    const T2 = { x: C.x, y: 0 };
+    const uEnd = L1 + R * th;
+    const t1 = Math.sqrt(2 * L1 / (g * sn));       // straight part: u = ½ g sinθ t²
+
+    // Curved transition: energy conservation for the center, integrated with RK4
+    const kk = R / (R - S / 2);
+    const ycom = u => R - (R - S / 2) * Math.cos(th - (u - L1) / R);
+    const f = u => kk * Math.sqrt(Math.max(0, 2 * g * (Y0 - ycom(u))));
+    const ts = [t1], us = [L1];
+    let t = t1, u = L1;
+    const h = 0.0004;
+    while (u < uEnd) {
+      const k1 = f(u), k2 = f(u + h / 2 * k1), k3 = f(u + h / 2 * k2), k4 = f(u + h * k3);
+      const un = u + h / 6 * (k1 + 2 * k2 + 2 * k3 + k4);
+      if (un >= uEnd) { t += h * (uEnd - u) / (un - u); u = uEnd; }
+      else { t += h; u = un; }
+      ts.push(t); us.push(u);
+    }
+    const xInt = P0.x + P0.y * cs / sn;            // where the straight incline line meets the floor
+    return { deg, th, sn, cs, L1, P0, apex, T1, C, T2, uEnd, t1, ts, us, tEnd: t, xInt,
+             right: C.x + S / 2 + 1.05 };
+  }
+
+  function inclState(G, t) {
+    let u;
+    if (t <= G.t1) u = 0.5 * g * G.sn * t * t;
+    else if (t >= G.tEnd) u = G.uEnd;
+    else {
+      let lo = 0, hi = G.ts.length - 1;
+      while (hi - lo > 1) { const mid = (lo + hi) >> 1; if (G.ts[mid] <= t) lo = mid; else hi = mid; }
+      const a = (t - G.ts[lo]) / (G.ts[hi] - G.ts[lo]);
+      u = G.us[lo] + a * (G.us[hi] - G.us[lo]);
+    }
+    let ph, cx, cy;
+    if (u <= G.L1) { ph = G.th; cx = G.P0.x + u * G.cs; cy = G.P0.y - u * G.sn; }
+    else {
+      ph = Math.max(0, G.th - (u - G.L1) / R);
+      cx = G.C.x - R * Math.sin(ph); cy = G.C.y - R * Math.cos(ph);
+    }
+    const x = cx + (S / 2) * Math.sin(ph), y = cy + (S / 2) * Math.cos(ph);
+    const v = Math.sqrt(Math.max(0, 2 * g * (Y0 - y)));
+    return { x, y, ph, v, done: t >= G.tEnd };
+  }
+
+  function dropState(t) {
+    const tt = Math.min(t, T_DROP);
+    return { x: DROP_X, y: Y0 - 0.5 * g * tt * tt, v: g * tt, done: t >= T_DROP };
+  }
+
+  const RIGHT_MAX = geom(15).right;   // fixed scale: the widest scene (smallest angle) always fits
+
+  // ---------- State ----------
+  let G = geom(30);
+  let t = 0, running = false, speed = 0.5;
+  const tMax = () => Math.max(T_DROP, G.tEnd);
+
+  // ---------- DOM ----------
+  const $ = id => document.getElementById(id);
+  const scene = $('scene'), bars = $('bars');
+  const sctx = scene.getContext('2d'), bctx = bars.getContext('2d');
+  const playBtn = $('playBtn'), angSl = $('angSl');
+
+  let SW = 0, SH = 0, BW = 0, BH = 0;
+  function resize() {
+    const dpr = window.devicePixelRatio || 1;
+    for (const [c, ctx] of [[scene, sctx], [bars, bctx]]) {
+      const r = c.getBoundingClientRect();
+      c.width = Math.max(1, Math.round(r.width * dpr));
+      c.height = Math.max(1, Math.round(r.height * dpr));
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    const rs = scene.getBoundingClientRect(), rb = bars.getBoundingClientRect();
+    SW = rs.width; SH = rs.height; BW = rb.width; BH = rb.height;
+    draw();
+  }
+
+  // ---------- Scene mapping ----------
+  let sc = 1, ox = 0, oy = 0;
+  function layout() {
+    const pad = Math.max(12, Math.min(SW, SH) * 0.04);
+    sc = Math.min((SW - 2 * pad) / (RIGHT_MAX - LEFT), (SH - 2 * pad) / (TOP - BOT));
+    const cw = (G.right - LEFT) * sc;
+    ox = (SW - cw) / 2 - LEFT * sc;
+    oy = (SH - (TOP - BOT) * sc) / 2 + TOP * sc;
+  }
+  const X = x => ox + x * sc, Y = y => oy - y * sc;
+  const fs = () => Math.max(12, Math.min(SH / 22, SW / 42));
+
+  function floor(ctx) {
+    const y = Y(0), depth = Math.max(10, 0.16 * sc);
+    ctx.save();
+    ctx.fillStyle = '#e9ecf2';
+    ctx.fillRect(0, y, SW, depth);
+    ctx.beginPath(); ctx.rect(0, y, SW, depth); ctx.clip();
+    ctx.strokeStyle = '#8a93a6'; ctx.lineWidth = 1.2;
+    for (let x = -depth; x < SW + depth; x += 9) {
+      ctx.beginPath(); ctx.moveTo(x, y + depth); ctx.lineTo(x + depth, y); ctx.stroke();
+    }
+    ctx.restore();
+    ctx.strokeStyle = '#3b4252'; ctx.lineWidth = 2.5;
+    ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(SW, y); ctx.stroke();
+  }
+
+  function inclinePath(ctx) {
+    ctx.beginPath();
+    ctx.moveTo(X(0), Y(0));
+    ctx.lineTo(X(0), Y(G.apex.y));
+    ctx.lineTo(X(G.T1.x), Y(G.T1.y));
+    const n = 40;
+    for (let i = 1; i <= n; i++) {
+      const ph = G.th * (1 - i / n);
+      ctx.lineTo(X(G.C.x - R * Math.sin(ph)), Y(G.C.y - R * Math.cos(ph)));
+    }
+    ctx.closePath();
+  }
+
+  function block(ctx, x, y, ph, fill, edge) {
+    ctx.save();
+    ctx.translate(X(x), Y(y));
+    ctx.rotate(ph);
+    const w = S * sc;
+    ctx.fillStyle = fill; ctx.strokeStyle = edge; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.roundRect(-w / 2, -w / 2, w, w, Math.max(2, w * 0.08)); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#fff'; ctx.strokeStyle = '#1d2433'; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.arc(0, 0, Math.max(2.5, w * 0.07), 0, 2 * Math.PI); ctx.fill(); ctx.stroke();
+    ctx.restore();
+  }
+
+  function bubble(ctx, bx, by, anchorX, anchorY, color, line1, line2, maxRight) {
+    const f = fs();
+    ctx.save();
+    ctx.font = `600 ${f * 0.78}px Inter, system-ui, sans-serif`;
+    const w1 = ctx.measureText(line1).width;
+    ctx.font = `700 ${f * 1.05}px Inter, system-ui, sans-serif`;
+    const w2 = ctx.measureText(line2).width;
+    const w = Math.max(w1, w2) + f * 1.2, h = f * 2.4;
+    let x = Math.max(4, Math.min(maxRight - w, bx - w / 2));
+    const y = by - h;
+    ctx.fillStyle = 'rgba(255,255,255,0.96)'; ctx.strokeStyle = color; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.roundRect(x, y, w, h, f * 0.4); ctx.fill(); ctx.stroke();
+    // pointer
+    ctx.beginPath();
+    const px = Math.max(x + f * 0.6, Math.min(x + w - f * 0.6, anchorX));
+    ctx.moveTo(px - f * 0.35, y + h); ctx.lineTo(anchorX, anchorY); ctx.lineTo(px + f * 0.35, y + h);
+    ctx.fill(); ctx.stroke();
+    ctx.fillStyle = 'rgba(255,255,255,0.96)';
+    ctx.fillRect(px - f * 0.33, y + h - 2.5, f * 0.66, 4);
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillStyle = '#475569'; ctx.font = `600 ${f * 0.78}px Inter, system-ui, sans-serif`;
+    ctx.fillText(line1, x + w / 2, y + h * 0.3);
+    ctx.fillStyle = color; ctx.font = `700 ${f * 1.05}px Inter, system-ui, sans-serif`;
+    ctx.fillText(line2, x + w / 2, y + h * 0.68);
+    ctx.restore();
+  }
+
+  function drawScene() {
+    const ctx = sctx;
+    ctx.clearRect(0, 0, SW, SH);
+    if (SW < 10 || SH < 10) return;
+    layout();
+    const f = fs();
+    const css = getComputedStyle(document.documentElement);
+    const cDrop = css.getPropertyValue('--drop').trim(), cIncl = css.getPropertyValue('--incl').trim();
+
+    // reference lines through the blocks' centers: start and finish
+    ctx.save();
+    ctx.setLineDash([7, 6]); ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 1.3;
+    for (const yy of [Y0, S / 2]) {
+      ctx.beginPath(); ctx.moveTo(X(DROP_X - S / 2 - 0.15), Y(yy)); ctx.lineTo(X(G.right - 0.1), Y(yy)); ctx.stroke();
+    }
+    ctx.restore();
+
+    // incline
+    inclinePath(ctx);
+    ctx.fillStyle = '#e8eef8'; ctx.fill();
+    ctx.strokeStyle = '#475569'; ctx.lineWidth = 2.5; ctx.lineJoin = 'round'; ctx.stroke();
+
+    // angle marker (where the straight incline line meets the floor)
+    ctx.save();
+    inclinePath(ctx); ctx.clip();
+    ctx.setLineDash([5, 5]); ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 1.3;
+    ctx.beginPath(); ctx.moveTo(X(G.T1.x), Y(G.T1.y)); ctx.lineTo(X(G.xInt), Y(0)); ctx.stroke();
+    ctx.restore();
+    const ra = Math.min(0.75, 0.55 * G.L1, 0.6 * G.xInt) * sc;
+    ctx.strokeStyle = '#1d4ed8'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(X(G.xInt), Y(0), ra, -Math.PI, -Math.PI + G.th); ctx.stroke();
+    ctx.fillStyle = '#1d4ed8'; ctx.font = `700 ${f * 0.9}px Inter, system-ui, sans-serif`;
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    const am = Math.PI - G.th / 2, lw = ctx.measureText(`${G.deg}°`).width;
+    let lx = X(G.xInt) + (ra + f * 1.1) * Math.cos(am), ly = Y(0) - (ra + f * 0.9) * Math.sin(am);
+    lx = Math.max(X(0) + lw / 2 + f * 0.3, lx); ly = Math.min(Y(0) - f * 0.7, ly);
+    ctx.fillText(`${G.deg}°`, lx, ly);
+
+    floor(ctx);
+
+    // height dimension
+    const xa = X(DIM_X), ya = Y(Y0), yb = Y(S / 2), hd = f * 0.45;
+    ctx.strokeStyle = '#7c3aed'; ctx.fillStyle = '#7c3aed'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(xa, ya + hd); ctx.lineTo(xa, yb - hd); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(xa, ya); ctx.lineTo(xa - hd * 0.6, ya + hd); ctx.lineTo(xa + hd * 0.6, ya + hd); ctx.closePath(); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(xa, yb); ctx.lineTo(xa - hd * 0.6, yb - hd); ctx.lineTo(xa + hd * 0.6, yb - hd); ctx.closePath(); ctx.fill();
+    ctx.save();
+    ctx.translate(xa + Math.min(f * 0.8, (X(0) - xa) / 2), (ya + yb) / 2); ctx.rotate(-Math.PI / 2);
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.font = `700 ${f}px Inter, system-ui, sans-serif`;
+    ctx.fillText(`h = ${fmt(H, 2)} m`, 0, 0);
+    ctx.restore();
+
+    // blocks
+    const d = dropState(t), b = inclState(G, t);
+    block(ctx, d.x, d.y, 0, cDrop, '#0b4f60');
+    block(ctx, b.x, b.y, b.ph, cIncl, '#92400e');
+
+    // speed callouts at the bottom
+    const bubY = Y(S + 0.42);
+    if (d.done) {
+      bubble(ctx, X(d.x), bubY, X(d.x), Y(S) - 3, cDrop, 'Final speed', `${fmt(d.v, 2)} m/s`, X(DIM_X) - f * 0.5);
+    }
+    if (b.done) {
+      bubble(ctx, X(b.x) + f * 2.2, bubY, X(b.x), Y(S) - 3, cIncl, 'Final speed', `${fmt(b.v, 2)} m/s`, SW - 4);
+    }
+  }
+
+  // ---------- Energy bar graphs ----------
+  function drawBars() {
+    const ctx = bctx;
+    ctx.clearRect(0, 0, BW, BH);
+    if (!document.body.classList.contains('showE') || BW < 10 || BH < 10) return;
+    const f = Math.max(11, Math.min(BH / 11, BW / 50));
+    const css = getComputedStyle(document.documentElement);
+    const cKE = css.getPropertyValue('--ke').trim(), cUG = css.getPropertyValue('--ug').trim();
+    const d = dropState(t), b = inclState(G, t);
+    const groups = [
+      { title: 'Dropped block', color: css.getPropertyValue('--drop').trim(), s: d },
+      { title: 'Incline block', color: css.getPropertyValue('--incl').trim(), s: b },
+    ];
+    const top = f * 2.3, bot = BH - f * 1.9, maxE = E_TOT * 1.12;
+    const Ypx = e => bot - (e / maxE) * (bot - top);
+    const half = BW / 2;
+    groups.forEach((gp, i) => {
+      const x0 = i * half, cx = x0 + half / 2 - f * 2;
+      const Ug = Math.max(0, m * g * (gp.s.y - S / 2)), KE = 0.5 * m * gp.s.v * gp.s.v;
+      ctx.fillStyle = gp.color; ctx.font = `700 ${f}px Inter, system-ui, sans-serif`;
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(gp.title, cx, f * 1.05);
+      const bw = Math.min(half * 0.2, f * 4.2), gap = bw * 0.7;
+      const axL = cx - bw - gap * 1.4, axR = cx + bw + gap * 1.4;
+      // total line
+      ctx.save(); ctx.setLineDash([6, 5]); ctx.strokeStyle = css.getPropertyValue('--tot').trim(); ctx.lineWidth = 1.6;
+      ctx.beginPath(); ctx.moveTo(axL, Ypx(E_TOT)); ctx.lineTo(axR, Ypx(E_TOT)); ctx.stroke(); ctx.restore();
+      ctx.fillStyle = css.getPropertyValue('--tot').trim(); ctx.font = `600 ${f * 0.8}px Inter, system-ui, sans-serif`;
+      ctx.textAlign = 'left';
+      ctx.fillText(`Total ${fmt(E_TOT, 1)} J`, axR + f * 0.3, Ypx(E_TOT));
+      const items = [['U_g', Ug, cUG, cx - gap / 2 - bw], ['KE', KE, cKE, cx + gap / 2]];
+      for (const [lab, val, col, bx] of items) {
+        const yTop = Ypx(val);
+        ctx.fillStyle = col;
+        ctx.fillRect(bx, yTop, bw, bot - yTop);
+        ctx.font = `700 ${f * 0.85}px Inter, system-ui, sans-serif`; ctx.textAlign = 'center';
+        if (bot - yTop > f * 1.5) { ctx.fillStyle = '#fff'; ctx.textBaseline = 'top'; ctx.fillText(`${fmt(val, 1)} J`, bx + bw / 2, yTop + f * 0.3); }
+        else { ctx.fillStyle = col; ctx.textBaseline = 'bottom'; ctx.fillText(`${fmt(val, 1)} J`, bx + bw / 2, yTop - 3); }
+        ctx.textBaseline = 'top'; ctx.fillStyle = '#1d2433'; ctx.font = `700 ${f * 0.9}px Inter, system-ui, sans-serif`;
+        if (lab === 'U_g') {
+          const w = ctx.measureText('U').width;
+          ctx.textAlign = 'right'; ctx.fillText('U', bx + bw / 2 + w * 0.35, bot + f * 0.35);
+          ctx.textAlign = 'left'; ctx.font = `700 ${f * 0.65}px Inter, system-ui, sans-serif`;
+          ctx.fillText('g', bx + bw / 2 + w * 0.4, bot + f * 0.75);
+        } else ctx.fillText(lab, bx + bw / 2, bot + f * 0.35);
+      }
+      ctx.strokeStyle = '#3b4252'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(axL, bot); ctx.lineTo(axR, bot); ctx.stroke();
+      if (i === 1) {
+        ctx.strokeStyle = '#e2e8f0'; ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.moveTo(x0, f * 0.5); ctx.lineTo(x0, BH - f * 0.5); ctx.stroke();
+      }
+    });
+  }
+
+  // ---------- Readouts ----------
+  function readouts() {
+    const d = dropState(t), b = inclState(G, t);
+    $('mH').textContent = `${fmt(H, 2)} m`;
+    $('mAng').textContent = `${G.deg}°`;
+    $('mVd').textContent = `${fmt(d.v, 2)} m/s`;
+    $('mTd').textContent = `${fmt(Math.min(t, T_DROP), 2)} s`;
+    $('mVi').textContent = `${fmt(b.v, 2)} m/s`;
+    $('mTi').textContent = `${fmt(Math.min(t, G.tEnd), 2)} s`;
+    playBtn.textContent = running ? 'Pause' : 'Play';
+  }
+
+  function draw() { drawScene(); drawBars(); readouts(); }
+
+  // ---------- Animation loop ----------
+  let last = null;
+  function frame(ts) {
+    if (last === null) last = ts;
+    const dt = Math.min(0.05, (ts - last) / 1000); last = ts;
+    if (running) {
+      t += dt * speed;
+      if (t >= tMax()) { t = tMax(); running = false; }
+      draw();
+    }
+    requestAnimationFrame(frame);
+  }
+
+  // ---------- Controls ----------
+  playBtn.addEventListener('click', () => {
+    if (running) running = false;
+    else { if (t >= tMax()) t = 0; running = true; }
+    draw();
+  });
+  $('resetBtn').addEventListener('click', () => { t = 0; running = false; draw(); });
+  $('speed').addEventListener('change', e => { speed = parseFloat(e.target.value); });
+  angSl.addEventListener('input', () => {
+    G = geom(parseInt(angSl.value, 10));
+    $('angOut').textContent = `${G.deg}°`;
+    t = 0; running = false; draw();
+  });
+  $('eChk').addEventListener('change', e => {
+    document.body.classList.toggle('showE', e.target.checked);
+    resize();
+  });
+
+  new ResizeObserver(() => resize()).observe($('left'));
+  window.addEventListener('resize', resize);
+  resize();
+  requestAnimationFrame(frame);
+  if (document.fonts) document.fonts.ready.then(draw);
+})();
+<\/script>
+</body>
+</html>
+
+  </script>
+
   <script>
+    // ---------- App switcher: Inclined Plane Simulator / Free Fall vs. Incline ----------
+    (() => {
+      const header = document.getElementById('appHeader');
+      const title = document.getElementById('appTitle');
+      const tabIncline = document.getElementById('tabAppIncline');
+      const tabDrop = document.getElementById('tabAppDrop');
+      const inclineView = document.getElementById('inclineView');
+      const dropView = document.getElementById('dropView');
+      const dropFrame = document.getElementById('dropFrame');
+      const TITLES = { incline: 'Inclined Plane Simulator', drop: 'Free Fall vs. a Frictionless Incline' };
+      const TAB_TITLES = { incline: document.title, drop: 'Free Fall vs. a Frictionless Incline' };
+      let current = 'incline';
+
+      // The frame fills the window below the header
+      const setHeaderHeight = () => document.documentElement.style.setProperty('--app-header-h', header.offsetHeight + 'px');
+      setHeaderHeight();
+      if (window.ResizeObserver) new ResizeObserver(setHeaderHeight).observe(header);
+
+      function loadDropApp() {
+        if (dropFrame.dataset.loaded) return;
+        dropFrame.dataset.loaded = '1';
+        const src = document.getElementById('dropAppSource').textContent.replace(/<\\\/script/gi, '</' + 'script');
+        dropFrame.srcdoc = src;
+        // The header above already shows this app's title, so hide the app's own heading row
+        dropFrame.addEventListener('load', () => {
+          const d = dropFrame.contentDocument;
+          if (!d) return;
+          const st = d.createElement('style');
+          st.textContent = 'body > header { display: none; } main { padding-top: 0.8em; }';
+          d.head.appendChild(st);
+          dropFrame.contentWindow.dispatchEvent(new Event('resize'));
+        }, { once: true });
+      }
+
+      function pauseIncline() {
+        if (typeof state !== 'undefined' && state.isPlaying) document.getElementById('btnPlayPause').click();
+      }
+      function pauseDrop() {
+        const d = dropFrame.dataset.loaded && dropFrame.contentDocument;
+        const btn = d && d.getElementById('playBtn');
+        if (btn && btn.textContent.trim() === 'Pause') btn.click();
+      }
+
+      function showApp(app) {
+        if (app === current) return;
+        if (app === 'drop') { pauseIncline(); loadDropApp(); } else { pauseDrop(); }
+        current = app;
+        const drop = app === 'drop';
+        inclineView.hidden = drop;
+        dropView.hidden = !drop;
+        tabIncline.classList.toggle('is-active', !drop);
+        tabDrop.classList.toggle('is-active', drop);
+        tabIncline.setAttribute('aria-selected', String(!drop));
+        tabDrop.setAttribute('aria-selected', String(drop));
+        tabIncline.tabIndex = drop ? -1 : 0;
+        tabDrop.tabIndex = drop ? 0 : -1;
+        title.textContent = TITLES[app];
+        document.getElementById('appSub').hidden = !drop;
+        document.title = TAB_TITLES[app];
+        window.scrollTo(0, 0);
+        setHeaderHeight();
+      }
+
+      tabIncline.addEventListener('click', () => showApp('incline'));
+      tabDrop.addEventListener('click', () => showApp('drop'));
+      [tabIncline, tabDrop].forEach(tab => tab.addEventListener('keydown', (ev) => {
+        if (ev.key === 'ArrowLeft' || ev.key === 'ArrowRight') {
+          ev.preventDefault();
+          const next = current === 'incline' ? 'drop' : 'incline';
+          showApp(next);
+          (next === 'drop' ? tabDrop : tabIncline).focus();
+        }
+      }));
+    })();
+
     // Fallback for browsers without CanvasRenderingContext2D.roundRect (pre-2023)
     if (!CanvasRenderingContext2D.prototype.roundRect) {
       CanvasRenderingContext2D.prototype.roundRect = function (x, y, w, h, r) {
@@ -995,6 +1601,7 @@
     // Labels drawn so far this frame. Each new label is nudged in its own direction (nx, ny)
     // until it no longer overlaps one already drawn.
     let frameLabels = [];
+    let angleLabelRect = null; // the angle marker's text, kept clear of force labels
     function placeLabel(labelText, x, y, color, align, nx, ny) {
       // A candidate position, pulled back inside the canvas if it would run off an edge
       const fit = (cx, cy) => {
@@ -1091,7 +1698,7 @@
       // Acceleration value above Center of Mass, displayed only when Net Force is checked
       if (state.showNetForce) {
         ctx.font = '600 13px Inter, sans-serif';
-        ctx.fillStyle = '#0f172a';
+        ctx.fillStyle = '#1d2433';
         ctx.textAlign = 'center';
         const aText = `a = ${currentAccel.toFixed(2)} m/s²`;
         ctx.fillText(aText, dotX, dotY - 52);
@@ -1099,7 +1706,7 @@
 
       // Center of mass text label
       ctx.font = '600 12px Inter, sans-serif';
-      ctx.fillStyle = '#64748b';
+      ctx.fillStyle = '#475569';
       ctx.textAlign = 'center';
       ctx.fillText('Center of Mass', dotX, dotY - 14);
 
@@ -1107,7 +1714,7 @@
       // Center of mass indicator dot
       ctx.beginPath();
       ctx.arc(dotX, dotY, 6, 0, Math.PI * 2);
-      ctx.fillStyle = '#ef4444';
+      ctx.fillStyle = '#d97706';
       ctx.fill();
       ctx.strokeStyle = '#ffffff';
       ctx.lineWidth = 2;
@@ -1380,10 +1987,7 @@
       ctx.clearRect(0, 0, width, height);
 
       // Background subtle gradient
-      const bgGrad = ctx.createLinearGradient(0, 0, 0, height);
-      bgGrad.addColorStop(0, '#f8fafc');
-      bgGrad.addColorStop(1, '#ffffff');
-      ctx.fillStyle = bgGrad;
+      ctx.fillStyle = '#ffffff';
       ctx.fillRect(0, 0, width, height);
 
       // Incline geometry, sized to use the full height of the canvas:
@@ -1414,56 +2018,71 @@
 
       currentInclineGeometry = { apexX, apexY, L_px, groundX, groundY };
 
-      // Draw Ground Line with Hatching
+      // Floor: a hatched band under a dark ground line (as in Free Fall vs. Incline)
       ctx.save();
-      ctx.strokeStyle = '#94a3b8';
-      ctx.lineWidth = 2;
+      const floorDepth = 12;
+      ctx.fillStyle = '#e9ecf2';
+      ctx.fillRect(0, groundY, width, floorDepth);
       ctx.beginPath();
-      ctx.moveTo(30, groundY);
-      ctx.lineTo(width - 30, groundY);
-      ctx.stroke();
-
-      ctx.strokeStyle = '#cbd5e1';
-      ctx.lineWidth = 1;
-      for (let hx = 35; hx < width - 30; hx += 16) {
+      ctx.rect(0, groundY, width, floorDepth);
+      ctx.clip();
+      ctx.strokeStyle = '#8a93a6';
+      ctx.lineWidth = 1.2;
+      for (let hx = -floorDepth; hx < width + floorDepth; hx += 9) {
         ctx.beginPath();
-        ctx.moveTo(hx, groundY);
-        ctx.lineTo(hx - 8, groundY + 10);
+        ctx.moveTo(hx, groundY + floorDepth);
+        ctx.lineTo(hx + floorDepth, groundY);
         ctx.stroke();
       }
       ctx.restore();
+      ctx.save();
+      ctx.strokeStyle = '#3b4252';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.moveTo(0, groundY);
+      ctx.lineTo(width, groundY);
+      ctx.stroke();
+      ctx.restore();
 
-      // Draw Inclined Wedge
+      // Incline wedge: pale blue with a slate outline
       ctx.save();
       ctx.beginPath();
       ctx.moveTo(groundX, groundY);
       ctx.lineTo(apexX, apexY);
       ctx.lineTo(baseX, baseY);
       ctx.closePath();
-
-      const wedgeGrad = ctx.createLinearGradient(apexX, apexY, groundX, groundY);
-      wedgeGrad.addColorStop(0, '#e2e8f0');
-      wedgeGrad.addColorStop(1, '#f1f5f9');
-      ctx.fillStyle = wedgeGrad;
+      ctx.fillStyle = '#e8eef8';
       ctx.fill();
-
-      // Ramp vertical back & base edges
-      ctx.strokeStyle = '#64748b';
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.moveTo(apexX, apexY);
-      ctx.lineTo(baseX, baseY);
-      ctx.lineTo(groundX, groundY);
-      ctx.stroke();
-
-      // Blue Incline Hypotenuse
-      ctx.strokeStyle = '#2563eb';
-      ctx.lineWidth = 3.5;
-      ctx.beginPath();
-      ctx.moveTo(apexX, apexY);
-      ctx.lineTo(groundX, groundY);
+      ctx.strokeStyle = '#475569';
+      ctx.lineWidth = 2.5;
+      ctx.lineJoin = 'round';
       ctx.stroke();
       ctx.restore();
+
+      // Angle marker: blue arc at the foot of the incline with the angle beside it
+      angleLabelRect = null;
+      if (state.angleDeg >= 2) {
+        ctx.save();
+        const ra = Math.max(22, Math.min(46, L_px * 0.14));
+        ctx.strokeStyle = '#1d4ed8';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(groundX, groundY, ra, Math.PI, Math.PI + thetaRad);
+        ctx.stroke();
+        const angText = `${Number.isInteger(state.angleDeg) ? state.angleDeg : state.angleDeg.toFixed(1)}°`;
+        ctx.font = '700 13px Inter, sans-serif';
+        const tw = ctx.measureText(angText).width;
+        const am = thetaRad / 2;
+        let lx = groundX - (ra + 6 + tw / 2) * Math.cos(am);
+        let ly = groundY - (ra + 9) * Math.sin(am);
+        ly = Math.min(groundY - 10, ly);
+        ctx.fillStyle = '#1d4ed8';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(angText, lx, ly);
+        ctx.restore();
+        angleLabelRect = { x: lx - tw / 2 - 2, y: ly - 9, w: tw + 4, h: 18 };
+      }
 
       // Block positioning along the ramp
       const normUx = Math.sin(thetaRad);
@@ -1487,24 +2106,28 @@
       ctx.translate(cmX, cmY);
       ctx.rotate(thetaRad);
 
-      ctx.fillStyle = '#f1f5f9';
-      ctx.strokeStyle = '#1e293b';
-      ctx.lineWidth = 2.4;
+      // Amber block with a white centre dot (the Free Fall app's incline block)
+      ctx.fillStyle = '#d97706';
+      ctx.strokeStyle = '#92400e';
+      ctx.lineWidth = 2;
       ctx.beginPath();
-      ctx.roundRect(-bW / 2, -bH / 2, bW, bH, 6);
+      ctx.roundRect(-bW / 2, -bH / 2, bW, bH, Math.max(2, Math.min(bW, bH) * 0.16));
       ctx.fill();
       ctx.stroke();
 
-      // Block red center of mass dot
-      ctx.fillStyle = '#ef4444';
+      ctx.fillStyle = '#ffffff';
+      ctx.strokeStyle = '#1d2433';
+      ctx.lineWidth = 1.5;
       ctx.beginPath();
       ctx.arc(0, 0, 4, 0, Math.PI * 2);
       ctx.fill();
+      ctx.stroke();
       ctx.restore();
 
       // Calculate forces for rendering
       const forces = calculateForces();
       frameLabels = [];
+      if (angleLabelRect) frameLabels.push(angleLabelRect);
       reserveOverlayAreas();
       reservePointMassArea(forces, height);
 
