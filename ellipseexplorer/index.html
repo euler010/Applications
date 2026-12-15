@@ -393,7 +393,7 @@ canvas { display: block; width: 100%; height: 100%; touch-action: none; }
   // Pixels per unit that keep the whole ellipse in view with a cushion of PAD units
   // (and at least PAD_PX pixels) on every side. One scale for both axes, so a unit
   // on x is always the same length as a unit on y.
-  const PAD = 1.5, PAD_PX = 40, MAXR = 60;
+  const PAD = 1.5, PAD_PX = 40, MAXR = 200;
   function fitScale() {
     const hw = S.W / 2, hh = S.H / 2;
     return Math.min(
