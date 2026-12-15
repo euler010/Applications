@@ -718,7 +718,8 @@
   :root{
     --bg:#f5f7fb; --panel:#ffffff; --ink:#1d2433; --muted:#475569; --line:#d7dce6;
     --ke:#e4572e; --ug:#2e86de; --tot:#8e44ad; --accent:#1d4ed8;
-    --drop:#0e7490; --incl:#d97706;
+    --drop:#2563eb; --incl:#dc2626;
+    --dropFill:#93c5fd; --inclFill:#fca5a5;
   }
   *{box-sizing:border-box}
   html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);
@@ -1001,6 +1002,7 @@
     const f = fs();
     const css = getComputedStyle(document.documentElement);
     const cDrop = css.getPropertyValue('--drop').trim(), cIncl = css.getPropertyValue('--incl').trim();
+    const fDrop = css.getPropertyValue('--dropFill').trim(), fIncl = css.getPropertyValue('--inclFill').trim();
 
     // reference lines through the blocks' centers: start and finish
     ctx.save();
@@ -1048,8 +1050,8 @@
 
     // blocks
     const d = dropState(t), b = inclState(G, t);
-    block(ctx, d.x, d.y, 0, cDrop, '#0b4f60');
-    block(ctx, b.x, b.y, b.ph, cIncl, '#92400e');
+    block(ctx, d.x, d.y, 0, fDrop, '#1d4ed8');
+    block(ctx, b.x, b.y, b.ph, fIncl, '#b91c1c');
 
     // speed callouts at the bottom
     const bubY = Y(S + 0.42);
@@ -1714,10 +1716,10 @@
       // Center of mass indicator dot
       ctx.beginPath();
       ctx.arc(dotX, dotY, 6, 0, Math.PI * 2);
-      ctx.fillStyle = '#d97706';
+      ctx.fillStyle = '#fca5a5';
       ctx.fill();
-      ctx.strokeStyle = '#ffffff';
-      ctx.lineWidth = 2;
+      ctx.strokeStyle = '#b91c1c';
+      ctx.lineWidth = 1.5;
       ctx.stroke();
       ctx.restore();
 
@@ -2106,9 +2108,9 @@
       ctx.translate(cmX, cmY);
       ctx.rotate(thetaRad);
 
-      // Amber block with a white centre dot (the Free Fall app's incline block)
-      ctx.fillStyle = '#d97706';
-      ctx.strokeStyle = '#92400e';
+      // Light red block with a white centre dot (the Free Fall app's incline block)
+      ctx.fillStyle = '#fca5a5';
+      ctx.strokeStyle = '#b91c1c';
       ctx.lineWidth = 2;
       ctx.beginPath();
       ctx.roundRect(-bW / 2, -bH / 2, bW, bH, Math.max(2, Math.min(bW, bH) * 0.16));
