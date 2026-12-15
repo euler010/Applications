@@ -1299,8 +1299,8 @@
 
       // Ramp geometry in physical units
       rampLength: 6.0, // meters
-      blockWidth: 0.8, // meters
-      blockHeight: 0.45, // meters
+      blockWidth: 0.5,  // meters (a cube, like the Free Fall app's blocks)
+      blockHeight: 0.5, // meters
 
       // Visual toggles
       showGravity: false,
@@ -2113,7 +2113,7 @@
       ctx.strokeStyle = '#b91c1c';
       ctx.lineWidth = 2;
       ctx.beginPath();
-      ctx.roundRect(-bW / 2, -bH / 2, bW, bH, Math.max(2, Math.min(bW, bH) * 0.16));
+      ctx.roundRect(-bW / 2, -bH / 2, bW, bH, Math.max(2, bW * 0.08));
       ctx.fill();
       ctx.stroke();
 
@@ -2121,7 +2121,7 @@
       ctx.strokeStyle = '#1d2433';
       ctx.lineWidth = 1.5;
       ctx.beginPath();
-      ctx.arc(0, 0, 4, 0, Math.PI * 2);
+      ctx.arc(0, 0, Math.max(2.5, bW * 0.07), 0, Math.PI * 2);
       ctx.fill();
       ctx.stroke();
       ctx.restore();
@@ -2768,7 +2768,8 @@
       const dy = py - y;
       const rotX = dx * Math.cos(-theta) - dy * Math.sin(-theta);
       const rotY = dx * Math.sin(-theta) + dy * Math.cos(-theta);
-      return Math.abs(rotX) <= w / 2 + 10 && Math.abs(rotY) <= h / 2 + 10;
+      // Grab area: the block plus 10px, and never smaller than a 44px touch target
+      return Math.abs(rotX) <= Math.max(w / 2 + 10, 22) && Math.abs(rotY) <= Math.max(h / 2 + 10, 22);
     }
 
     function startDrag(e) {
