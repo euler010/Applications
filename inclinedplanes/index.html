@@ -2236,8 +2236,8 @@
     }
 
     // Ramp sizing: the largest ramp, at the current angle, that fits the canvas together with the block at its
-    // starting spot and room for every force vector that could be switched on there (at their longest), clear of
-    // the badges, the Play/Reset/Default buttons and the Center of Mass diagram. Steeper angles shrink it to fit.
+    // starting spot and room for the force vectors that are switched on (at their longest), clear of the badges,
+    // the Play/Reset/Default buttons and the Center of Mass diagram.
     function getOverlayRects() {
       const cr = canvas.getBoundingClientRect();
       if (!cr.width) return [];
@@ -2257,7 +2257,12 @@
       const obstacles = getOverlayRects();
       const { dotX, dotY } = getPointMassPos(height);
       obstacles.push({ x: dotX - 62, y: dotY - 72, w: 124, h: 84 }); // Center of Mass caption, dot and a = … line
-      const key = [state.angleDeg, width, height, phoneUI, JSON.stringify(obstacles)].join('|');
+      // Room is kept only for the vectors that are switched on (at their longest), so a steep ramp grows into
+      // the space above when they're off, and turning one on shrinks the ramp just enough to fit it
+      const wantN = state.showNormal;
+      const wantT = state.enableTension && state.showTensionVector;
+      const wantF = state.showFriction && (state.muS > 0 || state.muK > 0);
+      const key = [state.angleDeg, width, height, phoneUI, wantN, wantT, wantF, JSON.stringify(obstacles)].join('|');
       if (rampFitCache.key === key) return rampFitCache.value;
 
       const TOP_MARGIN = 14, BOTTOM_MARGIN = 8, EDGE = 6;
@@ -2292,14 +2297,14 @@
         const half = bh * 0.75;
         const boxes = [{ x: cx - half, y: cy - half, w: 2 * half, h: 2 * half }];
         const nx = sn, ny = -cs, ux = -cs, uy = -sn;                    // outward normal, up the ramp
-        const fn = G * cs;                                              // normal force
+        const fn = wantN ? G * cs : 0;                                  // normal force
         if (fn > 1) {
           const tx = cx + nx * fn, ty = cy + ny * fn;
           segs.push([cx, cy, tx, ty]);
           boxes.push({ x: tx + nx * 14, y: ty + ny * 14 - LH / 2 - 6, w: LW, h: LH });
         }
         // up-ramp tension (one lane out) and up-ramp friction (on the centre)
-        for (const [off, len, gap] of [[30, G, 14], [0, G * Math.min(1, 1.2 * cs), 23]]) {
+        for (const [off, len, gap] of [[30, wantT ? G : 0, 14], [0, wantF ? G * Math.min(1, 1.2 * cs) : 0, 23]]) {
           if (len < 1) continue;
           const sx = cx + nx * off, sy = cy + ny * off, tx = sx + ux * len, ty = sy + uy * len;
           segs.push([sx, sy, tx, ty]);
