@@ -211,17 +211,6 @@ canvas { display: block; width: 100%; height: 100%; touch-action: none; }
     <div class="left">
     <section class="stage" aria-label="Interactive ellipse">
       <div class="toolbar">
-        <label class="switch">
-          <input type="checkbox" id="stringToggle">
-          <span class="track" aria-hidden="true"></span>
-          String property
-        </label>
-        <label class="switch">
-          <input type="checkbox" id="eccToggle">
-          <span class="track" aria-hidden="true"></span>
-          Show eccentricity
-        </label>
-        <span class="spacer"></span>
         <label class="switch minor">
           <input type="checkbox" id="gridToggle">
           <span class="track" aria-hidden="true"></span>
@@ -231,6 +220,17 @@ canvas { display: block; width: 100%; height: 100%; touch-action: none; }
           <input type="checkbox" id="triToggle">
           <span class="track" aria-hidden="true"></span>
           Show a, b, c
+        </label>
+        <span class="spacer"></span>
+        <label class="switch">
+          <input type="checkbox" id="stringToggle">
+          <span class="track" aria-hidden="true"></span>
+          String property
+        </label>
+        <label class="switch">
+          <input type="checkbox" id="eccToggle">
+          <span class="track" aria-hidden="true"></span>
+          Show eccentricity
         </label>
         <button class="btn" id="resetBtn" type="button">Reset</button>
       </div>
