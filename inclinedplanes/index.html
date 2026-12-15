@@ -357,7 +357,7 @@
       .app-tabs .panel-tab { flex: 1 1 0%; }
     }
 
-    /* ---------- Theme: matches "Free Fall vs. a Frictionless Incline" ---------- */
+    /* ---------- Theme: matches "Free Fall vs. Frictionless Incline" ---------- */
     :root { --bg: #f5f7fb; --panel: #ffffff; --ink: #1d2433; --muted: #475569; --line: #d7dce6; --accent: #1d4ed8; }
     body { background-color: var(--bg); color: var(--ink); }
     #appHeader { background-color: var(--bg); }
@@ -757,9 +757,9 @@
     </div>
   </main>
 
-  <!-- Free Fall vs. a Frictionless Incline: runs in its own frame so its styles and script stay separate -->
+  <!-- Free Fall vs. Frictionless Incline: runs in its own frame so its styles and script stay separate -->
   <section id="dropView" role="tabpanel" aria-labelledby="tabAppDrop" hidden>
-    <iframe id="dropFrame" title="Free Fall vs. a Frictionless Incline"></iframe>
+    <iframe id="dropFrame" title="Free Fall vs. Frictionless Incline"></iframe>
   </section>
   </div></div>
 
@@ -770,7 +770,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap" rel="stylesheet">
-<title>Free Fall vs. a Frictionless Incline</title>
+<title>Free Fall vs. Frictionless Incline</title>
 <style>
   :root{
     --bg:#f5f7fb; --panel:#ffffff; --ink:#1d2433; --muted:#475569; --line:#d7dce6;
@@ -853,7 +853,7 @@
 </head>
 <body>
 <header>
-  <h1>Free Fall vs. a Frictionless Incline</h1>
+  <h1>Free Fall vs. Frictionless Incline</h1>
   <span class="sub">Same height &rarr; same speed at the bottom</span>
 </header>
 
@@ -1335,8 +1335,8 @@
       const inclineView = document.getElementById('inclineView');
       const dropView = document.getElementById('dropView');
       const dropFrame = document.getElementById('dropFrame');
-      const TITLES = { incline: 'Inclined Plane Simulator', drop: 'Free Fall vs. a Frictionless Incline' };
-      const TAB_TITLES = { incline: document.title, drop: 'Free Fall vs. a Frictionless Incline' };
+      const TITLES = { incline: 'Inclined Plane Simulator', drop: 'Free Fall vs. Frictionless Incline' };
+      const TAB_TITLES = { incline: document.title, drop: 'Free Fall vs. Frictionless Incline' };
       let current = 'incline';
 
       // The frame fills the window below the header
