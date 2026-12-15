@@ -624,26 +624,8 @@ canvas { display: block; width: 100%; height: 100%; touch-action: none; }
     ctx.lineWidth = 2.5; ctx.strokeStyle = colors.surface; ctx.stroke();
   }
 
+  // Foci, vertices and co-vertices are identified by color (see the Points key), so only P gets a label.
   function drawLabels() {
-    const [f1, f2] = foci();
-    const hx = horiz();
-    const c = focalC();
-    const fOff = S.ecc ? (hx ? [0, 36] : [40, 0]) : (hx ? [0, -18] : [16, 0]);
-    const fAl = hx ? 'center' : 'left';
-    if (c > 0.25) {
-      label('F₁', toPx(...f1)[0] + fOff[0], toPx(...f1)[1] + fOff[1], colors.focus, fAl);
-      label('F₂', toPx(...f2)[0] + fOff[0], toPx(...f2)[1] + fOff[1], colors.focus, fAl);
-    } else {
-      label('F₁ = F₂', toPx(0, 0)[0] + 12, toPx(0, 0)[1] - 16, colors.focus, 'left');
-    }
-    const hName = hx ? ['V₁', 'V₂'] : ['CV₁', 'CV₂'];
-    const vName = hx ? ['CV₁', 'CV₂'] : ['V₁', 'V₂'];
-    const hCol = hx ? colors.vertex : colors.covertex;
-    const vCol = hx ? colors.covertex : colors.vertex;
-    let p = toPx(-S.rx, 0); label(hName[0], p[0] - 12, p[1] - 14, hCol, 'right');
-    p = toPx(S.rx, 0);      label(hName[1], p[0] + 12, p[1] - 14, hCol, 'left');
-    p = toPx(0, -S.ry);     label(vName[0], p[0] + 12, p[1] + 16, vCol, 'left');
-    p = toPx(0, S.ry);      label(vName[1], p[0] + 12, p[1] - 16, vCol, 'left');
     if (S.string) {
       const P = pointP(); const pp = toPx(...P);
       const L = Math.hypot(P[0], P[1]) || 1;
