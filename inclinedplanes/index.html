@@ -292,7 +292,7 @@
     }
     .energy-bar { width: 92.6%; max-width: 58.2px; min-height: 0; border-radius: 4px 4px 0 0; } /* 1.15 x 1.15 wider than the original 70% / 44px */
     .energy-bar.pe { background-color: #2e86de; }   /* potential: Free Fall's U_g blue */
-    .energy-bar.ke { background-color: #e4572e; }   /* kinetic: Free Fall's KE orange-red */
+    .energy-bar.ke { background-color: #dc2626; }   /* kinetic: red, as in Free Fall */
     .energy-bar.th { background-color: #0f9d8a; }   /* thermal: teal (colour-blind safe beside KE and total) */
     .energy-bar.tot { background-color: #8e44ad; }  /* total: Free Fall's total purple */
     .energy-labels { display: flex; justify-content: space-around; gap: 8px; margin-left: 34px; padding: 0 4px; }
@@ -772,7 +772,7 @@
 <style>
   :root{
     --bg:#f5f7fb; --panel:#ffffff; --ink:#1d2433; --muted:#475569; --line:#d7dce6;
-    --ke:#e4572e; --ug:#2e86de; --tot:#8e44ad; --accent:#1d4ed8;
+    --ke:#dc2626; --ug:#2e86de; --tot:#8e44ad; --accent:#1d4ed8;
     --drop:#2563eb; --incl:#dc2626;
     --dropFill:#93c5fd; --inclFill:#fca5a5;
   }
@@ -1201,26 +1201,17 @@
     const Ypx = e => bot - (e / maxE) * (bot - top);
     const half = BW / 2;
     groups.forEach((gp, i) => {
-      const x0 = i * half, cx = x0 + half / 2 - f * 2;
+      const x0 = i * half, cx = x0 + half / 2;
       const Ug = Math.max(0, m * g * (gp.s.y - S / 2)), KE = 0.5 * m * gp.s.v * gp.s.v;
       ctx.fillStyle = gp.color; ctx.font = `700 ${f}px Inter, system-ui, sans-serif`;
       ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
       ctx.fillText(gp.title, cx, f * 1.05);
-      const bw = Math.min(half * 0.2, f * 4.2), gap = bw * 0.7;
-      const axL = cx - bw - gap * 1.4, axR = cx + bw + gap * 1.4;
-      // total line
-      ctx.save(); ctx.setLineDash([6, 5]); ctx.strokeStyle = css.getPropertyValue('--tot').trim(); ctx.lineWidth = 1.6;
-      ctx.beginPath(); ctx.moveTo(axL, Ypx(E_TOT)); ctx.lineTo(axR, Ypx(E_TOT)); ctx.stroke(); ctx.restore();
-      ctx.fillStyle = css.getPropertyValue('--tot').trim(); ctx.font = `600 ${f * 0.8}px Inter, system-ui, sans-serif`;
-      ctx.textAlign = 'left';
-      const totTxt = `Total ${fmt(E_TOT, 1)} J`, totW = ctx.measureText(totTxt).width;
-      if (axR + f * 0.3 + totW > x0 + half - 4) {
-        // Narrow screens: no room beside the line, so sit the label just above its right end
-        ctx.textAlign = 'right'; ctx.textBaseline = 'bottom';
-        ctx.fillText(totTxt, x0 + half - 6, Ypx(E_TOT) - 3);
-        ctx.textBaseline = 'middle';
-      } else ctx.fillText(totTxt, axR + f * 0.3, Ypx(E_TOT));
-      const items = [['U_g', Ug, cUG, cx - gap / 2 - bw], ['KE', KE, cKE, cx + gap / 2]];
+      // Three bars, centred in this half: U_g, KE and the (constant) total
+      const bw = Math.min(half * 0.15, f * 4.2), gap = bw * 0.6;
+      const left = cx - (3 * bw + 2 * gap) / 2;
+      const axL = left - gap, axR = left + 3 * bw + 3 * gap;
+      const cTot = css.getPropertyValue('--tot').trim();
+      const items = [['U_g', Ug, cUG, left], ['KE', KE, cKE, left + bw + gap], ['Total', E_TOT, cTot, left + 2 * (bw + gap)]];
       for (const [lab, val, col, bx] of items) {
         const yTop = Ypx(val);
         ctx.fillStyle = col;
