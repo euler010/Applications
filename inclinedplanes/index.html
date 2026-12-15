@@ -897,29 +897,38 @@
     <div class="card" id="barsWrap"><canvas id="bars"></canvas></div>
   </div>
   <aside class="card" id="controls">
+    <!-- 1. Buttons -->
     <section>
       <h2>Motion</h2>
       <div class="row2">
         <button class="primary" id="playBtn">Play</button>
         <button id="resetBtn">Reset</button>
       </div>
-      <div class="lbl opt" id="speedLbl">Speed</div>
-      <div class="speed-seg opt" id="speed" role="group" aria-labelledby="speedLbl">
+    </section>
+    <!-- 2. Incline angle -->
+    <section>
+      <h2>Incline angle θ</h2>
+      <output id="angOut">30°</output>
+      <input type="range" id="angSl" min="15" max="75" step="1" value="30">
+    </section>
+    <button type="button" class="more-tog" aria-expanded="false">More controls</button>
+    <!-- 3. Energy bar graphs -->
+    <section class="opt">
+      <h2>Display</h2>
+      <label class="chk"><input type="checkbox" role="switch" class="switch" id="eChk"> Energy bar graphs</label>
+    </section>
+    <!-- 4. Speed -->
+    <section class="opt">
+      <h2 id="speedLbl">Speed</h2>
+      <div class="speed-seg" id="speed" role="group" aria-labelledby="speedLbl">
         <button type="button" data-speed="1" aria-pressed="false" aria-label="1× speed">1×</button>
         <button type="button" data-speed="0.5" aria-pressed="true" aria-label="½× speed"><span class="frac" aria-hidden="true"><span>1</span><span>2</span></span><span aria-hidden="true">×</span></button>
         <button type="button" data-speed="0.25" aria-pressed="false" aria-label="¼× speed"><span class="frac" aria-hidden="true"><span>1</span><span>4</span></span><span aria-hidden="true">×</span></button>
       </div>
     </section>
+    <!-- 5. About the blocks -->
     <section>
-      <h2>Incline angle θ</h2>
-      <output id="angOut">30°</output>
-      <input type="range" id="angSl" min="15" max="75" step="1" value="30">
       <div class="note">Both blocks always start at the same height and fall the same height h.</div>
-    </section>
-    <button type="button" class="more-tog" aria-expanded="false">More controls</button>
-    <section class="opt">
-      <h2>Display</h2>
-      <label class="chk"><input type="checkbox" role="switch" class="switch" id="eChk"> Energy bar graphs</label>
     </section>
   </aside>
 </main>
