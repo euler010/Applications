@@ -345,7 +345,7 @@
     /* ---------- App switcher ---------- */
     #appHeaderRow { min-height: 3.5rem; display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; }
     .app-tabs { flex-shrink: 0; }
-    #dropView { height: calc(100vh - var(--app-header-h, 57px)); height: calc(100dvh - var(--app-header-h, 57px)); }
+    #dropView { height: calc(var(--app-vh, 100vh) - var(--app-header-h, 57px)); }
     #dropView[hidden] { display: none; }
     #dropFrame { display: block; width: 100%; height: 100%; border: 0; }
     @media (max-width: 639px) {
@@ -395,6 +395,57 @@
     .energy-label { color: var(--ink); }
     .energy-label small { color: var(--muted); }
 
+    /* ---------- Screen sizes: large screens scale up, phones rearrange ---------- */
+    /* Dark scroll bars wherever something scrolls */
+    html { scrollbar-color: #5a6575 #1a2029; }
+    ::-webkit-scrollbar { width: 12px; height: 12px; background: #1a2029; }
+    ::-webkit-scrollbar-thumb { background: #5a6575; border-radius: 6px; border: 3px solid #1a2029; }
+    ::-webkit-scrollbar-corner { background: #1a2029; }
+
+    /* Large screens (at or above 1600 x 900): the whole page is scaled up from that reference size and fills the window */
+    #appScaler { transform-origin: 0 0; }
+    html.scaled { overflow-x: hidden; }
+    html.scaled #appShell { overflow: hidden; }
+    html.scaled #appHeader, html.large #appHeader { position: relative; }
+    html.large #inclineView, html.large #appHeaderRow { max-width: none; }
+
+    /* Phones: portrait under 760px wide, or short landscape */
+    #phoneLayout { display: none; }
+    html.phone #splitLayout { display: none; }
+    html.phone #phoneLayout { display: flex; flex-direction: column; gap: 12px; }
+    html.phone #phoneSide { display: flex; flex-direction: column; gap: 12px; }
+    html.phone #inclineView { padding: 12px 12px 24px; }
+    html.phone #appHeader { position: relative; }
+    html.phone #appHeaderRow { padding-left: 12px; padding-right: 12px; }
+    html.phone #simButtons { position: static; flex-direction: row; width: 100%; gap: 8px; }
+    html.phone #simButtons > button { flex: 1 1 0%; min-height: 44px; font-size: 0.875rem; }
+    details.phone-section { background: #ffffff; border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05); }
+    details.phone-section > summary {
+      list-style: none; min-height: 48px; padding: 0 16px; display: flex; align-items: center; justify-content: space-between;
+      font-size: 0.9375rem; font-weight: 700; color: var(--ink); cursor: pointer; user-select: none;
+    }
+    details.phone-section > summary::-webkit-details-marker { display: none; }
+    details.phone-section > summary::after { content: '▾'; color: var(--muted); font-size: 1rem; transition: transform 150ms; }
+    details.phone-section[open] > summary::after { transform: rotate(180deg); }
+    details.phone-section > .bg-white { border: 0; box-shadow: none; border-radius: 0 0 12px 12px; padding-top: 0; }
+    /* Finger-sized targets (at least 44px) */
+    html.phone .panel-tab { min-height: 44px; }
+    html.phone #btnToggleAllVectors { min-height: 44px; padding: 0 8px; }
+    html.phone #vectorsView > label { min-height: 44px; }
+    html.phone input[type=range] { height: 44px; background: transparent; }
+    html.phone #btnTensionMinus, html.phone #btnTensionPlus { width: 44px; height: 44px; font-size: 1rem; }
+    html.phone #numAngle { height: 44px; width: 64px; font-size: 0.875rem; }
+    html.phone .friction-option, html.phone .friction-trigger { min-height: 44px; }
+    html.phone #moreControlsCard label[for] { min-height: 44px; display: inline-flex; align-items: center; }
+    html.phone input[type=checkbox] { width: 20px; height: 20px; }
+    /* Short landscape phones: scene on the left fills the height, controls in a scrolling column on the right */
+    html.phone.land #phoneLayout { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 10px; align-items: start; }
+    html.phone.land #phoneSide { overflow-y: auto; gap: 10px; padding-right: 2px; }
+    html.phone.land #inclineView { padding: 8px 10px; }
+    html.phone.land #appHeaderRow { flex-wrap: nowrap; padding-top: 4px; padding-bottom: 4px; }
+    html.phone.land #appSub { display: none; }
+    html.phone.land #appTitle { font-size: 1.0625rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
     /* ---------- Responsive ---------- */
     /* Phones: taller canvas so the ramp, centre-of-mass diagram and buttons don't overlap */
     @media (max-width: 639px) {
@@ -420,6 +471,7 @@
 </head>
 <body class="antialiased min-h-screen">
   <!-- Header -->
+  <div id="appShell"><div id="appScaler">
   <header id="appHeader" class="sticky top-0 z-30">
     <div id="appHeaderRow" class="max-w-[1600px] mx-auto px-[20px]">
       <div id="appTitleWrap">
@@ -435,6 +487,8 @@
   </header>
 
   <main id="inclineView" role="tabpanel" aria-labelledby="tabAppIncline" class="max-w-[1600px] mx-auto px-[20px] pt-[20px] pb-8">
+    <!-- Phone layout: filled by script on narrow or short screens (scene first, essentials, then collapsible sections) -->
+    <div id="phoneLayout"><div id="phoneStage"></div><div id="phoneSide"></div></div>
     <div id="splitLayout" class="flex flex-col lg:flex-row gap-3 items-start">
       
       <!-- Left Column: Simulation Canvas & Controls -->
@@ -453,7 +507,7 @@
           </div>
 
           <!-- Play, Reset & Default Buttons stacked vertically top-right of workspace -->
-          <div class="absolute top-3 right-3 flex flex-col gap-1.5 z-20 w-24">
+          <div id="simButtons" class="absolute top-3 right-3 flex flex-col gap-1.5 z-20 w-24">
             <button id="btnPlayPause" class="w-full flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 active:bg-blue-800 text-white font-medium text-xs shadow-xs transition cursor-pointer">
               <svg id="iconPlay" class="w-3.5 h-3.5 fill-current" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
               <svg id="iconPause" class="w-3.5 h-3.5 fill-current hidden" viewBox="0 0 24 24"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg>
@@ -483,7 +537,7 @@
         </div>
 
         <!-- Controls Card Below Workspace: Tension, Vector Values, Mass & Gravity -->
-        <div class="bg-white rounded-2xl border border-slate-200 shadow-xs p-4 space-y-4">
+        <div id="moreControlsCard" class="bg-white rounded-2xl border border-slate-200 shadow-xs p-4 space-y-4">
           <!-- Tension Force & Vector Values Row -->
           <div class="flex flex-col sm:flex-row sm:items-center gap-4">
             <!-- Tension Checkbox -->
@@ -540,7 +594,7 @@
       <div id="rightCol" class="w-full lg:w-[380px] xl:w-[420px] flex flex-col gap-3 shrink-0">
         
         <!-- Vectors / Energy Panel -->
-        <div class="bg-white rounded-2xl border border-slate-200 shadow-xs p-4 flex flex-col gap-3">
+        <div id="vectorsPanel" class="bg-white rounded-2xl border border-slate-200 shadow-xs p-4 flex flex-col gap-3">
           <div class="flex items-center justify-between">
             <div class="panel-tabs" role="tablist" aria-label="Panel view">
               <button type="button" role="tab" id="tabVectors" class="panel-tab is-active" aria-selected="true" aria-controls="vectorsView">Vectors</button>
@@ -630,7 +684,7 @@
         </div>
 
         <!-- Incline Angle & Friction Panel -->
-        <div class="bg-white rounded-2xl border border-slate-200 shadow-xs p-4 flex flex-col gap-4">
+        <div id="anglePanel" class="bg-white rounded-2xl border border-slate-200 shadow-xs p-4 flex flex-col gap-4">
           <!-- Incline Angle Slider -->
           <div class="flex flex-col gap-1.5">
             <div class="flex items-center justify-between text-xs">
@@ -705,6 +759,7 @@
   <section id="dropView" role="tabpanel" aria-labelledby="tabAppDrop" hidden>
     <iframe id="dropFrame" title="Free Fall vs. a Frictionless Incline"></iframe>
   </section>
+  </div></div>
 
   <script type="text/plain" id="dropAppSource">
 <!DOCTYPE html>
@@ -756,6 +811,36 @@
   .sl{font-size:.8em;color:#475569;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .sv{font-size:.9em;font-weight:700;margin-top:.15em;font-variant-numeric:tabular-nums;white-space:nowrap}
   @media (max-width:900px){#stats{grid-template-columns:repeat(3,minmax(0,1fr))}}
+  /* Dark scroll bars wherever something scrolls */
+  html{scrollbar-color:#5a6575 #1a2029}
+  ::-webkit-scrollbar{width:12px;height:12px;background:#1a2029}
+  ::-webkit-scrollbar-thumb{background:#5a6575;border-radius:6px;border:3px solid #1a2029}
+  ::-webkit-scrollbar-corner{background:#1a2029}
+  /* Phones (under 760px wide, or short landscape): scene first, essentials visible, the rest collapsible */
+  .more-tog,.details-tog{display:none}
+  .phone body{height:auto;min-height:100vh;overflow:auto}
+  .phone main{flex:none;flex-direction:column;padding:8px 10px 0;gap:10px}
+  .phone #left{flex:none;min-height:0}
+  .phone #sceneWrap{flex:none;height:max(170px,min(36vw + 40px,52vh))} /* the scene is wide and short: size the box to it */
+  .phone #barsWrap{flex:none;height:30vh;min-height:170px}
+  .phone #controls{flex:none;padding:12px;gap:12px;overflow:visible}
+  .phone #controls:not(.open) .opt{display:none}
+  .phone button,.phone select{min-height:44px}
+  .phone #angSl{height:44px}
+  .phone .chk{min-height:44px}
+  .phone .more-tog,.phone .details-tog{display:flex;align-items:center;justify-content:center}
+  .phone .details-tog{margin:10px 10px 0;width:calc(100% - 20px)}
+  .phone #stats{display:none;grid-template-columns:repeat(2,minmax(0,1fr));padding:10px}
+  .phone.show-details #stats{display:grid}
+  /* Short landscape phones: scene on the left fills the height, controls in a scrolling column on the right */
+  .land body{height:100vh;overflow:hidden}
+  .land main{flex:1;display:grid;grid-template-columns:minmax(0,1fr) 250px;grid-template-rows:minmax(0,1fr);padding:8px 10px;gap:10px;height:100vh}
+  .land #left{height:100%;min-height:0}
+  .land #sceneWrap{flex:1;height:auto;min-height:0}
+  .land #barsWrap{flex:0 0 40%;height:auto;min-height:0}
+  .land #controls{max-height:calc(100vh - 16px);overflow-y:auto}
+  .land #controls .details-tog{margin:0;width:100%}
+  .land #stats{grid-template-columns:minmax(0,1fr);padding:0;gap:6px}
   @media (max-width:700px){
     body{height:auto;min-height:100vh;overflow:auto}
     main{flex-direction:column}
@@ -782,8 +867,8 @@
         <button class="primary" id="playBtn">Play</button>
         <button id="resetBtn">Reset</button>
       </div>
-      <label class="lbl" for="speed">Speed</label>
-      <select id="speed">
+      <label class="lbl opt" for="speed">Speed</label>
+      <select id="speed" class="opt">
         <option value="1">1×</option>
         <option value="0.5" selected>½×</option>
         <option value="0.25">¼×</option>
@@ -796,13 +881,15 @@
       <input type="range" id="angSl" min="15" max="75" step="1" value="30">
       <div class="note">Both blocks always start at the same height and fall the same height h.</div>
     </section>
-    <section>
+    <button type="button" class="more-tog" aria-expanded="false">More controls</button>
+    <section class="opt">
       <h2>Display</h2>
       <label class="chk"><input type="checkbox" id="eChk"> Energy bar graphs</label>
     </section>
   </aside>
 </main>
 
+<button type="button" class="details-tog" id="detailsTog" aria-expanded="false">Show details</button>
 <div id="stats">
   <div class="stat"><div class="sl">Height h</div><div class="sv" id="mH" style="color:#64748b"></div></div>
   <div class="stat"><div class="sl">Incline Angle</div><div class="sv" id="mAng" style="color:var(--accent)"></div></div>
@@ -813,6 +900,39 @@
 </div>
 
 <script>
+(() => {
+  // Screen-size classes: phones (under 760px wide, or short landscape) get a rearranged layout
+  const de = document.documentElement;
+  const controls = document.getElementById('controls'), stats = document.getElementById('stats'), tog = document.getElementById('detailsTog');
+  const home = document.createComment(' stats home ');
+  tog.parentNode.insertBefore(home, tog);
+  function applyScreenClasses() {
+    const W = window.innerWidth, H = window.innerHeight;
+    const phone = W < 760 || (H < 500 && W > H), land = phone && W > H;
+    de.classList.toggle('phone', phone);
+    de.classList.toggle('land', land);
+    // On short landscape screens the details live at the bottom of the controls column
+    if (land && stats.parentNode !== controls) { controls.append(tog, stats); }
+    else if (!land && stats.parentNode === controls) { home.parentNode.insertBefore(stats, home.nextSibling); home.parentNode.insertBefore(tog, stats); }
+  }
+  applyScreenClasses();
+  window.addEventListener('resize', applyScreenClasses);
+  window.addEventListener('orientationchange', applyScreenClasses);
+  document.querySelector('.more-tog').addEventListener('click', (e) => {
+    const open = !controls.classList.contains('open');
+    controls.classList.toggle('open', open);
+    e.currentTarget.setAttribute('aria-expanded', String(open));
+    e.currentTarget.textContent = open ? 'Fewer controls' : 'More controls';
+    window.dispatchEvent(new Event('resize'));
+  });
+  tog.addEventListener('click', () => {
+    const open = !de.classList.contains('show-details');
+    de.classList.toggle('show-details', open);
+    tog.setAttribute('aria-expanded', String(open));
+    tog.textContent = open ? 'Hide details' : 'Show details';
+  });
+})();
+
 (() => {
   // ---------- Physics constants (SI units) ----------
   const g = 9.8;
@@ -904,7 +1024,7 @@
 
   let SW = 0, SH = 0, BW = 0, BH = 0;
   function resize() {
-    const dpr = window.devicePixelRatio || 1;
+    const dpr = (window.devicePixelRatio || 1) * (window.__hostScale || 1); // host page may scale this frame up
     for (const [c, ctx] of [[scene, sctx], [bars, bctx]]) {
       const r = c.getBoundingClientRect();
       c.width = Math.max(1, Math.round(r.width * dpr));
@@ -1093,7 +1213,13 @@
       ctx.beginPath(); ctx.moveTo(axL, Ypx(E_TOT)); ctx.lineTo(axR, Ypx(E_TOT)); ctx.stroke(); ctx.restore();
       ctx.fillStyle = css.getPropertyValue('--tot').trim(); ctx.font = `600 ${f * 0.8}px Inter, system-ui, sans-serif`;
       ctx.textAlign = 'left';
-      ctx.fillText(`Total ${fmt(E_TOT, 1)} J`, axR + f * 0.3, Ypx(E_TOT));
+      const totTxt = `Total ${fmt(E_TOT, 1)} J`, totW = ctx.measureText(totTxt).width;
+      if (axR + f * 0.3 + totW > x0 + half - 4) {
+        // Narrow screens: no room beside the line, so sit the label just above its right end
+        ctx.textAlign = 'right'; ctx.textBaseline = 'bottom';
+        ctx.fillText(totTxt, x0 + half - 6, Ypx(E_TOT) - 3);
+        ctx.textBaseline = 'middle';
+      } else ctx.fillText(totTxt, axR + f * 0.3, Ypx(E_TOT));
       const items = [['U_g', Ug, cUG, cx - gap / 2 - bw], ['KE', KE, cKE, cx + gap / 2]];
       for (const [lab, val, col, bx] of items) {
         const yTop = Ypx(val);
@@ -1207,6 +1333,7 @@
           const st = d.createElement('style');
           st.textContent = 'body > header { display: none; } main { padding-top: 0.8em; }';
           d.head.appendChild(st);
+          dropFrame.contentWindow.__hostScale = uiScale;
           dropFrame.contentWindow.dispatchEvent(new Event('resize'));
         }, { once: true });
       }
@@ -1238,6 +1365,7 @@
         document.title = TAB_TITLES[app];
         window.scrollTo(0, 0);
         setHeaderHeight();
+        window.dispatchEvent(new Event('app-switched'));
       }
 
       tabIncline.addEventListener('click', () => showApp('incline'));
@@ -1666,10 +1794,11 @@
     function reserveOverlayAreas() {
       const cr = canvas.getBoundingClientRect();
       if (!cr.width) return;
+      const k = logicalWidth / cr.width; // on-screen px -> canvas layout px
       ['badgeStatus', 'btnPlayPause', 'btnReset', 'btnDefault'].forEach(id => {
         const el = document.getElementById(id);
         const r = (id === 'badgeStatus' ? el.parentElement : el).getBoundingClientRect();
-        if (r.width) frameLabels.push({ x: r.left - cr.left - 4, y: r.top - cr.top - 4, w: r.width + 8, h: r.height + 8 });
+        if (r.width) frameLabels.push({ x: (r.left - cr.left) * k - 4, y: (r.top - cr.top) * k - 4, w: r.width * k + 8, h: r.height * k + 8 });
       });
     }
 
@@ -2005,14 +2134,17 @@
       const bottomReserve = BOTTOM_MARGIN + FG_LABEL_BELOW_TIP + gravityMax; // below the block's centre at 0°
       // Tallest ramp that fits both limits (the block's centre sits half a block above the ground)
       const L_fit = (height - TOP_MARGIN - bottomReserve) / (1 - halfBlockPerPx);
-      const compact = width < 560;
-      const L_px = Math.max(60, compact
-        ? Math.min(L_fit, width * 0.57, width - 150)
+      // On phones the Play/Reset/Default buttons sit below the scene, so the ramp can use more of the width
+      const phoneUI = document.documentElement.classList.contains('phone');
+      const L_px = Math.max(60, phoneUI
+        ? Math.min(L_fit, width - 110)
         : Math.min(L_fit, width * 0.57));
       // Ground as low as the 0° gravity arrow and label allow
       const groundY = Math.round(height - bottomReserve + halfBlockPerPx * L_px);
       // Anchored right toe point, kept left of the Play/Reset/Default buttons so a vertical ramp clears them
-      const groundX = Math.round(Math.min((width + L_px) / 2, width - 140));
+      const groundX = Math.round(phoneUI
+        ? Math.min((width + L_px) / 2, width - 20)
+        : Math.min((width + L_px) / 2, width - 140));
 
       const apexX = groundX - L_px * Math.cos(thetaRad);
       const apexY = groundY - L_px * Math.sin(thetaRad);
@@ -2757,9 +2889,11 @@
       const rect = canvas.getBoundingClientRect();
       const clientX = e.touches ? e.touches[0].clientX : e.clientX;
       const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+      // Convert from on-screen px to the canvas's layout px (they differ when the page is scaled up)
+      const k = rect.width ? canvas.clientWidth / rect.width : 1;
       return {
-        x: clientX - rect.left,
-        y: clientY - rect.top
+        x: (clientX - rect.left) * k,
+        y: (clientY - rect.top) * k
       };
     }
 
@@ -2828,18 +2962,21 @@
     window.addEventListener('blur', stopDrag);
 
     // Canvas resize handler
-    function resizeCanvas() {
-      const rect = canvas.getBoundingClientRect();
-      if (!rect.width || !rect.height) return;
+    let uiScale = 1; // page scaling on large screens (1 on laptops and phones)
 
-      // Use at least 2x DPR to ensure razor-sharp rendering on standard and high-DPI displays
-      const dpr = Math.max(window.devicePixelRatio || 1, 2);
-      logicalWidth = rect.width;
-      logicalHeight = rect.height;
+    function resizeCanvas() {
+      // Layout size in CSS px (unaffected by the large-screen scaling)
+      const w = canvas.clientWidth, h = canvas.clientHeight;
+      if (!w || !h) return;
+
+      // At least 2x the device pixel ratio, times any page scaling, so the drawing stays sharp
+      const dpr = Math.max(window.devicePixelRatio || 1, 2) * uiScale;
+      logicalWidth = w;
+      logicalHeight = h;
 
       // Set physical buffer size
-      canvas.width = Math.round(rect.width * dpr);
-      canvas.height = Math.round(rect.height * dpr);
+      canvas.width = Math.round(w * dpr);
+      canvas.height = Math.round(h * dpr);
 
       // Scale drawing context to match device pixel density
       ctx.resetTransform();
@@ -2850,6 +2987,119 @@
     }
 
     window.addEventListener('resize', resizeCanvas);
+
+    // ---------- Screen sizes ----------
+    // Laptops and ordinary desktops: unchanged. Large screens (at or above 1600 x 900): the whole page is
+    // scaled up from that reference size, never down, and fills the window. Phones (under 760px wide, or
+    // short landscape): the scene comes first with the essential controls, the rest in collapsible sections.
+    const REF_W = 1600, REF_H = 900;
+    const appScaler = document.getElementById('appScaler');
+    const appShell = document.getElementById('appShell');
+    const appHeaderEl = document.getElementById('appHeader');
+    const inclineViewEl = document.getElementById('inclineView');
+    const leftColEl = document.getElementById('leftCol');
+    const phoneStage = document.getElementById('phoneStage');
+    const phoneSide = document.getElementById('phoneSide');
+    const movable = ['canvasCard', 'simButtons', 'anglePanel', 'vectorsPanel', 'moreControlsCard'].map(id => document.getElementById(id));
+    const [canvasCardEl, simButtonsEl, anglePanelEl, vectorsPanelEl, moreControlsEl] = movable;
+    const homes = new Map(movable.map(el => {
+      const marker = document.createComment(' home of ' + el.id + ' ');
+      el.parentNode.insertBefore(marker, el);
+      return [el, marker];
+    }));
+    function makeSection(title) {
+      const d = document.createElement('details');
+      d.className = 'phone-section';
+      const sum = document.createElement('summary');
+      sum.textContent = title;
+      d.appendChild(sum);
+      d.addEventListener('toggle', () => requestLayout());
+      return d;
+    }
+    const sectionVectors = makeSection('Vectors & Energy');
+    const sectionMore = makeSection('More controls');
+    let phoneMode = false;
+
+    function enterPhoneLayout() {
+      phoneStage.appendChild(canvasCardEl);
+      phoneSide.append(simButtonsEl, anglePanelEl, sectionVectors, sectionMore);
+      sectionVectors.appendChild(vectorsPanelEl);
+      sectionMore.appendChild(moreControlsEl);
+    }
+    function leavePhoneLayout() {
+      movable.forEach(el => { const m = homes.get(el); m.parentNode.insertBefore(el, m.nextSibling); });
+    }
+
+    function sizeSceneBox(W, H, phone, land, large) {
+      const box = canvasContainer;
+      box.style.height = ''; box.style.minHeight = ''; box.style.maxHeight = '';
+      phoneSide.style.maxHeight = '';
+      if (inclineViewEl.hidden) return;
+      if (phone && land) {
+        // Scene fills the height beside the controls column
+        const avail = H - appHeaderEl.offsetHeight - 16;
+        box.style.minHeight = '0'; box.style.maxHeight = 'none';
+        box.style.height = Math.max(200, avail - 2) + 'px';
+        phoneSide.style.maxHeight = avail + 'px';
+      } else if (phone) {
+        // Scene first, with the buttons and the angle/friction card still on screen below it
+        const below = simButtonsEl.offsetHeight + anglePanelEl.offsetHeight + 12 * 3 + 24;
+        const h = Math.min(box.clientWidth * 1.15, Math.max(300, H - appHeaderEl.offsetHeight - below));
+        box.style.minHeight = '0'; box.style.maxHeight = 'none';
+        box.style.height = Math.round(h) + 'px';
+      } else if (large) {
+        // Scene grows to fill the height (never shrinks below its usual size)
+        const Lh = H / uiScale;
+        const extra = Lh - appHeaderEl.offsetHeight - 20 - 32 - leftColEl.offsetHeight;
+        if (extra > 0) {
+          const current = box.offsetHeight;
+          box.style.maxHeight = 'none';
+          box.style.height = Math.floor(current + extra) + 'px';
+        }
+      }
+    }
+
+    function layoutApp() {
+      const de = document.documentElement;
+      const W = window.innerWidth, H = window.innerHeight;
+      const phone = W < 760 || (H < 500 && W > H);
+      const land = phone && W > H;
+      de.classList.toggle('phone', phone);
+      de.classList.toggle('land', land);
+      if (phone !== phoneMode) {
+        if (phone) enterPhoneLayout(); else leavePhoneLayout();
+        phoneMode = phone;
+      }
+      let s = phone ? 1 : Math.max(1, Math.min(W / REF_W, H / REF_H));
+      if (s < 1.002) s = 1;
+      uiScale = s;
+      const large = !phone && W / s >= REF_W - 0.5 && H / s >= 860;
+      de.classList.toggle('large', large);
+      de.classList.toggle('scaled', s > 1);
+      appScaler.style.width = s > 1 ? (W / s) + 'px' : '';
+      appScaler.style.transform = s > 1 ? `scale(${s})` : '';
+      de.style.setProperty('--app-vh', (H / s) + 'px');
+      sizeSceneBox(W, H, phone, land, large);
+      appShell.style.height = s > 1 ? Math.ceil(appScaler.offsetHeight * s) + 'px' : '';
+      resizeCanvas();
+      // The Free Fall app is scaled with the page: tell it so its drawings stay sharp
+      const dropFrameEl = document.getElementById('dropFrame');
+      try {
+        const fw = dropFrameEl && dropFrameEl.contentWindow;
+        if (fw && fw.__hostScale !== s) { fw.__hostScale = s; fw.dispatchEvent(new Event('resize')); }
+      } catch (e) { /* frame not ready yet */ }
+    }
+    let layoutPending = false;
+    function requestLayout() {
+      if (layoutPending) return;
+      layoutPending = true;
+      requestAnimationFrame(() => { layoutPending = false; layoutApp(); });
+    }
+    window.addEventListener('resize', requestLayout);
+    window.addEventListener('orientationchange', requestLayout);
+    window.addEventListener('app-switched', requestLayout);
+    if (window.ResizeObserver) new ResizeObserver(requestLayout).observe(document.getElementById('anglePanel'));
+    layoutApp();
 
     // Auto-adjust canvas whenever the container resizes
     if (window.ResizeObserver && canvasContainer) {

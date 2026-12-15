@@ -1,0 +1,2882 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Inclined Plane Physics Simulator</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+    }
+    .font-mono {
+      font-family: 'Inter', sans-serif;
+      font-variant-numeric: tabular-nums; /* fixed-width digits so live values don't jitter */
+    }
+    /* High-contrast custom hand cursor with dark outline */
+    .custom-grab {
+      cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='26' height='26' viewBox='0 0 24 24'%3E%3Cpath fill='%23ffffff' stroke='%230f172a' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round' d='M10 11V4a1.5 1.5 0 0 1 3 0v7m0-3a1.5 1.5 0 0 1 3 0v4m0-2.5a1.5 1.5 0 0 1 3 0v5.5c0 4-3 6.5-7 6.5s-6-3-6-6v-4a1.5 1.5 0 0 1 3 0v3'/%3E%3C/svg%3E") 12 12, grab !important;
+    }
+    .custom-grabbing {
+      cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='26' height='26' viewBox='0 0 24 24'%3E%3Cpath fill='%23ffffff' stroke='%230f172a' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round' d='M9 11V7a1.5 1.5 0 0 1 3 0v4m0-2a1.5 1.5 0 0 1 3 0v2m0-1a1.5 1.5 0 0 1 3 0v3c0 4-3 6.5-7 6.5s-6-3-6-6v-2a1.5 1.5 0 0 1 3 0v2'/%3E%3C/svg%3E") 12 12, grabbing !important;
+    }
+    /* Mathematical subscript styling */
+    sub {
+      font-size: 0.72em;
+      line-height: 0;
+      position: relative;
+      vertical-align: baseline;
+      bottom: -0.22em;
+      margin-left: 0.04em;
+    }
+    input[type=range] {
+      accent-color: #1d4ed8;
+    }
+  </style>
+  <!-- Replacement for the Tailwind CDN: hand-written equivalents of every utility class the app uses.
+       Placed at the end of <head>, where the CDN injected its styles, so the cascade is unchanged. -->
+  <style id="app-styles">
+    /* ---------- Base reset (equivalent of Tailwind preflight) ---------- */
+    *, ::before, ::after {
+      box-sizing: border-box;
+      border-width: 0;
+      border-style: solid;
+      border-color: #e5e7eb;
+    }
+    html {
+      line-height: 1.5;
+      -webkit-text-size-adjust: 100%;
+      -moz-tab-size: 4;
+      tab-size: 4;
+      font-family: 'Inter', ui-sans-serif, system-ui, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";
+      -webkit-tap-highlight-color: transparent;
+    }
+    body { margin: 0; line-height: inherit; }
+    h1, h2 { font-size: inherit; font-weight: inherit; margin: 0; }
+    button, input {
+      font-family: inherit;
+      font-feature-settings: inherit;
+      font-variation-settings: inherit;
+      font-size: 100%;
+      font-weight: inherit;
+      line-height: inherit;
+      letter-spacing: inherit;
+      color: inherit;
+      margin: 0;
+      padding: 0;
+    }
+    button { text-transform: none; -webkit-appearance: button; background-color: transparent; background-image: none; cursor: pointer; }
+    ::-webkit-inner-spin-button, ::-webkit-outer-spin-button { height: auto; }
+    svg, canvas { display: block; vertical-align: middle; }
+    [hidden] { display: none; }
+
+    /* ---------- Layout & position ---------- */
+    .pointer-events-none { pointer-events: none; }
+    .pointer-events-auto { pointer-events: auto; }
+    .absolute { position: absolute; }
+    .relative { position: relative; }
+    .sticky { position: sticky; }
+    .top-0 { top: 0; }
+    .top-3 { top: 0.75rem; }
+    .left-3 { left: 0.75rem; }
+    .right-3 { right: 0.75rem; }
+    .z-20 { z-index: 20; }
+    .z-30 { z-index: 30; }
+    .mx-auto { margin-left: auto; margin-right: auto; }
+    .ml-1 { margin-left: 0.25rem; }
+    .block { display: block; }
+    .flex { display: flex; }
+    .inline-flex { display: inline-flex; }
+    .grid { display: grid; }
+    .hidden { display: none; }
+    .aspect-\[2\/1\] { aspect-ratio: 2 / 1; }
+
+    /* ---------- Sizing ---------- */
+    .h-2 { height: 0.5rem; }
+    .h-2\.5 { height: 0.625rem; }
+    .h-3\.5 { height: 0.875rem; }
+    .h-4 { height: 1rem; }
+    .h-6 { height: 1.5rem; }
+    .h-14 { height: 3.5rem; }
+    .h-full { height: 100%; }
+    .max-h-\[490px\] { max-height: 490px; }
+    .min-h-\[310px\] { min-height: 310px; }
+    .min-h-\[44px\] { min-height: 44px; }
+    .min-h-screen { min-height: 100vh; }
+    .w-2\.5 { width: 0.625rem; }
+    .w-3\.5 { width: 0.875rem; }
+    .w-4 { width: 1rem; }
+    .w-6 { width: 1.5rem; }
+    .w-12 { width: 3rem; }
+    .w-14 { width: 3.5rem; }
+    .w-16 { width: 4rem; }
+    .w-24 { width: 6rem; }
+    .w-full { width: 100%; }
+    .min-w-0 { min-width: 0; }
+    .max-w-\[1600px\] { max-width: 1600px; }
+
+    /* ---------- Flex & grid ---------- */
+    .flex-1 { flex: 1 1 0%; }
+    .shrink-0 { flex-shrink: 0; }
+    .cursor-pointer { cursor: pointer; }
+    .select-none { -webkit-user-select: none; user-select: none; }
+    .grid-cols-1 { grid-template-columns: repeat(1, minmax(0, 1fr)); }
+    .grid-cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .grid-cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .flex-col { flex-direction: column; }
+    .items-start { align-items: flex-start; }
+    .items-center { align-items: center; }
+    .justify-center { justify-content: center; }
+    .justify-between { justify-content: space-between; }
+    .gap-1 { gap: 0.25rem; }
+    .gap-1\.5 { gap: 0.375rem; }
+    .gap-2 { gap: 0.5rem; }
+    .gap-3 { gap: 0.75rem; }
+    .gap-4 { gap: 1rem; }
+    .gap-\[20px\] { gap: 20px; }
+    .space-x-2 > :not([hidden]) ~ :not([hidden]) { margin-left: 0.5rem; margin-right: 0; }
+    .space-x-2\.5 > :not([hidden]) ~ :not([hidden]) { margin-left: 0.625rem; margin-right: 0; }
+    .space-y-4 > :not([hidden]) ~ :not([hidden]) { margin-top: 1rem; margin-bottom: 0; }
+    .overflow-hidden { overflow: hidden; }
+    .whitespace-nowrap { white-space: nowrap; }
+
+    /* ---------- Borders & radius ---------- */
+    .rounded { border-radius: 0.25rem; }
+    .rounded-md { border-radius: 0.375rem; }
+    .rounded-lg { border-radius: 0.5rem; }
+    .rounded-2xl { border-radius: 1rem; }
+    .rounded-full { border-radius: 9999px; }
+    .border { border-width: 1px; }
+    .border-b { border-bottom-width: 1px; }
+    .border-t { border-top-width: 1px; }
+    .border-transparent { border-color: transparent; }
+    .border-slate-100 { border-color: #f1f5f9; }
+    .border-slate-200 { border-color: #e2e8f0; }
+    .border-slate-300 { border-color: #cbd5e1; }
+    .border-amber-200\/80 { border-color: rgb(253 230 138 / 0.8); }
+    .border-emerald-200 { border-color: #a7f3d0; }
+    .border-blue-500 { border-color: #3b82f6; }
+
+    /* ---------- Backgrounds ---------- */
+    .bg-white { background-color: #ffffff; }
+    .bg-slate-50 { background-color: #f8fafc; }
+    .bg-slate-100 { background-color: #f1f5f9; }
+    .bg-slate-200 { background-color: #e2e8f0; }
+    .bg-amber-50 { background-color: #fffbeb; }
+    .bg-amber-500 { background-color: #f59e0b; }
+    .bg-amber-600 { background-color: #d97706; }
+    .bg-blue-50 { background-color: #eff6ff; }
+    .bg-blue-600 { background-color: #2563eb; }
+    .bg-emerald-50 { background-color: #ecfdf5; }
+    .bg-emerald-600 { background-color: #059669; }
+    .bg-rose-400 { background-color: #fb7185; }
+    .bg-rose-600 { background-color: #e11d48; }
+    .bg-purple-600 { background-color: #9333ea; }
+
+    /* ---------- SVG ---------- */
+    .fill-current { fill: currentColor; }
+    .fill-none { fill: none; }
+    .stroke-current { stroke: currentColor; }
+    .stroke-2 { stroke-width: 2; }
+
+    /* ---------- Spacing ---------- */
+    .p-2 { padding: 0.5rem; }
+    .p-4 { padding: 1rem; }
+    .px-1\.5 { padding-left: 0.375rem; padding-right: 0.375rem; }
+    .px-2\.5 { padding-left: 0.625rem; padding-right: 0.625rem; }
+    .px-3 { padding-left: 0.75rem; padding-right: 0.75rem; }
+    .px-\[20px\] { padding-left: 20px; padding-right: 20px; }
+    .py-0\.5 { padding-top: 0.125rem; padding-bottom: 0.125rem; }
+    .py-1 { padding-top: 0.25rem; padding-bottom: 0.25rem; }
+    .py-1\.5 { padding-top: 0.375rem; padding-bottom: 0.375rem; }
+    .pb-8 { padding-bottom: 2rem; }
+    .pt-1 { padding-top: 0.25rem; }
+    .pt-\[20px\] { padding-top: 20px; }
+
+    /* ---------- Typography ---------- */
+    .text-left { text-align: left; }
+    .text-center { text-align: center; }
+    .text-right { text-align: right; }
+    .font-mono { font-family: 'Inter', sans-serif; font-variant-numeric: tabular-nums; }
+    .text-\[11px\] { font-size: 12px; } /* enlarged from 11px */
+    .text-xs { font-size: 0.8125rem; line-height: 1.125rem; } /* enlarged from 12px */
+    .text-sm { font-size: 0.9375rem; line-height: 1.375rem; } /* enlarged from 14px */
+    .text-lg { font-size: 1.125rem; line-height: 1.75rem; }
+    .font-medium { font-weight: 500; }
+    .font-semibold { font-weight: 600; }
+    .font-bold { font-weight: 700; }
+    .uppercase { text-transform: uppercase; }
+    .leading-tight { line-height: 1.25; }
+    .tracking-tight { letter-spacing: -0.025em; }
+    .tracking-wider { letter-spacing: 0.05em; }
+    .text-white { color: #ffffff; }
+    .text-slate-400 { color: #94a3b8; }
+    .text-slate-500 { color: #475569; } /* muted, as in Free Fall vs. Incline */
+    .text-slate-700 { color: #1d2433; } /* ink */
+    .text-slate-800 { color: #1d2433; }
+    .text-slate-900 { color: #1d2433; }
+    .text-amber-500 { color: #f59e0b; }
+    .text-amber-700 { color: #b45309; }
+    .text-blue-600 { color: #2563eb; }
+    .text-blue-700 { color: #1d4ed8; }
+    .text-emerald-600 { color: #059669; }
+    .text-emerald-700 { color: #047857; }
+    .text-rose-500 { color: #f43f5e; }
+    .text-rose-600 { color: #e11d48; }
+    .text-purple-600 { color: #9333ea; }
+    .antialiased { -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; }
+    input.accent-purple-600 { accent-color: #9333ea; }
+    input[type=checkbox] { accent-color: currentColor; }
+    input[type=checkbox]:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+    input[type=range]:disabled, button:disabled { cursor: default; }
+    .shadow-xs { box-shadow: 0 1px 2px 0 rgb(0 0 0 / 0.05); }
+    .shadow-2xs { box-shadow: 0 1px 0 0 rgb(0 0 0 / 0.05); }
+    .opacity-40 { opacity: 0.4; }
+
+    /* ---------- Transitions ---------- */
+    .transition {
+      transition-property: color, background-color, border-color, text-decoration-color, fill, stroke, opacity, box-shadow, transform, filter, -webkit-backdrop-filter;
+      transition-property: color, background-color, border-color, text-decoration-color, fill, stroke, opacity, box-shadow, transform, filter, backdrop-filter;
+      transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+      transition-duration: 150ms;
+    }
+    .transition-opacity {
+      transition-property: opacity;
+      transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+      transition-duration: 150ms;
+    }
+    .duration-200 { transition-duration: 200ms; }
+
+    /* ---------- State variants (hover, then focus, then active) ---------- */
+    .hover\:border-slate-200:hover { border-color: #e2e8f0; }
+    .hover\:bg-slate-50:hover { background-color: #f8fafc; }
+    .hover\:bg-slate-200:hover { background-color: #e2e8f0; }
+    .hover\:bg-amber-700:hover { background-color: #b45309; }
+    .hover\:bg-blue-700:hover { background-color: #1d4ed8; }
+    .hover\:text-blue-800:hover { color: #1e40af; }
+    .focus\:outline-blue-500:focus { outline-color: #3b82f6; }
+    .active\:bg-slate-300:active { background-color: #cbd5e1; }
+    .active\:bg-blue-800:active { background-color: #1e40af; }
+
+    /* ---------- Vectors / Energy panel ---------- */
+    .panel-tabs { display: inline-flex; gap: 2px; padding: 3px; border-radius: 0.5rem; background-color: #f1f5f9; }
+    .panel-tab {
+      padding: 0.25rem 0.75rem; border-radius: 0.375rem;
+      font-size: 0.875rem; line-height: 1.25rem; font-weight: 600; color: #64748b;
+      transition: color 150ms, background-color 150ms, box-shadow 150ms;
+    }
+    .panel-tab:hover { color: #0f172a; }
+    .panel-tab:focus-visible { outline: 2px solid #3b82f6; outline-offset: 1px; }
+    .panel-tab.is-active { background-color: #ffffff; color: #0f172a; box-shadow: 0 1px 2px 0 rgb(15 23 42 / 0.12); }
+
+    /* Both views share one grid cell, so the box is always as tall as the Vectors list */
+    .panel-views { display: grid; }
+    .panel-views > * { grid-area: 1 / 1; min-width: 0; }
+    .panel-views > .is-inactive { visibility: hidden; pointer-events: none; }
+    .energy-view { display: flex; flex-direction: column; gap: 0.375rem; }
+    .energy-plot { position: relative; flex: 1 1 auto; min-height: 110px; margin-left: 34px; }
+    .energy-gridline { position: absolute; left: 0; right: 0; height: 0; border-top: 1px solid #e2e8f0; }
+    .energy-gridline.is-base { border-top-color: #94a3b8; }
+    .energy-tick {
+      position: absolute; right: calc(100% + 6px); transform: translateY(-50%);
+      font-family: 'Inter', sans-serif; font-variant-numeric: tabular-nums; font-size: 11px; color: #94a3b8; white-space: nowrap;
+    }
+    .energy-bars { position: absolute; inset: 0; display: flex; justify-content: space-around; align-items: flex-end; gap: 8px; padding: 0 4px; }
+    .energy-col { position: relative; flex: 1 1 0%; max-width: 76px; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; }
+    .energy-col.hidden { display: none; }
+    .energy-val {
+      font-family: 'Inter', sans-serif; font-variant-numeric: tabular-nums; font-size: 12px; font-weight: 700; color: #0f172a;
+      margin-bottom: 4px; white-space: nowrap;
+    }
+    .energy-bar { width: 92.6%; max-width: 58.2px; min-height: 0; border-radius: 4px 4px 0 0; } /* 1.15 x 1.15 wider than the original 70% / 44px */
+    .energy-bar.pe { background-color: #2e86de; }   /* potential: Free Fall's U_g blue */
+    .energy-bar.ke { background-color: #e4572e; }   /* kinetic: Free Fall's KE orange-red */
+    .energy-bar.th { background-color: #0f9d8a; }   /* thermal: teal (colour-blind safe beside KE and total) */
+    .energy-bar.tot { background-color: #8e44ad; }  /* total: Free Fall's total purple */
+    .energy-labels { display: flex; justify-content: space-around; gap: 8px; margin-left: 34px; padding: 0 4px; }
+    .energy-label { flex: 1 1 0%; max-width: 76px; text-align: center; font-size: 13px; line-height: 1.2; font-weight: 600; color: #1e293b; }
+    .energy-label.hidden { display: none; }
+    .energy-label small { display: block; font-size: 11px; font-weight: 500; color: #64748b; margin-top: 2px; white-space: nowrap; }
+
+    /* ---------- Friction Type menu ---------- */
+    .friction-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 0.75rem; align-items: stretch; }
+    .friction-menu { position: relative; }
+    .friction-trigger {
+      width: 100%; height: 100%; min-height: 44px; padding: 0.375rem 0.5rem;
+      display: flex; align-items: center; justify-content: center; gap: 0.25rem;
+      border: 1px solid #3b82f6; border-radius: 0.5rem; background-color: #eff6ff; color: #1d4ed8;
+      font-size: 0.8125rem; line-height: 1.2; font-weight: 600; text-align: center;
+      transition: background-color 150ms, border-color 150ms, box-shadow 150ms;
+    }
+    .friction-trigger:hover, .friction-menu.is-open .friction-trigger { background-color: #dbeafe; }
+    .friction-trigger:focus-visible { outline: 2px solid #3b82f6; outline-offset: 2px; }
+    .friction-chevron { width: 14px; height: 14px; flex-shrink: 0; transition: transform 150ms; }
+    .friction-menu.is-open .friction-chevron { transform: rotate(180deg); }
+    .friction-pop {
+      display: none; position: absolute; left: 0; top: calc(100% + 4px); z-index: 40;
+      width: max-content; min-width: 100%; padding: 4px;
+      background-color: #ffffff; border: 1px solid #e2e8f0; border-radius: 0.625rem;
+      box-shadow: 0 10px 24px -6px rgb(15 23 42 / 0.18), 0 2px 6px rgb(15 23 42 / 0.06);
+    }
+    /* invisible bridge so the pointer can cross the gap without the menu closing */
+    .friction-pop::before { content: ''; position: absolute; left: 0; right: 0; top: -6px; height: 6px; }
+    .friction-menu.open-up .friction-pop { top: auto; bottom: calc(100% + 4px); }
+    .friction-menu.open-up .friction-pop::before { top: auto; bottom: -6px; }
+    .friction-menu.is-open .friction-pop { display: block; }
+    .friction-head, .friction-option {
+      display: grid; grid-template-columns: 1fr 2.5rem 2.5rem; column-gap: 0.75rem; align-items: baseline;
+    }
+    .friction-head {
+      padding: 0.25rem 0.625rem 0.375rem; margin-bottom: 2px; border-bottom: 1px solid #f1f5f9;
+      font-size: 0.8125rem; font-weight: 600; color: #64748b;
+    }
+    .fo-val { text-align: right; font-variant-numeric: tabular-nums; }
+    .friction-option {
+      width: 100%;
+      padding: 0.4375rem 0.625rem; border-radius: 0.375rem; text-align: left; white-space: nowrap;
+      font-size: 0.8125rem; font-weight: 500; color: #334155;
+    }
+    .friction-option:hover, .friction-option:focus-visible { background-color: #f1f5f9; outline: none; }
+    .friction-option.is-selected { background-color: #eff6ff; color: #1d4ed8; font-weight: 600; }
+    .friction-sliders { display: flex; flex-direction: column; justify-content: center; gap: 0.625rem; min-width: 0; }
+
+    /* ---------- App switcher ---------- */
+    #appHeaderRow { min-height: 3.5rem; display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; }
+    .app-tabs { flex-shrink: 0; }
+    #dropView { height: calc(100vh - var(--app-header-h, 57px)); height: calc(100dvh - var(--app-header-h, 57px)); }
+    #dropView[hidden] { display: none; }
+    #dropFrame { display: block; width: 100%; height: 100%; border: 0; }
+    @media (max-width: 639px) {
+      /* Phones: title on one row, the switcher full-width below it */
+      #appHeaderRow { flex-wrap: wrap; padding-top: 0.5rem; padding-bottom: 0.5rem; row-gap: 0.375rem; }
+      .app-tabs { width: 100%; }
+      .app-tabs .panel-tab { flex: 1 1 0%; }
+    }
+
+    /* ---------- Theme: matches "Free Fall vs. a Frictionless Incline" ---------- */
+    :root { --bg: #f5f7fb; --panel: #ffffff; --ink: #1d2433; --muted: #475569; --line: #d7dce6; --accent: #1d4ed8; }
+    body { background-color: var(--bg); color: var(--ink); }
+    #appHeader { background-color: var(--bg); }
+    #appTitle { color: var(--ink); }
+    .app-sub { font-size: 0.8125rem; color: var(--muted); font-weight: 500; }
+    #appTitleWrap { display: flex; align-items: baseline; flex-wrap: wrap; column-gap: 1rem; min-width: 0; }
+    /* Panels */
+    #canvasCard, #leftCol > div.bg-white, #rightCol > div.bg-white {
+      border-radius: 12px; border-color: var(--line); box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+    }
+    #canvasContainer { border-radius: 12px; }
+    /* Buttons */
+    #btnPlayPause { background-color: var(--accent); border: 1px solid var(--accent); border-radius: 8px; box-shadow: none; }
+    #btnPlayPause:hover { background-color: #1e40af; }
+    #btnPlayPause:active { background-color: #1e3a8a; }
+    #btnReset, #btnDefault, #btnTensionMinus, #btnTensionPlus {
+      background-color: #ffffff; border-color: var(--line); color: var(--ink); border-radius: 8px; box-shadow: none;
+    }
+    #btnReset:hover, #btnDefault:hover, #btnTensionMinus:hover, #btnTensionPlus:hover { background-color: #eef2fb; }
+    #btnToggleAllVectors { color: var(--accent); }
+    #btnToggleAllVectors:hover { color: #1e3a8a; }
+    #numAngle { border-color: var(--line); border-radius: 8px; color: var(--ink); }
+    /* Tabs (Vectors/Energy and the app switcher) */
+    .panel-tabs { background-color: #e9edf5; }
+    .panel-tab { color: var(--muted); }
+    .panel-tab:hover { color: var(--ink); }
+    .panel-tab.is-active { color: var(--accent); box-shadow: 0 1px 2px 0 rgb(15 23 42 / 0.1); }
+    /* Friction Type: styled like the Free Fall app's drop-down */
+    .friction-trigger { background-color: #ffffff; border-color: var(--line); color: var(--ink); border-radius: 8px; }
+    .friction-trigger:hover, .friction-menu.is-open .friction-trigger { background-color: #eef2fb; }
+    .friction-chevron { color: var(--muted); }
+    .friction-pop { border-color: var(--line); border-radius: 10px; }
+    .friction-option { color: var(--ink); }
+    .friction-option:hover, .friction-option:focus-visible { background-color: #eef2fb; }
+    .friction-option.is-selected { background-color: #eef2fb; color: var(--accent); }
+    .friction-head { color: var(--muted); border-bottom-color: #e9edf5; }
+    .energy-label { color: var(--ink); }
+    .energy-label small { color: var(--muted); }
+
+    /* ---------- Responsive ---------- */
+    /* Phones: taller canvas so the ramp, centre-of-mass diagram and buttons don't overlap */
+    @media (max-width: 639px) {
+      #canvasContainer { min-height: 400px; }
+    }
+    @media (min-width: 640px) {
+      .sm\:inline { display: inline; }
+      .sm\:hidden { display: none; }
+      .sm\:grid-cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .sm\:flex-row { flex-direction: row; }
+      .sm\:items-center { align-items: center; }
+      .sm\:text-xl { font-size: 1.25rem; line-height: 1.75rem; }
+    }
+    @media (min-width: 1024px) {
+      .lg\:w-\[380px\] { width: 380px; }
+      .lg\:flex-1 { flex: 1 1 0%; }
+      .lg\:flex-row { flex-direction: row; }
+    }
+    @media (min-width: 1280px) {
+      .xl\:w-\[420px\] { width: 420px; }
+    }
+  </style>
+</head>
+<body class="antialiased min-h-screen">
+  <!-- Header -->
+  <header id="appHeader" class="sticky top-0 z-30">
+    <div id="appHeaderRow" class="max-w-[1600px] mx-auto px-[20px]">
+      <div id="appTitleWrap">
+        <h1 id="appTitle" class="font-bold text-lg sm:text-xl tracking-tight">Inclined Plane Simulator</h1>
+        <span id="appSub" class="app-sub" hidden>Same height &rarr; same speed at the bottom</span>
+      </div>
+      <!-- Switch between the two apps -->
+      <div class="panel-tabs app-tabs" role="tablist" aria-label="Choose app">
+        <button type="button" role="tab" id="tabAppIncline" class="panel-tab is-active" aria-selected="true" aria-controls="inclineView">Inclined Plane</button>
+        <button type="button" role="tab" id="tabAppDrop" class="panel-tab" aria-selected="false" aria-controls="dropView" tabindex="-1">Free Fall vs. Incline</button>
+      </div>
+    </div>
+  </header>
+
+  <main id="inclineView" role="tabpanel" aria-labelledby="tabAppIncline" class="max-w-[1600px] mx-auto px-[20px] pt-[20px] pb-8">
+    <div id="splitLayout" class="flex flex-col lg:flex-row gap-3 items-start">
+      
+      <!-- Left Column: Simulation Canvas & Controls -->
+      <div id="leftCol" class="w-full lg:flex-1 flex flex-col gap-3 min-w-0">
+        
+        <!-- Canvas Card (Fixed size with matching rounded corners) -->
+        <div id="canvasCard" class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden flex flex-col relative group">
+          <!-- Top-Left Status Badges -->
+          <div class="absolute top-3 left-3 flex items-center gap-2 z-20 pointer-events-none">
+            <span id="badgeStatus" class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-50 text-amber-700 border border-amber-200/80 shadow-xs pointer-events-auto">
+              Paused
+            </span>
+            <span id="badgeRegime" class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium bg-slate-100 text-slate-700 border border-slate-200 pointer-events-auto">
+              <span class="hidden sm:inline">Friction Regime:</span><span class="sm:hidden">Friction:</span> <span id="txtRegime" class="font-semibold ml-1 text-emerald-700">Static</span>
+            </span>
+          </div>
+
+          <!-- Play, Reset & Default Buttons stacked vertically top-right of workspace -->
+          <div class="absolute top-3 right-3 flex flex-col gap-1.5 z-20 w-24">
+            <button id="btnPlayPause" class="w-full flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 active:bg-blue-800 text-white font-medium text-xs shadow-xs transition cursor-pointer">
+              <svg id="iconPlay" class="w-3.5 h-3.5 fill-current" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+              <svg id="iconPause" class="w-3.5 h-3.5 fill-current hidden" viewBox="0 0 24 24"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg>
+              <svg id="iconReplay" class="w-3.5 h-3.5 fill-none stroke-current stroke-2 hidden" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+              </svg>
+              <span id="lblPlayPause">Play</span>
+            </button>
+            <button id="btnReset" class="w-full flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium text-xs border border-slate-300 shadow-xs transition cursor-pointer">
+              <svg class="w-3.5 h-3.5 fill-none stroke-current stroke-2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+              </svg>
+              <span>Reset</span>
+            </button>
+            <button id="btnDefault" class="w-full flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium text-xs border border-slate-300 shadow-xs transition cursor-pointer" title="Reset all settings to default values">
+              <svg class="w-3.5 h-3.5 fill-none stroke-current stroke-2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4"/>
+              </svg>
+              <span>Default</span>
+            </button>
+          </div>
+
+          <!-- Simulation Canvas Container: 10 pixels taller -->
+          <div id="canvasContainer" class="relative w-full aspect-[2/1] min-h-[310px] max-h-[490px] bg-white rounded-2xl overflow-hidden">
+            <canvas id="simCanvas" class="w-full h-full block custom-grab"></canvas>
+          </div>
+        </div>
+
+        <!-- Controls Card Below Workspace: Tension, Vector Values, Mass & Gravity -->
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-xs p-4 space-y-4">
+          <!-- Tension Force & Vector Values Row -->
+          <div class="flex flex-col sm:flex-row sm:items-center gap-4">
+            <!-- Tension Checkbox -->
+            <div class="flex items-center space-x-2 shrink-0">
+              <input type="checkbox" id="chkEnableTension" class="w-4 h-4 rounded text-purple-600 focus:ring-purple-500 border-slate-300 cursor-pointer">
+              <label for="chkEnableTension" class="font-semibold text-xs text-slate-800 cursor-pointer select-none">
+                Tension Force (F<sub>T</sub>)
+              </label>
+            </div>
+
+            <!-- Tension Slider Container with + and - fine adjustment buttons -->
+            <div id="tensionSliderContainer" class="flex-1 opacity-40 pointer-events-none transition-opacity duration-200 flex items-center gap-2">
+              <span id="lblTensionMin" class="font-mono text-[11px] text-slate-400 shrink-0 w-16 whitespace-nowrap text-right">-49.0 N</span>
+              <button id="btnTensionMinus" type="button" disabled class="w-6 h-6 flex items-center justify-center rounded-md bg-slate-100 hover:bg-slate-200 active:bg-slate-300 text-slate-700 font-bold text-xs border border-slate-300 shadow-2xs transition select-none cursor-pointer shrink-0" title="Decrease tension by 0.1 N">−</button>
+              <input type="range" id="sliderTension" min="-49" max="49" step="0.1" value="-20" disabled class="w-full h-2 bg-slate-200 rounded-lg cursor-pointer accent-purple-600">
+              <button id="btnTensionPlus" type="button" disabled class="w-6 h-6 flex items-center justify-center rounded-md bg-slate-100 hover:bg-slate-200 active:bg-slate-300 text-slate-700 font-bold text-xs border border-slate-300 shadow-2xs transition select-none cursor-pointer shrink-0" title="Increase tension by 0.1 N">+</button>
+              <span id="lblTensionMax" class="font-mono text-[11px] text-slate-400 shrink-0 w-16 whitespace-nowrap text-left">+49.0 N</span>
+            </div>
+
+            <!-- Vector Values Checkbox -->
+            <div class="flex items-center space-x-2 shrink-0">
+              <input type="checkbox" id="chkShowVectorValues" class="w-4 h-4 rounded text-blue-600 focus:ring-blue-500 border-slate-300 cursor-pointer">
+              <label for="chkShowVectorValues" class="font-semibold text-xs text-slate-800 cursor-pointer select-none whitespace-nowrap">
+                Vector Values
+              </label>
+            </div>
+          </div>
+
+          <!-- Mass and Gravity Sliders (Below Tension Slider) -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <!-- Mass Slider -->
+            <div class="flex flex-col gap-1">
+              <div class="flex items-center justify-between text-xs">
+                <span class="font-medium text-slate-700">Mass (m)</span>
+                <span id="txtMassVal" class="font-mono font-bold text-slate-900">5.0 kg</span>
+              </div>
+              <input type="range" id="sliderMass" min="0.5" max="20" step="0.5" value="5.0" class="w-full h-2 bg-slate-200 rounded-lg cursor-pointer">
+            </div>
+
+            <!-- Gravity Slider -->
+            <div class="flex flex-col gap-1">
+              <div class="flex items-center justify-between text-xs">
+                <span class="font-medium text-slate-700">Gravity (g)</span>
+                <span id="txtGravVal" class="font-mono font-bold text-slate-900">9.8 m/s²</span>
+              </div>
+              <input type="range" id="sliderGrav" min="1.0" max="25" step="0.1" value="9.8" class="w-full h-2 bg-slate-200 rounded-lg cursor-pointer">
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- Right Column: Vectors, Incline Angle & Surface Friction -->
+      <div id="rightCol" class="w-full lg:w-[380px] xl:w-[420px] flex flex-col gap-3 shrink-0">
+        
+        <!-- Vectors / Energy Panel -->
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-xs p-4 flex flex-col gap-3">
+          <div class="flex items-center justify-between">
+            <div class="panel-tabs" role="tablist" aria-label="Panel view">
+              <button type="button" role="tab" id="tabVectors" class="panel-tab is-active" aria-selected="true" aria-controls="vectorsView">Vectors</button>
+              <button type="button" role="tab" id="tabEnergy" class="panel-tab" aria-selected="false" aria-controls="energyView" tabindex="-1">Energy</button>
+            </div>
+            <button id="btnToggleAllVectors" class="text-xs text-blue-600 hover:text-blue-800 font-semibold cursor-pointer">
+              Toggle All
+            </button>
+          </div>
+
+          <div class="panel-views">
+          <div id="vectorsView" role="tabpanel" aria-labelledby="tabVectors" class="flex flex-col gap-1.5 text-xs">
+            <!-- Net Force (defaulted unchecked at top) -->
+            <label class="flex items-center justify-between p-2 rounded-lg hover:bg-slate-50 border border-transparent hover:border-slate-200 cursor-pointer transition">
+              <div class="flex items-center space-x-2.5">
+                <input type="checkbox" id="chkNetForce" class="w-4 h-4 rounded text-amber-500 focus:ring-amber-400 border-slate-300 cursor-pointer">
+                <span class="w-2.5 h-2.5 rounded-full bg-amber-500 shrink-0"></span>
+                <span class="font-medium text-slate-800">Net Force (ΣF)</span>
+              </div>
+            </label>
+
+            <!-- Gravity -->
+            <label class="flex items-center justify-between p-2 rounded-lg hover:bg-slate-50 border border-transparent hover:border-slate-200 cursor-pointer transition">
+              <div class="flex items-center space-x-2.5">
+                <input type="checkbox" id="chkGravity" class="w-4 h-4 rounded text-rose-600 focus:ring-rose-500 border-slate-300 cursor-pointer">
+                <span class="w-2.5 h-2.5 rounded-full bg-rose-600 shrink-0"></span>
+                <span class="font-medium text-slate-800">Gravity (F<sub>g</sub>)</span>
+              </div>
+            </label>
+
+            <!-- Gravity Components -->
+            <label class="flex items-center justify-between p-2 rounded-lg hover:bg-slate-50 border border-transparent hover:border-slate-200 cursor-pointer transition">
+              <div class="flex items-center space-x-2.5">
+                <input type="checkbox" id="chkGravityComponents" class="w-4 h-4 rounded text-rose-500 focus:ring-rose-400 border-slate-300 cursor-pointer">
+                <span class="w-2.5 h-2.5 rounded-full bg-rose-400 shrink-0"></span>
+                <span class="font-medium text-slate-800">Gravity Components (F<sub>gx</sub> and F<sub>gy</sub>)</span>
+              </div>
+            </label>
+
+            <!-- Normal Force -->
+            <label class="flex items-center justify-between p-2 rounded-lg hover:bg-slate-50 border border-transparent hover:border-slate-200 cursor-pointer transition">
+              <div class="flex items-center space-x-2.5">
+                <input type="checkbox" id="chkNormal" class="w-4 h-4 rounded text-blue-600 focus:ring-blue-500 border-slate-300 cursor-pointer">
+                <span class="w-2.5 h-2.5 rounded-full bg-blue-600 shrink-0"></span>
+                <span class="font-medium text-slate-800">Normal Force (F<sub>N</sub>)</span>
+              </div>
+            </label>
+
+            <!-- Friction Force -->
+            <label class="flex items-center justify-between p-2 rounded-lg hover:bg-slate-50 border border-transparent hover:border-slate-200 cursor-pointer transition">
+              <div class="flex items-center space-x-2.5">
+                <input type="checkbox" id="chkFriction" class="w-4 h-4 rounded text-emerald-600 focus:ring-emerald-500 border-slate-300 cursor-pointer">
+                <span class="w-2.5 h-2.5 rounded-full bg-emerald-600 shrink-0"></span>
+                <span class="font-medium text-slate-800">Friction Force (F<sub>s</sub> or F<sub>k</sub>)</span>
+              </div>
+            </label>
+
+            <!-- Tension Vector (dynamic) -->
+            <label id="lblChkTensionVector" class="flex items-center justify-between p-2 rounded-lg hover:bg-slate-50 border border-transparent hover:border-slate-200 cursor-pointer transition hidden">
+              <div class="flex items-center space-x-2.5">
+                <input type="checkbox" id="chkTensionVector" checked class="w-4 h-4 rounded text-purple-600 focus:ring-purple-500 border-slate-300 cursor-pointer">
+                <span class="w-2.5 h-2.5 rounded-full bg-purple-600 shrink-0"></span>
+                <span class="font-medium text-slate-800">Tension Force (F<sub>T</sub>)</span>
+              </div>
+            </label>
+          </div>
+
+          <!-- Energy bar graphs -->
+          <div id="energyView" role="tabpanel" aria-labelledby="tabEnergy" class="energy-view is-inactive">
+            <div class="energy-plot" id="energyPlot">
+              <div id="energyGrid"></div>
+              <div class="energy-bars">
+                <div class="energy-col" id="colPE"><span class="energy-val" id="valPE">0.0 J</span><div class="energy-bar pe" id="barPE"></div></div>
+                <div class="energy-col" id="colKE"><span class="energy-val" id="valKE">0.0 J</span><div class="energy-bar ke" id="barKE"></div></div>
+                <div class="energy-col hidden" id="colTH"><span class="energy-val" id="valTH">0.0 J</span><div class="energy-bar th" id="barTH"></div></div>
+                <div class="energy-col" id="colTOT"><span class="energy-val" id="valTOT">0.0 J</span><div class="energy-bar tot" id="barTOT"></div></div>
+              </div>
+            </div>
+            <div class="energy-labels">
+              <div class="energy-label">Potential<small>mgh</small></div>
+              <div class="energy-label">Kinetic<small>&frac12;mv&sup2;</small></div>
+              <div class="energy-label hidden" id="lblTH">Thermal<small>F<sub>k</sub>&middot;d</small></div>
+              <div class="energy-label">Total<small id="lblTotalFormula">PE + KE</small></div>
+            </div>
+          </div>
+          </div>
+        </div>
+
+        <!-- Incline Angle & Friction Panel -->
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-xs p-4 flex flex-col gap-4">
+          <!-- Incline Angle Slider -->
+          <div class="flex flex-col gap-1.5">
+            <div class="flex items-center justify-between text-xs">
+              <span class="font-bold text-slate-900">Incline Angle (θ)</span>
+              <div class="flex items-center gap-1">
+                <input type="number" id="numAngle" min="0" max="90" step="0.5" value="30" class="w-14 px-1.5 py-0.5 border border-slate-300 rounded font-mono font-bold text-xs text-right text-slate-900 focus:outline-blue-500">
+                <span class="text-slate-500 text-xs">deg</span>
+              </div>
+            </div>
+            <input type="range" id="sliderAngle" min="0" max="90" step="0.5" value="30" class="w-full h-2 bg-slate-200 rounded-lg cursor-pointer">
+          </div>
+
+          <!-- Friction Type: preset menu on the left, coefficient sliders on the right -->
+          <div class="flex flex-col gap-1.5">
+            <label id="lblFrictionType" class="text-xs font-semibold text-slate-500">Friction Type</label>
+            <div class="friction-row">
+              <div class="friction-menu" id="frictionMenu">
+                <button type="button" id="btnFrictionType" class="friction-trigger" aria-haspopup="listbox" aria-expanded="false" aria-controls="frictionPop" aria-labelledby="lblFrictionType txtFrictionType">
+                  <span id="txtFrictionType">Frictionless</span>
+                  <svg class="friction-chevron" viewBox="0 0 20 20" aria-hidden="true"><path d="M5.5 7.5 10 12l4.5-4.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                </button>
+                <div class="friction-pop" id="frictionPop" role="listbox" aria-labelledby="lblFrictionType">
+                  <div class="friction-head" aria-hidden="true"><span></span><span class="fo-val">μ<sub>s</sub></span><span class="fo-val">μ<sub>k</sub></span></div>
+                <button type="button" role="option" class="preset-btn friction-option is-selected" aria-selected="true" data-name="Frictionless" data-s="0.00" data-k="0.00" aria-label="Frictionless, static 0.00, kinetic 0.00">
+                  <span>Frictionless</span><span class="fo-val">0.00</span><span class="fo-val">0.00</span>
+                </button>
+                <button type="button" role="option" class="preset-btn friction-option" aria-selected="false" data-name="Rubber on Concrete" data-s="0.90" data-k="0.80" aria-label="Rubber on Concrete, static 0.90, kinetic 0.80">
+                  <span>Rubber on Concrete</span><span class="fo-val">0.90</span><span class="fo-val">0.80</span>
+                </button>
+                <button type="button" role="option" class="preset-btn friction-option" aria-selected="false" data-name="Wood on Wood" data-s="0.40" data-k="0.30" aria-label="Wood on Wood, static 0.40, kinetic 0.30">
+                  <span>Wood on Wood</span><span class="fo-val">0.40</span><span class="fo-val">0.30</span>
+                </button>
+                <button type="button" role="option" class="preset-btn friction-option" aria-selected="false" data-name="Skis on Snow" data-s="0.10" data-k="0.05" aria-label="Skis on Snow, static 0.10, kinetic 0.05">
+                  <span>Skis on Snow</span><span class="fo-val">0.10</span><span class="fo-val">0.05</span>
+                </button>
+                <button type="button" role="option" class="preset-btn friction-option" aria-selected="false" data-name="Metal on Wood" data-s="0.50" data-k="0.35" aria-label="Metal on Wood, static 0.50, kinetic 0.35">
+                  <span>Metal on Wood</span><span class="fo-val">0.50</span><span class="fo-val">0.35</span>
+                </button>
+                <button type="button" role="option" class="preset-btn friction-option" aria-selected="false" data-name="High Grip" data-s="1.00" data-k="0.85" aria-label="High Grip, static 1.00, kinetic 0.85">
+                  <span>High Grip</span><span class="fo-val">1.00</span><span class="fo-val">0.85</span>
+                </button>
+                </div>
+              </div>
+
+              <!-- Static & Kinetic Friction Sliders (static on top) -->
+              <div class="friction-sliders">
+                <div class="flex flex-col gap-1">
+                  <div class="flex items-center justify-between text-xs">
+                    <span class="font-medium text-slate-700">Static (μ<sub>s</sub>)</span>
+                    <span id="txtMuS" class="font-mono font-bold text-slate-900">0.00</span>
+                  </div>
+                  <input type="range" id="sliderMuS" min="0.00" max="1.20" step="0.01" value="0.00" class="w-full h-2 bg-slate-200 rounded-lg cursor-pointer">
+                </div>
+                <div class="flex flex-col gap-1">
+                  <div class="flex items-center justify-between text-xs">
+                    <span class="font-medium text-slate-700">Kinetic (μ<sub>k</sub>)</span>
+                    <span id="txtMuK" class="font-mono font-bold text-slate-900">0.00</span>
+                  </div>
+                  <input type="range" id="sliderMuK" min="0.00" max="1.20" step="0.01" value="0.00" class="w-full h-2 bg-slate-200 rounded-lg cursor-pointer">
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+    </div>
+  </main>
+
+  <!-- Free Fall vs. a Frictionless Incline: runs in its own frame so its styles and script stay separate -->
+  <section id="dropView" role="tabpanel" aria-labelledby="tabAppDrop" hidden>
+    <iframe id="dropFrame" title="Free Fall vs. a Frictionless Incline"></iframe>
+  </section>
+
+  <script type="text/plain" id="dropAppSource">
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap" rel="stylesheet">
+<title>Free Fall vs. a Frictionless Incline</title>
+<style>
+  :root{
+    --bg:#f5f7fb; --panel:#ffffff; --ink:#1d2433; --muted:#475569; --line:#d7dce6;
+    --ke:#e4572e; --ug:#2e86de; --tot:#8e44ad; --accent:#1d4ed8;
+    --drop:#2563eb; --incl:#dc2626;
+    --dropFill:#93c5fd; --inclFill:#fca5a5;
+  }
+  *{box-sizing:border-box}
+  input,select,button,output{font-family:inherit}
+  html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);
+    font-family:"Inter",system-ui,sans-serif;}
+  body{display:flex;flex-direction:column;height:100vh;overflow:hidden;font-size:clamp(13px,1.15vw + .35vh,26px)}
+  header{padding:.45em 1em .3em;display:flex;align-items:baseline;gap:1em;flex-wrap:wrap}
+  header h1{margin:0;font-size:1.05em;font-weight:700}
+  header .sub{font-size:.8em;color:var(--muted)}
+  main{flex:1;display:flex;gap:.8em;padding:0 1em;min-height:0}
+  #left{flex:1;display:flex;flex-direction:column;gap:.8em;min-width:0;min-height:0}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:12px;box-shadow:0 1px 3px rgba(0,0,0,.05);position:relative;min-height:0}
+  #sceneWrap{flex:1}
+  #barsWrap{flex:0 0 36%;display:none}
+  body.showE #barsWrap{display:block}
+  canvas{display:block;width:100%;height:100%}
+  #controls{flex:0 0 clamp(212px,17.5vw,400px);display:flex;flex-direction:column;gap:1.1em;padding:1em .9em;overflow-y:auto}
+  #controls section{display:flex;flex-direction:column;gap:.5em}
+  #controls h2{margin:0;font-size:.9em;font-weight:700;color:var(--ink)}
+  .lbl{font-size:.85em;font-weight:600;margin-top:.2em}
+  .row2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:.45em}
+  .chk{display:flex;align-items:center;gap:.45em;font-size:.9em;font-weight:600;cursor:pointer}
+  .chk input{width:1.15em;height:1.15em;accent-color:var(--accent);margin:0;cursor:pointer}
+  #angSl{width:100%;accent-color:var(--accent);height:1.2em;margin:0}
+  #angOut{font-variant-numeric:tabular-nums;color:var(--accent);font-weight:700;font-size:.9em}
+  .note{font-size:.78em;color:var(--muted);line-height:1.35}
+  button{font:inherit;font-size:.9em;padding:.45em .3em;border-radius:8px;border:1px solid var(--line);background:#fff;color:var(--ink);cursor:pointer;width:100%;min-width:0;white-space:nowrap}
+  button:hover{background:#eef2fb}
+  button.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+  button.primary:hover{background:#1e40af}
+  select{font:inherit;font-size:.9em;padding:.4em .5em;border-radius:8px;border:1px solid var(--line);background:#fff;width:100%}
+  #stats{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:.6em;padding:.7em 1em .9em}
+  .stat{background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;padding:.55em .8em}
+  .sl{font-size:.8em;color:#475569;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .sv{font-size:.9em;font-weight:700;margin-top:.15em;font-variant-numeric:tabular-nums;white-space:nowrap}
+  @media (max-width:900px){#stats{grid-template-columns:repeat(3,minmax(0,1fr))}}
+  @media (max-width:700px){
+    body{height:auto;min-height:100vh;overflow:auto}
+    main{flex-direction:column}
+    #left{min-height:70vh}
+    #controls{flex:none}
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>Free Fall vs. a Frictionless Incline</h1>
+  <span class="sub">Same height &rarr; same speed at the bottom</span>
+</header>
+
+<main>
+  <div id="left">
+    <div class="card" id="sceneWrap"><canvas id="scene"></canvas></div>
+    <div class="card" id="barsWrap"><canvas id="bars"></canvas></div>
+  </div>
+  <aside class="card" id="controls">
+    <section>
+      <h2>Motion</h2>
+      <div class="row2">
+        <button class="primary" id="playBtn">Play</button>
+        <button id="resetBtn">Reset</button>
+      </div>
+      <label class="lbl" for="speed">Speed</label>
+      <select id="speed">
+        <option value="1">1×</option>
+        <option value="0.5" selected>½×</option>
+        <option value="0.25">¼×</option>
+        <option value="0.1">0.1×</option>
+      </select>
+    </section>
+    <section>
+      <h2>Incline angle θ</h2>
+      <output id="angOut">30°</output>
+      <input type="range" id="angSl" min="15" max="75" step="1" value="30">
+      <div class="note">Both blocks always start at the same height and fall the same height h.</div>
+    </section>
+    <section>
+      <h2>Display</h2>
+      <label class="chk"><input type="checkbox" id="eChk"> Energy bar graphs</label>
+    </section>
+  </aside>
+</main>
+
+<div id="stats">
+  <div class="stat"><div class="sl">Height h</div><div class="sv" id="mH" style="color:#64748b"></div></div>
+  <div class="stat"><div class="sl">Incline Angle</div><div class="sv" id="mAng" style="color:var(--accent)"></div></div>
+  <div class="stat"><div class="sl">Dropped: Speed</div><div class="sv" id="mVd" style="color:var(--drop)"></div></div>
+  <div class="stat"><div class="sl">Dropped: Time</div><div class="sv" id="mTd" style="color:var(--drop)"></div></div>
+  <div class="stat"><div class="sl">Incline: Speed</div><div class="sv" id="mVi" style="color:var(--incl)"></div></div>
+  <div class="stat"><div class="sl">Incline: Time</div><div class="sv" id="mTi" style="color:var(--incl)"></div></div>
+</div>
+
+<script>
+(() => {
+  // ---------- Physics constants (SI units) ----------
+  const g = 9.8;
+  const H = 2.0;        // height fallen by each block's center (m)
+  const S = 0.30;       // block side length (m)
+  const R = 0.8;        // radius of the small curved transition at the foot of the incline (m)
+  const m = 1.0;        // mass of each block (kg)
+  const Y0 = H + S / 2; // starting height of both blocks' centers (m); U_g = 0 when a block rests on the floor
+  const E_TOT = m * g * H;
+
+  const DROP_X = -1.05;                 // x of the dropped block's center (incline's vertical face is at x = 0)
+  const DIM_X = -0.5;                   // x of the height dimension arrow (between the dropped block and the incline)
+  const LEFT = DROP_X - S / 2 - 0.75;
+  const TOP = 2.55, BOT = -0.22;
+  const T_DROP = Math.sqrt(2 * H / g);
+
+  const fmt = (x, d) => (Math.abs(x) < 0.5 * 10 ** -d ? 0 : x).toFixed(d);
+
+  // ---------- Incline geometry & motion table ----------
+  function geom(deg) {
+    const th = deg * Math.PI / 180, sn = Math.sin(th), cs = Math.cos(th);
+    const hc0 = Y0 - (S / 2) * cs;                 // starting height of the block's bottom-center contact point
+    const L1 = (hc0 - R * (1 - cs)) / sn;          // length of the straight part travelled by the contact point
+    const P0 = { x: (S / 2) * cs, y: hc0 };
+    const apex = { x: 0, y: hc0 + (S / 2) * sn };
+    const T1 = { x: P0.x + L1 * cs, y: R * (1 - cs) };
+    const C = { x: T1.x + R * sn, y: R };
+    const T2 = { x: C.x, y: 0 };
+    const uEnd = L1 + R * th;
+    const t1 = Math.sqrt(2 * L1 / (g * sn));       // straight part: u = ½ g sinθ t²
+
+    // Curved transition: energy conservation for the center, integrated with RK4
+    const kk = R / (R - S / 2);
+    const ycom = u => R - (R - S / 2) * Math.cos(th - (u - L1) / R);
+    const f = u => kk * Math.sqrt(Math.max(0, 2 * g * (Y0 - ycom(u))));
+    const ts = [t1], us = [L1];
+    let t = t1, u = L1;
+    const h = 0.0004;
+    while (u < uEnd) {
+      const k1 = f(u), k2 = f(u + h / 2 * k1), k3 = f(u + h / 2 * k2), k4 = f(u + h * k3);
+      const un = u + h / 6 * (k1 + 2 * k2 + 2 * k3 + k4);
+      if (un >= uEnd) { t += h * (uEnd - u) / (un - u); u = uEnd; }
+      else { t += h; u = un; }
+      ts.push(t); us.push(u);
+    }
+    const xInt = P0.x + P0.y * cs / sn;            // where the straight incline line meets the floor
+    return { deg, th, sn, cs, L1, P0, apex, T1, C, T2, uEnd, t1, ts, us, tEnd: t, xInt,
+             right: C.x + S / 2 + 1.05 };
+  }
+
+  function inclState(G, t) {
+    let u;
+    if (t <= G.t1) u = 0.5 * g * G.sn * t * t;
+    else if (t >= G.tEnd) u = G.uEnd;
+    else {
+      let lo = 0, hi = G.ts.length - 1;
+      while (hi - lo > 1) { const mid = (lo + hi) >> 1; if (G.ts[mid] <= t) lo = mid; else hi = mid; }
+      const a = (t - G.ts[lo]) / (G.ts[hi] - G.ts[lo]);
+      u = G.us[lo] + a * (G.us[hi] - G.us[lo]);
+    }
+    let ph, cx, cy;
+    if (u <= G.L1) { ph = G.th; cx = G.P0.x + u * G.cs; cy = G.P0.y - u * G.sn; }
+    else {
+      ph = Math.max(0, G.th - (u - G.L1) / R);
+      cx = G.C.x - R * Math.sin(ph); cy = G.C.y - R * Math.cos(ph);
+    }
+    const x = cx + (S / 2) * Math.sin(ph), y = cy + (S / 2) * Math.cos(ph);
+    const v = Math.sqrt(Math.max(0, 2 * g * (Y0 - y)));
+    return { x, y, ph, v, done: t >= G.tEnd };
+  }
+
+  function dropState(t) {
+    const tt = Math.min(t, T_DROP);
+    return { x: DROP_X, y: Y0 - 0.5 * g * tt * tt, v: g * tt, done: t >= T_DROP };
+  }
+
+  const RIGHT_MAX = geom(15).right;   // fixed scale: the widest scene (smallest angle) always fits
+
+  // ---------- State ----------
+  let G = geom(30);
+  let t = 0, running = false, speed = 0.5;
+  const tMax = () => Math.max(T_DROP, G.tEnd);
+
+  // ---------- DOM ----------
+  const $ = id => document.getElementById(id);
+  const scene = $('scene'), bars = $('bars');
+  const sctx = scene.getContext('2d'), bctx = bars.getContext('2d');
+  const playBtn = $('playBtn'), angSl = $('angSl');
+
+  let SW = 0, SH = 0, BW = 0, BH = 0;
+  function resize() {
+    const dpr = window.devicePixelRatio || 1;
+    for (const [c, ctx] of [[scene, sctx], [bars, bctx]]) {
+      const r = c.getBoundingClientRect();
+      c.width = Math.max(1, Math.round(r.width * dpr));
+      c.height = Math.max(1, Math.round(r.height * dpr));
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    const rs = scene.getBoundingClientRect(), rb = bars.getBoundingClientRect();
+    SW = rs.width; SH = rs.height; BW = rb.width; BH = rb.height;
+    draw();
+  }
+
+  // ---------- Scene mapping ----------
+  let sc = 1, ox = 0, oy = 0;
+  function layout() {
+    const pad = Math.max(12, Math.min(SW, SH) * 0.04);
+    sc = Math.min((SW - 2 * pad) / (RIGHT_MAX - LEFT), (SH - 2 * pad) / (TOP - BOT));
+    const cw = (G.right - LEFT) * sc;
+    ox = (SW - cw) / 2 - LEFT * sc;
+    oy = (SH - (TOP - BOT) * sc) / 2 + TOP * sc;
+  }
+  const X = x => ox + x * sc, Y = y => oy - y * sc;
+  const fs = () => Math.max(12, Math.min(SH / 22, SW / 42));
+
+  function floor(ctx) {
+    const y = Y(0), depth = Math.max(10, 0.16 * sc);
+    ctx.save();
+    ctx.fillStyle = '#e9ecf2';
+    ctx.fillRect(0, y, SW, depth);
+    ctx.beginPath(); ctx.rect(0, y, SW, depth); ctx.clip();
+    ctx.strokeStyle = '#8a93a6'; ctx.lineWidth = 1.2;
+    for (let x = -depth; x < SW + depth; x += 9) {
+      ctx.beginPath(); ctx.moveTo(x, y + depth); ctx.lineTo(x + depth, y); ctx.stroke();
+    }
+    ctx.restore();
+    ctx.strokeStyle = '#3b4252'; ctx.lineWidth = 2.5;
+    ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(SW, y); ctx.stroke();
+  }
+
+  function inclinePath(ctx) {
+    ctx.beginPath();
+    ctx.moveTo(X(0), Y(0));
+    ctx.lineTo(X(0), Y(G.apex.y));
+    ctx.lineTo(X(G.T1.x), Y(G.T1.y));
+    const n = 40;
+    for (let i = 1; i <= n; i++) {
+      const ph = G.th * (1 - i / n);
+      ctx.lineTo(X(G.C.x - R * Math.sin(ph)), Y(G.C.y - R * Math.cos(ph)));
+    }
+    ctx.closePath();
+  }
+
+  function block(ctx, x, y, ph, fill, edge) {
+    ctx.save();
+    ctx.translate(X(x), Y(y));
+    ctx.rotate(ph);
+    const w = S * sc;
+    ctx.fillStyle = fill; ctx.strokeStyle = edge; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.roundRect(-w / 2, -w / 2, w, w, Math.max(2, w * 0.08)); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#fff'; ctx.strokeStyle = '#1d2433'; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.arc(0, 0, Math.max(2.5, w * 0.07), 0, 2 * Math.PI); ctx.fill(); ctx.stroke();
+    ctx.restore();
+  }
+
+  function bubble(ctx, bx, by, anchorX, anchorY, color, line1, line2, maxRight) {
+    const f = fs();
+    ctx.save();
+    ctx.font = `600 ${f * 0.78}px Inter, system-ui, sans-serif`;
+    const w1 = ctx.measureText(line1).width;
+    ctx.font = `700 ${f * 1.05}px Inter, system-ui, sans-serif`;
+    const w2 = ctx.measureText(line2).width;
+    const w = Math.max(w1, w2) + f * 1.2, h = f * 2.4;
+    let x = Math.max(4, Math.min(maxRight - w, bx - w / 2));
+    const y = by - h;
+    ctx.fillStyle = 'rgba(255,255,255,0.96)'; ctx.strokeStyle = color; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.roundRect(x, y, w, h, f * 0.4); ctx.fill(); ctx.stroke();
+    // pointer
+    ctx.beginPath();
+    const px = Math.max(x + f * 0.6, Math.min(x + w - f * 0.6, anchorX));
+    ctx.moveTo(px - f * 0.35, y + h); ctx.lineTo(anchorX, anchorY); ctx.lineTo(px + f * 0.35, y + h);
+    ctx.fill(); ctx.stroke();
+    ctx.fillStyle = 'rgba(255,255,255,0.96)';
+    ctx.fillRect(px - f * 0.33, y + h - 2.5, f * 0.66, 4);
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillStyle = '#475569'; ctx.font = `600 ${f * 0.78}px Inter, system-ui, sans-serif`;
+    ctx.fillText(line1, x + w / 2, y + h * 0.3);
+    ctx.fillStyle = color; ctx.font = `700 ${f * 1.05}px Inter, system-ui, sans-serif`;
+    ctx.fillText(line2, x + w / 2, y + h * 0.68);
+    ctx.restore();
+  }
+
+  function drawScene() {
+    const ctx = sctx;
+    ctx.clearRect(0, 0, SW, SH);
+    if (SW < 10 || SH < 10) return;
+    layout();
+    const f = fs();
+    const css = getComputedStyle(document.documentElement);
+    const cDrop = css.getPropertyValue('--drop').trim(), cIncl = css.getPropertyValue('--incl').trim();
+    const fDrop = css.getPropertyValue('--dropFill').trim(), fIncl = css.getPropertyValue('--inclFill').trim();
+
+    // reference lines through the blocks' centers: start and finish
+    ctx.save();
+    ctx.setLineDash([7, 6]); ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 1.3;
+    for (const yy of [Y0, S / 2]) {
+      ctx.beginPath(); ctx.moveTo(X(DROP_X - S / 2 - 0.15), Y(yy)); ctx.lineTo(X(G.right - 0.1), Y(yy)); ctx.stroke();
+    }
+    ctx.restore();
+
+    // incline
+    inclinePath(ctx);
+    ctx.fillStyle = '#e8eef8'; ctx.fill();
+    ctx.strokeStyle = '#475569'; ctx.lineWidth = 2.5; ctx.lineJoin = 'round'; ctx.stroke();
+
+    // angle marker (where the straight incline line meets the floor)
+    ctx.save();
+    inclinePath(ctx); ctx.clip();
+    ctx.setLineDash([5, 5]); ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 1.3;
+    ctx.beginPath(); ctx.moveTo(X(G.T1.x), Y(G.T1.y)); ctx.lineTo(X(G.xInt), Y(0)); ctx.stroke();
+    ctx.restore();
+    const ra = Math.min(0.75, 0.55 * G.L1, 0.6 * G.xInt) * sc;
+    ctx.strokeStyle = '#1d4ed8'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(X(G.xInt), Y(0), ra, -Math.PI, -Math.PI + G.th); ctx.stroke();
+    ctx.fillStyle = '#1d4ed8'; ctx.font = `700 ${f * 0.9}px Inter, system-ui, sans-serif`;
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    const am = Math.PI - G.th / 2, lw = ctx.measureText(`${G.deg}°`).width;
+    let lx = X(G.xInt) + (ra + f * 1.1) * Math.cos(am), ly = Y(0) - (ra + f * 0.9) * Math.sin(am);
+    lx = Math.max(X(0) + lw / 2 + f * 0.3, lx); ly = Math.min(Y(0) - f * 0.7, ly);
+    ctx.fillText(`${G.deg}°`, lx, ly);
+
+    floor(ctx);
+
+    // height dimension
+    const xa = X(DIM_X), ya = Y(Y0), yb = Y(S / 2), hd = f * 0.45;
+    ctx.strokeStyle = '#64748b'; ctx.fillStyle = '#64748b'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(xa, ya + hd); ctx.lineTo(xa, yb - hd); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(xa, ya); ctx.lineTo(xa - hd * 0.6, ya + hd); ctx.lineTo(xa + hd * 0.6, ya + hd); ctx.closePath(); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(xa, yb); ctx.lineTo(xa - hd * 0.6, yb - hd); ctx.lineTo(xa + hd * 0.6, yb - hd); ctx.closePath(); ctx.fill();
+    ctx.save();
+    ctx.translate(xa + Math.min(f * 0.8, (X(0) - xa) / 2), (ya + yb) / 2); ctx.rotate(-Math.PI / 2);
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.font = `700 ${f}px Inter, system-ui, sans-serif`;
+    ctx.fillText(`h = ${fmt(H, 2)} m`, 0, 0);
+    ctx.restore();
+
+    // blocks
+    const d = dropState(t), b = inclState(G, t);
+    block(ctx, d.x, d.y, 0, fDrop, '#1d4ed8');
+    block(ctx, b.x, b.y, b.ph, fIncl, '#b91c1c');
+
+    // speed callouts at the bottom
+    const bubY = Y(S + 0.42);
+    if (d.done) {
+      bubble(ctx, X(d.x), bubY, X(d.x), Y(S) - 3, cDrop, 'Final speed', `${fmt(d.v, 2)} m/s`, X(DIM_X) - f * 0.5);
+    }
+    if (b.done) {
+      bubble(ctx, X(b.x) + f * 2.2, bubY, X(b.x), Y(S) - 3, cIncl, 'Final speed', `${fmt(b.v, 2)} m/s`, SW - 4);
+    }
+  }
+
+  // ---------- Energy bar graphs ----------
+  function drawBars() {
+    const ctx = bctx;
+    ctx.clearRect(0, 0, BW, BH);
+    if (!document.body.classList.contains('showE') || BW < 10 || BH < 10) return;
+    const f = Math.max(11, Math.min(BH / 11, BW / 50));
+    const css = getComputedStyle(document.documentElement);
+    const cKE = css.getPropertyValue('--ke').trim(), cUG = css.getPropertyValue('--ug').trim();
+    const d = dropState(t), b = inclState(G, t);
+    const groups = [
+      { title: 'Dropped block', color: css.getPropertyValue('--drop').trim(), s: d },
+      { title: 'Incline block', color: css.getPropertyValue('--incl').trim(), s: b },
+    ];
+    const top = f * 2.3, bot = BH - f * 1.9, maxE = E_TOT * 1.12;
+    const Ypx = e => bot - (e / maxE) * (bot - top);
+    const half = BW / 2;
+    groups.forEach((gp, i) => {
+      const x0 = i * half, cx = x0 + half / 2 - f * 2;
+      const Ug = Math.max(0, m * g * (gp.s.y - S / 2)), KE = 0.5 * m * gp.s.v * gp.s.v;
+      ctx.fillStyle = gp.color; ctx.font = `700 ${f}px Inter, system-ui, sans-serif`;
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(gp.title, cx, f * 1.05);
+      const bw = Math.min(half * 0.2, f * 4.2), gap = bw * 0.7;
+      const axL = cx - bw - gap * 1.4, axR = cx + bw + gap * 1.4;
+      // total line
+      ctx.save(); ctx.setLineDash([6, 5]); ctx.strokeStyle = css.getPropertyValue('--tot').trim(); ctx.lineWidth = 1.6;
+      ctx.beginPath(); ctx.moveTo(axL, Ypx(E_TOT)); ctx.lineTo(axR, Ypx(E_TOT)); ctx.stroke(); ctx.restore();
+      ctx.fillStyle = css.getPropertyValue('--tot').trim(); ctx.font = `600 ${f * 0.8}px Inter, system-ui, sans-serif`;
+      ctx.textAlign = 'left';
+      ctx.fillText(`Total ${fmt(E_TOT, 1)} J`, axR + f * 0.3, Ypx(E_TOT));
+      const items = [['U_g', Ug, cUG, cx - gap / 2 - bw], ['KE', KE, cKE, cx + gap / 2]];
+      for (const [lab, val, col, bx] of items) {
+        const yTop = Ypx(val);
+        ctx.fillStyle = col;
+        ctx.fillRect(bx, yTop, bw, bot - yTop);
+        ctx.font = `700 ${f * 0.85}px Inter, system-ui, sans-serif`; ctx.textAlign = 'center';
+        if (bot - yTop > f * 1.5) { ctx.fillStyle = '#fff'; ctx.textBaseline = 'top'; ctx.fillText(`${fmt(val, 1)} J`, bx + bw / 2, yTop + f * 0.3); }
+        else { ctx.fillStyle = col; ctx.textBaseline = 'bottom'; ctx.fillText(`${fmt(val, 1)} J`, bx + bw / 2, yTop - 3); }
+        ctx.textBaseline = 'top'; ctx.fillStyle = '#1d2433'; ctx.font = `700 ${f * 0.9}px Inter, system-ui, sans-serif`;
+        if (lab === 'U_g') {
+          const w = ctx.measureText('U').width;
+          ctx.textAlign = 'right'; ctx.fillText('U', bx + bw / 2 + w * 0.35, bot + f * 0.35);
+          ctx.textAlign = 'left'; ctx.font = `700 ${f * 0.65}px Inter, system-ui, sans-serif`;
+          ctx.fillText('g', bx + bw / 2 + w * 0.4, bot + f * 0.75);
+        } else ctx.fillText(lab, bx + bw / 2, bot + f * 0.35);
+      }
+      ctx.strokeStyle = '#3b4252'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(axL, bot); ctx.lineTo(axR, bot); ctx.stroke();
+      if (i === 1) {
+        ctx.strokeStyle = '#e2e8f0'; ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.moveTo(x0, f * 0.5); ctx.lineTo(x0, BH - f * 0.5); ctx.stroke();
+      }
+    });
+  }
+
+  // ---------- Readouts ----------
+  function readouts() {
+    const d = dropState(t), b = inclState(G, t);
+    $('mH').textContent = `${fmt(H, 2)} m`;
+    $('mAng').textContent = `${G.deg}°`;
+    $('mVd').textContent = `${fmt(d.v, 2)} m/s`;
+    $('mTd').textContent = `${fmt(Math.min(t, T_DROP), 2)} s`;
+    $('mVi').textContent = `${fmt(b.v, 2)} m/s`;
+    $('mTi').textContent = `${fmt(Math.min(t, G.tEnd), 2)} s`;
+    playBtn.textContent = running ? 'Pause' : 'Play';
+  }
+
+  function draw() { drawScene(); drawBars(); readouts(); }
+
+  // ---------- Animation loop ----------
+  let last = null;
+  function frame(ts) {
+    if (last === null) last = ts;
+    const dt = Math.min(0.05, (ts - last) / 1000); last = ts;
+    if (running) {
+      t += dt * speed;
+      if (t >= tMax()) { t = tMax(); running = false; }
+      draw();
+    }
+    requestAnimationFrame(frame);
+  }
+
+  // ---------- Controls ----------
+  playBtn.addEventListener('click', () => {
+    if (running) running = false;
+    else { if (t >= tMax()) t = 0; running = true; }
+    draw();
+  });
+  $('resetBtn').addEventListener('click', () => { t = 0; running = false; draw(); });
+  $('speed').addEventListener('change', e => { speed = parseFloat(e.target.value); });
+  angSl.addEventListener('input', () => {
+    G = geom(parseInt(angSl.value, 10));
+    $('angOut').textContent = `${G.deg}°`;
+    t = 0; running = false; draw();
+  });
+  $('eChk').addEventListener('change', e => {
+    document.body.classList.toggle('showE', e.target.checked);
+    resize();
+  });
+
+  new ResizeObserver(() => resize()).observe($('left'));
+  window.addEventListener('resize', resize);
+  resize();
+  requestAnimationFrame(frame);
+  if (document.fonts) document.fonts.ready.then(draw);
+})();
+<\/script>
+</body>
+</html>
+
+  </script>
+
+  <script>
+    // ---------- App switcher: Inclined Plane Simulator / Free Fall vs. Incline ----------
+    (() => {
+      const header = document.getElementById('appHeader');
+      const title = document.getElementById('appTitle');
+      const tabIncline = document.getElementById('tabAppIncline');
+      const tabDrop = document.getElementById('tabAppDrop');
+      const inclineView = document.getElementById('inclineView');
+      const dropView = document.getElementById('dropView');
+      const dropFrame = document.getElementById('dropFrame');
+      const TITLES = { incline: 'Inclined Plane Simulator', drop: 'Free Fall vs. a Frictionless Incline' };
+      const TAB_TITLES = { incline: document.title, drop: 'Free Fall vs. a Frictionless Incline' };
+      let current = 'incline';
+
+      // The frame fills the window below the header
+      const setHeaderHeight = () => document.documentElement.style.setProperty('--app-header-h', header.offsetHeight + 'px');
+      setHeaderHeight();
+      if (window.ResizeObserver) new ResizeObserver(setHeaderHeight).observe(header);
+
+      function loadDropApp() {
+        if (dropFrame.dataset.loaded) return;
+        dropFrame.dataset.loaded = '1';
+        const src = document.getElementById('dropAppSource').textContent.replace(/<\\\/script/gi, '</' + 'script');
+        dropFrame.srcdoc = src;
+        // The header above already shows this app's title, so hide the app's own heading row
+        dropFrame.addEventListener('load', () => {
+          const d = dropFrame.contentDocument;
+          if (!d) return;
+          const st = d.createElement('style');
+          st.textContent = 'body > header { display: none; } main { padding-top: 0.8em; }';
+          d.head.appendChild(st);
+          dropFrame.contentWindow.dispatchEvent(new Event('resize'));
+        }, { once: true });
+      }
+
+      function pauseIncline() {
+        if (typeof state !== 'undefined' && state.isPlaying) document.getElementById('btnPlayPause').click();
+      }
+      function pauseDrop() {
+        const d = dropFrame.dataset.loaded && dropFrame.contentDocument;
+        const btn = d && d.getElementById('playBtn');
+        if (btn && btn.textContent.trim() === 'Pause') btn.click();
+      }
+
+      function showApp(app) {
+        if (app === current) return;
+        if (app === 'drop') { pauseIncline(); loadDropApp(); } else { pauseDrop(); }
+        current = app;
+        const drop = app === 'drop';
+        inclineView.hidden = drop;
+        dropView.hidden = !drop;
+        tabIncline.classList.toggle('is-active', !drop);
+        tabDrop.classList.toggle('is-active', drop);
+        tabIncline.setAttribute('aria-selected', String(!drop));
+        tabDrop.setAttribute('aria-selected', String(drop));
+        tabIncline.tabIndex = drop ? -1 : 0;
+        tabDrop.tabIndex = drop ? 0 : -1;
+        title.textContent = TITLES[app];
+        document.getElementById('appSub').hidden = !drop;
+        document.title = TAB_TITLES[app];
+        window.scrollTo(0, 0);
+        setHeaderHeight();
+      }
+
+      tabIncline.addEventListener('click', () => showApp('incline'));
+      tabDrop.addEventListener('click', () => showApp('drop'));
+      [tabIncline, tabDrop].forEach(tab => tab.addEventListener('keydown', (ev) => {
+        if (ev.key === 'ArrowLeft' || ev.key === 'ArrowRight') {
+          ev.preventDefault();
+          const next = current === 'incline' ? 'drop' : 'incline';
+          showApp(next);
+          (next === 'drop' ? tabDrop : tabIncline).focus();
+        }
+      }));
+    })();
+
+    // Fallback for browsers without CanvasRenderingContext2D.roundRect (pre-2023)
+    if (!CanvasRenderingContext2D.prototype.roundRect) {
+      CanvasRenderingContext2D.prototype.roundRect = function (x, y, w, h, r) {
+        r = Math.max(0, Math.min(typeof r === 'number' ? r : 0, Math.abs(w) / 2, Math.abs(h) / 2));
+        this.moveTo(x + r, y);
+        this.arcTo(x + w, y, x + w, y + h, r);
+        this.arcTo(x + w, y + h, x, y + h, r);
+        this.arcTo(x, y + h, x, y, r);
+        this.arcTo(x, y, x + w, y, r);
+        this.closePath();
+      };
+    }
+
+    // Where the block starts on load, Reset and Default (metres from the top of the ramp)
+    const START_DIST = 1.0;
+
+    // --- State Variables ---
+    const state = {
+      // Physical parameters
+      angleDeg: 30.0,
+      mass: 5.0, // kg
+      gravity: 9.8, // m/s^2
+      muS: 0.00, // static friction coeff defaulted to frictionless
+      muK: 0.00, // kinetic friction coeff defaulted to frictionless
+
+      // Tension force
+      enableTension: false,
+      tension: -20.0, // Newtons (negative = up ramp, positive = down ramp)
+      showTensionVector: true,
+
+      // Motion state
+      isPlaying: false,
+      hasPlayed: false, // true once a run has started (paused mid-run => Resume)
+      runEnded: false,  // true when the block reached the end of the ramp (=> Replay)
+      startDist: START_DIST,
+      blockDistAlongIncline: START_DIST, // meters from top apex down the incline
+      velocity: 0.0, // m/s (positive = down the incline, negative = up the incline)
+      acceleration: 0.0, // m/s^2
+      simTime: 0.0, // s
+      isSliding: false,
+
+      // Energy tracking
+      thermal: 0.0,         // J, work done by kinetic friction since the run started
+      energySnapshot: null, // energies at the moment the block reached the end of the ramp
+      panelMode: 'vectors', // 'vectors' | 'energy'
+
+      // Ramp geometry in physical units
+      rampLength: 6.0, // meters
+      blockWidth: 0.5,  // meters (a cube, like the Free Fall app's blocks)
+      blockHeight: 0.5, // meters
+
+      // Visual toggles
+      showGravity: false,
+      showGravityComponents: false,
+      showNormal: false,
+      showFriction: false,
+      showNetForce: false, // Net Force on point mass defaulted to unchecked
+      showVectorValues: false, // displays numerical magnitudes with vector labels
+      vectorScaleMultiplier: 1.0,
+
+      // Interaction
+      isDragging: false,
+      dragOffset: 0
+    };
+
+    // --- DOM Elements ---
+    const canvas = document.getElementById('simCanvas');
+    const ctx = canvas.getContext('2d');
+    const canvasContainer = document.getElementById('canvasContainer');
+
+    const btnPlayPause = document.getElementById('btnPlayPause');
+    const lblPlayPause = document.getElementById('lblPlayPause');
+    const iconPlay = document.getElementById('iconPlay');
+    const iconPause = document.getElementById('iconPause');
+    const iconReplay = document.getElementById('iconReplay');
+    const btnReset = document.getElementById('btnReset');
+    const btnDefault = document.getElementById('btnDefault');
+
+    const badgeStatus = document.getElementById('badgeStatus');
+    const txtRegime = document.getElementById('txtRegime');
+
+    const chkEnableTension = document.getElementById('chkEnableTension');
+    const tensionSliderContainer = document.getElementById('tensionSliderContainer');
+    const sliderTension = document.getElementById('sliderTension');
+    const btnTensionMinus = document.getElementById('btnTensionMinus');
+    const btnTensionPlus = document.getElementById('btnTensionPlus');
+    const lblTensionMin = document.getElementById('lblTensionMin');
+    const lblTensionMax = document.getElementById('lblTensionMax');
+    const chkShowVectorValues = document.getElementById('chkShowVectorValues');
+
+    const sliderMass = document.getElementById('sliderMass');
+    const txtMassVal = document.getElementById('txtMassVal');
+    const sliderGrav = document.getElementById('sliderGrav');
+    const txtGravVal = document.getElementById('txtGravVal');
+
+    const btnToggleAllVectors = document.getElementById('btnToggleAllVectors');
+    const chkGravity = document.getElementById('chkGravity');
+    const chkGravityComponents = document.getElementById('chkGravityComponents');
+    const chkNormal = document.getElementById('chkNormal');
+    const chkFriction = document.getElementById('chkFriction');
+    const lblChkTensionVector = document.getElementById('lblChkTensionVector');
+    const chkTensionVector = document.getElementById('chkTensionVector');
+    const chkNetForce = document.getElementById('chkNetForce');
+
+    const sliderAngle = document.getElementById('sliderAngle');
+    const numAngle = document.getElementById('numAngle');
+    const presetButtons = document.querySelectorAll('.preset-btn');
+    const frictionMenu = document.getElementById('frictionMenu');
+    const btnFrictionType = document.getElementById('btnFrictionType');
+    const txtFrictionType = document.getElementById('txtFrictionType');
+    const sliderMuS = document.getElementById('sliderMuS');
+    const txtMuS = document.getElementById('txtMuS');
+    const sliderMuK = document.getElementById('sliderMuK');
+    const txtMuK = document.getElementById('txtMuK');
+
+    // Travel limits along the ramp: the block's centre stays half a block-width from each end
+    function getTravelLimits() {
+      const minDist = state.blockWidth / 2;
+      return { minDist, maxDist: state.rampLength - minDist };
+    }
+
+    // Pixels per newton: 2.25 px/N normally, scaled down when forces are large so arrows stay on the canvas
+    // Longest the gravity arrow is ever drawn; the ramp layout reserves exactly this much room below it
+    function getGravityArrowMax(height) {
+      return Math.min(110, Math.max(60, height * 0.23));
+    }
+
+    function getForceScale(forces) {
+      const budgetPx = getGravityArrowMax(logicalHeight);
+      const scale = Math.min(2.25, budgetPx / Math.max(forces.Fg, 1e-6));
+      return scale * state.vectorScaleMultiplier;
+    }
+
+    // Helper: format force values cleanly (e.g., 49 N instead of 49.0 N, or 24.5 N)
+    function formatForceVal(val) {
+      const rounded1 = Math.round(val * 10) / 10;
+      if (Math.abs(rounded1 - Math.round(rounded1)) < 1e-4) {
+        return Math.round(rounded1).toString();
+      }
+      return rounded1.toFixed(1);
+    }
+
+    // --- Physics Model ---
+    function calculateForces() {
+      const thetaRad = (state.angleDeg * Math.PI) / 180;
+      const m = state.mass;
+      const g = state.gravity;
+
+      const Fg = m * g;
+      const Fg_perp = Fg * Math.cos(thetaRad);
+      const Fg_parallel = Fg * Math.sin(thetaRad); // downhill (+ direction)
+      const Fn = Math.max(0, Fg_perp);
+
+      const Ft = state.enableTension ? state.tension : 0; // - = uphill, + = downhill
+      const F_drive = Fg_parallel + Ft; // driving force along the ramp (+ downhill, - uphill)
+
+      const maxFs = state.muS * Fn;
+      const Fk = state.muK * Fn;
+
+      let friction = 0;
+      let frictionType = 'Static';
+      let netParallelForce = 0;
+      let accel = 0;
+
+      const VELOCITY_THRESHOLD = 0.001;
+
+      // After a run ends the block rests against the end of the ramp. If the forces push it into
+      // that end, the end supports it: friction holds what it can and the end takes the rest.
+      const { minDist, maxDist } = getTravelLimits();
+      const atBottom = state.blockDistAlongIncline >= maxDist - 1e-6;
+      const atTop = state.blockDistAlongIncline <= minDist + 1e-6;
+      const pushedIntoEnd = (atBottom && F_drive > 0) || (atTop && F_drive < 0);
+
+      if (state.runEnded && !state.isPlaying && pushedIntoEnd && Math.abs(F_drive) > maxFs + 1e-5) {
+        friction = -Math.sign(F_drive) * maxFs;
+        frictionType = 'Static';
+        netParallelForce = 0;
+        accel = 0;
+      } else if (!state.isSliding && Math.abs(state.velocity) < VELOCITY_THRESHOLD) {
+        // Block is currently at rest
+        if (Math.abs(F_drive) <= maxFs + 1e-5) {
+          friction = -F_drive; // static friction cancels driving force exactly
+          frictionType = 'Static';
+          netParallelForce = 0;
+          accel = 0;
+        } else {
+          frictionType = 'Kinetic';
+          const direction = Math.sign(F_drive);
+          friction = -direction * Fk;
+          netParallelForce = F_drive + friction;
+          accel = netParallelForce / m;
+        }
+      } else {
+        // Block is moving
+        frictionType = 'Kinetic';
+        const motionDir = Math.abs(state.velocity) >= VELOCITY_THRESHOLD ? Math.sign(state.velocity) : Math.sign(F_drive);
+        friction = -motionDir * Fk;
+        netParallelForce = F_drive + friction;
+        accel = netParallelForce / m;
+      }
+
+      return {
+        Fg,
+        Fg_perp,
+        Fg_parallel,
+        Fn,
+        Ft,
+        friction,
+        frictionType,
+        maxFs,
+        Fk,
+        netParallelForce,
+        accel
+      };
+    }
+
+    // Dynamic calibration of tension limits between -mg and +mg
+    function updateTensionBounds() {
+      const maxT = Math.round(state.mass * state.gravity * 10) / 10;
+      sliderTension.min = -maxT;
+      sliderTension.max = maxT;
+      lblTensionMin.textContent = `-${maxT.toFixed(1)} N`;
+      lblTensionMax.textContent = `+${maxT.toFixed(1)} N`;
+
+      let curT = state.tension !== undefined ? state.tension : parseFloat(sliderTension.value);
+      if (isNaN(curT)) curT = -20.0;
+      if (curT < -maxT) curT = -maxT;
+      if (curT > maxT) curT = maxT;
+      sliderTension.value = curT;
+      state.tension = Math.round(curT * 10) / 10;
+    }
+
+    function drawArrow(fromX, fromY, toX, toY, color, width = 2.5, dashed = false) {
+      const headLength = 10;
+      const dx = toX - fromX;
+      const dy = toY - fromY;
+      const angle = Math.atan2(dy, dx);
+      const length = Math.hypot(dx, dy);
+
+      if (length < 2) return;
+
+      ctx.save();
+      ctx.strokeStyle = color;
+      ctx.fillStyle = color;
+      ctx.lineWidth = width;
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+
+      if (dashed) {
+        ctx.setLineDash([4, 4]);
+      } else {
+        ctx.setLineDash([]);
+      }
+
+      ctx.beginPath();
+      ctx.moveTo(fromX, fromY);
+      ctx.lineTo(toX, toY);
+      ctx.stroke();
+
+      // Arrow Head
+      ctx.setLineDash([]);
+      ctx.beginPath();
+      ctx.moveTo(toX, toY);
+      ctx.lineTo(toX - headLength * Math.cos(angle - Math.PI / 6), toY - headLength * Math.sin(angle - Math.PI / 6));
+      ctx.lineTo(toX - headLength * Math.cos(angle + Math.PI / 6), toY - headLength * Math.sin(angle + Math.PI / 6));
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    }
+
+    function drawVectorLabel(labelText, x, y, color = '#1e293b', align = 'center') {
+      ctx.save();
+      ctx.font = '600 13px Inter, sans-serif';
+
+      // Parse subscript tags for precise inline measuring
+      const cleanParts = [];
+      const tagRegex = /<sub>(.*?)<\/sub>/g;
+      let lastIndex = 0;
+      let match;
+      while ((match = tagRegex.exec(labelText)) !== null) {
+        if (match.index > lastIndex) {
+          cleanParts.push({ text: labelText.substring(lastIndex, match.index), isSub: false });
+        }
+        cleanParts.push({ text: match[1], isSub: true });
+        lastIndex = tagRegex.lastIndex;
+      }
+      if (lastIndex < labelText.length) {
+        cleanParts.push({ text: labelText.substring(lastIndex), isSub: false });
+      }
+
+      let totalWidth = 0;
+      cleanParts.forEach(p => {
+        ctx.font = p.isSub ? '600 10.5px Inter, sans-serif' : '600 13px Inter, sans-serif';
+        totalWidth += ctx.measureText(p.text).width;
+      });
+
+      const padX = 5;
+      const padY = 3;
+      const boxW = Math.round(totalWidth + padX * 2);
+      const boxH = 22;
+
+      let drawX = Math.round(x);
+      if (align === 'center') drawX = Math.round(x - boxW / 2);
+      else if (align === 'right') drawX = Math.round(x - boxW);
+
+      const drawY = Math.round(y - boxH / 2);
+
+      // Clean rounded badge background
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.95)';
+      ctx.strokeStyle = 'rgba(226, 232, 240, 0.9)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.roundRect(drawX + 0.5, drawY + 0.5, boxW, boxH, 5);
+      ctx.fill();
+      ctx.stroke();
+
+      // Render text fragments with crisp integer baseline alignment
+      let curX = drawX + padX;
+      cleanParts.forEach(p => {
+        ctx.font = p.isSub ? '600 10.5px Inter, sans-serif' : '600 13px Inter, sans-serif';
+        ctx.fillStyle = color;
+        const subOffset = p.isSub ? 3 : 0;
+        ctx.fillText(p.text, Math.round(curX), Math.round(drawY + 15 + subOffset));
+        curX += ctx.measureText(p.text).width;
+      });
+
+      ctx.restore();
+      return { x: drawX, y: drawY, w: boxW, h: boxH };
+    }
+
+    // Box a label would occupy (same measuring as drawVectorLabel), without drawing it
+    function getLabelRect(labelText, x, y, align = 'center') {
+      ctx.save();
+      let totalWidth = 0;
+      const parts = labelText.split(/(<sub>.*?<\/sub>)/).filter(Boolean);
+      parts.forEach(part => {
+        const isSub = part.startsWith('<sub>');
+        ctx.font = isSub ? '600 10.5px Inter, sans-serif' : '600 13px Inter, sans-serif';
+        totalWidth += ctx.measureText(isSub ? part.slice(5, -6) : part).width;
+      });
+      ctx.restore();
+      const boxW = Math.round(totalWidth + 10);
+      const boxH = 22;
+      let drawX = Math.round(x);
+      if (align === 'center') drawX = Math.round(x - boxW / 2);
+      else if (align === 'right') drawX = Math.round(x - boxW);
+      return { x: drawX, y: Math.round(y - boxH / 2), w: boxW, h: boxH };
+    }
+
+    // Labels drawn so far this frame. Each new label is nudged in its own direction (nx, ny)
+    // until it no longer overlaps one already drawn.
+    let frameLabels = [];
+    let angleLabelRect = null; // the angle marker's text, kept clear of force labels
+    function placeLabel(labelText, x, y, color, align, nx, ny) {
+      // A candidate position, pulled back inside the canvas if it would run off an edge
+      const fit = (cx, cy) => {
+        const r = getLabelRect(labelText, cx, cy, align);
+        const m = 2;
+        let dx = 0, dy = 0;
+        if (r.x < m) dx = m - r.x; else if (r.x + r.w > logicalWidth - m) dx = logicalWidth - m - (r.x + r.w);
+        if (r.y < m) dy = m - r.y; else if (r.y + r.h > logicalHeight - m) dy = logicalHeight - m - (r.y + r.h);
+        return { x: cx + dx, y: cy + dy, rect: { x: r.x + dx, y: r.y + dy, w: r.w, h: r.h } };
+      };
+      const clear = (c) => !frameLabels.some(r => rectsOverlap(c.rect, r));
+
+      let best = fit(x, y);
+      if (!clear(best)) {
+        // Try the preferred direction first, then sideways, then the opposite way
+        let found = null;
+        for (const [dx, dy] of [[nx, ny], [-ny, nx], [ny, -nx], [-nx, -ny]]) {
+          for (let i = 1; i <= 30 && !found; i++) {
+            const c = fit(x + dx * 4 * i, y + dy * 4 * i);
+            if (clear(c)) found = c;
+          }
+          if (found) break;
+        }
+        // Last resort: search outward in widening rings for the nearest free spot
+        for (let rad = 8; rad <= 200 && !found; rad += 8) {
+          for (let k = 0; k < 24 && !found; k++) {
+            const a = (k / 24) * Math.PI * 2;
+            const c = fit(x + Math.cos(a) * rad, y + Math.sin(a) * rad);
+            if (clear(c)) found = c;
+          }
+        }
+        if (found) best = found;
+      }
+      const rect = drawVectorLabel(labelText, best.x, best.y, color, align);
+      frameLabels.push(rect);
+      return rect;
+    }
+
+    function segmentHitsRect(x1, y1, x2, y2, r, pad = 2) {
+      const n = Math.max(2, Math.ceil(Math.hypot(x2 - x1, y2 - y1) / 2));
+      for (let i = 0; i <= n; i++) {
+        const px = x1 + (x2 - x1) * i / n, py = y1 + (y2 - y1) * i / n;
+        if (px >= r.x - pad && px <= r.x + r.w + pad && py >= r.y - pad && py <= r.y + r.h + pad) return true;
+      }
+      return false;
+    }
+
+    function rectsOverlap(a, b, pad = 2) {
+      return a.x < b.x + b.w + pad && b.x < a.x + a.w + pad && a.y < b.y + b.h + pad && b.y < a.y + a.h + pad;
+    }
+
+    // Where the centre-of-mass diagram sits
+    function getPointMassPos(height) {
+      const compact = logicalWidth < 560;
+      return { dotX: compact ? 75 : 115, dotY: compact ? 112 : Math.round(height / 2) };
+    }
+
+    // Reserve the space under the status badges and the Play/Reset/Default buttons (HTML on top of the canvas)
+    function reserveOverlayAreas() {
+      const cr = canvas.getBoundingClientRect();
+      if (!cr.width) return;
+      ['badgeStatus', 'btnPlayPause', 'btnReset', 'btnDefault'].forEach(id => {
+        const el = document.getElementById(id);
+        const r = (id === 'badgeStatus' ? el.parentElement : el).getBoundingClientRect();
+        if (r.width) frameLabels.push({ x: r.left - cr.left - 4, y: r.top - cr.top - 4, w: r.width + 8, h: r.height + 8 });
+      });
+    }
+
+    // Reserve the space of the centre-of-mass captions and dot so no force label is placed on them
+    function reservePointMassArea(forces, height) {
+      const { dotX, dotY } = getPointMassPos(height);
+      ctx.save();
+      if (state.showNetForce) {
+        const currentAccel = state.isPlaying ? state.acceleration : forces.accel;
+        ctx.font = '600 13px Inter, sans-serif';
+        const aw = ctx.measureText(`a = ${currentAccel.toFixed(2)} m/s²`).width;
+        frameLabels.push({ x: dotX - aw / 2, y: dotY - 52 - 13, w: aw, h: 17 });
+      }
+      ctx.font = '600 12px Inter, sans-serif';
+      const cw = ctx.measureText('Center of Mass').width;
+      ctx.restore();
+      frameLabels.push({ x: dotX - cw / 2, y: dotY - 14 - 12, w: cw, h: 16 });
+      frameLabels.push({ x: dotX - 7, y: dotY - 7, w: 14, h: 14 });
+    }
+
+    // Draw the point mass, acceleration, and net force ΣF in the left workspace
+    function drawPointMassAndNetForce(forces, thetaRad, height) {
+      const { dotX, dotY } = getPointMassPos(height);
+
+      // Current accel value
+      const currentAccel = state.isPlaying ? state.acceleration : forces.accel;
+
+      ctx.save();
+      // Acceleration value above Center of Mass, displayed only when Net Force is checked
+      if (state.showNetForce) {
+        ctx.font = '600 13px Inter, sans-serif';
+        ctx.fillStyle = '#1d2433';
+        ctx.textAlign = 'center';
+        const aText = `a = ${currentAccel.toFixed(2)} m/s²`;
+        ctx.fillText(aText, dotX, dotY - 52);
+      }
+
+      // Center of mass text label
+      ctx.font = '600 12px Inter, sans-serif';
+      ctx.fillStyle = '#475569';
+      ctx.textAlign = 'center';
+      ctx.fillText('Center of Mass', dotX, dotY - 14);
+
+
+      // Center of mass indicator dot
+      ctx.beginPath();
+      ctx.arc(dotX, dotY, 6, 0, Math.PI * 2);
+      ctx.fillStyle = '#fca5a5';
+      ctx.fill();
+      ctx.strokeStyle = '#b91c1c';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+      ctx.restore();
+
+      // Net Force vector originating from the point mass
+      if (state.showNetForce) {
+        const baseForceScale = getForceScale(forces);
+        const downRampUx = Math.cos(thetaRad);
+        const downRampUy = Math.sin(thetaRad);
+
+        if (Math.abs(forces.netParallelForce) > 0.05) {
+          const fnetMag = Math.abs(forces.netParallelForce) * baseForceScale;
+          const sign = forces.netParallelForce > 0 ? 1 : -1;
+          const fnetEndX = dotX + downRampUx * fnetMag * sign;
+          const fnetEndY = dotY + downRampUy * fnetMag * sign;
+
+          drawArrow(dotX, dotY, fnetEndX, fnetEndY, '#d97706', 2.8);
+          const fnetVal = Math.abs(forces.netParallelForce);
+          const labelText = state.showVectorValues ? `ΣF = ${formatForceVal(fnetVal)} N` : 'ΣF';
+          if (sign > 0) {
+            placeLabel(labelText, fnetEndX + downRampUx * 12, fnetEndY + downRampUy * 12, '#b45309', 'left', downRampUx, downRampUy);
+          } else {
+            placeLabel(labelText, fnetEndX - downRampUx * 12, fnetEndY - downRampUy * 12, '#b45309', 'right', -downRampUx, -downRampUy);
+          }
+        } else {
+          const zeroLabel = state.showVectorValues ? 'ΣF = 0 N' : 'ΣF = 0';
+          placeLabel(zeroLabel, dotX + 18, dotY, '#b45309', 'left', 0, 1);
+        }
+      }
+    }
+
+    // Draw all active forces acting on the block on the incline
+    function drawForcesAndComponents(cmX, cmY, forces, thetaRad) {
+      const baseForceScale = getForceScale(forces);
+
+      // Coordinate axes vectors relative to incline
+      const downRampUx = Math.cos(thetaRad);
+      const downRampUy = Math.sin(thetaRad);
+      const upRampUx = -downRampUx;
+      const upRampUy = -downRampUy;
+
+      const normUx = Math.sin(thetaRad);
+      const normUy = -Math.cos(thetaRad);
+      const intoRampUx = -normUx;
+      const intoRampUy = -normUy;
+
+      const gravUx = 0;
+      const gravUy = 1;
+
+      // Track parallel vectors to avoid overlap
+      const uphillList = [];
+      const downhillList = [];
+
+      if (state.showGravity && state.showGravityComponents && state.angleDeg > 1 && state.angleDeg <= 89.9) {
+        downhillList.push('Fgx');
+      }
+
+      if (state.enableTension && state.showTensionVector && Math.abs(forces.Ft) > 0.05) {
+        if (forces.Ft < 0) uphillList.push('Tension');
+        else downhillList.push('Tension');
+      }
+
+      if (state.showFriction && Math.abs(forces.friction) > 0.05) {
+        if (forces.friction < 0) uphillList.push('Friction');
+        else downhillList.push('Friction');
+      }
+
+      // Parallel offset helper: arrows pointing the same way along the ramp get their own lanes,
+      // stacked outward in the order Friction (at the CM), Fgx, Tension. Lanes are 30px apart,
+      // so an outer arrow clears the label of the arrow beneath it.
+      const LANE_SPACING = 30;
+      const LANE_ORDER = ['Friction', 'Fgx', 'Tension'];
+      function getParallelOffset(name, list) {
+        if (list.length <= 1) return { x: 0, y: 0 };
+        const present = LANE_ORDER.filter(n => list.includes(n));
+        const offset = present.indexOf(name) * LANE_SPACING;
+        return { x: normUx * offset, y: normUy * offset };
+      }
+
+
+      // 1. GRAVITY VECTOR (Fg = mg)
+      if (state.showGravity) {
+        const fgLen = forces.Fg * baseForceScale;
+        const fgEndX = cmX + gravUx * fgLen;
+        const fgEndY = cmY + gravUy * fgLen;
+
+        drawArrow(cmX, cmY, fgEndX, fgEndY, '#e11d48', 2.8);
+
+        const fgLabelText = state.showVectorValues ? `F<sub>g</sub> = ${formatForceVal(forces.Fg)} N` : 'F<sub>g</sub>';
+
+        // Measure text width to guarantee adequate clearance from the vertical arrow
+        ctx.save();
+        ctx.font = '600 13px Inter, sans-serif';
+        const cleanMeasureText = fgLabelText.replace(/<\/?sub>/g, '');
+        const labelW = ctx.measureText(cleanMeasureText).width + 10;
+        ctx.restore();
+        const halfW = labelW / 2;
+
+        // Smoothly and swiftly move the label from right to left as the angle increases (0° to 25°)
+        // dipping below the arrow tip so it never collides with or covers the vector
+        const transProgress = Math.max(0, Math.min(1, state.angleDeg / 25));
+        const smoothT = transProgress * transProgress * (3 - 2 * transProgress); // smoothstep
+
+        const rightCenterX = fgEndX + halfW + 10;
+        const leftCenterX = fgEndX - halfW - 10;
+        const fgLabelX = rightCenterX * (1 - smoothT) + leftCenterX * smoothT;
+        // Arc path dipping below the arrow tip during transition to avoid obscuring the vector
+        const dipY = Math.sin(smoothT * Math.PI) * 20;
+        const fgLabelY = (fgEndY - 4) + dipY;
+
+        placeLabel(fgLabelText, fgLabelX, fgLabelY, '#be123c', 'center', 0, 1);
+
+        // Parallel & Perpendicular Components of Gravity
+        if (state.showGravityComponents && state.angleDeg > 1 && state.angleDeg <= 89.9) {
+          const fParaLen = forces.Fg_parallel * baseForceScale;
+          const fPerpLen = forces.Fg_perp * baseForceScale;
+
+          const perpEndX = cmX + intoRampUx * fPerpLen;
+          const perpEndY = cmY + intoRampUy * fPerpLen;
+
+          const fgxOffset = getParallelOffset('Fgx', downhillList);
+          const paraStartX = cmX + fgxOffset.x;
+          const paraStartY = cmY + fgxOffset.y;
+          const paraEndX = paraStartX + downRampUx * fParaLen;
+          const paraEndY = paraStartY + downRampUy * fParaLen;
+
+          // Draw Perpendicular Component F_gy
+          drawArrow(cmX, cmY, perpEndX, perpEndY, '#f43f5e', 2.0, true);
+          const gyLabelX = perpEndX - 12;
+          let gyLabelY = perpEndY;
+          const gyLabelText = state.showVectorValues ? `F<sub>gy</sub> = ${formatForceVal(forces.Fg_perp)} N` : 'F<sub>gy</sub>';
+          // At shallow angles the Fgy tip sits just above the Fg tip; lift the label clear of the Fg label
+          for (let i = 0; i < 12; i++) {
+            const rect = getLabelRect(gyLabelText, gyLabelX, gyLabelY, 'right');
+            if (!frameLabels.some(r => rectsOverlap(rect, r))) break;
+            gyLabelY -= 4;
+          }
+          placeLabel(gyLabelText, gyLabelX, gyLabelY, '#e11d48', 'right', 0, -1);
+
+          // Draw Parallel Component F_gx (smoothly positioned without abrupt jumps)
+          drawArrow(paraStartX, paraStartY, paraEndX, paraEndY, '#fb7185', 2.0, true);
+          const gxLabelText = state.showVectorValues ? `F<sub>gx</sub> = ${formatForceVal(forces.Fg_parallel)} N` : 'F<sub>gx</sub>';
+          let gxLabelX = paraEndX + downRampUx * 12 + normUx * 14;
+          let gxLabelY = paraEndY + downRampUy * 12 + normUy * 14;
+          let gxAlign = 'left';
+
+          // A downhill tension arrow runs in the lane just outside Fgx. If it would cross the
+          // Fgx label, put the label on the ramp side of the Fgx arrowhead instead.
+          if (state.enableTension && state.showTensionVector && forces.Ft > 0.05) {
+            const tOff = getParallelOffset('Tension', downhillList);
+            const tx1 = cmX + tOff.x, ty1 = cmY + tOff.y;
+            const tLen = forces.Ft * baseForceScale;
+            const tx2 = tx1 + downRampUx * tLen, ty2 = ty1 + downRampUy * tLen;
+            const outer = getLabelRect(gxLabelText, gxLabelX, gxLabelY, gxAlign);
+            if (segmentHitsRect(tx1, ty1, tx2, ty2, outer)) {
+              const innerX = paraEndX - downRampUx * 2 - normUx * 16;
+              const innerY = paraEndY - downRampUy * 2 - normUy * 16;
+              const inner = getLabelRect(gxLabelText, innerX, innerY, 'right');
+              if (!segmentHitsRect(tx1, ty1, tx2, ty2, inner) && !frameLabels.some(r => rectsOverlap(inner, r))) {
+                gxLabelX = innerX; gxLabelY = innerY; gxAlign = 'right';
+              } else {
+                // Ramp side is taken: slide the label further down the ramp until the arrow clears it
+                for (let i = 0; i < 20; i++) {
+                  const r = getLabelRect(gxLabelText, gxLabelX, gxLabelY, gxAlign);
+                  if (!segmentHitsRect(tx1, ty1, tx2, ty2, r)) break;
+                  gxLabelX += downRampUx * 4;
+                  gxLabelY += downRampUy * 4;
+                }
+              }
+            }
+          }
+          placeLabel(gxLabelText, gxLabelX, gxLabelY, '#e11d48', gxAlign, downRampUx, downRampUy);
+
+          // Component projection dashed lines
+          ctx.save();
+          ctx.strokeStyle = '#fda4af';
+          ctx.lineWidth = 1.2;
+          ctx.setLineDash([3, 3]);
+          ctx.beginPath();
+          ctx.moveTo(perpEndX, perpEndY);
+          ctx.lineTo(fgEndX, fgEndY);
+          ctx.moveTo(paraEndX, paraEndY);
+          ctx.lineTo(fgEndX, fgEndY);
+          ctx.stroke();
+          ctx.restore();
+        }
+      }
+
+      // 2. NORMAL FORCE VECTOR (Fn)
+      if (state.showNormal && forces.Fn > 0.05) {
+        const fnLen = forces.Fn * baseForceScale;
+        const fnEndX = cmX + normUx * fnLen;
+        const fnEndY = cmY + normUy * fnLen;
+
+        drawArrow(cmX, cmY, fnEndX, fnEndY, '#2563eb', 2.8);
+        const fnLabelX = fnEndX + normUx * 14;
+        const fnLabelY = fnEndY + normUy * 14;
+        const fnLabelText = state.showVectorValues ? `F<sub>N</sub> = ${formatForceVal(forces.Fn)} N` : 'F<sub>N</sub>';
+        placeLabel(fnLabelText, fnLabelX, fnLabelY, '#1d4ed8', 'left', normUx, normUy);
+      }
+
+      // 3. FRICTION FORCE VECTOR (Fs or Fk)
+      if (state.showFriction && Math.abs(forces.friction) > 0.05) {
+        const ffMag = Math.abs(forces.friction) * baseForceScale;
+        const isUphill = forces.friction < 0;
+        const dirUx = isUphill ? upRampUx : downRampUx;
+        const dirUy = isUphill ? upRampUy : downRampUy;
+
+        const fList = isUphill ? uphillList : downhillList;
+        const fOffset = getParallelOffset('Friction', fList);
+        const ffStartX = cmX + fOffset.x;
+        const ffStartY = cmY + fOffset.y;
+        const ffEndX = ffStartX + dirUx * ffMag;
+        const ffEndY = ffStartY + dirUy * ffMag;
+
+        const frictionTypePrefix = forces.frictionType === 'Kinetic' ? 'F<sub>k</sub>' : 'F<sub>s</sub>';
+        const fLabelText = state.showVectorValues ? `${frictionTypePrefix} = ${formatForceVal(Math.abs(forces.friction))} N` : frictionTypePrefix;
+        drawArrow(ffStartX, ffStartY, ffEndX, ffEndY, '#059669', 2.8);
+
+        // Position friction label comfortably past the arrowhead
+        if (isUphill) {
+          const ffLabelX = ffEndX + upRampUx * 23;
+          const ffLabelY = ffEndY + upRampUy * 23;
+          placeLabel(fLabelText, ffLabelX, ffLabelY, '#047857', 'right', upRampUx, upRampUy);
+        } else {
+          const ffLabelX = ffEndX + downRampUx * 23;
+          const ffLabelY = ffEndY + downRampUy * 23;
+          placeLabel(fLabelText, ffLabelX, ffLabelY, '#047857', 'left', downRampUx, downRampUy);
+        }
+      }
+
+      // 4. TENSION FORCE VECTOR (Ft)
+      if (state.enableTension && state.showTensionVector && Math.abs(forces.Ft) > 0.05) {
+        const ftMag = Math.abs(forces.Ft) * baseForceScale;
+        const isUphill = forces.Ft < 0;
+        const tUx = isUphill ? upRampUx : downRampUx;
+        const tUy = isUphill ? upRampUy : downRampUy;
+
+        const tList = isUphill ? uphillList : downhillList;
+        const tOffset = getParallelOffset('Tension', tList);
+        const ftStartX = cmX + tOffset.x;
+        const ftStartY = cmY + tOffset.y;
+        const ftEndX = ftStartX + tUx * ftMag;
+        const ftEndY = ftStartY + tUy * ftMag;
+
+        drawArrow(ftStartX, ftStartY, ftEndX, ftEndY, '#9333ea', 2.8);
+
+        const ftMagN = Math.abs(forces.Ft);
+        const ftLabelText = state.showVectorValues ? `F<sub>T</sub> = ${formatForceVal(ftMagN)} N` : 'F<sub>T</sub>';
+
+        const ftAlign = isUphill ? 'right' : 'left';
+        let ftLabelX = ftEndX + tUx * 14 + normUx * 12;
+        let ftLabelY = ftEndY + tUy * 14 + normUy * 12;
+        // Nudged outward (away from the ramp) if it would overlap another label
+        placeLabel(ftLabelText, ftLabelX, ftLabelY, '#7e22ce', ftAlign, normUx, normUy);
+      }
+    }
+
+    let blockScreenCoords = { x: 0, y: 0, w: 0, h: 0, theta: 0 };
+    let currentInclineGeometry = { apexX: 0, apexY: 0, L_px: 280, groundX: 0, groundY: 0 };
+    let logicalWidth = 600;
+    let logicalHeight = 350;
+
+    function draw() {
+      const width = logicalWidth;
+      const height = logicalHeight;
+
+      ctx.clearRect(0, 0, width, height);
+
+      // Background subtle gradient
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, width, height);
+
+      // Incline geometry, sized to use the full height of the canvas:
+      //  - at 90° the top of the ramp sits TOP_MARGIN below the top edge;
+      //  - at 0° the gravity arrow and its label end BOTTOM_MARGIN above the bottom edge.
+      const thetaRad = (state.angleDeg * Math.PI) / 180;
+      const TOP_MARGIN = 14;
+      const BOTTOM_MARGIN = 8;
+      const FG_LABEL_BELOW_TIP = 7;  // the Fg label's lower edge sits this far below the arrow tip
+      const gravityMax = getGravityArrowMax(height);
+      const halfBlockPerPx = state.blockHeight / state.rampLength / 2; // block's half-height per px of ramp
+      const bottomReserve = BOTTOM_MARGIN + FG_LABEL_BELOW_TIP + gravityMax; // below the block's centre at 0°
+      // Tallest ramp that fits both limits (the block's centre sits half a block above the ground)
+      const L_fit = (height - TOP_MARGIN - bottomReserve) / (1 - halfBlockPerPx);
+      const compact = width < 560;
+      const L_px = Math.max(60, compact
+        ? Math.min(L_fit, width * 0.57, width - 150)
+        : Math.min(L_fit, width * 0.57));
+      // Ground as low as the 0° gravity arrow and label allow
+      const groundY = Math.round(height - bottomReserve + halfBlockPerPx * L_px);
+      // Anchored right toe point, kept left of the Play/Reset/Default buttons so a vertical ramp clears them
+      const groundX = Math.round(Math.min((width + L_px) / 2, width - 140));
+
+      const apexX = groundX - L_px * Math.cos(thetaRad);
+      const apexY = groundY - L_px * Math.sin(thetaRad);
+      const baseX = apexX;
+      const baseY = groundY;
+
+      currentInclineGeometry = { apexX, apexY, L_px, groundX, groundY };
+
+      // Floor: a hatched band under a dark ground line (as in Free Fall vs. Incline)
+      ctx.save();
+      const floorDepth = 12;
+      ctx.fillStyle = '#e9ecf2';
+      ctx.fillRect(0, groundY, width, floorDepth);
+      ctx.beginPath();
+      ctx.rect(0, groundY, width, floorDepth);
+      ctx.clip();
+      ctx.strokeStyle = '#8a93a6';
+      ctx.lineWidth = 1.2;
+      for (let hx = -floorDepth; hx < width + floorDepth; hx += 9) {
+        ctx.beginPath();
+        ctx.moveTo(hx, groundY + floorDepth);
+        ctx.lineTo(hx + floorDepth, groundY);
+        ctx.stroke();
+      }
+      ctx.restore();
+      ctx.save();
+      ctx.strokeStyle = '#3b4252';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.moveTo(0, groundY);
+      ctx.lineTo(width, groundY);
+      ctx.stroke();
+      ctx.restore();
+
+      // Incline wedge: pale blue with a slate outline
+      ctx.save();
+      ctx.beginPath();
+      ctx.moveTo(groundX, groundY);
+      ctx.lineTo(apexX, apexY);
+      ctx.lineTo(baseX, baseY);
+      ctx.closePath();
+      ctx.fillStyle = '#e8eef8';
+      ctx.fill();
+      ctx.strokeStyle = '#475569';
+      ctx.lineWidth = 2.5;
+      ctx.lineJoin = 'round';
+      ctx.stroke();
+      ctx.restore();
+
+      // Angle marker: blue arc at the foot of the incline with the angle beside it
+      angleLabelRect = null;
+      if (state.angleDeg >= 2) {
+        ctx.save();
+        const ra = Math.max(22, Math.min(46, L_px * 0.14));
+        ctx.strokeStyle = '#1d4ed8';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(groundX, groundY, ra, Math.PI, Math.PI + thetaRad);
+        ctx.stroke();
+        const angText = `${Number.isInteger(state.angleDeg) ? state.angleDeg : state.angleDeg.toFixed(1)}°`;
+        ctx.font = '700 13px Inter, sans-serif';
+        const tw = ctx.measureText(angText).width;
+        const am = thetaRad / 2;
+        let lx = groundX - (ra + 6 + tw / 2) * Math.cos(am);
+        let ly = groundY - (ra + 9) * Math.sin(am);
+        ly = Math.min(groundY - 10, ly);
+        ctx.fillStyle = '#1d4ed8';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(angText, lx, ly);
+        ctx.restore();
+        angleLabelRect = { x: lx - tw / 2 - 2, y: ly - 9, w: tw + 4, h: 18 };
+      }
+
+      // Block positioning along the ramp
+      const normUx = Math.sin(thetaRad);
+      const normUy = -Math.cos(thetaRad);
+      const pxPerMeter = L_px / state.rampLength;
+
+      const blockDistPx = state.blockDistAlongIncline * pxPerMeter;
+      const contactX = apexX + Math.cos(thetaRad) * blockDistPx;
+      const contactY = apexY + Math.sin(thetaRad) * blockDistPx;
+
+      const bW = state.blockWidth * pxPerMeter;
+      const bH = state.blockHeight * pxPerMeter;
+
+      const cmX = contactX + normUx * (bH / 2);
+      const cmY = contactY + normUy * (bH / 2);
+
+      blockScreenCoords = { x: cmX, y: cmY, w: bW, h: bH, theta: thetaRad };
+
+      // Draw Block
+      ctx.save();
+      ctx.translate(cmX, cmY);
+      ctx.rotate(thetaRad);
+
+      // Light red block with a white centre dot (the Free Fall app's incline block)
+      ctx.fillStyle = '#fca5a5';
+      ctx.strokeStyle = '#b91c1c';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.roundRect(-bW / 2, -bH / 2, bW, bH, Math.max(2, bW * 0.08));
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#ffffff';
+      ctx.strokeStyle = '#1d2433';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.arc(0, 0, Math.max(2.5, bW * 0.07), 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+
+      // Calculate forces for rendering
+      const forces = calculateForces();
+      frameLabels = [];
+      if (angleLabelRect) frameLabels.push(angleLabelRect);
+      reserveOverlayAreas();
+      reservePointMassArea(forces, height);
+
+      // Draw forces on the block
+      drawForcesAndComponents(cmX, cmY, forces, thetaRad);
+
+      // Draw point mass and net force in upper-left
+      drawPointMassAndNetForce(forces, thetaRad, height);
+
+      // Keep the status badges and energy bars in step with every redraw
+      updateTelemetry();
+      if (state.panelMode === 'energy') updateEnergyPanel();
+    }
+
+    let lastTime = 0;
+    let rafId = null;
+
+    // The animation loop runs only while the simulation is playing. When nothing is moving,
+    // the canvas is redrawn only when something changes (controls, dragging, resizing).
+    function ensureLoop() {
+      if (rafId === null) {
+        lastTime = 0;
+        rafId = requestAnimationFrame(simLoop);
+      }
+    }
+
+    function simLoop(timestamp) {
+      rafId = null;
+      if (!lastTime) lastTime = timestamp;
+      const dt = Math.min((timestamp - lastTime) / 1000, 0.05);
+      lastTime = timestamp;
+
+      if (state.isPlaying && !state.isDragging) {
+        const forces = calculateForces();
+        const a = forces.accel;
+        const v0 = state.velocity;
+        const s0 = state.blockDistAlongIncline;
+        state.acceleration = a;
+        // Exact step for constant acceleration (keeps total energy flat on a frictionless ramp)
+        state.blockDistAlongIncline = s0 + v0 * dt + 0.5 * a * dt * dt;
+        state.velocity = v0 + a * dt;
+        state.simTime += dt;
+
+        // Incline boundary handling
+        const { minDist, maxDist } = getTravelLimits();
+        const hitEnd = state.blockDistAlongIncline > maxDist || state.blockDistAlongIncline < minDist;
+        if (hitEnd) {
+          state.blockDistAlongIncline = Math.max(minDist, Math.min(maxDist, state.blockDistAlongIncline));
+        }
+        const ds = state.blockDistAlongIncline - s0;
+        if (forces.frictionType === 'Kinetic') {
+          state.thermal += Math.abs(forces.friction) * Math.abs(ds);
+        }
+
+        if (hitEnd) {
+          // Freeze the energy bars at the moment of arrival, before the block is stopped
+          const vEnd = Math.sqrt(Math.max(0, v0 * v0 + 2 * a * ds));
+          state.energySnapshot = computeEnergy(vEnd);
+          state.velocity = 0;
+          state.acceleration = 0;
+          state.isPlaying = false;
+          state.hasPlayed = true;
+          state.runEnded = true;
+          updatePlayPauseButton();
+        }
+
+        const VEL_THRESHOLD = 0.01;
+        state.isSliding = Math.abs(state.velocity) > VEL_THRESHOLD;
+      }
+
+      draw();
+      if (state.isPlaying) rafId = requestAnimationFrame(simLoop);
+    }
+
+    // --- Energy ---
+    // PE is measured from the lowest point the block can reach, so it reaches zero at the bottom.
+    function computeEnergy(speed = Math.abs(state.velocity)) {
+      const thetaRad = (state.angleDeg * Math.PI) / 180;
+      const { maxDist } = getTravelLimits();
+      const h = Math.max(0, maxDist - state.blockDistAlongIncline) * Math.sin(thetaRad);
+      const pe = state.mass * state.gravity * h;
+      const ke = 0.5 * state.mass * speed * speed;
+      const th = state.thermal;
+      return { h, v: speed, pe, ke, th, total: pe + ke + th };
+    }
+
+    function resetEnergyTracking() {
+      state.thermal = 0;
+      state.energySnapshot = null;
+    }
+
+    const tabVectors = document.getElementById('tabVectors');
+    const tabEnergy = document.getElementById('tabEnergy');
+    const vectorsView = document.getElementById('vectorsView');
+    const energyView = document.getElementById('energyView');
+    const energyGrid = document.getElementById('energyGrid');
+    const energyPlot = document.getElementById('energyPlot');
+    const energyEls = {};
+    ['PE', 'KE', 'TH', 'TOT'].forEach(k => {
+      energyEls[k] = { col: document.getElementById('col' + k), bar: document.getElementById('bar' + k), val: document.getElementById('val' + k) };
+    });
+    const lblTH = document.getElementById('lblTH');
+    const lblTotalFormula = document.getElementById('lblTotalFormula');
+
+    function niceStep(raw) {
+      const p = Math.pow(10, Math.floor(Math.log10(raw)));
+      for (const m of [1, 2, 2.5, 5, 10]) if (m * p >= raw - 1e-9) return m * p;
+      return 10 * p;
+    }
+    function formatEnergy(j) {
+      if (j >= 1000) return Math.round(j).toString();
+      if (j > 0 && j < 1) return j.toFixed(2); // small values keep enough precision to match their bars
+      return j.toFixed(1);
+    }
+    function formatTick(j) {
+      return parseFloat(j.toFixed(6)).toString(); // e.g. 0.025, 0.3 (not 0.30000000000000004)
+    }
+
+    let energyAxis = { max: 0, step: 0 };
+    let lastGridKey = '';
+    function updateEnergyPanel() {
+      // Changing a parameter after the run ended makes the frozen values stale
+      const e = (state.runEnded && state.energySnapshot) ? state.energySnapshot : computeEnergy();
+      const frictionOn = state.muS > 0 || state.muK > 0;
+      const showThermal = frictionOn || e.th > 1e-6;
+
+      // Axis: fixed during a run (only grows), recomputed while paused
+      const peak = Math.max(e.pe, e.ke, e.th, e.total);
+      let step, max;
+      if (peak < 1e-9) {
+        // Everything is zero (e.g. a flat ramp): show a plain 0-1 J axis
+        step = 0.25;
+        max = 1;
+      } else {
+        step = niceStep((peak * 1.05) / 4);
+        max = Math.max(step, Math.ceil((peak * 1.05) / step - 1e-9) * step);
+      }
+      if (!state.isPlaying || max > energyAxis.max) energyAxis = { max, step };
+
+      const plotH = energyPlot.clientHeight;
+      const barMaxPx = plotH - 22; // room for the value label above the tallest bar
+      const pxPerJ = barMaxPx / energyAxis.max;
+
+      const gridKey = `${energyAxis.max}|${energyAxis.step}|${plotH}`;
+      if (gridKey !== lastGridKey) {
+        lastGridKey = gridKey;
+        let html = '';
+        const nTicks = Math.round(energyAxis.max / energyAxis.step);
+        for (let i = 0; i <= nTicks; i++) {
+          const v = i * energyAxis.step;
+          const y = plotH - v * pxPerJ;
+          html += `<div class="energy-gridline${v === 0 ? ' is-base' : ''}" style="top:${y.toFixed(1)}px"><span class="energy-tick">${formatTick(v)}${v === 0 ? ' J' : ''}</span></div>`;
+        }
+        energyGrid.innerHTML = html;
+      }
+
+      const set = (k, val) => {
+        energyEls[k].bar.style.height = Math.max(0, val * pxPerJ).toFixed(1) + 'px';
+        energyEls[k].val.textContent = formatEnergy(val) + ' J';
+      };
+      set('PE', e.pe);
+      set('KE', e.ke);
+      set('TH', e.th);
+      set('TOT', e.total);
+      energyEls.TH.col.classList.toggle('hidden', !showThermal);
+      lblTH.classList.toggle('hidden', !showThermal);
+      lblTotalFormula.textContent = showThermal ? 'PE + KE + Th' : 'PE + KE';
+    }
+
+    function setPanelMode(mode) {
+      const energy = mode === 'energy';
+      state.panelMode = mode;
+      tabVectors.classList.toggle('is-active', !energy);
+      tabEnergy.classList.toggle('is-active', energy);
+      tabVectors.setAttribute('aria-selected', String(!energy));
+      tabEnergy.setAttribute('aria-selected', String(energy));
+      tabVectors.tabIndex = energy ? -1 : 0;
+      tabEnergy.tabIndex = energy ? 0 : -1;
+      vectorsView.classList.toggle('is-inactive', energy);
+      energyView.classList.toggle('is-inactive', !energy);
+      btnToggleAllVectors.style.visibility = energy ? 'hidden' : '';
+      if (energy) updateEnergyPanel();
+    }
+
+    tabVectors.addEventListener('click', () => setPanelMode('vectors'));
+    tabEnergy.addEventListener('click', () => setPanelMode('energy'));
+    [tabVectors, tabEnergy].forEach(tab => tab.addEventListener('keydown', (ev) => {
+      if (ev.key === 'ArrowLeft' || ev.key === 'ArrowRight') {
+        ev.preventDefault();
+        const next = state.panelMode === 'vectors' ? 'energy' : 'vectors';
+        setPanelMode(next);
+        (next === 'energy' ? tabEnergy : tabVectors).focus();
+      }
+    }));
+
+    // After the run has ended, changing a physical parameter makes the frozen arrival values stale
+    function clearEnergySnapshot() {
+      if (state.energySnapshot) {
+        state.energySnapshot = null;
+        draw();
+      }
+    }
+    document.addEventListener('input', (ev) => {
+      if (ev.target.matches('input[type=range], input[type=number]')) clearEnergySnapshot();
+    });
+    document.addEventListener('change', (ev) => {
+      if (ev.target.matches('#chkEnableTension, input[type=number]')) clearEnergySnapshot();
+    });
+    presetButtons.forEach(btn => btn.addEventListener('click', clearEnergySnapshot));
+
+    let lastTelemetryKey = '';
+    function updateTelemetry() {
+      const forces = calculateForces();
+      const frictionless = state.muS === 0 && state.muK === 0;
+      const regime = frictionless ? 'None' : forces.frictionType;
+      const key = `${state.isPlaying}|${regime}`;
+      if (key === lastTelemetryKey) return;
+      lastTelemetryKey = key;
+
+      badgeStatus.textContent = state.isPlaying ? 'Running' : 'Paused';
+      if (state.isPlaying) {
+        badgeStatus.className = 'inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 shadow-xs pointer-events-auto';
+      } else {
+        badgeStatus.className = 'inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-50 text-amber-700 border border-amber-200/80 shadow-xs pointer-events-auto';
+      }
+
+      txtRegime.textContent = regime;
+      txtRegime.className = regime === 'None' ? 'font-semibold ml-1 text-slate-500'
+        : regime === 'Static' ? 'font-semibold ml-1 text-emerald-700' : 'font-semibold ml-1 text-amber-700';
+    }
+
+    function updatePlayPauseButton() {
+      if (state.isPlaying) {
+        lblPlayPause.textContent = 'Pause';
+        iconPlay.classList.add('hidden');
+        if (iconReplay) iconReplay.classList.add('hidden');
+        iconPause.classList.remove('hidden');
+        btnPlayPause.classList.replace('bg-blue-600', 'bg-amber-600');
+        btnPlayPause.classList.replace('hover:bg-blue-700', 'hover:bg-amber-700');
+      } else if (state.runEnded) {
+        lblPlayPause.textContent = 'Replay';
+        iconPlay.classList.add('hidden');
+        iconPause.classList.add('hidden');
+        if (iconReplay) iconReplay.classList.remove('hidden');
+        btnPlayPause.classList.replace('bg-amber-600', 'bg-blue-600');
+        btnPlayPause.classList.replace('hover:bg-amber-700', 'hover:bg-blue-700');
+      } else {
+        lblPlayPause.textContent = state.hasPlayed ? 'Resume' : 'Play';
+        iconPlay.classList.remove('hidden');
+        iconPause.classList.add('hidden');
+        if (iconReplay) iconReplay.classList.add('hidden');
+        btnPlayPause.classList.replace('bg-amber-600', 'bg-blue-600');
+        btnPlayPause.classList.replace('hover:bg-amber-700', 'hover:bg-blue-700');
+      }
+    }
+
+    btnPlayPause.addEventListener('click', () => {
+      if (state.isPlaying) {
+        // Pause: keep position and velocity so the run can be resumed
+        state.isPlaying = false;
+        state.hasPlayed = true;
+        updatePlayPauseButton();
+        draw();
+      } else {
+        const { minDist, maxDist } = getTravelLimits();
+        const atEnd = state.blockDistAlongIncline >= maxDist - 0.05 || state.blockDistAlongIncline <= minDist + 0.05;
+        if (state.runEnded || (atEnd && state.hasPlayed)) {
+          // Reset block to starting position before playing again
+          state.blockDistAlongIncline = (state.startDist > minDist + 0.1 && state.startDist < maxDist - 0.1) ? state.startDist : START_DIST;
+          state.velocity = 0;
+          state.acceleration = 0;
+          state.simTime = 0;
+          state.isSliding = false;
+          resetEnergyTracking();
+        }
+        state.runEnded = false;
+        state.hasPlayed = true;
+        state.isPlaying = true;
+        updatePlayPauseButton();
+        ensureLoop();
+      }
+    });
+
+    btnReset.addEventListener('click', () => {
+      state.isPlaying = false;
+      state.hasPlayed = false;
+      state.runEnded = false;
+      state.blockDistAlongIncline = START_DIST;
+      state.startDist = START_DIST;
+      state.velocity = 0;
+      state.acceleration = 0;
+      state.simTime = 0;
+      state.isSliding = false;
+      resetEnergyTracking();
+      updatePlayPauseButton();
+      draw();
+    });
+
+    btnDefault.addEventListener('click', () => {
+      // 1. Reset simulation motion state
+      state.isPlaying = false;
+      state.hasPlayed = false;
+      state.runEnded = false;
+      state.blockDistAlongIncline = START_DIST;
+      state.startDist = START_DIST;
+      state.velocity = 0;
+      state.acceleration = 0;
+      state.simTime = 0;
+      state.isSliding = false;
+      resetEnergyTracking();
+
+      // 2. Physical defaults
+      state.angleDeg = 30.0;
+      sliderAngle.value = 30;
+      numAngle.value = 30;
+
+      state.mass = 5.0;
+      sliderMass.value = 5.0;
+      txtMassVal.textContent = '5.0 kg';
+
+      state.gravity = 9.8;
+      sliderGrav.value = 9.8;
+      txtGravVal.textContent = '9.8 m/s²';
+
+      // 3. Friction defaults (Frictionless)
+      state.muS = 0.00;
+      state.muK = 0.00;
+      sliderMuS.value = 0.00;
+      sliderMuK.value = 0.00;
+      txtMuS.textContent = '0.00';
+      txtMuK.textContent = '0.00';
+
+      setActivePreset(presetButtons[0]);
+
+      // 4. Tension defaults
+      state.enableTension = false;
+      chkEnableTension.checked = false;
+      tensionSliderContainer.classList.add('opacity-40', 'pointer-events-none');
+      lblChkTensionVector.classList.add('hidden');
+      setTensionControlsEnabled(false);
+      state.tension = -20.0;
+      updateTensionBounds();
+
+      // 5. Vectors defaults (all unchecked by default)
+      state.showGravity = false;
+      state.showGravityComponents = false;
+      state.showNormal = false;
+      state.showFriction = false;
+      state.showNetForce = false;
+      state.showTensionVector = true;
+      state.showVectorValues = false;
+
+      chkGravity.checked = false;
+      chkGravityComponents.checked = false;
+      chkNormal.checked = false;
+      chkFriction.checked = false;
+      chkNetForce.checked = false;
+      chkTensionVector.checked = true;
+      chkShowVectorValues.checked = false;
+
+      updatePlayPauseButton();
+      draw();
+    });
+
+    // Incline Angle Slider & Input
+    function setAngle(deg) {
+      // Snap to the slider's 0.5° steps so the box, the slider and the physics always agree
+      let clamped = Math.round(Math.max(0, Math.min(90, deg)) * 2) / 2;
+      state.angleDeg = clamped;
+      sliderAngle.value = clamped;
+      numAngle.value = Number.isInteger(clamped) ? clamped : clamped.toFixed(1);
+      draw();
+    }
+
+    sliderAngle.addEventListener('input', (e) => setAngle(parseFloat(e.target.value)));
+    numAngle.addEventListener('change', (e) => setAngle(parseFloat(e.target.value) || 0));
+
+    // Tension controls
+    function setTensionControlsEnabled(on) {
+      sliderTension.disabled = !on;
+      btnTensionMinus.disabled = !on;
+      btnTensionPlus.disabled = !on;
+    }
+
+    chkEnableTension.addEventListener('change', (e) => {
+      state.enableTension = e.target.checked;
+      setTensionControlsEnabled(state.enableTension);
+      if (state.enableTension) {
+        tensionSliderContainer.classList.remove('opacity-40', 'pointer-events-none');
+        lblChkTensionVector.classList.remove('hidden');
+      } else {
+        tensionSliderContainer.classList.add('opacity-40', 'pointer-events-none');
+        lblChkTensionVector.classList.add('hidden');
+      }
+      draw();
+    });
+
+    function setTension(val) {
+      const maxT = Math.round(state.mass * state.gravity * 10) / 10;
+      let clamped = Math.max(-maxT, Math.min(maxT, Math.round(val * 10) / 10));
+      state.tension = clamped;
+      sliderTension.value = clamped;
+      draw();
+    }
+
+    sliderTension.addEventListener('input', (e) => setTension(parseFloat(e.target.value)));
+
+    btnTensionMinus.addEventListener('click', () => {
+      setTension(state.tension - 0.1);
+    });
+
+    btnTensionPlus.addEventListener('click', () => {
+      setTension(state.tension + 0.1);
+    });
+
+    chkShowVectorValues.addEventListener('change', (e) => {
+      state.showVectorValues = e.target.checked;
+      draw();
+    });
+
+    // Mass & Gravity
+    sliderMass.addEventListener('input', (e) => {
+      state.mass = parseFloat(e.target.value);
+      txtMassVal.textContent = `${state.mass.toFixed(1)} kg`;
+      updateTensionBounds();
+      draw();
+    });
+
+    sliderGrav.addEventListener('input', (e) => {
+      state.gravity = parseFloat(e.target.value);
+      txtGravVal.textContent = `${state.gravity.toFixed(1)} m/s²`;
+      updateTensionBounds();
+      draw();
+    });
+
+    // Friction Type: mark the chosen preset in the menu and show its name on the button
+    function setActivePreset(activeBtn) {
+      presetButtons.forEach(b => {
+        const on = b === activeBtn;
+        b.classList.toggle('is-selected', on);
+        b.setAttribute('aria-selected', String(on));
+      });
+      txtFrictionType.textContent = activeBtn ? activeBtn.dataset.name : 'Custom';
+    }
+
+    // Friction Presets
+    presetButtons.forEach(btn => {
+      btn.addEventListener('click', () => {
+        setActivePreset(btn);
+        closeFrictionMenu(true);
+
+        const s = parseFloat(btn.dataset.s);
+        const k = parseFloat(btn.dataset.k);
+        state.muS = s;
+        state.muK = k;
+        sliderMuS.value = s;
+        sliderMuK.value = k;
+        txtMuS.textContent = s.toFixed(2);
+        txtMuK.textContent = k.toFixed(2);
+        draw();
+      });
+    });
+
+    // Friction Sliders
+    sliderMuS.addEventListener('input', (e) => {
+      const val = parseFloat(e.target.value);
+      state.muS = val;
+      txtMuS.textContent = val.toFixed(2);
+      if (state.muK > val) {
+        state.muK = val;
+        sliderMuK.value = val;
+        txtMuK.textContent = val.toFixed(2);
+      }
+      clearPresetHighlight();
+      draw();
+    });
+
+    sliderMuK.addEventListener('input', (e) => {
+      const val = parseFloat(e.target.value);
+      state.muK = val;
+      txtMuK.textContent = val.toFixed(2);
+      if (state.muS < val) {
+        state.muS = val;
+        sliderMuS.value = val;
+        txtMuS.textContent = val.toFixed(2);
+      }
+      clearPresetHighlight();
+      draw();
+    });
+
+    // After a slider moves: show the preset whose values match exactly, otherwise "Custom"
+    function clearPresetHighlight() {
+      const match = [...presetButtons].find(b =>
+        Math.abs(parseFloat(b.dataset.s) - state.muS) < 1e-9 && Math.abs(parseFloat(b.dataset.k) - state.muK) < 1e-9);
+      setActivePreset(match || null);
+    }
+
+    // Friction Type menu: opens on hover (mouse) or click/tap, closes on choice, Escape or outside click
+    let frictionCloseTimer = null;
+    let frictionOpenedBy = null;
+    const canHover = window.matchMedia && window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+
+    function openFrictionMenu(how) {
+      clearTimeout(frictionCloseTimer);
+      if (frictionMenu.classList.contains('is-open')) return;
+      frictionOpenedBy = how;
+      frictionMenu.classList.remove('open-up');
+      frictionMenu.classList.add('is-open');
+      btnFrictionType.setAttribute('aria-expanded', 'true');
+      // Open upward if there isn't room below in the window
+      const pop = document.getElementById('frictionPop').getBoundingClientRect();
+      const trig = btnFrictionType.getBoundingClientRect();
+      if (pop.bottom > window.innerHeight - 8 && trig.top > pop.height + 12) frictionMenu.classList.add('open-up');
+    }
+
+    function closeFrictionMenu(returnFocus = false) {
+      clearTimeout(frictionCloseTimer);
+      if (!frictionMenu.classList.contains('is-open')) return;
+      frictionMenu.classList.remove('is-open');
+      btnFrictionType.setAttribute('aria-expanded', 'false');
+      frictionOpenedBy = null;
+      if (returnFocus) btnFrictionType.focus({ preventScroll: true });
+    }
+
+    function focusPresetOption(delta) {
+      const opts = [...presetButtons];
+      let i = opts.indexOf(document.activeElement);
+      if (i === -1) i = Math.max(0, opts.findIndex(b => b.classList.contains('is-selected')));
+      else i = (i + delta + opts.length) % opts.length;
+      opts[i].focus();
+    }
+
+    frictionMenu.addEventListener('mouseenter', () => { if (canHover) openFrictionMenu('hover'); });
+    frictionMenu.addEventListener('mouseleave', () => {
+      if (canHover && frictionOpenedBy === 'hover') frictionCloseTimer = setTimeout(() => closeFrictionMenu(), 200);
+    });
+    btnFrictionType.addEventListener('click', () => {
+      if (!frictionMenu.classList.contains('is-open')) openFrictionMenu('click');
+      else if (frictionOpenedBy === 'hover') frictionOpenedBy = 'click'; // a click keeps a hover-opened menu open
+      else closeFrictionMenu();
+    });
+    btnFrictionType.addEventListener('keydown', (ev) => {
+      if (ev.key === 'ArrowDown' || ev.key === 'ArrowUp') {
+        ev.preventDefault();
+        openFrictionMenu('click');
+        focusPresetOption(0);
+      }
+    });
+    frictionMenu.addEventListener('keydown', (ev) => {
+      if (ev.key === 'Escape') { ev.preventDefault(); closeFrictionMenu(true); }
+      else if (ev.target.classList.contains('preset-btn') && (ev.key === 'ArrowDown' || ev.key === 'ArrowUp')) {
+        ev.preventDefault();
+        focusPresetOption(ev.key === 'ArrowDown' ? 1 : -1);
+      }
+    });
+    frictionMenu.addEventListener('focusout', (ev) => {
+      if (!frictionMenu.contains(ev.relatedTarget) && frictionOpenedBy !== 'hover') closeFrictionMenu();
+    });
+    document.addEventListener('pointerdown', (ev) => {
+      if (!frictionMenu.contains(ev.target)) closeFrictionMenu();
+    });
+
+    // Vector Checkboxes
+    chkGravity.addEventListener('change', (e) => {
+      state.showGravity = e.target.checked;
+      if (!e.target.checked && state.showGravityComponents) {
+        state.showGravityComponents = false;
+        chkGravityComponents.checked = false;
+      }
+      draw();
+    });
+
+    chkGravityComponents.addEventListener('change', (e) => {
+      state.showGravityComponents = e.target.checked;
+      if (e.target.checked && !state.showGravity) {
+        state.showGravity = true;
+        chkGravity.checked = true;
+      }
+      draw();
+    });
+
+    chkNormal.addEventListener('change', (e) => {
+      state.showNormal = e.target.checked;
+      draw();
+    });
+
+    chkFriction.addEventListener('change', (e) => {
+      state.showFriction = e.target.checked;
+      draw();
+    });
+
+    chkTensionVector.addEventListener('change', (e) => {
+      state.showTensionVector = e.target.checked;
+      draw();
+    });
+
+    chkNetForce.addEventListener('change', (e) => {
+      state.showNetForce = e.target.checked;
+      draw();
+    });
+
+    btnToggleAllVectors.addEventListener('click', () => {
+      const allChecked = chkGravity.checked && chkGravityComponents.checked && chkNormal.checked && chkFriction.checked && chkNetForce.checked && (!state.enableTension || chkTensionVector.checked);
+      const nextVal = !allChecked;
+
+      chkGravity.checked = nextVal;
+      chkGravityComponents.checked = nextVal;
+      chkNormal.checked = nextVal;
+      chkFriction.checked = nextVal;
+      chkNetForce.checked = nextVal;
+      chkTensionVector.checked = nextVal;
+
+      state.showGravity = nextVal;
+      state.showGravityComponents = nextVal;
+      state.showNormal = nextVal;
+      state.showFriction = nextVal;
+      state.showNetForce = nextVal;
+      state.showTensionVector = nextVal;
+
+      draw();
+    });
+
+    function getCanvasCoordinates(e) {
+      const rect = canvas.getBoundingClientRect();
+      const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+      const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+      return {
+        x: clientX - rect.left,
+        y: clientY - rect.top
+      };
+    }
+
+    function isPointInBlock(px, py) {
+      const { x, y, w, h, theta } = blockScreenCoords;
+      const dx = px - x;
+      const dy = py - y;
+      const rotX = dx * Math.cos(-theta) - dy * Math.sin(-theta);
+      const rotY = dx * Math.sin(-theta) + dy * Math.cos(-theta);
+      // Grab area: the block plus 10px, and never smaller than a 44px touch target
+      return Math.abs(rotX) <= Math.max(w / 2 + 10, 22) && Math.abs(rotY) <= Math.max(h / 2 + 10, 22);
+    }
+
+    function startDrag(e) {
+      const coords = getCanvasCoordinates(e);
+      if (isPointInBlock(coords.x, coords.y)) {
+        state.isDragging = true;
+        state.isPlaying = false;
+        state.hasPlayed = false;
+        state.runEnded = false;
+        resetEnergyTracking();
+        state.velocity = 0;
+        state.acceleration = 0;
+        updatePlayPauseButton();
+        canvas.classList.replace('custom-grab', 'custom-grabbing');
+        if (e.cancelable) e.preventDefault();
+      }
+    }
+
+    function onDrag(e) {
+      if (!state.isDragging) return;
+      const coords = getCanvasCoordinates(e);
+      const thetaRad = (state.angleDeg * Math.PI) / 180;
+      const { apexX, apexY, L_px } = currentInclineGeometry;
+
+      const dx = coords.x - apexX;
+      const dy = coords.y - apexY;
+      const projPx = dx * Math.cos(thetaRad) + dy * Math.sin(thetaRad);
+
+      const pxPerMeter = L_px / state.rampLength;
+      let newDist = projPx / pxPerMeter;
+
+      const { minDist, maxDist } = getTravelLimits();
+      state.blockDistAlongIncline = Math.max(minDist, Math.min(maxDist, newDist));
+
+      draw();
+      if (e.cancelable) e.preventDefault();
+    }
+
+    function stopDrag() {
+      if (state.isDragging) {
+        state.isDragging = false;
+        state.startDist = state.blockDistAlongIncline;
+        canvas.classList.replace('custom-grabbing', 'custom-grab');
+      }
+    }
+
+    canvas.addEventListener('mousedown', startDrag);
+    window.addEventListener('mousemove', onDrag);
+    window.addEventListener('mouseup', stopDrag);
+
+    canvas.addEventListener('touchstart', startDrag, { passive: false });
+    window.addEventListener('touchmove', onDrag, { passive: false });
+    window.addEventListener('touchend', stopDrag);
+    window.addEventListener('touchcancel', stopDrag);
+    window.addEventListener('blur', stopDrag);
+
+    // Canvas resize handler
+    function resizeCanvas() {
+      const rect = canvas.getBoundingClientRect();
+      if (!rect.width || !rect.height) return;
+
+      // Use at least 2x DPR to ensure razor-sharp rendering on standard and high-DPI displays
+      const dpr = Math.max(window.devicePixelRatio || 1, 2);
+      logicalWidth = rect.width;
+      logicalHeight = rect.height;
+
+      // Set physical buffer size
+      canvas.width = Math.round(rect.width * dpr);
+      canvas.height = Math.round(rect.height * dpr);
+
+      // Scale drawing context to match device pixel density
+      ctx.resetTransform();
+      ctx.scale(dpr, dpr);
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = 'high';
+      draw();
+    }
+
+    window.addEventListener('resize', resizeCanvas);
+
+    // Auto-adjust canvas whenever the container resizes
+    if (window.ResizeObserver && canvasContainer) {
+      const resizeObserver = new ResizeObserver(() => {
+        resizeCanvas();
+      });
+      resizeObserver.observe(canvasContainer);
+    }
+
+    // Initial setup
+    window.addEventListener('load', () => {
+      resizeCanvas();
+      updateTensionBounds();
+      draw();
+      if (document.fonts) {
+        document.fonts.ready.then(() => {
+          draw();
+        });
+      }
+    });
+
+    // The energy chart fills its panel; redraw the bars if the panel changes size
+    if (window.ResizeObserver) {
+      new ResizeObserver(() => {
+        if (state.panelMode === 'energy') updateEnergyPanel();
+      }).observe(energyPlot);
+    }
+  </script>
+</body>
+</html>
