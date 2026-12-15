@@ -831,6 +831,8 @@
   button:hover{background:#eef2fb}
   button.primary{background:var(--accent);border-color:var(--accent);color:#fff}
   button.primary:hover{background:#1e40af}
+  .speed-seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.45em}
+  .speed-seg button[aria-pressed="true"]{background:#eef2fb;border-color:var(--accent);color:var(--accent);font-weight:700}
   select{font:inherit;font-size:.9em;padding:.4em .5em;border-radius:8px;border:1px solid var(--line);background:#fff;width:100%}
   #stats{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:.6em;padding:.7em 1em .9em}
   .stat{background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;padding:.55em .8em}
@@ -896,13 +898,12 @@
         <button class="primary" id="playBtn">Play</button>
         <button id="resetBtn">Reset</button>
       </div>
-      <label class="lbl opt" for="speed">Speed</label>
-      <select id="speed" class="opt">
-        <option value="1">1×</option>
-        <option value="0.5" selected>½×</option>
-        <option value="0.25">¼×</option>
-        <option value="0.1">0.1×</option>
-      </select>
+      <div class="lbl opt" id="speedLbl">Speed</div>
+      <div class="speed-seg opt" id="speed" role="group" aria-labelledby="speedLbl">
+        <button type="button" data-speed="1" aria-pressed="false">1×</button>
+        <button type="button" data-speed="0.5" aria-pressed="true">½×</button>
+        <button type="button" data-speed="0.25" aria-pressed="false">¼×</button>
+      </div>
     </section>
     <section>
       <h2>Incline angle θ</h2>
@@ -1342,7 +1343,11 @@
     draw();
   });
   $('resetBtn').addEventListener('click', () => { t = 0; running = false; draw(); });
-  $('speed').addEventListener('change', e => { speed = parseFloat(e.target.value); });
+  // Speed buttons: the chosen one is highlighted
+  document.querySelectorAll('#speed [data-speed]').forEach(btn => btn.addEventListener('click', () => {
+    speed = parseFloat(btn.dataset.speed);
+    document.querySelectorAll('#speed [data-speed]').forEach(b => b.setAttribute('aria-pressed', String(b === btn)));
+  }));
   angSl.addEventListener('input', () => {
     G = geom(parseInt(angSl.value, 10));
     $('angOut').textContent = `${G.deg}°`;
