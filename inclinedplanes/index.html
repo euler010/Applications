@@ -344,7 +344,8 @@
     .friction-sliders { display: flex; flex-direction: column; justify-content: center; gap: 0.625rem; min-width: 0; }
 
     /* ---------- App switcher ---------- */
-    #appHeaderRow { min-height: 3rem; display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; }
+    /* 10px above the tabs; 4px below plus the content's 6px top padding = 10px below */
+    #appHeaderRow { padding-top: 10px; padding-bottom: 4px; display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; }
     .app-tabs { flex-shrink: 0; }
     #dropView { height: calc(var(--app-vh, 100vh) - var(--app-header-h, 57px)); }
     #dropView[hidden] { display: none; }
@@ -443,7 +444,7 @@
     html.phone.land #phoneLayout { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 10px; align-items: start; }
     html.phone.land #phoneSide { overflow-y: auto; gap: 10px; padding-right: 2px; }
     html.phone.land #inclineView { padding: 8px 10px; }
-    html.phone.land #appHeaderRow { flex-wrap: nowrap; padding-top: 4px; padding-bottom: 4px; }
+    html.phone.land #appHeaderRow { flex-wrap: nowrap; padding-top: 8px; padding-bottom: 0; } /* 8px above the tabs, 8px below */
     html.phone.land #appSub { display: none; }
     html.phone.land #appTitle { font-size: 1.0625rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
