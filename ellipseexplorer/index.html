@@ -319,7 +319,7 @@ canvas { display: block; width: 100%; height: 100%; touch-action: none; }
     rx: DEFAULTS.rx, ry: DEFAULTS.ry, t: DEFAULTS.t,
     string: false, tri: false, anim: false, grid: false, ecc: false,
     trace: [], drag: null, hover: null,
-    W: 0, H: 0, s: 30, maxX: 6, maxY: 6
+    W: 0, H: 0, s: 30, ptr: null
   };
   let colors = {};
   let dirty = true;
@@ -386,12 +386,32 @@ canvas { display: block; width: 100%; height: 100%; touch-action: none; }
     cv.width = Math.round(r.width * dpr);
     cv.height = Math.round(r.height * dpr);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    S.s = Math.min(S.W / 19, S.H / 13);
-    S.maxX = S.W / 2 / S.s - 0.4;
-    S.maxY = S.H / 2 / S.s - 0.4;
-    S.rx = clamp(S.rx, MIN, S.maxX);
-    S.ry = clamp(S.ry, MIN, S.maxY);
+    S.s = fitScale();        // jump straight to the fitted view on load or resize
     dirty = true;
+  }
+
+  // ----- auto-zoom -----
+  // Pixels per unit that keep the whole ellipse in view with a cushion of PAD units
+  // (and at least PAD_PX pixels) on every side. One scale for both axes, so a unit
+  // on x is always the same length as a unit on y.
+  const PAD = 1.5, PAD_PX = 40, MAXR = 60;
+  function fitScale() {
+    const hw = S.W / 2, hh = S.H / 2;
+    return Math.min(
+      hw / (S.rx + PAD), (hw - PAD_PX) / S.rx,
+      hh / (S.ry + PAD), (hh - PAD_PX) / S.ry
+    );
+  }
+  const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
+  // Ease the view toward the fitted scale. While a point is being dragged the view only
+  // zooms out (so the ellipse never runs off screen); it zooms back in after release.
+  function stepZoom(dt) {
+    const target = fitScale();
+    if (S.drag && target >= S.s) return false;
+    if (Math.abs(target - S.s) < 0.002 * S.s) { if (target !== S.s) { S.s = target; return true; } return false; }
+    const k = reduceMotion.matches ? 1 : 1 - Math.exp(-dt * 7);
+    S.s += (target - S.s) * k;
+    return true;
   }
 
   // ----- drawing -----
@@ -407,28 +427,34 @@ canvas { display: block; width: 100%; height: 100%; touch-action: none; }
     const { W, H, s } = S;
     const cx = W / 2, cy = H / 2;
     ctx.fillStyle = colors.surface; ctx.fillRect(0, 0, W, H);
-    const nx = Math.ceil(cx / s), ny = Math.ceil(cy / s);
+    // pick a tick spacing (0.5, 1, 2, 5, 10, 20, ...) that keeps labels about 30px or more apart
+    const steps = [0.5, 1, 2, 5, 10, 20, 50, 100];
+    const step = steps.find(v => v * s >= 30) || 100;
+    const major = step * (step === 2 || step === 20 ? 5 : step === 0.5 ? 2 : 5);
+    const tickPx = step * s;
+    const nx = Math.ceil(cx / tickPx), ny = Math.ceil(cy / tickPx);
+    const isMajor = i => Math.abs((i * step) / major - Math.round((i * step) / major)) < 1e-6;
     ctx.lineWidth = 1;
     if (S.grid) {
       for (let i = -nx; i <= nx; i++) {
-        const x = Math.round(cx + i * s) + 0.5;
-        ctx.strokeStyle = i % 5 === 0 ? colors.gridStrong : colors.grid;
+        const x = Math.round(cx + i * tickPx) + 0.5;
+        ctx.strokeStyle = isMajor(i) ? colors.gridStrong : colors.grid;
         ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke();
       }
       for (let j = -ny; j <= ny; j++) {
-        const y = Math.round(cy + j * s) + 0.5;
-        ctx.strokeStyle = j % 5 === 0 ? colors.gridStrong : colors.grid;
+        const y = Math.round(cy + j * tickPx) + 0.5;
+        ctx.strokeStyle = isMajor(j) ? colors.gridStrong : colors.grid;
         ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke();
       }
     } else {
       // small tick marks on the axes when the grid is hidden
       ctx.strokeStyle = colors.axis;
       for (let i = -nx; i <= nx; i++) {
-        const x = Math.round(cx + i * s) + 0.5;
+        const x = Math.round(cx + i * tickPx) + 0.5;
         ctx.beginPath(); ctx.moveTo(x, cy - 3); ctx.lineTo(x, cy + 3); ctx.stroke();
       }
       for (let j = -ny; j <= ny; j++) {
-        const y = Math.round(cy + j * s) + 0.5;
+        const y = Math.round(cy + j * tickPx) + 0.5;
         ctx.beginPath(); ctx.moveTo(cx - 3, y); ctx.lineTo(cx + 3, y); ctx.stroke();
       }
     }
@@ -437,22 +463,22 @@ canvas { display: block; width: 100%; height: 100%; touch-action: none; }
     ctx.beginPath(); ctx.moveTo(0, Math.round(cy) + 0.5); ctx.lineTo(W, Math.round(cy) + 0.5); ctx.stroke();
     ctx.beginPath(); ctx.moveTo(Math.round(cx) + 0.5, 0); ctx.lineTo(Math.round(cx) + 0.5, H); ctx.stroke();
     // tick numbers
-    const step = s < 26 ? 2 : 1;
+    const fmt = v => String(+(v).toFixed(1)).replace('-', '−');
     ctx.font = `400 10.5px ${colors.mono}`;
     ctx.fillStyle = colors.muted;
     ctx.textAlign = 'center'; ctx.textBaseline = 'top';
     for (let i = -nx; i <= nx; i++) {
-      if (i === 0 || i % step) continue;
-      const x = cx + i * s;
-      if (x < 10 || x > W - 10) continue;
-      ctx.fillText(String(i).replace('-', '−'), x, cy + 4);
+      if (i === 0) continue;
+      const x = cx + i * tickPx;
+      if (x < 12 || x > W - 26) continue;
+      ctx.fillText(fmt(i * step), x, cy + 4);
     }
     ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
     for (let j = -ny; j <= ny; j++) {
-      if (j === 0 || j % step) continue;
-      const y = cy - j * s;
-      if (y < 8 || y > H - 8) continue;
-      ctx.fillText(String(j).replace('-', '−'), cx - 5, y);
+      if (j === 0) continue;
+      const y = cy - j * tickPx;
+      if (y < 22 || y > H - 8) continue;
+      ctx.fillText(fmt(j * step), cx - 5, y);
     }
     ctx.textAlign = 'right'; ctx.textBaseline = 'top';
     ctx.font = `italic 13px ${colors.body}`;
@@ -701,11 +727,17 @@ canvas { display: block; width: 100%; height: 100%; touch-action: none; }
       cv.style.cursor = h ? 'grab' : 'default';
       return;
     }
+    // keep the pointer inside the drawing so dragging off the edge can't grow the ellipse without limit
+    S.ptr = [clamp(px, 0, S.W), clamp(py, 0, S.H)];
+    applyDrag(...S.ptr);
+  });
+
+  function applyDrag(px, py) {
     const [ux, uy] = toUnits(px, py);
     const k = S.drag.kind;
     let shapeChanged = false;
-    if (k === 'hx') { S.rx = clamp(Math.abs(ux), MIN, S.maxX); shapeChanged = true; }
-    else if (k === 'hy') { S.ry = clamp(Math.abs(uy), MIN, S.maxY); shapeChanged = true; }
+    if (k === 'hx') { S.rx = clamp(Math.abs(ux), MIN, MAXR); shapeChanged = true; }
+    else if (k === 'hy') { S.ry = clamp(Math.abs(uy), MIN, MAXR); shapeChanged = true; }
     else if (k === 'f') {
       if (horiz()) {
         let c = clamp(Math.abs(ux), 0, Math.sqrt(S.rx * S.rx - MIN * MIN));
@@ -725,11 +757,11 @@ canvas { display: block; width: 100%; height: 100%; touch-action: none; }
     S.drag = handles().find(h => h.id === S.drag.id) || S.drag;
     setHint(S.drag);
     dirty = true;
-  });
+  }
 
   const endDrag = () => {
     if (!S.drag) return;
-    S.drag = null; cv.style.cursor = 'default'; setHint(null); dirty = true;
+    S.drag = null; S.ptr = null; cv.style.cursor = 'default'; setHint(null); dirty = true;
   };
   cv.addEventListener('pointerup', endDrag);
   cv.addEventListener('pointercancel', endDrag);
@@ -767,7 +799,7 @@ canvas { display: block; width: 100%; height: 100%; touch-action: none; }
   });
   $('gridToggle').addEventListener('change', e => { S.grid = e.target.checked; dirty = true; });
   $('resetBtn').addEventListener('click', () => {
-    S.rx = clamp(DEFAULTS.rx, MIN, S.maxX); S.ry = clamp(DEFAULTS.ry, MIN, S.maxY); S.t = DEFAULTS.t;
+    S.rx = DEFAULTS.rx; S.ry = DEFAULTS.ry; S.t = DEFAULTS.t;
     S.trace = []; stopAnim(); setHint(null); dirty = true;
   });
 
@@ -780,6 +812,11 @@ canvas { display: block; width: 100%; height: 100%; touch-action: none; }
       const p = pointP();
       S.trace.push(p);
       if (S.trace.length > 2000) S.trace.shift();
+      dirty = true;
+    }
+    if (S.W && stepZoom(dt)) {
+      // while dragging, keep the grabbed point under the pointer as the view zooms out
+      if (S.drag && S.ptr) applyDrag(...S.ptr);
       dirty = true;
     }
     if (dirty) { draw(); updateReadout(); dirty = false; }
