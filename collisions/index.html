@@ -1,0 +1,623 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Collisions and Conservation of Momentum</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#f5f6f8; --card:#ffffff; --ink:#1d2433; --muted:#5d6678; --line:#dde1e8;
+    --blue:#2563eb; --orange:#ea7a12; --green:#16a34a; --red:#d63c3c;
+  }
+  /* Everything is sized in rem, and rem grows with the screen, so the app fills a SmartBoard or 4K monitor */
+  html{font-size:clamp(13px, 0.45vw + 8px, 30px)}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:"Inter",system-ui,sans-serif}
+  .wrap{max-width:110rem;margin:0 auto;padding:1rem 1.3rem 1.6rem}
+  header{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.8rem;margin-bottom:.8rem}
+  h1{margin:0;font-size:1.3rem;letter-spacing:.2px}
+  .controls{display:flex;flex-wrap:wrap;gap:.6rem;align-items:center}
+  button{font:inherit;font-size:.95rem;font-weight:600;padding:.5rem 1.1rem;border-radius:.6rem;cursor:pointer;
+         border:1px solid var(--line);background:#fff;color:var(--ink);transition:background .15s,border-color .15s}
+  button:hover{border-color:#b9c0cc}
+  button.primary{background:var(--blue);border-color:var(--blue);color:#fff}
+  button.primary:hover{background:#1d4fd0}
+  #play{width:7.4rem;text-align:center}
+  .seg{display:flex;border:1px solid var(--line);border-radius:999px;overflow:hidden;background:#fff}
+  .seg button{border:0;border-radius:0;padding:.38rem .9rem;font-size:.88rem;color:var(--muted);background:#fff}
+  .seg button + button{border-left:1px solid var(--line)}
+  .seg button.on{background:var(--ink);color:#fff}
+  .tabs button{font-size:1rem;padding:.45rem 1.4rem}
+
+  .layout{display:grid;grid-template-columns:minmax(0,1fr) 21rem;gap:1rem;align-items:start}
+  @media (max-width:860px){.layout{grid-template-columns:1fr}}
+  .stack{display:flex;flex-direction:column;gap:1rem;min-width:0}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:.8rem;overflow:hidden;box-shadow:0 1px 2px rgba(0,0,0,.04)}
+  .card-h{display:flex;justify-content:space-between;align-items:center;gap:.5rem;min-height:2.7rem;
+          padding:.5rem .9rem;border-bottom:1px solid var(--line);font-weight:600;font-size:.98rem}
+  .pill{font-weight:500;font-size:.8rem;color:var(--muted);background:#eef1f6;border-radius:999px;padding:.2rem .6rem;white-space:nowrap}
+  .cv{position:relative;width:100%}
+  .cv.sim1d{aspect-ratio:16/5} .cv.sim2d{aspect-ratio:16/9.4} .cv.graph{aspect-ratio:16/5.4}
+  canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+
+  .side{padding:.9rem 1rem 1rem;display:flex;flex-direction:column;gap:1rem}
+  .group h3{margin:0 0 .5rem;font-size:.8rem;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+  .types{display:flex;flex-direction:column;gap:.4rem}
+  .types button{text-align:left;font-size:.92rem;padding:.5rem .8rem;display:flex;flex-direction:column;gap:.1rem}
+  .types button small{font-weight:500;color:var(--muted);font-size:.78rem}
+  .types button.on{background:var(--ink);border-color:var(--ink);color:#fff}
+  .types button.on small{color:#c9cfda}
+  .sl{display:flex;flex-direction:column;gap:.15rem;margin-bottom:.55rem}
+  .sl .row{display:flex;justify-content:space-between;font-size:.9rem}
+  .sl .row span:first-child{color:var(--muted)}
+  .sl .row b{font-variant-numeric:tabular-nums}
+  .sl input{width:100%;margin:.25rem 0;height:1.2rem}
+  .sl.c1 input{accent-color:var(--blue)} .sl.c2 input{accent-color:var(--orange)} .sl.c0 input{accent-color:var(--ink)}
+  .sl.c1 .row b{color:var(--blue)} .sl.c2 .row b{color:var(--orange)}
+  .toggles{display:flex;flex-wrap:wrap;gap:.4rem}
+  .toggles button{font-size:.85rem;padding:.35rem .8rem;border-radius:999px}
+  .toggles button[aria-pressed="true"]{background:var(--green);border-color:var(--green);color:#fff}
+  .hidden{display:none !important}
+
+  table.ro{width:100%;border-collapse:collapse;font-size:.92rem;font-variant-numeric:tabular-nums}
+  table.ro th,table.ro td{padding:.42rem .9rem;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+  table.ro th:first-child,table.ro td:first-child{text-align:left}
+  table.ro th{font-size:.8rem;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.05em}
+  table.ro tr:last-child td{border-bottom:0}
+  @media (max-width:600px){table.ro{font-size:.8rem} table.ro th,table.ro td{padding:.35rem .45rem}}
+  table.ro td.k1{color:var(--blue)} table.ro td.k2{color:var(--orange)}
+  table.ro tr.total td{font-weight:700}
+  .about{background:var(--card);border:1px solid var(--line);border-radius:.7rem;padding:.8rem 1rem;font-size:.92rem;line-height:1.55}
+  .about h2{font-size:1rem;margin:0 0 .3rem}
+  .about p{margin:.25rem 0}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <h1>Collisions and Conservation of Momentum</h1>
+  <div class="controls">
+    <div class="seg tabs" id="tabs" role="tablist">
+      <button data-mode="1d" class="on">1D</button><button data-mode="2d">2D</button>
+    </div>
+    <button id="reset">↺ Reset</button>
+    <button id="play" class="primary">▶ Play</button>
+    <div class="seg" id="speedSel" title="Playback speed">
+      <button data-x="0.25">¼×</button><button data-x="0.5">½×</button><button data-x="1" class="on">1×</button>
+    </div>
+  </div>
+</header>
+
+<div class="layout">
+  <div class="stack">
+    <section class="card">
+      <div class="card-h"><span id="simTitle">Two carts on a frictionless track</span><span class="pill" id="tPill">t = 0.00 s</span></div>
+      <div class="cv sim1d" id="simBox"><canvas id="sim"></canvas></div>
+    </section>
+    <section class="card">
+      <div class="card-h"><span id="graphTitle">Momentum and kinetic energy</span><span class="pill" id="statusPill">Before the collision</span></div>
+      <div class="cv graph"><canvas id="graph"></canvas></div>
+    </section>
+    <section class="card">
+      <div style="overflow-x:auto"><table class="ro">
+        <thead><tr><th>Quantity</th><th>Before</th><th>After</th><th>Change</th></tr></thead>
+        <tbody id="roBody"></tbody>
+      </table></div>
+    </section>
+  </div>
+
+  <aside class="card side">
+    <div class="group">
+      <h3>Collision type</h3>
+      <div class="types" id="types">
+        <button data-type="elastic" class="on">Elastic<small>Bounce apart, no kinetic energy lost</small></button>
+        <button data-type="inelastic">Inelastic<small>Bounce apart, some kinetic energy lost</small></button>
+        <button data-type="perfect">Completely Inelastic<small>Stick together, most kinetic energy lost</small></button>
+      </div>
+      <div class="sl c0 hidden" id="eBox" style="margin-top:.7rem">
+        <div class="row"><span>Coefficient of restitution</span><b id="eVal">e = 0.50</b></div>
+        <input type="range" id="eRange" min="0.05" max="0.95" step="0.05" value="0.5">
+      </div>
+    </div>
+    <div class="group">
+      <h3>Objects</h3>
+      <div id="sliders"></div>
+    </div>
+    <div class="group">
+      <h3>Show</h3>
+      <div class="toggles">
+        <button id="tVel" aria-pressed="true">Velocity vectors</button>
+        <button id="tCM" aria-pressed="false">Center of mass</button>
+        <button id="tTrail" aria-pressed="true" class="hidden">Trails</button>
+      </div>
+    </div>
+  </aside>
+</div>
+
+<section class="about" style="margin-top:1rem">
+  <h2>Momentum is conserved in every collision</h2>
+  <p>With no outside forces, the total momentum <b>Σp = m₁v₁ + m₂v₂</b> is the same before and after any collision.
+  What changes between collision types is the kinetic energy. In an <b>elastic</b> collision, total kinetic energy is
+  also conserved. In an <b>inelastic</b> collision, the objects bounce apart but some kinetic energy becomes heat, sound
+  and deformation. In a <b>completely inelastic</b> collision, the objects stick and move together, and the greatest
+  possible amount of kinetic energy is lost. The center of mass keeps moving at the same constant velocity in all three.</p>
+</section>
+</div>
+
+<script>
+(() => {
+const $ = id => document.getElementById(id);
+const C1 = '#2563eb', C2 = '#ea7a12', INK = '#1d2433', MUTED = '#5d6678', GREEN = '#16a34a', LINE = '#dde1e8';
+
+/* ---------------- state ---------------- */
+const params = {
+  '1d': { m1: 2, v1: 3, m2: 1, v2: 0 },
+  '2d': { m1: 1, v1: 3, m2: 1, v2: 0, b: 0.5 }
+};
+const sliderDefs = {
+  '1d': [
+    { k: 'm1', label: 'Mass m₁', min: 0.5, max: 5, step: 0.1, unit: 'kg', d: 1, c: 1 },
+    { k: 'v1', label: 'Initial velocity v₁', min: -6, max: 6, step: 0.1, unit: 'm/s', d: 1, c: 1 },
+    { k: 'm2', label: 'Mass m₂', min: 0.5, max: 5, step: 0.1, unit: 'kg', d: 1, c: 2 },
+    { k: 'v2', label: 'Initial velocity v₂', min: -6, max: 6, step: 0.1, unit: 'm/s', d: 1, c: 2 }
+  ],
+  '2d': [
+    { k: 'm1', label: 'Mass m₁', min: 0.5, max: 5, step: 0.1, unit: 'kg', d: 1, c: 1 },
+    { k: 'v1', label: 'Initial speed v₁ (→)', min: 0.5, max: 6, step: 0.1, unit: 'm/s', d: 1, c: 1 },
+    { k: 'm2', label: 'Mass m₂', min: 0.5, max: 5, step: 0.1, unit: 'kg', d: 1, c: 2 },
+    { k: 'v2', label: 'Initial velocity v₂ (along x)', min: -3, max: 3, step: 0.1, unit: 'm/s', d: 1, c: 2 },
+    { k: 'b', label: 'Aim offset (how off-center)', min: -1.5, max: 1.5, step: 0.05, unit: 'm', d: 2, c: 0 }
+  ]
+};
+let mode = '1d', type = 'elastic', eIn = 0.5, speed = 1;
+let running = false, showVel = true, showCM = false, showTrail = true;
+let sim, before, after, flash = 0;
+
+const restitution = () => type === 'elastic' ? 1 : type === 'inelastic' ? eIn : 0;
+
+/* ---------------- physics ---------------- */
+const cartW = m => 0.55 + 0.17 * m;              // cart length (m) grows with mass
+const puckR = m => 0.08 + 0.32 * Math.sqrt(m);   // puck radius (m) grows with mass
+
+function makeSim() {
+  const p = params[mode];
+  if (mode === '1d') return {
+    kind: '1d', t: 0, L: 12, collided: false, stuck: false, tc: null,
+    b: [{ m: p.m1, x: 3, y: 0, vx: p.v1, vy: 0, w: cartW(p.m1) }, { m: p.m2, x: 9, y: 0, vx: p.v2, vy: 0, w: cartW(p.m2) }],
+    cmTrail: []
+  };
+  return {
+    kind: '2d', t: 0, W: 10, H: 6, collided: false, stuck: false, tc: null,
+    b: [{ m: p.m1, x: 1.3, y: 3 + p.b, vx: p.v1, vy: 0, r: puckR(p.m1), trail: [] },
+        { m: p.m2, x: 5.5, y: 3, vx: p.v2, vy: 0, r: puckR(p.m2), trail: [] }],
+    cmTrail: []
+  };
+}
+
+function collide(s) {
+  const [a, b] = s.b;
+  let nx = 1, ny = 0;
+  if (s.kind === '2d') { const dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy) || 1; nx = dx / d; ny = dy / d; }
+  if (type === 'perfect') {
+    const M = a.m + b.m, vx = (a.m * a.vx + b.m * b.vx) / M, vy = (a.m * a.vy + b.m * b.vy) / M;
+    a.vx = b.vx = vx; a.vy = b.vy = vy; s.stuck = true;
+  } else {
+    const vn = (a.vx - b.vx) * nx + (a.vy - b.vy) * ny;          // closing speed along the line of centers
+    const J = (1 + restitution()) * vn / (1 / a.m + 1 / b.m);      // impulse magnitude
+    a.vx -= J / a.m * nx; a.vy -= J / a.m * ny;
+    b.vx += J / b.m * nx; b.vy += J / b.m * ny;
+  }
+  s.collided = true; s.tc = s.t;
+}
+
+function step(s, dt) {
+  const [a, b] = s.b;
+  for (const o of s.b) { o.x += o.vx * dt; o.y += o.vy * dt; }
+  if (!s.collided) {
+    if (s.kind === '1d') {
+      if (b.x - a.x <= (a.w + b.w) / 2 && a.vx > b.vx) collide(s);
+    } else {
+      const dx = b.x - a.x, dy = b.y - a.y;
+      if (Math.hypot(dx, dy) <= a.r + b.r && (a.vx - b.vx) * dx + (a.vy - b.vy) * dy > 0) collide(s);
+    }
+  }
+  s.t += dt;
+}
+
+function isDone(s) {
+  if (s.t > 30) return true;
+  const out = o => s.kind === '1d' ? (o.x < -1.5 || o.x > s.L + 1.5)
+                                   : (o.x < -1 || o.x > s.W + 1 || o.y < -1 || o.y > s.H + 1);
+  if (s.b.every(out)) return true;
+  // nothing more can happen: no collision possible and nothing moving
+  return s.b.every(o => o.vx === 0 && o.vy === 0);
+}
+
+function quantities(s) {
+  const [a, b] = s.b;
+  const p1 = { x: a.m * a.vx, y: a.m * a.vy }, p2 = { x: b.m * b.vx, y: b.m * b.vy };
+  const K1 = 0.5 * a.m * (a.vx * a.vx + a.vy * a.vy), K2 = 0.5 * b.m * (b.vx * b.vx + b.vy * b.vy);
+  return { v1: { x: a.vx, y: a.vy }, v2: { x: b.vx, y: b.vy }, p1, p2, P: { x: p1.x + p2.x, y: p1.y + p2.y }, K1, K2, K: K1 + K2 };
+}
+
+// Run a copy of the simulation ahead of time to learn the after-collision values (used for graph scales)
+function predict() {
+  const s = makeSim();
+  for (let i = 0; i < 40000 && !s.collided && !isDone(s); i++) step(s, 0.001);
+  return s.collided ? quantities(s) : null;
+}
+
+/* ---------------- canvases ---------------- */
+const simC = $('sim'), graphC = $('graph');
+const sctx = simC.getContext('2d'), gctx = graphC.getContext('2d');
+function fit(c, ctx) {
+  const dpr = window.devicePixelRatio || 1, r = c.getBoundingClientRect();
+  c.width = Math.round(r.width * dpr); c.height = Math.round(r.height * dpr);
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  return { W: r.width, H: r.height };
+}
+let SD = { W: 1, H: 1 }, GD = { W: 1, H: 1 };
+const ro = new ResizeObserver(() => { SD = fit(simC, sctx); GD = fit(graphC, gctx); draw(); });
+ro.observe(simC); ro.observe(graphC);
+
+function arrow(ctx, x1, y1, x2, y2, color, lw, head) {
+  const dx = x2 - x1, dy = y2 - y1, L = Math.hypot(dx, dy);
+  if (L < 1) return;
+  const h = Math.min(head, L * 0.6), ux = dx / L, uy = dy / L;
+  ctx.strokeStyle = ctx.fillStyle = color; ctx.lineWidth = lw; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2 - ux * h * 0.8, y2 - uy * h * 0.8); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(x2, y2);
+  ctx.lineTo(x2 - ux * h - uy * h * 0.5, y2 - uy * h + ux * h * 0.5);
+  ctx.lineTo(x2 - ux * h + uy * h * 0.5, y2 - uy * h - ux * h * 0.5);
+  ctx.closePath(); ctx.fill();
+}
+function rrect(ctx, x, y, w, h, r) {
+  ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
+}
+const font = (px, w = 600) => `${w} ${px}px Inter, system-ui, sans-serif`;
+const f1 = (x, d = 2) => { const v = Math.abs(x) < 0.5 * Math.pow(10, -d) ? 0 : x; return v.toFixed(d); };
+const sgn = (x, d = 2) => { const s = f1(x, d); return (parseFloat(s) > 0 ? '+' : '') + s; };
+
+/* ---------------- 1D drawing ---------------- */
+function draw1D() {
+  const { W, H } = SD, ctx = sctx, s = sim;
+  ctx.clearRect(0, 0, W, H);
+  const fs = Math.max(11, W / 68), mx = W * 0.04, sx = (W - 2 * mx) / s.L, X = x => mx + x * sx;
+  const ground = H * 0.7;
+
+  // track and ruler
+  ctx.fillStyle = '#e9edf3'; ctx.fillRect(0, ground, W, H - ground);
+  ctx.strokeStyle = '#9aa3b2'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(0, ground); ctx.lineTo(W, ground); ctx.stroke();
+  ctx.fillStyle = MUTED; ctx.font = font(fs * 0.8, 500); ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+  ctx.strokeStyle = '#b8c0cc'; ctx.lineWidth = 1;
+  for (let i = 0; i <= s.L; i++) {
+    const big = i % 2 === 0; ctx.beginPath(); ctx.moveTo(X(i), ground); ctx.lineTo(X(i), ground + (big ? fs * 0.7 : fs * 0.4)); ctx.stroke();
+    if (big) ctx.fillText(i + ' m', X(i), ground + fs * 0.85);
+  }
+
+  // center of mass
+  const [a, b] = s.b, M = a.m + b.m, xcm = (a.m * a.x + b.m * b.x) / M;
+  if (showCM) {
+    const cx = X(xcm), y = ground + fs * 2.2;
+    ctx.fillStyle = GREEN; ctx.beginPath(); ctx.moveTo(cx, y - fs * 0.55); ctx.lineTo(cx - fs * 0.5, y + fs * 0.3); ctx.lineTo(cx + fs * 0.5, y + fs * 0.3); ctx.closePath(); ctx.fill();
+    ctx.font = font(fs * 0.85); ctx.textBaseline = 'middle'; ctx.textAlign = 'left';
+    const vcm = (a.m * a.vx + b.m * b.vx) / M;
+    ctx.fillText(`CM  v = ${f1(vcm)} m/s`, cx + fs * 0.8, y);
+    ctx.setLineDash([4, 4]); ctx.strokeStyle = GREEN; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.moveTo(cx, y - fs * 0.6); ctx.lineTo(cx, ground - H * 0.5); ctx.stroke(); ctx.setLineDash([]);
+  }
+
+  // carts
+  s.b.forEach((o, i) => {
+    const col = i === 0 ? C1 : C2, w = o.w * sx, h = (0.42 + 0.05 * o.m) * sx, wr = Math.max(4, sx * 0.09);
+    const x0 = X(o.x) - w / 2, y0 = ground - wr * 2 - h;
+    ctx.fillStyle = col; rrect(ctx, x0, y0, w, h, Math.min(8, h * 0.2)); ctx.fill();
+    // bumper style on the facing ends shows the collision type
+    const bx = i === 0 ? x0 + w - wr * 0.9 : x0 - wr * 0.1, bw = wr;
+    if (type === 'perfect') {             // velcro
+      ctx.fillStyle = '#3a3f4b'; ctx.fillRect(bx, y0 + h * 0.15, bw, h * 0.7);
+      ctx.strokeStyle = '#8a92a3'; ctx.lineWidth = 1;
+      for (let k = 0; k < 6; k++) { const yy = y0 + h * 0.15 + k * h * 0.7 / 6; ctx.beginPath(); ctx.moveTo(bx, yy); ctx.lineTo(bx + bw, yy + h * 0.06); ctx.stroke(); }
+    } else if (type === 'elastic') {      // magnets / spring
+      ctx.fillStyle = '#d9dde4'; ctx.fillRect(bx, y0 + h * 0.2, bw, h * 0.6);
+      ctx.strokeStyle = '#6b7385'; ctx.lineWidth = 1.5; ctx.beginPath();
+      for (let k = 0; k <= 6; k++) { const yy = y0 + h * 0.22 + k * h * 0.56 / 6; ctx.lineTo(bx + (k % 2 ? bw * 0.85 : bw * 0.15), yy); } ctx.stroke();
+    } else {                               // clay-like pad
+      ctx.fillStyle = '#c9a27a'; rrect(ctx, bx, y0 + h * 0.2, bw, h * 0.6, bw * 0.4); ctx.fill();
+    }
+    ctx.fillStyle = '#2b3040';
+    [x0 + w * 0.25, x0 + w * 0.75].forEach(cx => { ctx.beginPath(); ctx.arc(cx, ground - wr, wr, 0, Math.PI * 2); ctx.fill(); });
+    ctx.fillStyle = '#fff'; ctx.font = font(Math.min(fs, h * 0.36)); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(`${f1(o.m, 1)} kg`, X(o.x), y0 + h / 2);
+
+    if (showVel) {
+      const ay = y0 - fs * 1.1, len = o.vx * sx * 0.45;
+      if (Math.abs(len) > 2) arrow(ctx, X(o.x), ay, X(o.x) + len, ay, col, Math.max(3, fs * 0.22), fs * 0.8);
+      ctx.fillStyle = col; ctx.font = font(fs * 0.9); ctx.textBaseline = 'bottom';
+      ctx.fillText(`v${i ? '₂' : '₁'} = ${f1(o.vx)} m/s`, X(o.x) + len / 2, ay - fs * 0.5);
+    }
+  });
+
+  if (flash > 0 && s.collided) {
+    const cx = X(s.stuck ? (a.x + a.w / 2) : (a.x + b.x) / 2), cy = ground - H * 0.2;
+    ctx.globalAlpha = Math.min(1, flash * 3); ctx.strokeStyle = '#f2b705'; ctx.lineWidth = 3;
+    for (let k = 0; k < 8; k++) { const t = k * Math.PI / 4; ctx.beginPath(); ctx.moveTo(cx + Math.cos(t) * fs * 0.8, cy + Math.sin(t) * fs * 0.8); ctx.lineTo(cx + Math.cos(t) * fs * 1.8, cy + Math.sin(t) * fs * 1.8); ctx.stroke(); }
+    ctx.globalAlpha = 1;
+  }
+}
+
+/* ---------------- 2D drawing ---------------- */
+function draw2D() {
+  const { W, H } = SD, ctx = sctx, s = sim;
+  ctx.clearRect(0, 0, W, H);
+  const fs = Math.max(11, W / 68), m = fs * 1.2;
+  const sc = Math.min((W - 2 * m) / s.W, (H - 2 * m) / s.H), ox = (W - sc * s.W) / 2, oy = (H - sc * s.H) / 2;
+  const X = x => ox + x * sc, Y = y => oy + (s.H - y) * sc;
+
+  // air table
+  ctx.fillStyle = '#eef3f9'; rrect(ctx, ox, oy, s.W * sc, s.H * sc, 10); ctx.fill();
+  ctx.strokeStyle = '#d5dde8'; ctx.lineWidth = 1;
+  for (let i = 1; i < s.W; i++) { ctx.beginPath(); ctx.moveTo(X(i), Y(0)); ctx.lineTo(X(i), Y(s.H)); ctx.stroke(); }
+  for (let j = 1; j < s.H; j++) { ctx.beginPath(); ctx.moveTo(X(0), Y(j)); ctx.lineTo(X(s.W), Y(j)); ctx.stroke(); }
+  ctx.fillStyle = '#c9d3e0';
+  for (let i = 0.5; i < s.W; i += 0.5) for (let j = 0.5; j < s.H; j += 0.5) { ctx.beginPath(); ctx.arc(X(i), Y(j), 1.2, 0, 7); ctx.fill(); }
+  ctx.strokeStyle = '#b6c2d3'; ctx.lineWidth = 2; rrect(ctx, ox, oy, s.W * sc, s.H * sc, 10); ctx.stroke();
+  ctx.save(); rrect(ctx, ox, oy, s.W * sc, s.H * sc, 10); ctx.clip();
+
+  // aim line before launch
+  if (s.t === 0) {
+    const a = s.b[0]; ctx.setLineDash([6, 6]); ctx.strokeStyle = 'rgba(37,99,235,.45)'; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.moveTo(X(a.x), Y(a.y)); ctx.lineTo(X(s.W), Y(a.y)); ctx.stroke(); ctx.setLineDash([]);
+  }
+  // trails
+  if (showTrail) s.b.forEach((o, i) => {
+    ctx.fillStyle = i ? 'rgba(234,122,18,.55)' : 'rgba(37,99,235,.55)';
+    o.trail.forEach(p => { ctx.beginPath(); ctx.arc(X(p[0]), Y(p[1]), Math.max(1.5, fs * 0.13), 0, 7); ctx.fill(); });
+  });
+  if (showCM) {
+    ctx.fillStyle = 'rgba(22,163,74,.6)';
+    s.cmTrail.forEach(p => { ctx.beginPath(); ctx.arc(X(p[0]), Y(p[1]), Math.max(1.5, fs * 0.12), 0, 7); ctx.fill(); });
+  }
+  // joined pucks
+  const [a, b] = s.b;
+  if (s.stuck) { ctx.strokeStyle = '#3a3f4b'; ctx.lineWidth = Math.max(4, sc * 0.12); ctx.beginPath(); ctx.moveTo(X(a.x), Y(a.y)); ctx.lineTo(X(b.x), Y(b.y)); ctx.stroke(); }
+  // pucks
+  s.b.forEach((o, i) => {
+    const col = i ? C2 : C1;
+    ctx.fillStyle = col; ctx.beginPath(); ctx.arc(X(o.x), Y(o.y), o.r * sc, 0, 7); ctx.fill();
+    ctx.strokeStyle = 'rgba(255,255,255,.55)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(X(o.x), Y(o.y), o.r * sc * 0.72, 0, 7); ctx.stroke();
+    ctx.fillStyle = '#fff'; ctx.font = font(Math.min(fs, o.r * sc * 0.6)); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(`${f1(o.m, 1)} kg`, X(o.x), Y(o.y));
+  });
+  if (showVel) s.b.forEach((o, i) => {
+    const col = i ? C2 : C1, k = sc * 0.4, sp = Math.hypot(o.vx, o.vy);
+    if (sp * k < 2) return;
+    const ux = o.vx / sp, uy = o.vy / sp, sx0 = X(o.x) + ux * o.r * sc, sy0 = Y(o.y) - uy * o.r * sc;
+    arrow(ctx, sx0, sy0, sx0 + o.vx * k, sy0 - o.vy * k, col, Math.max(3, fs * 0.22), fs * 0.8);
+    ctx.fillStyle = col; ctx.font = font(fs * 0.85); ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+    ctx.fillText(`${f1(sp)} m/s`, sx0 + o.vx * k + fs * 0.4, sy0 - o.vy * k + (o.vy >= 0 ? -fs * 0.6 : fs * 0.6));
+  });
+  if (showCM) {
+    const M = a.m + b.m, cx = X((a.m * a.x + b.m * b.x) / M), cy = Y((a.m * a.y + b.m * b.y) / M), r = fs * 0.55;
+    ctx.strokeStyle = GREEN; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(cx, cy, r, 0, 7); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(cx - r * 1.5, cy); ctx.lineTo(cx + r * 1.5, cy); ctx.moveTo(cx, cy - r * 1.5); ctx.lineTo(cx, cy + r * 1.5); ctx.stroke();
+    ctx.fillStyle = GREEN; ctx.font = font(fs * 0.8); ctx.textAlign = 'left'; ctx.textBaseline = 'bottom'; ctx.fillText('CM', cx + r, cy - r);
+  }
+  ctx.restore();
+}
+
+/* ---------------- graphs ---------------- */
+function barGroup(ctx, x, y, w, h, title, items, maxAbs, signed, unit, refLine, refLabel) {
+  const fs = Math.max(10, GD.W / 75);
+  ctx.fillStyle = INK; ctx.font = font(fs * 1.05); ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+  ctx.fillText(title, x + w / 2, y);
+  const top = y + fs * 2, bot = y + h - fs * 3.0, zero = signed ? (top + bot) / 2 : bot, span = signed ? (bot - top) / 2 : bot - top;
+  const n = items.length, slot = w / n, bw = Math.min(slot * 0.5, fs * 5);
+  ctx.strokeStyle = '#9aa3b2'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(x, zero); ctx.lineTo(x + w, zero); ctx.stroke();
+  items.forEach((it, i) => {
+    const cx = x + slot * (i + 0.5), hv = maxAbs > 0 ? it.v / maxAbs * span : 0;
+    if (it.ghost !== undefined) {   // outline = value before the collision
+      const hg = maxAbs > 0 ? it.ghost / maxAbs * span : 0;
+      ctx.setLineDash([4, 3]); ctx.strokeStyle = it.c; ctx.lineWidth = 1.5;
+      ctx.strokeRect(cx - bw / 2, Math.min(zero, zero - hg), bw, Math.abs(hg)); ctx.setLineDash([]);
+    }
+    ctx.fillStyle = it.c; ctx.globalAlpha = 0.85; ctx.fillRect(cx - bw / 2, Math.min(zero, zero - hv), bw, Math.abs(hv)); ctx.globalAlpha = 1;
+    ctx.fillStyle = it.c; ctx.font = font(fs * 0.95); ctx.textBaseline = 'top';
+    ctx.fillText(it.label, cx, bot + fs * 0.4);
+    ctx.font = font(fs * 0.85, 500); ctx.fillStyle = MUTED;
+    ctx.fillText(`${signed ? sgn(it.v) : f1(it.v)} ${unit}`, cx, bot + fs * 1.6);
+  });
+  if (refLine !== undefined && maxAbs > 0) {
+    const yy = zero - refLine / maxAbs * span;
+    ctx.setLineDash([6, 4]); ctx.strokeStyle = INK; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(x, yy); ctx.lineTo(x + w, yy); ctx.stroke(); ctx.setLineDash([]);
+    ctx.fillStyle = MUTED; ctx.font = font(fs * 0.8, 500); ctx.textAlign = 'right'; ctx.textBaseline = 'bottom'; ctx.fillText(refLabel, x + w, yy - 2);
+  }
+}
+
+function vecDiagram(ctx, x, y, w, h, title, q, scale) {
+  const fs = Math.max(10, GD.W / 75);
+  ctx.fillStyle = MUTED; ctx.font = font(fs * 0.95); ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+  ctx.fillText(title, x + w / 2, y);
+  if (!q) { ctx.fillStyle = MUTED; ctx.font = font(fs * 0.9, 500); ctx.textBaseline = 'middle'; ctx.fillText('No collision', x + w / 2, y + h / 2); return; }
+  const { k, ox, oy } = scale(x, y + fs * 1.8, w, h - fs * 1.8);
+  const P = (vx, vy) => [ox + vx * k, oy - vy * k], lw = Math.max(2.5, fs * 0.2), hd = fs * 0.75;
+  ctx.fillStyle = INK; ctx.beginPath(); ctx.arc(ox, oy, 3, 0, 7); ctx.fill();
+  const [ax, ay] = P(q.p1.x, q.p1.y), [bx, by] = P(q.p1.x + q.p2.x, q.p1.y + q.p2.y);
+  arrow(ctx, ox, oy, ax, ay, C1, lw, hd);
+  arrow(ctx, ax, ay, bx, by, C2, lw, hd);
+  ctx.setLineDash([6, 4]); arrow(ctx, ox, oy, bx, by, INK, lw * 0.8, hd); ctx.setLineDash([]);
+}
+
+function drawGraph() {
+  const { W, H } = GD, ctx = gctx;
+  ctx.clearRect(0, 0, W, H);
+  if (!before) return;
+  const now = quantities(sim), half = W / 2, pad = W * 0.03;
+  const Kmax = Math.max(before.K, 1e-9);
+
+  if (mode === '1d') {
+    const vals = [before.p1.x, before.p2.x, before.P.x].concat(after ? [after.p1.x, after.p2.x] : []);
+    const pm = Math.max(1e-9, ...vals.map(Math.abs));
+    barGroup(ctx, pad, H * 0.04, half - 2 * pad, H * 0.94, 'Momentum (kg·m/s)', [
+      { label: 'p₁', v: now.p1.x, c: C1, ghost: before.p1.x },
+      { label: 'p₂', v: now.p2.x, c: C2, ghost: before.p2.x },
+      { label: 'Σp', v: now.P.x, c: INK, ghost: before.P.x }], pm, true, '');
+  } else {
+    // shared scale for both momentum diagrams, fitted to every tip-to-tail point before and after
+    const pts = [[0, 0]];
+    [before, after].forEach(q => { if (q) pts.push([q.p1.x, q.p1.y], [q.P.x, q.P.y]); });
+    const xs = pts.map(p => p[0]), ys = pts.map(p => p[1]);
+    const minx = Math.min(...xs), maxx = Math.max(...xs), miny = Math.min(...ys), maxy = Math.max(...ys);
+    const scale = (x, y, w, h) => {
+      const m = Math.max(12, w * 0.1), k = Math.min((w - 2 * m) / Math.max(maxx - minx, 1e-9), (h - 2 * m) / Math.max(maxy - miny, 1e-9));
+      return { k, ox: x + w / 2 - (minx + maxx) / 2 * k, oy: y + h / 2 + (miny + maxy) / 2 * k };
+    };
+    const qw = (half - pad) / 2;
+    const fs = Math.max(10, W / 75);
+    ctx.fillStyle = INK; ctx.font = font(fs * 1.05); ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+    ctx.fillText('Momentum (kg·m/s)', half / 2, H * 0.04);
+    vecDiagram(ctx, pad / 2, H * 0.04 + fs * 1.6, qw, H * 0.82 - fs * 1.6, 'Before', before, scale);
+    vecDiagram(ctx, pad / 2 + qw, H * 0.04 + fs * 1.6, qw, H * 0.82 - fs * 1.6, sim.collided ? 'After' : 'Now', now, scale);
+    ctx.font = font(fs * 0.85, 600); ctx.textBaseline = 'middle'; ctx.textAlign = 'left';
+    let lx = pad, ly = H * 0.93;
+    [['p₁', C1], ['p₂', C2], ['Σp (dashed)', INK]].forEach(([t, c]) => {
+      ctx.fillStyle = c; ctx.fillRect(lx, ly - 2, fs * 1.4, 4); ctx.fillText(t, lx + fs * 1.8, ly); lx += ctx.measureText(t).width + fs * 3.4;
+    });
+  }
+  ctx.strokeStyle = LINE; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(half, H * 0.06); ctx.lineTo(half, H * 0.94); ctx.stroke();
+  barGroup(ctx, half + pad, H * 0.04, half - 2 * pad, H * 0.94, 'Kinetic energy (J)', [
+    { label: 'KE₁', v: now.K1, c: C1, ghost: before.K1 },
+    { label: 'KE₂', v: now.K2, c: C2, ghost: before.K2 },
+    { label: 'ΣKE', v: now.K, c: INK, ghost: before.K }], Kmax, false, 'J', before.K, 'starting total');
+}
+
+/* ---------------- readouts ---------------- */
+function readouts() {
+  const now = quantities(sim), A = sim.collided ? now : null;
+  const done = !running && isDone(sim) && !sim.collided;
+  const dash = done ? 'no collision' : '—';
+  const rows = [];
+  const row = (label, b, a, cls = '', unit = '', isVec = false, total = false, change = true) => {
+    const fa = a === null ? dash : a, ch = (a === null || !change) ? '' : (typeof b === 'number' ? sgn(a - b) + ' ' + unit : '');
+    rows.push(`<tr class="${total ? 'total' : ''}"><td class="${cls}">${label}</td><td>${typeof b === 'number' ? f1(b) + ' ' + unit : b}</td><td>${typeof fa === 'number' ? f1(fa) + ' ' + unit : fa}</td><td>${ch}</td></tr>`);
+  };
+  const polar = v => { const sp = Math.hypot(v.x, v.y); if (sp < 0.005) return '0.00 m/s'; return `${f1(sp)} m/s @ ${f1(Math.atan2(v.y, v.x) * 180 / Math.PI, 0)}°`; };
+  if (mode === '1d') {
+    row('Velocity v₁', before.v1.x, A && A.v1.x, 'k1', 'm/s');
+    row('Velocity v₂', before.v2.x, A && A.v2.x, 'k2', 'm/s');
+    row('Momentum p₁', before.p1.x, A && A.p1.x, 'k1', 'kg·m/s');
+    row('Momentum p₂', before.p2.x, A && A.p2.x, 'k2', 'kg·m/s');
+    row('Total momentum Σp', before.P.x, A && A.P.x, '', 'kg·m/s', false, true);
+  } else {
+    row('Velocity v₁', polar(before.v1), A ? polar(A.v1) : null, 'k1');
+    row('Velocity v₂', polar(before.v2), A ? polar(A.v2) : null, 'k2');
+    row('Total momentum Σpₓ', before.P.x, A && A.P.x, '', 'kg·m/s', false, true);
+    row('Total momentum Σp_y', before.P.y, A && A.P.y, '', 'kg·m/s', false, true);
+  }
+  row('Total kinetic energy ΣKE', before.K, A && A.K, '', 'J', false, true);
+  const lost = A ? (before.K > 1e-9 ? `${f1(100 * (before.K - A.K) / before.K, 1)} %` : '0 %') : null;
+  rows.push(`<tr><td>Kinetic energy lost</td><td></td><td>${lost === null ? dash : lost}</td><td></td></tr>`);
+  $('roBody').innerHTML = rows.join('');
+}
+
+/* ---------------- UI ---------------- */
+function buildSliders() {
+  const box = $('sliders'); box.innerHTML = '';
+  sliderDefs[mode].forEach(d => {
+    const wrap = document.createElement('div'); wrap.className = 'sl c' + d.c;
+    wrap.innerHTML = `<div class="row"><span>${d.label}</span><b></b></div><input type="range" min="${d.min}" max="${d.max}" step="${d.step}" value="${params[mode][d.k]}">`;
+    const inp = wrap.querySelector('input'), out = wrap.querySelector('b');
+    const show = () => out.textContent = `${(+inp.value).toFixed(d.d)} ${d.unit}`;
+    inp.addEventListener('input', () => { params[mode][d.k] = +inp.value; show(); reset(); });
+    show(); box.appendChild(wrap);
+  });
+}
+
+function setStatus() {
+  $('tPill').textContent = `t = ${sim.t.toFixed(2)} s`;
+  const st = sim.collided ? (sim.stuck ? 'After: stuck together' : 'After the collision') : (!running && isDone(sim) ? 'They never collided' : 'Before the collision');
+  $('statusPill').textContent = st;
+  const pb = $('play');
+  if (running) pb.textContent = '❚❚ Pause';
+  else if (sim.t > 0 && isDone(sim)) pb.textContent = '↻ Replay';
+  else pb.textContent = '▶ Play';
+}
+
+function reset() {
+  running = false; flash = 0;
+  sim = makeSim(); before = quantities(sim); after = predict();
+  draw();
+}
+
+function draw() {
+  if (!sim) return;
+  if (mode === '1d') draw1D(); else draw2D();
+  drawGraph(); readouts(); setStatus();
+}
+
+$('play').addEventListener('click', () => {
+  if (running) { running = false; setStatus(); return; }
+  if (sim.t > 0 && isDone(sim)) reset();
+  running = true; last = performance.now(); setStatus();
+});
+$('reset').addEventListener('click', reset);
+
+$('tabs').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b || b.dataset.mode === mode) return;
+  mode = b.dataset.mode;
+  [...$('tabs').children].forEach(x => x.classList.toggle('on', x === b));
+  $('simBox').className = 'cv ' + (mode === '1d' ? 'sim1d' : 'sim2d');
+  $('simTitle').textContent = mode === '1d' ? 'Two carts on a frictionless track' : 'Two pucks on an air table (top view)';
+  $('tTrail').classList.toggle('hidden', mode === '1d');
+  buildSliders(); reset();
+});
+$('types').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  type = b.dataset.type;
+  [...$('types').children].forEach(x => x.classList.toggle('on', x === b));
+  $('eBox').classList.toggle('hidden', type !== 'inelastic');
+  reset();
+});
+$('eRange').addEventListener('input', e => { eIn = +e.target.value; $('eVal').textContent = `e = ${eIn.toFixed(2)}`; reset(); });
+$('speedSel').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  speed = +b.dataset.x; [...$('speedSel').children].forEach(x => x.classList.toggle('on', x === b));
+});
+const toggle = (id, set) => $(id).addEventListener('click', () => {
+  const on = $(id).getAttribute('aria-pressed') !== 'true'; $(id).setAttribute('aria-pressed', on); set(on); draw();
+});
+toggle('tVel', v => showVel = v); toggle('tCM', v => showCM = v); toggle('tTrail', v => showTrail = v);
+
+/* ---------------- loop ---------------- */
+let last = performance.now(), trailClock = 0;
+function frame(now) {
+  const dtReal = Math.min(0.05, (now - last) / 1000); last = now;
+  if (running) {
+    let rem = dtReal * speed;
+    const wasCollided = sim.collided;
+    while (rem > 1e-9) { const h = Math.min(0.001, rem); step(sim, h); rem -= h; }
+    if (!wasCollided && sim.collided) flash = 0.5;
+    trailClock += dtReal * speed;
+    if (trailClock >= 0.06) {
+      trailClock = 0;
+      const [a, b] = sim.b, M = a.m + b.m;
+      sim.cmTrail.push([(a.m * a.x + b.m * b.x) / M, (a.m * a.y + b.m * b.y) / M]);
+      if (sim.kind === '2d') sim.b.forEach(o => o.trail.push([o.x, o.y]));
+    }
+    if (isDone(sim)) running = false;
+  }
+  if (flash > 0) flash = Math.max(0, flash - dtReal);
+  if (running || flash > 0) draw();
+  requestAnimationFrame(frame);
+}
+
+buildSliders(); reset();
+requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
