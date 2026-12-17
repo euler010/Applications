@@ -162,7 +162,7 @@ input[type=range]:disabled{opacity:.4;cursor:not-allowed}
   </div>
   <div style="margin-top:8px">
     <div class="lab">Starting spin (arms out) <b id="w0Val">1.0 rev/s</b></div>
-    <input id="w0" type="range" min="0.4" max="2" step="0.1" value="1.0">
+    <input id="w0" type="range" min="0.5" max="2" step="0.1" value="1.0">
   </div>
   <div class="hint">Shortcut: press <b>Space</b> to switch between Out and In.</div>
 
@@ -1138,8 +1138,8 @@ pivot.position.set(0, 0, 0);
 scene.remove(skater); pivot.add(skater);
 
 const tmpQ = new THREE.Quaternion();
-// ---------- Falling: if her spin drops below 0.3 rev/s she loses her balance and sits down on the ice ----------
-const ENABLE_FALL = true, FALL_W = 0.3 * 2 * Math.PI;
+// ---------- Falling: if her spin drops below 0.4 rev/s she loses her balance and sits down on the ice ----------
+const ENABLE_FALL = true, FALL_W = 0.4 * 2 * Math.PI;
 const SKATER_BASE_Y = skater.position.y;
 const legSStand = [legS.root.quaternion.clone(), legS.joint.quaternion.clone(), legS.end.quaternion.clone()];
 const sitPose = {   // directions in her own (leaned-back) frame: legs forward along the ice, hands on the ice behind her
