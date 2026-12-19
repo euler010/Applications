@@ -290,7 +290,8 @@
   function fit(c, ctx) {
     // Drawing coordinates are the canvas's layout size; the pixel buffer also counts the screen's
     // pixel ratio and any page scaling, so lines and text stay sharp at every size.
-    const k = (window.devicePixelRatio || 1) * uiScale, w = c.clientWidth, h = c.clientHeight;
+    const r = c.getBoundingClientRect();                // on-screen size, including any page scaling
+    const k = (window.devicePixelRatio || 1) * uiScale, w = r.width / uiScale, h = r.height / uiScale;
     c.width = Math.max(1, Math.round(w * k)); c.height = Math.max(1, Math.round(h * k));
     ctx.setTransform(k, 0, 0, k, 0, 0);
     return { w, h };
@@ -353,6 +354,12 @@
   const requestLayout = () => { if (layoutPending) return; layoutPending = true; requestAnimationFrame(() => { layoutPending = false; layoutApp(); }); };
   window.addEventListener('resize', requestLayout);
   window.addEventListener('orientationchange', requestLayout);
+  (function watchPixelRatio() {
+    if (!window.matchMedia) return;
+    const mq = matchMedia(`(resolution: ${window.devicePixelRatio || 1}dppx)`);
+    const onChange = () => { requestLayout(); watchPixelRatio(); };
+    mq.addEventListener ? mq.addEventListener('change', onChange, { once: true }) : mq.addListener(onChange);
+  })();
 
   const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
   const COL = { blue: css('--blue'), blueFill: css('--blueFill'), orange: css('--orange'), orangeFill: css('--orangeFill'),
@@ -461,7 +468,7 @@
       // fade out as the label nears the right edge of the graph
       const fade = Math.max(0, Math.min(1, (L + pw - 2 - (lx + tw)) / 70));
       if (fade > 0) {
-        c.save(); c.globalAlpha = fade;
+        c.save(); c.globalAlpha = fade * graphAlpha();
         c.lineWidth = 4; c.lineJoin = 'round'; c.strokeStyle = 'rgba(255,255,255,.85)'; c.strokeText(txt, lx, ly);
         c.fillStyle = COL.blue; c.fillText(txt, lx, ly);
         c.restore();
@@ -537,7 +544,7 @@
       const lx = X(T) + 8, ly = Math.max(Y(v) - 7, Tm + fs + 2);
       const fade = Math.max(0, Math.min(1, (L + pw - 2 - (lx + tw)) / 70));
       if (fade > 0) {
-        c.save(); c.globalAlpha = fade;
+        c.save(); c.globalAlpha = fade * graphAlpha();
         c.lineWidth = 4; c.lineJoin = 'round'; c.strokeStyle = 'rgba(255,255,255,.85)'; c.strokeText(txt, lx, ly);
         c.fillStyle = COL.green; c.fillText(txt, lx, ly);
         c.restore();
@@ -721,7 +728,8 @@
   $('ePlus').addEventListener('click', () => stepE(0.01));
   const avgBtn = $('avg');
   avgBtn.addEventListener('click', () => {
-    const newAvg = !showAvg; avgBtn.setAttribute('aria-pressed', newAvg);
+    const current = fade && !fade.reset ? fade.avg : showAvg;   // a press during the fade counts from the pending state
+    const newAvg = !current; avgBtn.setAttribute('aria-pressed', newAvg);
     setPlaying(false);
     const atStart = Math.abs(ballState(T).x - X_START) < 1e-6;   // ball already where a reset would put it
     if (atStart) { showAvg = newAvg; fade = null; normalStart(); setPlaying(false); }   // just clear the graph, no fade
