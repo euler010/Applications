@@ -154,7 +154,8 @@ h1 { font-family: var(--font-display); font-weight: 800; font-size: 18px; letter
   /* Bottom row, left to right: equation | spring constant */
   #pageSpring .rd { grid-template-columns: minmax(0, 1.2fr) minmax(220px, 0.8fr); }
   /* Spring and Energy: graph panel on the left spans both rows; spring above, slider below on the right */
-  #pageSpring.energy-mode { grid-template-rows: 1fr auto; }
+  #pageSpring.energy-mode { grid-template-rows: 1fr auto; }   /* row 1 is set in script to the Spring and Force height */
+  #pageSpring.energy-mode #graph { min-height: 0; }
   #pageSpring.energy-mode > .lower > .card:first-child { grid-column: 1; grid-row: 1 / 3; }
   #pageSpring.energy-mode .bench { grid-column: 2; grid-row: 1; }
   #pageSpring.energy-mode .rd { grid-column: 2; grid-row: 2; grid-template-columns: minmax(0, 1fr); }
@@ -509,14 +510,98 @@ button:focus-visible { outline: 2px solid var(--disp); outline-offset: 2px; }
 
   function drawGraph() {
     if (energyMode) {
-      // Force graph in the top 54%, energy bar graph underneath
+      // Energy vs. position graph in the top 54%, energy bar graph underneath
       const Hf = Math.round(gSize.h * 0.54);
       gctx.clearRect(0, 0, gSize.w, gSize.h);
-      drawForce(Hf, false);
+      drawEnergyX(Hf);
       drawBars(Hf, gSize.h - Hf);
       return;
     }
     view === 'force' ? drawForce() : drawFunctions();
+  }
+
+  // Energy vs. position: U_s(x) = 1/2 k x^2 (upward parabola), KE(x) = E - 1/2 k x^2 (downward parabola,
+  // drawn between the turning points x = +/-A where KE = 0), and the total energy E (horizontal line).
+  // Same energy scale as the bar graph below it.
+  function drawEnergyX(H) {
+    const { w } = gSize, h = H, ctx = gctx, FD = css('--font-data');
+    const pad = { l: 42, r: 14, t: 14, b: 34 };
+    const pw = w - pad.l - pad.r, ph = h - pad.t - pad.b;
+    const eMax = [0.5, 1, 2, 2.5, 5, 10, 15, 20, 25, 30, 40, 50].find(s => s >= 0.5 * state.k * X_MAX * X_MAX) || 50;
+    const X = x => pad.l + ((x + X_MAX) / (2 * X_MAX)) * pw;
+    const Y = e => pad.t + ph - Math.min(1.04, e / eMax) * ph;
+    const free = !state.friction && !state.dragging;
+    const v = free ? state.v : vEst;
+    const KE = 0.5 * MASS * v * v, U = 0.5 * state.k * state.x * state.x, E = KE + U;
+    const A = Math.min(X_MAX, Math.sqrt(2 * E / state.k));   // turning points
+
+    // Grid and axes
+    const step = eMax / 5;
+    ctx.font = '12px ' + FD; ctx.fillStyle = C.axis; ctx.lineWidth = 1; ctx.textAlign = 'right';   // axis numbers: 12 px
+    for (let i = 0; i <= 5; i++) {
+      const e = i * step;
+      ctx.strokeStyle = C.line; ctx.globalAlpha = i === 0 ? 1 : 0.6;
+      ctx.beginPath(); ctx.moveTo(pad.l, Y(e)); ctx.lineTo(pad.l + pw, Y(e)); ctx.stroke(); ctx.globalAlpha = 1;
+      ctx.fillText(e.toFixed(step < 1 ? 1 : 0), pad.l - 6, Y(e) + 5);
+    }
+    ctx.textAlign = 'center';
+    for (let i = -5; i <= 5; i++) {
+      const x = i / 10;
+      ctx.strokeStyle = C.line; ctx.beginPath(); ctx.moveTo(X(x), pad.t + ph); ctx.lineTo(X(x), pad.t + ph + 4); ctx.stroke();
+      if (i % 5 === 0 || pw > 340) ctx.fillText(x.toFixed(1), X(x), pad.t + ph + 17);
+    }
+    ctx.strokeStyle = C.muted; ctx.beginPath(); ctx.moveTo(X(0), pad.t); ctx.lineTo(X(0), pad.t + ph); ctx.stroke();
+    ctx.font = '11.55px ' + FD;
+    ctx.fillText('x (m)', pad.l + pw / 2, h - 3);
+    ctx.save(); ctx.translate(11, pad.t + ph / 2); ctx.rotate(-Math.PI / 2); ctx.fillText('Energy (J)', 0, 0); ctx.restore();
+
+    // Curves (clipped to the plot area)
+    ctx.save(); ctx.beginPath(); ctx.rect(pad.l, pad.t - 2, pw, ph + 4); ctx.clip();
+    const curve = (fn, x0, x1, col) => {
+      ctx.strokeStyle = col; ctx.lineWidth = 2.4; ctx.lineJoin = 'round'; ctx.beginPath();
+      for (let i = 0; i <= 120; i++) { const x = x0 + (x1 - x0) * i / 120; i ? ctx.lineTo(X(x), Y(fn(x))) : ctx.moveTo(X(x), Y(fn(x))); }
+      ctx.stroke();
+    };
+    curve(x => 0.5 * state.k * x * x, -X_MAX, X_MAX, C.energy);                    // U_s
+    if (A > 0.002) curve(x => E - 0.5 * state.k * x * x, -A, A, C.ke);           // KE
+    ctx.strokeStyle = C.ink; ctx.lineWidth = 2.2;                                   // Total
+    ctx.beginPath(); ctx.moveTo(X(-X_MAX), Y(E)); ctx.lineTo(X(X_MAX), Y(E)); ctx.stroke();
+    ctx.restore();
+
+    // Current position: dashed line at x, with a dot on each curve
+    const xs = X(state.x);
+    ctx.setLineDash([3, 3]); ctx.strokeStyle = C.muted; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(xs, Y(Math.max(E, U))); ctx.lineTo(xs, Y(0)); ctx.stroke(); ctx.setLineDash([]);
+    [[U, C.energy], [KE, C.ke], [E, C.ink]].forEach(([e, col]) => {
+      ctx.fillStyle = col; ctx.strokeStyle = C.panel; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(xs, Y(e), 5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    });
+
+    // Curve labels
+    const sub = (x, y, main, s2, col, align) => {
+      ctx.fillStyle = col; ctx.font = '600 13px ' + FD; const mw = ctx.measureText(main).width;
+      ctx.font = '600 10px ' + FD; const sw = s2 ? ctx.measureText(s2).width : 0;
+      const x0 = align === 'right' ? x - mw - sw : x;
+      ctx.textAlign = 'left'; ctx.font = '600 13px ' + FD; ctx.fillText(main, x0, y);
+      if (s2) { ctx.font = '600 10px ' + FD; ctx.fillText(s2, x0 + mw, y + 4); }
+    };
+    // U_s label sits just right of the right branch, about 60% of the way up the graph
+    const xU = Math.min(X_MAX, Math.sqrt(2 * 0.6 * eMax / state.k));
+    sub(X(xU) + 8, Y(0.5 * state.k * xU * xU) + 6, 'U', 's', C.energy, 'left');
+    if (E > eMax * 0.002) {
+      // "Total" goes just below its line, in whichever clear gap is wider: right of the U_s branch,
+      // or between the KE and U_s branches. Near the bottom of the graph it goes above the line instead.
+      ctx.font = '600 13px ' + FD; const tw = ctx.measureText('Total').width;
+      const eTop = E - 4 / ph * eMax, eBot = E - 18 / ph * eMax;         // energies at the label's top and bottom
+      const xRoot = e => Math.sqrt(Math.max(0, 2 * e / state.k));
+      const rightL = X(xRoot(eTop)) + 6, rightR = X(X_MAX) - 4;          // right of the U_s branch
+      const midL = X(xRoot(E - eBot)) + 6, midR = X(xRoot(eBot)) - 6;    // between KE and U_s
+      const yBelow = Y(E) + 17;
+      if (yBelow > pad.t + ph - 2) sub(X(X_MAX) - 6, Y(E) - 6, 'Total', '', C.ink, 'right');
+      else if (rightR - rightL >= midR - midL) sub(Math.max(rightL, rightR - tw), yBelow, 'Total', '', C.ink, 'left');
+      else sub((midL + midR - tw) / 2, yBelow, 'Total', '', C.ink, 'left');
+      if (E > eMax * 0.04 && A > 0.05) sub(X(0) + 6, Y(E) + 16, 'KE', '', C.ke, 'left');
+    }
   }
 
   // Energy bar graph: kinetic energy KE = 1/2 m v^2, spring potential energy U_s = 1/2 k x^2, and their total
@@ -647,7 +732,19 @@ button:focus-visible { outline: 2px solid var(--disp); outline-offset: 2px; }
 
   function render() { drawWork(); drawGraph(); updateText(); }
 
-  function resize() { readColors(); const s = fit(work, wctx); G = geometry(s.w, s.h); gSize = fit(graph, gctx); render(); }
+  // Keep the spring panel the same size on both spring tabs: in energy mode, measure how tall it is
+  // on Spring and Force (by briefly dropping the energy-mode class) and fix the first grid row to that.
+  function lockBench() {
+    const page = document.getElementById('pageSpring');
+    page.style.gridTemplateRows = '';
+    if (!page.classList.contains('energy-mode') || page.hidden || window.innerWidth <= 780) return;
+    page.classList.remove('energy-mode');
+    const hB = document.querySelector('#pageSpring .bench').getBoundingClientRect().height;
+    page.classList.add('energy-mode');
+    if (hB > 0) page.style.gridTemplateRows = hB + 'px auto';
+  }
+
+  function resize() { lockBench(); readColors(); const s = fit(work, wctx); G = geometry(s.w, s.h); gSize = fit(graph, gctx); render(); }
 
   const clamp = v => Math.max(-X_MAX, Math.min(X_MAX, v));
   function setX(v) { state.x = clamp(v); state.v = 0; render(); }
