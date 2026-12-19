@@ -858,6 +858,8 @@ button:focus-visible { outline: 2px solid var(--disp); outline-offset: 2px; }
     const dt = Math.min(0.05, (t - lastT) / 1000); lastT = t;
     if (state.paused) {
       // Time, motion and graph recording all stop; the mass can still be repositioned by hand
+      // Time is stopped, so a block moved by hand while paused has no velocity or acceleration
+      if (state.dragging) { vEst = 0; aEst = 0; }
       lastX = state.x; render(); raf = requestAnimationFrame(tick); return;
     }
     const simulating = !state.dragging && !state.friction;
