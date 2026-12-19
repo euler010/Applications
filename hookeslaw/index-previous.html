@@ -1,0 +1,1288 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Hooke's Law Lab</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
+<style>
+body { margin: 0; }
+/* Layout: a single lab bench — workspace band on top, small instrument graph and readouts beneath */
+:root {
+  --bg: #eef1f4;
+  --panel: #ffffff;
+  --ink: #17202a;
+  --muted: #5d6b7a;
+  --axis: #1c252e;
+  --fric-on: #9b4f4a;
+  --vel: #c8372d;
+  --acc: #2a8c5c;
+  --energy: #e0359a;
+  --ke: #4fa9dc;
+  --line: #c9d1da;
+  --steel: #4f6478;
+  --mass: #1f5f73;
+  --mass-edge: #123f4d;
+  --force: #7b4fc4;
+  --disp: #3a6fd8;
+  --wall: #8a97a5;
+  /* Inter everywhere; numbers use tabular figures so changing values don't shift sideways */
+  --font-display: "Inter", "Helvetica Neue", Arial, sans-serif;
+  --font-body: "Inter", "Helvetica Neue", Arial, sans-serif;
+  --font-data: "Inter", "Helvetica Neue", Arial, sans-serif;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #12171d; --panel: #1a2129; --ink: #e6ebf0; --muted: #94a2b1; --line: #2f3a46; --axis: #e1e6eb; --vel: #f2726a; --acc: #5cc995; --energy: #ff6cbf; --ke: #7cc6f0; --fric-on: #a85a54;
+  --steel: #9fb3c6; --mass: #3b95ad; --mass-edge: #7cc3d6; --force: #b79cf2; --disp: #7ea4f2; --wall: #5d6b7a;
+  color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #12171d; --panel: #1a2129; --ink: #e6ebf0; --muted: #94a2b1; --line: #2f3a46; --axis: #e1e6eb; --fric-on: #a85a54; --vel: #f2726a; --acc: #5cc995; --energy: #ff6cbf; --ke: #7cc6f0;
+  --steel: #9fb3c6; --mass: #3b95ad; --mass-edge: #7cc3d6; --force: #b79cf2; --disp: #7ea4f2; --wall: #5d6b7a;
+  color-scheme: dark }
+
+body { background: var(--bg); color: var(--ink); font-family: var(--font-body); font-variant-numeric: tabular-nums; }
+button, input, output, select { font-family: var(--font-body); }
+/* Dark custom cursors with a thin white outline, visible on light and dark backgrounds */
+:root, :root * {
+  cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24'%3E%3Cpath d='M3 2 L3 19 L7.5 14.8 L10.6 21.6 L13.4 20.4 L10.4 13.8 L16.5 13.6 Z' fill='%2317202a' stroke='white' stroke-width='1.2' stroke-linejoin='round'/%3E%3C/svg%3E") 3 2, default;
+}
+.wrap {
+  max-width: 980px; margin: 0 auto;
+  padding-block: 24px 40px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  display: grid; gap: 16px;
+}
+header { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px 16px; }
+h1 { font-family: var(--font-display); font-weight: 800; font-size: 18px; letter-spacing: -0.01em; margin: 0; text-wrap: balance; }
+.hint { color: var(--muted); font-size: 0.9rem; margin: 0; }
+
+.bench { position: relative; background: var(--panel); border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
+/* Vector picker, top-left of the spring workspace (one at a time) */
+.vecsel { position: absolute; top: 14px; left: 14px; z-index: 1; display: flex; flex-wrap: wrap; gap: 8px 16px; max-width: calc(100% - 200px); }
+.sw.fs { --c: var(--force); } .sw.vb { --c: var(--vel); } .sw.ab { --c: var(--acc); }
+.vecsel .sw { font-size: 0.95rem; }
+.topctl { position: absolute; top: 10px; right: 10px; z-index: 1; display: flex; gap: 8px; }
+.fric { background: var(--panel); min-width: 7.5em; }
+.play { background: var(--panel); width: 36px; padding: 0; display: grid; place-items: center; }
+.play svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linejoin: round; display: block; }
+[hidden] { display: none !important; }
+.fric[aria-pressed="false"] { background: var(--mass); border-color: var(--mass); color: #ffffff; }
+.fric[aria-pressed="true"] { background: var(--fric-on); border-color: var(--fric-on); color: #ffffff; }
+#work, #circ {
+  display: block; width: 100%; height: 220px; touch-action: none; outline: none;
+  cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='28'%3E%3Cpath d='M10 15 V7.4 a2 2 0 0 1 4 0 V11 a1.5 1.5 0 0 1 3 0 V11.8 a1.5 1.5 0 0 1 3 0 V12.8 a1.5 1.5 0 0 1 3 0 V20 c0 3.5 -2.2 6 -5.2 6 H15 c-2 0 -3.2 -0.9 -4.6 -2.8 L5.6 17.4 a1.7 1.7 0 0 1 2.5 -2.3 L10 16.8 Z' fill='white' stroke='white' stroke-width='2.6' stroke-linejoin='round'/%3E%3Cpath d='M10 15 V7.4 a2 2 0 0 1 4 0 V11 a1.5 1.5 0 0 1 3 0 V11.8 a1.5 1.5 0 0 1 3 0 V12.8 a1.5 1.5 0 0 1 3 0 V20 c0 3.5 -2.2 6 -5.2 6 H15 c-2 0 -3.2 -0.9 -4.6 -2.8 L5.6 17.4 a1.7 1.7 0 0 1 2.5 -2.3 L10 16.8 Z' fill='%2317202a'/%3E%3Cpath d='M14 11 V16 M17 11.8 V16 M20 12.8 V16.3' stroke='white' stroke-width='0.9' stroke-linecap='round' fill='none'/%3E%3C/svg%3E") 12 6, pointer;
+}
+#work:focus-visible { box-shadow: inset 0 0 0 3px var(--disp); }
+
+.lower { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 16px; }
+@media (max-width: 680px) { .lower { grid-template-columns: 1fr; } }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 14px 16px; min-width: 0; }
+.label { font-size: 0.72rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); margin: 0 0 8px; }
+#graph { display: block; width: 100%; height: 250px; }
+/* Spring and Energy: same page, graph options hidden, force graph on top with energy bars below */
+#pageSpring.energy-mode .tabs, #pageSpring.energy-mode #graphLabel { display: none; }
+/* The graph fills its panel; the panel runs the full height beside the spring and the slider box */
+#pageSpring.energy-mode > .lower > .card:first-child { display: flex; flex-direction: column; }
+#pageSpring.energy-mode #graph { flex: 1 1 0; height: 0; min-height: 440px; }
+#pageSpring.energy-mode .rd .eq { display: none; }
+#graphLabel { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-transform: none; letter-spacing: normal; font-size: 0.9rem; font-weight: 600; color: var(--axis); }
+.tabs { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 10px; }
+/* Function switches keep their space in both views so the card never changes height */
+/* Both option groups share one grid cell, so the row is the same height in either view */
+/* Options (Stored energy, or x/v/a switches) on the left; Force / Functions buttons pushed to the right */
+.tabopts { display: grid; order: -1; margin-right: auto; justify-items: start; }
+#tabForce { margin-left: auto; }   /* keeps the buttons on the right even when they wrap on a phone */
+.tabopts > * { grid-area: 1 / 1; }
+.fnsw { display: flex; flex-wrap: wrap; gap: 6px 14px; visibility: hidden; }
+.sw.u { --c: var(--energy); }
+.sw .box { position: relative; width: 16px; height: 16px; border: 1.6px solid var(--c); border-radius: 3px; flex: none; box-sizing: border-box; }
+.sw input:checked + .box { background: var(--c); }
+.sw input:checked + .box::after { content: ""; position: absolute; left: 4px; top: 0.5px; width: 4px; height: 8px; border: solid var(--panel); border-width: 0 2px 2px 0; transform: rotate(45deg); }
+.sw input:focus-visible + .box { outline: 2px solid var(--disp); outline-offset: 2px; }
+.ro.u .v { color: var(--energy); }
+.ro.u.off { visibility: hidden; }
+.fnsw.show { visibility: visible; }
+.sw { position: relative; display: inline-flex; align-items: center; gap: 6px; font: 600 0.88rem var(--font-data); color: var(--c); }
+.sw.x { --c: var(--disp); } .sw.v { --c: var(--vel); } .sw.a { --c: var(--acc); }
+.sw input { position: absolute; opacity: 0; width: 1px; height: 1px; margin: 0; }
+.sw .track { position: relative; width: 30px; height: 18px; border-radius: 9px; background: var(--line); transition: background 0.15s; flex: none; }
+.sw .track::after { content: ""; position: absolute; top: 2px; left: 2px; width: 14px; height: 14px; border-radius: 50%; background: var(--panel); box-shadow: 0 1px 2px rgba(0,0,0,0.25); transition: transform 0.15s; }
+.sw input:checked + .track { background: var(--c); }
+.sw input:checked + .track::after { transform: translateX(12px); }
+.sw input:focus-visible + .track { outline: 2px solid var(--disp); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { .sw .track, .sw .track::after { transition: none; } }
+.tabs button[aria-selected="true"] { background: var(--mass); border-color: var(--mass); color: #ffffff; }
+/* Page switcher in the header */
+.pages { display: flex; flex-wrap: wrap; gap: 6px; }
+.pages button[aria-selected="true"] { background: var(--ink); border-color: var(--ink); color: var(--panel); }
+.page { display: grid; gap: 16px; min-width: 0; }
+/* Spring and Force: workspace and graph side by side (half each), readings across the bottom */
+#pageSpring { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: stretch; }
+#pageSpring > .lower { display: contents; }
+#pageSpring .rd { grid-column: 1 / -1; display: grid; gap: 14px 28px; align-items: start; }
+#pageSpring .rd .eq { margin: 0; padding: 0; border: 0; font-size: clamp(15.4px, calc(2.16vw + 1px), 17px); line-height: 1.5; color: var(--ink); }
+#pageSpring .rd .eq .fres { color: var(--force); }
+/* One line when it fits; otherwise the numbers wrap as a unit onto the next line */
+#pageSpring .rd .eq { white-space: normal; }
+#pageSpring .rd .eq .eqp { white-space: nowrap; }
+#pageSpring .rd .eq .uline { display: block; white-space: nowrap; color: var(--energy); }
+/* Stacked fraction (½ written as 1 over 2) */
+.frac { display: inline-flex; flex-direction: column; align-items: center; vertical-align: middle; font-size: 0.7em; line-height: 1.1; margin: 0 2px 0 1px; position: relative; top: -0.08em; }
+.frac > span:first-child { border-bottom: 1px solid currentColor; padding: 0 2px; }
+#pageSpring .rd .eq .uline.off { display: none; }
+#pageSpring .rd .kctl { margin: 0; padding: 0; border: 0; }
+/* Return to Equilibrium sits in the bottom-right corner of the spring workspace */
+.bench .resetb { position: absolute; right: 10px; bottom: 10px; z-index: 1; background: var(--panel); white-space: nowrap; }
+#pageSpring .bench { display: flex; flex-direction: column; }
+#pageSpring #work { flex: 1 1 0; height: 0; min-height: 290px; }
+@media (max-width: 780px) { #pageSpring { grid-template-columns: minmax(0, 1fr); } }
+/* Circle and SHM: animation on the left two-thirds, control panel on the right third */
+#pageCircle { grid-template-columns: minmax(0, 2fr) minmax(330px, 1fr); align-items: stretch; }
+@media (max-width: 780px) { #pageCircle { grid-template-columns: minmax(0, 1fr); } }
+.cpanel .sideb { justify-self: start; min-width: 8.5em; margin-bottom: 2px; }
+.cpanel .sideb[aria-pressed="true"] { background: var(--mass); border-color: var(--mass); color: #ffffff; }
+.cpanel .cread { display: grid; gap: 14px; margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--line); }
+.fm { font-size: 1.05em; margin-left: 2px; }
+.fm mi, .fm mo { font-style: normal; font-family: var(--font-body); }
+@media (min-width: 781px) {
+  /* Graph on the left, spring on the right; readings stay across the bottom */
+  #pageSpring .bench { order: 2; }
+  #pageSpring .rd { order: 3; }
+  /* Bottom row, left to right: equation | spring constant */
+  #pageSpring .rd { grid-template-columns: minmax(0, 1.2fr) minmax(220px, 0.8fr); }
+  /* Spring and Energy: graph panel on the left spans both rows; spring above, slider below on the right */
+  #pageSpring.energy-mode { grid-template-rows: 1fr auto; }   /* row 1 is set in script to the Spring and Force height */
+  #pageSpring.energy-mode #graph { min-height: 0; }
+  #pageSpring.energy-mode > .lower > .card:first-child { grid-column: 1; grid-row: 1 / 3; }
+  #pageSpring.energy-mode .bench { grid-column: 2; grid-row: 1; }
+  #pageSpring.energy-mode .rd { grid-column: 2; grid-row: 2; grid-template-columns: minmax(0, 1fr); }
+}
+.topctl button { background: var(--panel); }
+/* Two aligned columns of switches; one column if the panel is too narrow for two */
+.opts { display: grid; grid-template-columns: repeat(2, max-content); gap: 12px 14px; }
+.opts .sw { font-size: 0.84rem; }
+.cpanel { container-type: inline-size; }
+@container (max-width: 289px) { .opts { grid-template-columns: max-content; } }
+.opts .sw { font-family: var(--font-body); }
+.sw.p { --c: var(--disp); } .sw.r { --c: var(--steel); } .sw.vv { --c: var(--vel); }
+
+.readouts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 16px; }
+.ro .k { font-size: 0.78rem; color: var(--muted); }
+.ro { min-width: 0; }
+.ro .v { font-family: var(--font-data); font-size: 1.35rem; font-variant-numeric: tabular-nums; white-space: pre; overflow: hidden; text-overflow: ellipsis; }
+.ro.x .v { color: var(--disp); }
+.ro.f .v { color: var(--force); }
+.eq { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); font-family: var(--font-data); font-size: 0.95rem; font-variant-numeric: tabular-nums; white-space: pre; overflow-x: auto; line-height: 1.6; }
+.controls { margin-top: 14px; display: grid; gap: 10px; }
+.controls label { display: flex; justify-content: space-between; font-size: 0.85rem; color: var(--muted); }
+.controls output { font-family: var(--font-data); color: var(--ink); }
+.kctl { margin: 0 0 14px; padding-bottom: 14px; border-bottom: 1px solid var(--line); }
+.krow { display: flex; align-items: center; gap: 8px; }
+.krow input { flex: 1; min-width: 0; }
+.kstep { width: 34px; height: 34px; padding: 0; font: 600 1.15rem var(--font-data); line-height: 1; flex: none; }
+.kstep:disabled { opacity: 0.4; cursor: default; }
+input[type=range] { width: 100%; accent-color: var(--mass); }
+button {
+  justify-self: start; font: 600 0.85rem var(--font-body); color: var(--ink);
+  background: transparent; border: 1px solid var(--line); border-radius: 4px; padding: 7px 14px; cursor: pointer;
+}
+button:hover { border-color: var(--steel); }
+button:focus-visible { outline: 2px solid var(--disp); outline-offset: 2px; }
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <header>
+    <h1>Hooke's Law Lab</h1>
+    <nav class="pages" role="tablist" aria-label="Lab pages">
+      <button type="button" role="tab" id="navCircle" aria-selected="false" aria-controls="pageCircle">Circle and SHM</button>
+      <button type="button" role="tab" id="navEnergy" aria-selected="false" aria-controls="pageSpring">Spring and Energy</button>
+      <button type="button" role="tab" id="navSpring" aria-selected="true" aria-controls="pageSpring">Spring and Force</button>
+    </nav>
+  </header>
+
+  <section class="page" id="pageSpring" role="tabpanel">
+  <div class="bench">
+    <div class="vecsel" role="group" aria-label="Vector shown on the block">
+      <label class="sw fs"><input type="checkbox" role="switch" id="vecF" checked autocomplete="off"><span class="track"></span><span class="nm">F<sub>s</sub></span></label>
+      <label class="sw vb"><input type="checkbox" role="switch" id="vecV" autocomplete="off"><span class="track"></span><span class="nm">v</span></label>
+      <label class="sw ab"><input type="checkbox" role="switch" id="vecA" autocomplete="off"><span class="track"></span><span class="nm">a</span></label>
+    </div>
+    <div class="topctl">
+      <button id="play" class="play" type="button" aria-label="Pause" title="Pause">
+        <svg id="icoPause" viewBox="0 0 16 16" aria-hidden="true"><rect x="3" y="2" width="3.4" height="12" rx="0.8"/><rect x="9.6" y="2" width="3.4" height="12" rx="0.8"/></svg>
+        <svg id="icoPlay" viewBox="0 0 16 16" aria-hidden="true" hidden><path d="M4 2.2 L13.5 8 L4 13.8 Z"/></svg>
+      </button>
+      <button id="friction" class="fric" type="button" aria-pressed="false" title="Toggle friction between the block and the floor">Friction Off</button>
+    </div>
+    <button id="reset" class="resetb" type="button">Return to Equilibrium</button>
+    <canvas id="work" tabindex="0" aria-label="Spring and mass workspace. Use left and right arrow keys to move the mass."></canvas>
+  </div>
+
+  <div class="lower">
+    <div class="card">
+      <div class="tabs" role="tablist" aria-label="Graph type">
+        <button type="button" role="tab" id="tabForce" aria-selected="true" aria-controls="graph">Force</button>
+        <button type="button" role="tab" id="tabPT" aria-selected="false" aria-controls="graph">Functions</button>
+        <div class="tabopts">
+        <div class="fnsw show" id="esw" role="group" aria-label="Graph options">
+          <label class="sw u"><input type="checkbox" role="switch" id="swU" autocomplete="off"><span class="track"></span><span class="nm">Stored energy</span></label>
+        </div>
+        <div class="fnsw" id="fnsw" role="group" aria-label="Functions to graph">
+          <label class="sw x"><input type="checkbox" role="switch" id="swX" checked autocomplete="off"><span class="track"></span><span class="nm">x(t)</span></label>
+          <label class="sw v"><input type="checkbox" role="switch" id="swV" autocomplete="off"><span class="track"></span><span class="nm">v(t)</span></label>
+          <label class="sw a"><input type="checkbox" role="switch" id="swA" autocomplete="off"><span class="track"></span><span class="nm">a(t)</span></label>
+        </div>
+        </div>
+      </div>
+      <p class="label" id="graphLabel">Restoring Force Magnitude vs. Displacement</p>
+      <canvas id="graph" role="tabpanel" aria-label="Graph of spring force magnitude versus displacement"></canvas>
+    </div>
+    <div class="card rd">
+      <div class="eq" id="eq" aria-live="off"><span class="eqp">|F<sub>s</sub>| = k|x|</span> <span class="eqp">= (20 N/m)(0.000 m) = 0.00 N</span></div>
+      <div class="controls kctl">
+        <label for="k">Spring constant k <output id="kOut">20 N/m</output></label>
+        <div class="krow">
+          <button type="button" class="kstep" id="kDown" aria-label="Decrease spring constant">−</button>
+          <input type="range" id="k" min="5" max="80" step="5" value="20" autocomplete="off">
+          <button type="button" class="kstep" id="kUp" aria-label="Increase spring constant">+</button>
+        </div>
+      </div>
+    </div>
+  </div>
+  </section>
+
+  <section class="page" id="pageCircle" role="tabpanel" hidden>
+    <div class="bench">
+      <div class="topctl">
+        <button id="cPlay" class="play" type="button" aria-label="Pause" title="Pause">
+          <svg id="cIcoPause" viewBox="0 0 16 16" aria-hidden="true"><rect x="3" y="2" width="3.4" height="12" rx="0.8"/><rect x="9.6" y="2" width="3.4" height="12" rx="0.8"/></svg>
+          <svg id="cIcoPlay" viewBox="0 0 16 16" aria-hidden="true" hidden><path d="M4 2.2 L13.5 8 L4 13.8 Z"/></svg>
+        </button>
+        <button id="cReset" type="button">Reset</button>
+      </div>
+      <canvas id="circ" aria-label="A ball in uniform circular motion above a mass on a spring; the ball's horizontal position matches the block's position."></canvas>
+    </div>
+
+    <div class="card cpanel">
+        <div class="controls kctl">
+          <label for="cK">Spring constant k <output id="cKOut">10 N/m</output></label>
+          <div class="krow">
+            <button type="button" class="kstep" id="cKDown" aria-label="Decrease spring constant">−</button>
+            <input type="range" id="cK" min="5" max="80" step="5" value="10" autocomplete="off">
+            <button type="button" class="kstep" id="cKUp" aria-label="Increase spring constant">+</button>
+          </div>
+        </div>
+        <p class="label">Show</p>
+        <div class="opts">
+          <label class="sw p"><input type="checkbox" role="switch" id="cProj" checked autocomplete="off"><span class="track"></span><span class="nm">Projection line</span></label>
+          <label class="sw r"><input type="checkbox" role="switch" id="cRad" checked autocomplete="off"><span class="track"></span><span class="nm">Radius &amp; angle</span></label>
+          <label class="sw vv"><input type="checkbox" role="switch" id="cVel" checked autocomplete="off"><span class="track"></span><span class="nm">Velocity vectors</span></label>
+          <label class="sw vv"><input type="checkbox" role="switch" id="cComp" autocomplete="off"><span class="track"></span><span class="nm">v<sub>x</sub></span></label>
+        </div>
+        <div class="cread">
+          <button id="cSide" class="sideb" type="button" aria-pressed="false">Side View</button>
+          <div class="ro"><div class="k">Angular speed <math class="fm"><mi mathvariant="normal">ω</mi><mo>=</mo><msqrt><mi mathvariant="normal">k</mi><mo lspace="0" rspace="0">/</mo><mi mathvariant="normal">m</mi></msqrt></math></div><div class="v" id="cW">2.24 rad/s</div></div>
+          <div class="ro"><div class="k">Angle θ = ωt</div><div class="v" id="cTh">0.0°</div></div>
+          <div class="ro"><div class="k">Period T = 2π/ω</div><div class="v" id="cT">2.81 s</div></div>
+        </div>
+    </div>
+  </section>
+</div>
+
+<script>
+(() => {
+  const X_MAX = 0.50;            // meters: maximum stretch = maximum compression
+  const MASS = 2.0;              // kg
+  const state = { x: 0, v: 0, k: 20, dragging: false, grabOffset: 0, friction: false, paused: false, vecs: { F: true, v: false, a: false } };
+  let gSize = { w: 0, h: 0 };
+  let raf = null, lastT = 0;
+  let view = 'force';            // 'force' | 'pt'
+  let showEnergy = false;        // shade the area under |F| vs x and show U in the readings
+  let energyMode = false;        // true on the Spring and Energy tab
+  const energyOn = () => showEnergy || energyMode;   // stored energy is always on in energy mode
+  const WIN = 6;                 // seconds shown on the position-time graph
+  let simT = 0;
+  const history = [];            // { t, x, v, a } samples for the functions-of-time graph
+  let lastX = 0, vEst = 0, aEst = 0;
+
+  const work = document.getElementById('work');
+  const graph = document.getElementById('graph');
+  const wctx = work.getContext('2d');
+  const gctx = graph.getContext('2d');
+  const kInput = document.getElementById('k');
+
+  const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+  let C = {};
+  const readColors = () => { C = { ink: css('--ink'), muted: css('--muted'), axis: css('--axis'), line: css('--line'), steel: css('--steel'),
+    vel: css('--vel'), acc: css('--acc'), energy: css('--energy'), ke: css('--ke'), mass: css('--mass'), edge: css('--mass-edge'), force: css('--force'), disp: css('--disp'), wall: css('--wall'), panel: css('--panel') }; };
+
+  function fit(canvas, ctx) {
+    const dpr = window.devicePixelRatio || 1;
+    const r = canvas.getBoundingClientRect();
+    canvas.width = Math.round(r.width * dpr); canvas.height = Math.round(r.height * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    return { w: r.width, h: r.height };
+  }
+
+  // Workspace geometry (recomputed on resize)
+  let G = {};
+  function geometry(w, h) {
+    const wallX = 28, massW = Math.min(64, Math.max(44, w * 0.07)), massH = massW;
+    const cx = w / 2;
+    // Range in px: mass must stay clear of the right edge and leave room for a compressed spring on the left
+    const rangePx = Math.min(w * 0.32, cx - wallX - massW / 2 - 44, w - 24 - cx - massW / 2);
+    // Centre the scene vertically in the workspace (it is taller when beside the graph)
+    // and keep its top labels below the pause / friction buttons
+    const trackY = Math.round(Math.max(160, (h - (massH / 2 + 40) + 118) / 2));
+    return { w, h, wallX, massW, massH, cx, rangePx, trackY, ppm: rangePx / X_MAX };
+  }
+  const massCenterPx = () => G.cx + state.x * G.ppm;
+
+  function drawSpring(ctx, x0, x1, y) {
+    const lead = 10, coils = 13, amp = 13;
+    const a = x0 + lead, b = x1 - lead, seg = (b - a) / (coils * 2);
+    ctx.beginPath(); ctx.moveTo(x0, y); ctx.lineTo(a, y);
+    for (let i = 0; i < coils * 2; i++) ctx.lineTo(a + seg * (i + 0.5), y + (i % 2 ? amp : -amp));
+    ctx.lineTo(b, y); ctx.lineTo(x1, y);
+    ctx.strokeStyle = C.steel; ctx.lineWidth = 2.2; ctx.lineJoin = 'round'; ctx.stroke();
+  }
+
+  function arrow(ctx, xA, xB, y, color, label, labelAbove) {
+    if (Math.abs(xB - xA) < 3) return;
+    const dir = Math.sign(xB - xA), head = Math.min(9, Math.abs(xB - xA));
+    ctx.strokeStyle = color; ctx.fillStyle = color; ctx.lineWidth = 2.5;
+    ctx.beginPath(); ctx.moveTo(xA, y); ctx.lineTo(xB - dir * head, y); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(xB, y); ctx.lineTo(xB - dir * head, y - 6); ctx.lineTo(xB - dir * head, y + 6); ctx.closePath(); ctx.fill();
+    ctx.font = '600 13px ' + css('--font-data'); ctx.textAlign = 'center';
+    ctx.fillText(label, (xA + xB) / 2, labelAbove ? y - 9 : y + 18);
+  }
+
+  function drawWork() {
+    const ctx = wctx, { w, h, wallX, massW, massH, cx, rangePx, trackY } = G;
+    ctx.clearRect(0, 0, w, h);
+    const floorY = trackY + massH / 2;
+
+    // Floor
+    ctx.strokeStyle = C.line; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(wallX, floorY); ctx.lineTo(w, floorY); ctx.stroke();
+
+    // Allowed travel band
+    ctx.fillStyle = C.disp; ctx.globalAlpha = 0.07;
+    ctx.fillRect(cx - rangePx, floorY - 4, rangePx * 2, 4); ctx.globalAlpha = 1;
+
+    // Wall with hatching
+    ctx.fillStyle = C.wall; ctx.fillRect(wallX - 6, trackY - 96, 6, floorY - (trackY - 96) + 1);
+    ctx.strokeStyle = C.wall; ctx.lineWidth = 1.2;
+    for (let y = trackY - 92; y < floorY; y += 10) { ctx.beginPath(); ctx.moveTo(wallX - 6, y); ctx.lineTo(wallX - 16, y + 10); ctx.stroke(); }
+
+    // Ruler: ticks every 0.1 m, limits marked
+    const rulerY = floorY + 14;
+    ctx.font = '12px ' + css('--font-data'); ctx.textAlign = 'center'; ctx.fillStyle = C.axis;   // axis numbers: 12 px
+    for (let i = -5; i <= 5; i++) {
+      const px = cx + (i / 10) * G.ppm, major = i % 5 === 0;
+      ctx.strokeStyle = major ? C.muted : C.line; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(px, rulerY); ctx.lineTo(px, rulerY + (major ? 9 : 5)); ctx.stroke();
+      if (major || w > 560) ctx.fillText((i / 10).toFixed(1), px, rulerY + 22);
+    }
+    ctx.font = '12.1px ' + css('--font-data');
+    ctx.fillText('x (m)', Math.min(w - 22, cx + rangePx + 44), rulerY + 22);
+
+    // Equilibrium line
+    ctx.setLineDash([4, 4]); ctx.strokeStyle = C.muted; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(cx, trackY - 98); ctx.lineTo(cx, floorY); ctx.stroke(); ctx.setLineDash([]);
+    ctx.fillStyle = C.muted; ctx.font = '600 12px ' + css('--font-body');
+    ctx.fillText('Equilibrium', cx, trackY - 104);
+
+    // Spring + mass
+    const mx = massCenterPx(), mLeft = mx - massW / 2, mTop = trackY - massH / 2;
+    drawSpring(ctx, wallX, mLeft, trackY);
+    ctx.fillStyle = C.mass; ctx.fillRect(mLeft, mTop, massW, massH);
+    ctx.strokeStyle = C.edge; ctx.lineWidth = 2; ctx.strokeRect(mLeft + 1, mTop + 1, massW - 2, massH - 2);
+    ctx.fillStyle = '#ffffff'; ctx.font = '800 16px ' + css('--font-display'); ctx.textAlign = 'center';
+    ctx.fillText('m', mx, trackY + 6);
+
+    // Block mass, bottom-left corner of the workspace
+    ctx.fillStyle = C.ink; ctx.font = '600 13px ' + css('--font-data'); ctx.textAlign = 'left';
+    ctx.fillText('m = ' + MASS.toFixed(1) + ' kg', 12, h - 12);
+
+    // Displacement arrow (from equilibrium to mass center) and restoring force arrow on the mass
+    arrow(ctx, cx, mx, trackY - 84, C.disp, 'x', true);
+    // Force arrow starts at the block's center; its length is proportional to |F| (6 px per newton),
+    // so it shrinks smoothly to nothing at equilibrium (kept inside the canvas on narrow screens)
+    // Vector above the block: spring force (6 px per N), velocity (40 px per m/s) or acceleration (8 px per m/s²)
+    const free = !state.friction && !state.dragging;
+    // F_s is shown alone; v and a can be shown together (v nearest the block, a stacked above it)
+    const shown = [];
+    if (state.vecs.F) shown.push([-state.k * state.x, 6, C.force, 'Fs']);
+    if (state.vecs.v) shown.push([free ? state.v : vEst, 40, C.vel, 'v']);
+    if (state.vecs.a) shown.push([free ? -(state.k / MASS) * state.x : aEst, 8, C.acc, 'a']);
+    shown.forEach(([val, scale, col, lab], i) => {
+      const tip = Math.max(4, Math.min(w - 4, mx + val * scale));
+      arrow(ctx, mx, tip, mTop - 12 - i * 26, col, lab, true);
+    });
+  }
+
+  function niceMax(v) { const steps = [5, 10, 15, 20, 25, 30, 40, 50, 60]; return steps.find(s => s >= v) || Math.ceil(v / 10) * 10; }
+
+  // Functions of time: stacked panels for x(t), v(t), a(t) sharing one scrolling time axis
+  const SERIES = [
+    { key: 'x', on: true,  title: 'x (m)',    color: () => C.disp, max: () => X_MAX },
+    { key: 'v', on: false, title: 'v (m/s)',  color: () => C.vel,  max: () => Math.sqrt(state.k / MASS) * X_MAX },
+    { key: 'a', on: false, title: 'a (m/s²)', color: () => C.acc,  max: () => (state.k / MASS) * X_MAX },
+  ];
+  const fmt = v => v >= 10 ? v.toFixed(1) : v.toFixed(2);
+
+  function drawFunctions() {
+    const { w, h } = gSize, ctx = gctx;
+    const pad = { l: 62, r: 30, t: 12, b: 34 };
+    const pw = w - pad.l - pad.r, total = h - pad.t - pad.b, gap = 24;   // room for the axis numbers between panels
+    const t1 = Math.max(WIN, simT), t0 = t1 - WIN;
+    const T = t => pad.l + ((t - t0) / WIN) * pw;
+    ctx.clearRect(0, 0, w, h);
+    ctx.font = '12px ' + css('--font-data'); ctx.lineWidth = 1;   // axis numbers: 12 px
+
+    const on = SERIES.filter(s => s.on);
+    if (!on.length) {
+      ctx.fillStyle = C.muted; ctx.textAlign = 'center';
+      ctx.fillText('Switch on x(t), v(t) or a(t) to graph it.', w / 2, h / 2);
+      return;
+    }
+    const hp = (total - gap * (on.length - 1)) / on.length;
+
+    on.forEach((s, i) => {
+      const top = pad.t + i * (hp + gap), mid = top + hp / 2, M = s.max();
+      const Y = val => mid - (val / M) * (hp / 2);
+      // Grid: +max, 0, -max
+      ctx.textAlign = 'right'; ctx.fillStyle = C.axis;
+      [M, 0, -M].forEach(val => {
+        ctx.strokeStyle = val === 0 ? C.muted : C.line; ctx.globalAlpha = val === 0 ? 1 : 0.6;
+        ctx.beginPath(); ctx.moveTo(pad.l, Y(val)); ctx.lineTo(pad.l + pw, Y(val)); ctx.stroke(); ctx.globalAlpha = 1;
+        ctx.fillText(val === 0 ? '0' : (val > 0 ? '+' : '−') + fmt(Math.abs(val)), pad.l - 6, Y(val) + 5);
+      });
+      ctx.strokeStyle = C.muted; ctx.beginPath(); ctx.moveTo(pad.l, top); ctx.lineTo(pad.l, top + hp); ctx.stroke();
+      ctx.save(); ctx.font = '11.55px ' + css('--font-data'); ctx.translate(10, mid); ctx.rotate(-Math.PI / 2); ctx.textAlign = 'center'; ctx.fillText(s.title, 0, 0); ctx.restore();
+
+      // Trace
+      ctx.save(); ctx.beginPath(); ctx.rect(pad.l, top - 2, pw, hp + 4); ctx.clip();
+      ctx.strokeStyle = s.color(); ctx.lineWidth = 2.2; ctx.lineJoin = 'round';
+      ctx.beginPath();
+      let started = false;
+      for (const p of history) {
+        if (p.t < t0 - 0.1) continue;
+        if (!started) { ctx.moveTo(T(p.t), Y(p[s.key])); started = true; } else ctx.lineTo(T(p.t), Y(p[s.key]));
+      }
+      ctx.stroke(); ctx.restore();
+
+      // Current point
+      const last = history[history.length - 1];
+      if (last) {
+        const cy = Math.max(top, Math.min(top + hp, Y(last[s.key])));
+        ctx.fillStyle = s.color(); ctx.strokeStyle = C.panel; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.arc(T(last.t), cy, 5, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); ctx.lineWidth = 1;
+      }
+    });
+
+    // Shared time axis under the bottom panel.
+    // Labels fade out past the left end of the axis and fade in past the right end instead of popping.
+    const base = pad.t + total;
+    ctx.textAlign = 'center'; ctx.fillStyle = C.axis;
+    const Z = 18, xL = pad.l, xR = pad.l + pw, dtZ = Z * WIN / pw;
+    for (let s = Math.ceil(t0 - dtZ); s <= t1 + dtZ; s++) {
+      if (s < 0) continue;
+      const px = T(s);
+      const a = Math.max(0, Math.min(1, (px - (xL - Z)) / Z, ((xR + Z) - px) / Z));
+      if (a <= 0) continue;
+      ctx.globalAlpha = a;
+      if (px >= xL - 0.5 && px <= xR + 0.5) {
+        ctx.strokeStyle = C.line; ctx.beginPath(); ctx.moveTo(px, base); ctx.lineTo(px, base + 4); ctx.stroke();
+      }
+      ctx.fillText(String(s), px, base + 17);
+    }
+    ctx.globalAlpha = 1;
+    ctx.font = '11.55px ' + css('--font-data');
+    ctx.fillText('t (s)', pad.l + pw / 2, h - 3);
+  }
+
+  function drawGraph() {
+    if (energyMode) {
+      // Energy vs. position graph in the top 54%, energy bar graph underneath
+      const Hf = Math.round(gSize.h * 0.54);
+      gctx.clearRect(0, 0, gSize.w, gSize.h);
+      drawEnergyX(Hf);
+      drawBars(Hf, gSize.h - Hf);
+      return;
+    }
+    view === 'force' ? drawForce() : drawFunctions();
+  }
+
+  // Energy vs. position: U_s(x) = 1/2 k x^2 (upward parabola), KE(x) = E - 1/2 k x^2 (downward parabola,
+  // drawn between the turning points x = +/-A where KE = 0), and the total energy E (horizontal line).
+  // Same energy scale as the bar graph below it.
+  function drawEnergyX(H) {
+    const { w } = gSize, h = H, ctx = gctx, FD = css('--font-data');
+    const pad = { l: 42, r: 14, t: 14, b: 34 };
+    const pw = w - pad.l - pad.r, ph = h - pad.t - pad.b;
+    const eMax = [0.5, 1, 2, 2.5, 5, 10, 15, 20, 25, 30, 40, 50].find(s => s >= 0.5 * state.k * X_MAX * X_MAX) || 50;
+    const X = x => pad.l + ((x + X_MAX) / (2 * X_MAX)) * pw;
+    const Y = e => pad.t + ph - Math.min(1.04, e / eMax) * ph;
+    const free = !state.friction && !state.dragging;
+    const v = free ? state.v : vEst;
+    const KE = 0.5 * MASS * v * v, U = 0.5 * state.k * state.x * state.x, E = KE + U;
+    const A = Math.min(X_MAX, Math.sqrt(2 * E / state.k));   // turning points
+
+    // Grid and axes
+    const step = eMax / 5;
+    ctx.font = '12px ' + FD; ctx.fillStyle = C.axis; ctx.lineWidth = 1; ctx.textAlign = 'right';   // axis numbers: 12 px
+    for (let i = 0; i <= 5; i++) {
+      const e = i * step;
+      ctx.strokeStyle = C.line; ctx.globalAlpha = i === 0 ? 1 : 0.6;
+      ctx.beginPath(); ctx.moveTo(pad.l, Y(e)); ctx.lineTo(pad.l + pw, Y(e)); ctx.stroke(); ctx.globalAlpha = 1;
+      ctx.fillText(e.toFixed(step < 1 ? 1 : 0), pad.l - 6, Y(e) + 5);
+    }
+    ctx.textAlign = 'center';
+    for (let i = -5; i <= 5; i++) {
+      const x = i / 10;
+      ctx.strokeStyle = C.line; ctx.beginPath(); ctx.moveTo(X(x), pad.t + ph); ctx.lineTo(X(x), pad.t + ph + 4); ctx.stroke();
+      if (i % 5 === 0 || pw > 340) ctx.fillText(x.toFixed(1), X(x), pad.t + ph + 17);
+    }
+    ctx.strokeStyle = C.muted; ctx.beginPath(); ctx.moveTo(X(0), pad.t); ctx.lineTo(X(0), pad.t + ph); ctx.stroke();
+    ctx.font = '11.55px ' + FD;
+    ctx.fillText('x (m)', pad.l + pw / 2, h - 3);
+    ctx.save(); ctx.translate(11, pad.t + ph / 2); ctx.rotate(-Math.PI / 2); ctx.fillText('Energy (J)', 0, 0); ctx.restore();
+
+    // Curves (clipped to the plot area)
+    ctx.save(); ctx.beginPath(); ctx.rect(pad.l, pad.t - 2, pw, ph + 4); ctx.clip();
+    const curve = (fn, x0, x1, col) => {
+      ctx.strokeStyle = col; ctx.lineWidth = 2.4; ctx.lineJoin = 'round'; ctx.beginPath();
+      for (let i = 0; i <= 120; i++) { const x = x0 + (x1 - x0) * i / 120; i ? ctx.lineTo(X(x), Y(fn(x))) : ctx.moveTo(X(x), Y(fn(x))); }
+      ctx.stroke();
+    };
+    curve(x => 0.5 * state.k * x * x, -X_MAX, X_MAX, C.energy);                    // U_s
+    if (A > 0.002) curve(x => E - 0.5 * state.k * x * x, -A, A, C.ke);           // KE
+    ctx.strokeStyle = C.ink; ctx.lineWidth = 2.2;                                   // Total
+    ctx.beginPath(); ctx.moveTo(X(-X_MAX), Y(E)); ctx.lineTo(X(X_MAX), Y(E)); ctx.stroke();
+    ctx.restore();
+
+    // Current position: dashed line at x, with a dot on each curve
+    const xs = X(state.x);
+    ctx.setLineDash([3, 3]); ctx.strokeStyle = C.muted; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(xs, Y(Math.max(E, U))); ctx.lineTo(xs, Y(0)); ctx.stroke(); ctx.setLineDash([]);
+    [[U, C.energy], [KE, C.ke], [E, C.ink]].forEach(([e, col]) => {
+      ctx.fillStyle = col; ctx.strokeStyle = C.panel; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(xs, Y(e), 5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    });
+
+    // Curve labels
+    const sub = (x, y, main, s2, col, align) => {
+      ctx.fillStyle = col; ctx.font = '600 13px ' + FD; const mw = ctx.measureText(main).width;
+      ctx.font = '600 10px ' + FD; const sw = s2 ? ctx.measureText(s2).width : 0;
+      const x0 = align === 'right' ? x - mw - sw : align === 'center' ? x - (mw + sw) / 2 : x;
+      ctx.textAlign = 'left'; ctx.font = '600 13px ' + FD; ctx.fillText(main, x0, y);
+      if (s2) { ctx.font = '600 10px ' + FD; ctx.fillText(s2, x0 + mw, y + 4); }
+    };
+    // U_s label sits inside its parabola, just above the curve at x = +0.2 m
+    const xU = 0.4 * X_MAX;
+    sub(X(xU), Y(0.5 * state.k * xU * xU) - 22, 'U', 's', C.energy, 'center');
+    if (E > eMax * 0.002) {
+      // "Total" goes just below its line, in whichever clear gap is wider: right of the U_s branch,
+      // or between the KE and U_s branches. Near the bottom of the graph it goes above the line instead.
+      ctx.font = '600 13px ' + FD; const tw = ctx.measureText('Total').width;
+      const eTop = E - 4 / ph * eMax, eBot = E - 18 / ph * eMax;         // energies at the label's top and bottom
+      const xRoot = e => Math.sqrt(Math.max(0, 2 * e / state.k));
+      const rightL = X(xRoot(eTop)) + 6, rightR = X(X_MAX) - 4;          // right of the U_s branch
+      const midL = X(xRoot(E - eBot)) + 6, midR = X(xRoot(eBot)) - 6;    // between KE and U_s
+      const yBelow = Y(E) + 17;
+      if (yBelow > pad.t + ph - 2) sub(X(X_MAX) - 6, Y(E) - 6, 'Total', '', C.ink, 'right');
+      else if (rightR - rightL >= midR - midL) sub(Math.max(rightL, rightR - tw), yBelow, 'Total', '', C.ink, 'left');
+      else sub((midL + midR - tw) / 2, yBelow, 'Total', '', C.ink, 'left');
+      // KE label sits inside its arch, just below the curve, 40% of the way from the centre to the turning point.
+      // When the arch is too small for that, it sits just under the peak instead.
+      if (A > 0.15) {
+        let xK = 0.4 * A; const yK = Y(E - 0.5 * state.k * xK * xK) + 30, yU = Y(0.5 * state.k * xU * xU) - 22;
+        if (Math.abs(yK - yU) < 22 && Math.abs(X(xK) - X(xU)) < 40) xK = -xK;   // would touch U_s: use the left side
+        sub(X(xK), yK, 'KE', '', C.ke, 'center');
+      }
+      else if (E > eMax * 0.04 && A > 0.05) sub(X(0) + 6, Y(E) + 16, 'KE', '', C.ke, 'left');
+    }
+  }
+
+  // Energy bar graph: kinetic energy KE = 1/2 m v^2, spring potential energy U_s = 1/2 k x^2, and their total
+  function drawBars(top, H) {
+    const { w } = gSize, ctx = gctx, FD = css('--font-data');
+    const pad = { l: 42, r: 14, t: 24, b: 30 };
+    const pw = w - pad.l - pad.r, ph = H - pad.t - pad.b, y0 = top + pad.t + ph;
+    const free = !state.friction && !state.dragging;
+    const v = free ? state.v : vEst;
+    const KE = 0.5 * MASS * v * v, U = 0.5 * state.k * state.x * state.x, E = KE + U;
+    // Fixed scale for this k: the largest stored energy the spring can hold (at x = +/-0.50 m)
+    const eMax = [0.5, 1, 2, 2.5, 5, 10, 15, 20, 25, 30, 40, 50].find(s => s >= 0.5 * state.k * X_MAX * X_MAX) || 50;
+    const Y = e => y0 - Math.min(1, e / eMax) * ph;
+
+    // Grid and energy axis
+    const step = eMax / 5;
+    ctx.font = '12px ' + FD; ctx.fillStyle = C.axis; ctx.textAlign = 'right'; ctx.lineWidth = 1;
+    for (let i = 0; i <= 5; i++) {
+      const e = i * step;
+      ctx.strokeStyle = C.line; ctx.globalAlpha = i === 0 ? 1 : 0.6;
+      ctx.beginPath(); ctx.moveTo(pad.l, Y(e)); ctx.lineTo(pad.l + pw, Y(e)); ctx.stroke(); ctx.globalAlpha = 1;
+      ctx.fillText(e.toFixed(step < 1 ? 1 : 0), pad.l - 6, Y(e) + 4);
+    }
+    ctx.strokeStyle = C.muted; ctx.beginPath(); ctx.moveTo(pad.l, top + pad.t); ctx.lineTo(pad.l, y0); ctx.stroke();
+    ctx.save(); ctx.font = '11.55px ' + FD; ctx.translate(11, top + pad.t + ph / 2); ctx.rotate(-Math.PI / 2);
+    ctx.textAlign = 'center'; ctx.fillText('Energy (J)', 0, 0); ctx.restore();
+
+    // Bars
+    // U_s uses the same pink tint as the shaded area under the force graph.
+    // Total is a stacked bar: U_s (pink) at the bottom with KE (light blue) on top, so its height stays
+    // constant while the split between the two colours shifts back and forth.
+    const KE_A = 0.85, U_A = 0.28;
+    const bars = [['KE', '', KE, C.ke], ['U', 's', U, C.energy], ['Total', '', E, C.ink]];
+    const bw = Math.min(64, pw / 5);
+    bars.forEach(([name, sub, val, col], i) => {
+      const bx = pad.l + pw * (2 * i + 1) / 6;
+      if (i === 0) { ctx.fillStyle = C.ke; ctx.globalAlpha = KE_A; ctx.fillRect(bx - bw / 2, Y(KE), bw, y0 - Y(KE)); }
+      if (i === 1) { ctx.fillStyle = C.energy; ctx.globalAlpha = U_A; ctx.fillRect(bx - bw / 2, Y(U), bw, y0 - Y(U)); }
+      if (i === 2) {
+        ctx.fillStyle = C.energy; ctx.globalAlpha = U_A; ctx.fillRect(bx - bw / 2, Y(U), bw, y0 - Y(U));
+        ctx.fillStyle = C.ke; ctx.globalAlpha = KE_A; ctx.fillRect(bx - bw / 2, Y(E), bw, Y(U) - Y(E));
+      }
+      ctx.globalAlpha = 1;
+      // value above the bar
+      ctx.font = '600 12px ' + FD; ctx.textAlign = 'center'; ctx.fillStyle = col;
+      ctx.fillText(val.toFixed(2) + ' J', bx, Math.max(top + 12, Y(val) - 6));
+      // name under the bar (U with a subscript s)
+      ctx.font = '600 13px ' + FD; ctx.fillStyle = col;
+      if (sub) {
+        const mw = ctx.measureText(name).width; ctx.font = '600 10px ' + FD; const sw = ctx.measureText(sub).width;
+        ctx.textAlign = 'left'; ctx.font = '600 13px ' + FD; ctx.fillText(name, bx - (mw + sw) / 2, y0 + 18);
+        ctx.font = '600 10px ' + FD; ctx.fillText(sub, bx - (mw + sw) / 2 + mw, y0 + 22);
+      } else ctx.fillText(name, bx, y0 + 18);
+    });
+  }
+
+  function drawForce(H = gSize.h, clear = true) {
+    const { w } = gSize, h = H, ctx = gctx;
+    const pad = { l: 42, r: 14, t: 14, b: 34 };
+    const pw = w - pad.l - pad.r, ph = h - pad.t - pad.b;
+    const yMax = niceMax(state.k * X_MAX);
+    const X = x => pad.l + ((x + X_MAX) / (2 * X_MAX)) * pw;
+    const Y = f => pad.t + ph - (f / yMax) * ph;
+    if (clear) ctx.clearRect(0, 0, w, h);
+    ctx.font = '12px ' + css('--font-data'); ctx.fillStyle = C.axis; ctx.lineWidth = 1;   // axis numbers: 12 px
+
+    // Grid + ticks
+    const yStep = yMax / 5;
+    ctx.textAlign = 'right';
+    for (let f = 0; f <= yMax + 1e-9; f += yStep) {
+      ctx.strokeStyle = C.line; ctx.globalAlpha = f === 0 ? 1 : 0.6;
+      ctx.beginPath(); ctx.moveTo(pad.l, Y(f)); ctx.lineTo(pad.l + pw, Y(f)); ctx.stroke(); ctx.globalAlpha = 1;
+      ctx.fillText(f.toFixed(yStep < 2 ? 1 : 0), pad.l - 6, Y(f) + 5);
+    }
+    ctx.textAlign = 'center';
+    for (let i = -5; i <= 5; i++) {
+      const x = i / 10;
+      ctx.strokeStyle = C.line; ctx.beginPath(); ctx.moveTo(X(x), pad.t + ph); ctx.lineTo(X(x), pad.t + ph + 4); ctx.stroke();
+      if (i % 5 === 0 || pw > 340) ctx.fillText(x.toFixed(1), X(x), pad.t + ph + 17);
+    }
+    ctx.strokeStyle = C.muted; ctx.beginPath(); ctx.moveTo(X(0), pad.t); ctx.lineTo(X(0), pad.t + ph); ctx.stroke();
+    ctx.font = '11.55px ' + css('--font-data');
+    ctx.fillText('x (m)', pad.l + pw / 2, h - 3);
+    ctx.save(); ctx.translate(11, pad.t + ph / 2); ctx.rotate(-Math.PI / 2); ctx.fillText('|Fs| (N)', 0, 0); ctx.restore();
+
+    // Stored energy: shaded area under the line from 0 to x, U = ½ k x²
+    if (energyOn() && Math.abs(state.x) > 0.0005) {
+      const Fx = Math.abs(state.k * state.x);
+      ctx.fillStyle = C.energy; ctx.globalAlpha = 0.28;
+      ctx.beginPath(); ctx.moveTo(X(0), Y(0)); ctx.lineTo(X(state.x), Y(Fx)); ctx.lineTo(X(state.x), Y(0)); ctx.closePath(); ctx.fill();
+      ctx.globalAlpha = 1;
+      if (Math.abs(X(state.x) - X(0)) > 34 && Y(0) - Y(Fx) > 30) {
+        ctx.fillStyle = C.energy; ctx.font = '600 13px ' + css('--font-data'); ctx.textAlign = 'center';
+        ctx.fillText('U', X(state.x * 0.7), Y(Fx * 0.22) + 4);
+        ctx.font = '11.55px ' + css('--font-data');
+      }
+    }
+
+    // |F| = k|x|
+    ctx.strokeStyle = C.force; ctx.lineWidth = 2.2; ctx.globalAlpha = 0.35;
+    ctx.beginPath(); ctx.moveTo(X(-X_MAX), Y(state.k * X_MAX)); ctx.lineTo(X(0), Y(0)); ctx.lineTo(X(X_MAX), Y(state.k * X_MAX)); ctx.stroke();
+    ctx.globalAlpha = 1;
+    // Traced portion from 0 to current x
+    const F = Math.abs(state.k * state.x);
+    ctx.beginPath(); ctx.moveTo(X(0), Y(0)); ctx.lineTo(X(state.x), Y(F)); ctx.stroke();
+
+    // Guides + marker
+    ctx.setLineDash([3, 3]); ctx.strokeStyle = C.muted; ctx.lineWidth = 1;
+    ctx.beginPath();
+    // The vertical guide is left out when the stored-energy triangle is shaded (its edge already marks x)
+    if (!energyOn()) { ctx.moveTo(X(state.x), Y(F)); ctx.lineTo(X(state.x), Y(0)); }
+    ctx.moveTo(X(state.x), Y(F)); ctx.lineTo(pad.l, Y(F)); ctx.stroke(); ctx.setLineDash([]);
+    ctx.fillStyle = C.force; ctx.strokeStyle = C.panel; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(X(state.x), Y(F), 5.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+  }
+
+  function updateText() {
+    const x = state.x, F = Math.abs(state.k * x);
+    // Spring force equation with live numbers; the stored-energy line appears only when switched on
+    const U = 0.5 * state.k * x * x;
+    document.getElementById('eq').innerHTML =
+      `<span class="eqp">|F<sub>s</sub>| = k|x|</span> <span class="eqp">= (${state.k} N/m)(${Math.abs(x).toFixed(3)} m) = <span class="fres">${F.toFixed(2)} N</span></span>` +
+      `<span class="uline${energyOn() ? '' : ' off'}">U = <span class="frac" aria-label="one half"><span>1</span><span>2</span></span>kx² = ${U.toFixed(2)} J</span>`;
+    document.getElementById('kOut').textContent = state.k + ' N/m';
+    document.getElementById('kDown').disabled = state.k <= +kInput.min;
+    document.getElementById('kUp').disabled = state.k >= +kInput.max;
+  }
+
+  function render() { drawWork(); drawGraph(); updateText(); }
+
+  // Keep the spring panel the same size on both spring tabs: in energy mode, measure how tall it is
+  // on Spring and Force (by briefly dropping the energy-mode class) and fix the first grid row to that.
+  function lockBench() {
+    const page = document.getElementById('pageSpring');
+    page.style.gridTemplateRows = '';
+    if (!page.classList.contains('energy-mode') || page.hidden || window.innerWidth <= 780) return;
+    page.classList.remove('energy-mode');
+    const hB = document.querySelector('#pageSpring .bench').getBoundingClientRect().height;
+    page.classList.add('energy-mode');
+    if (hB > 0) page.style.gridTemplateRows = hB + 'px auto';
+  }
+
+  function resize() { lockBench(); readColors(); const s = fit(work, wctx); G = geometry(s.w, s.h); gSize = fit(graph, gctx); render(); }
+
+  const clamp = v => Math.max(-X_MAX, Math.min(X_MAX, v));
+  function setX(v) { state.x = clamp(v); state.v = 0; render(); }
+
+  // Simple harmonic motion: a = -(k/m) x, integrated with velocity Verlet in small substeps
+  function step(dt) {
+    const n = Math.ceil(dt / 0.002), h = dt / n, w2 = state.k / MASS;
+    for (let i = 0; i < n; i++) {
+      const a = -w2 * state.x;
+      state.x += state.v * h + 0.5 * a * h * h;
+      state.v += 0.5 * (a - w2 * state.x) * h;
+    }
+    if (Math.abs(state.x) > X_MAX) { state.x = clamp(state.x); state.v = 0; }
+  }
+  function tick(t) {
+    const dt = Math.min(0.05, (t - lastT) / 1000); lastT = t;
+    if (state.paused) {
+      // Time, motion and graph recording all stop; the mass can still be repositioned by hand
+      lastX = state.x; render(); raf = requestAnimationFrame(tick); return;
+    }
+    const simulating = !state.dragging && !state.friction;
+    if (simulating) step(dt);
+    simT += dt;
+    let v, a;
+    if (simulating) {
+      // Free oscillation: exact velocity from the integrator, a = -(k/m) x
+      v = state.v; a = -(state.k / MASS) * state.x;
+    } else if (dt > 0) {
+      // Held or dragged by hand: estimate v and a from the motion, lightly smoothed
+      const vNew = vEst + (((state.x - lastX) / dt) - vEst) * 0.35;
+      a = aEst + (((vNew - vEst) / dt) - aEst) * 0.35;
+      v = vNew;
+    } else { v = vEst; a = aEst; }
+    vEst = v; aEst = a; lastX = state.x;
+    history.push({ t: simT, x: state.x, v, a });
+    while (history.length && history[0].t < simT - WIN - 1) history.shift();
+    render();
+    raf = requestAnimationFrame(tick);
+  }
+  function startSim() { if (raf === null) { lastT = performance.now(); raf = requestAnimationFrame(tick); } }
+  function stopSim() { if (raf !== null) { cancelAnimationFrame(raf); raf = null; } }
+
+  const fricBtn = document.getElementById('friction');
+  fricBtn.addEventListener('click', () => {
+    state.friction = !state.friction;
+    fricBtn.textContent = state.friction ? 'Friction On' : 'Friction Off';
+    fricBtn.setAttribute('aria-pressed', String(state.friction));
+    state.v = 0;
+    render();
+  });
+
+  const playBtn = document.getElementById('play');
+  playBtn.addEventListener('click', () => {
+    state.paused = !state.paused;
+    const label = state.paused ? 'Play' : 'Pause';
+    playBtn.setAttribute('aria-label', label); playBtn.title = label;
+    // SVG elements have no .hidden property, so set the attribute directly
+    document.getElementById('icoPause').toggleAttribute('hidden', state.paused);
+    document.getElementById('icoPlay').toggleAttribute('hidden', !state.paused);
+  });
+
+  // Vector picker: F_s is on by itself; v and a can be on together.
+  // Turning F_s on switches v and a off; turning v or a on switches F_s off.
+  const vecBoxes = { F: document.getElementById('vecF'), v: document.getElementById('vecV'), a: document.getElementById('vecA') };
+  const setVec = (key, on) => { state.vecs[key] = on; vecBoxes[key].checked = on; };
+  Object.entries(vecBoxes).forEach(([key, box]) => {
+    box.checked = state.vecs[key];
+    box.addEventListener('change', () => {
+      setVec(key, box.checked);
+      if (box.checked && key === 'F') { setVec('v', false); setVec('a', false); }
+      if (box.checked && key !== 'F') setVec('F', false);
+      render();
+    });
+  });
+
+  // Entering Spring and Energy shows only the velocity vector; leaving restores the Spring and Force choice
+  let savedVecs = null;
+  document.addEventListener('springmode', e => {
+    const on = !!e.detail;
+    if (on && !energyMode) {
+      savedVecs = { ...state.vecs };
+      setVec('F', false); setVec('v', true); setVec('a', false);
+    } else if (!on && energyMode && savedVecs) {
+      Object.keys(savedVecs).forEach(key => setVec(key, savedVecs[key]));
+      savedVecs = null;
+    }
+    energyMode = on;
+    document.getElementById('pageSpring').classList.toggle('energy-mode', energyMode);
+    resize();
+  });
+
+  // Graph tabs
+  const tabForce = document.getElementById('tabForce'), tabPT = document.getElementById('tabPT');
+  function setView(v) {
+    view = v;
+    tabForce.setAttribute('aria-selected', String(v === 'force'));
+    tabPT.setAttribute('aria-selected', String(v === 'pt'));
+    document.getElementById('graphLabel').textContent =
+      v === 'force' ? 'Restoring Force Magnitude vs. Displacement' : 'Functions of Time (Last 6 s)';
+    graph.setAttribute('aria-label', v === 'force'
+      ? 'Graph of spring force magnitude versus displacement'
+      : 'Graphs of position, velocity and acceleration versus time');
+    document.getElementById('fnsw').classList.toggle('show', v === 'pt');
+    document.getElementById('esw').classList.toggle('show', v === 'force');
+    render();
+  }
+  tabForce.addEventListener('click', () => setView('force'));
+  tabPT.addEventListener('click', () => setView('pt'));
+  const swU = document.getElementById('swU');
+  swU.checked = false;
+  swU.addEventListener('change', () => { showEnergy = swU.checked; render(); });
+  SERIES.forEach(s => {
+    const box = document.getElementById('sw' + s.key.toUpperCase());
+    box.checked = s.on;
+    box.addEventListener('change', () => { s.on = box.checked; render(); });
+  });
+
+  // Pointer dragging
+  const localX = e => e.clientX - work.getBoundingClientRect().left;
+  const localY = e => e.clientY - work.getBoundingClientRect().top;
+  work.addEventListener('pointerdown', e => {
+    const px = localX(e), py = localY(e), mx = massCenterPx();
+    const onMass = Math.abs(px - mx) <= G.massW / 2 + 14 && Math.abs(py - G.trackY) <= G.massH / 2 + 22;
+    if (!onMass) return;
+    state.dragging = true; state.grabOffset = px - mx;
+    work.setPointerCapture(e.pointerId); work.classList.add('dragging');
+  });
+  work.addEventListener('pointermove', e => {
+    if (!state.dragging) return;
+    setX((localX(e) - state.grabOffset - G.cx) / G.ppm);
+  });
+  const end = () => { state.dragging = false; work.classList.remove('dragging'); };
+  work.addEventListener('pointerup', end); work.addEventListener('pointercancel', end);
+
+  work.addEventListener('keydown', e => {
+    const step = e.shiftKey ? 0.05 : 0.01;
+    if (e.key === 'ArrowRight') { setX(state.x + step); e.preventDefault(); }
+    if (e.key === 'ArrowLeft')  { setX(state.x - step); e.preventDefault(); }
+    if (e.key === 'Home' || e.key === '0') { setX(0); e.preventDefault(); }
+  });
+
+  kInput.addEventListener('input', () => {
+    const kOld = state.k, kNew = +kInput.value;
+    // Keep the oscillation amplitude unchanged when k changes mid-motion
+    if (state.v !== 0) {
+      const A2 = state.x * state.x + MASS * state.v * state.v / kOld;
+      state.v = Math.sign(state.v) * Math.sqrt(Math.max(0, kNew / MASS * (A2 - state.x * state.x)));
+    }
+    state.k = kNew; render();
+  });
+  document.getElementById('reset').addEventListener('click', () => setX(0));
+  const nudgeK = d => {
+    const v = Math.max(+kInput.min, Math.min(+kInput.max, state.k + d * +kInput.step));
+    if (v === state.k) return;
+    kInput.value = v; kInput.dispatchEvent(new Event('input'));
+  };
+  document.getElementById('kDown').addEventListener('click', () => nudgeK(-1));
+  document.getElementById('kUp').addEventListener('click', () => nudgeK(1));
+
+  window.addEventListener('resize', resize);
+  if (window.ResizeObserver) {
+    let lw = 0, lh = 0, gw = 0, gh = 0;
+    // Resize on the next frame, outside the observer callback, so redrawing never re-triggers it
+    let pending = false;
+    const ro = new ResizeObserver(() => {
+      if (pending) return;
+      pending = true;
+      requestAnimationFrame(() => {
+        pending = false;
+        const r = work.getBoundingClientRect(), g = graph.getBoundingClientRect();
+        if (r.width !== lw || r.height !== lh || g.width !== gw || g.height !== gh) {
+          lw = r.width; lh = r.height; gw = g.width; gh = g.height; resize();
+        }
+      });
+    });
+    ro.observe(work); ro.observe(graph);
+  }
+  const mq = window.matchMedia('(prefers-color-scheme: dark)');
+  mq.addEventListener?.('change', resize);
+  new MutationObserver(resize).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+
+  kInput.value = 20; // always start at k = 20 N/m, even if the browser restored an old slider value
+  state.x = 0;    // start at rest at equilibrium, with friction off
+  document.fonts?.ready.then(resize);
+  resize();
+  startSim();
+})();
+</script>
+
+<script>
+/* Page 2: uniform circular motion vs. simple harmonic motion.
+   The ball moves at constant angular speed (theta += omega*dt). The block is simulated separately
+   from Hooke's law (a = -(k/m)x). Both start at x = +A, so the block tracks the ball's shadow. */
+(() => {
+  const MASS = 2.0, TAU = Math.PI * 2, BALL_R = 15;
+  const cv = document.getElementById('circ'), ctx = cv.getContext('2d');
+  const kIn = document.getElementById('cK');   // amplitude is fixed at A = 0.40 m
+  const S = { k: 10, A: 0.40, theta: 0, x: 0.40, v: 0, paused: false, dragging: false };
+  const show = { proj: true, rad: true, vel: true, comp: false };
+  const tilt = { t: 0, target: 0 };   // 0 = front view, 1 = side (edge-on) view
+  let savedShow = null;               // Show settings saved when Side View is pressed
+  let G = null, raf = null, lastT = 0, active = false;
+
+  const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+  let C = {}, FD = '', FB = '';
+  function readColors() {
+    C = { muted: css('--muted'), axis: css('--axis'), line: css('--line'), steel: css('--steel'), mass: css('--mass'),
+          edge: css('--mass-edge'), disp: css('--disp'), vel: css('--vel'), wall: css('--wall'), panel: css('--panel'), ink: css('--ink') };
+    FD = css('--font-data'); FB = css('--font-body');
+  }
+  const omega = () => Math.sqrt(S.k / MASS);
+  // Put the block at the ball's phase (used on reset, drag, and when k or A changes)
+  const sync = () => { const w = omega(); S.x = S.A * Math.cos(S.theta); S.v = -S.A * w * Math.sin(S.theta); };
+
+  function resize() {
+    if (!active) return;
+    readColors();
+    const w = cv.getBoundingClientRect().width;
+    if (!w) return;
+    const wallX = 28, massW = 2 * BALL_R, massH = massW, cx = w / 2;   // block is as wide as the ball
+    const rangePx = Math.min(w * 0.32, cx - wallX - massW / 2 - 44, w - 24 - cx - massW / 2);
+    if (rangePx <= 0) return;                            // layout not settled yet; the ResizeObserver retries
+    const ppm = Math.min(rangePx / 0.5, 270), Rmax = 0.5 * ppm;
+    // Circle sits near the top (a little lower on phones, to clear the buttons); spring just below it
+    const cy = (w < 520 ? 50 : 24) + Rmax, trackY = cy + Rmax + 44 + massH / 2;
+    const h = Math.round(trackY + massH / 2 + 70);
+    cv.style.height = h + 'px';
+    const dpr = window.devicePixelRatio || 1;
+    cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    G = { w, h, wallX, massW, massH, cx, cy, ppm, trackY };
+    draw(); updateText();
+  }
+
+  function arrow(x0, y0, x1, y1, color, label, dashed, lx, ly) {
+    const dx = x1 - x0, dy = y1 - y0, L = Math.hypot(dx, dy);
+    if (L < 3) return;
+    const ux = dx / L, uy = dy / L, hd = Math.min(9, L);
+    ctx.strokeStyle = color; ctx.fillStyle = color; ctx.lineWidth = 2.4;
+    if (dashed) ctx.setLineDash([4, 3]);
+    ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1 - ux * hd, y1 - uy * hd); ctx.stroke(); ctx.setLineDash([]);
+    ctx.beginPath(); ctx.moveTo(x1, y1);
+    ctx.lineTo(x1 - ux * hd - uy * 5.5, y1 - uy * hd + ux * 5.5);
+    ctx.lineTo(x1 - ux * hd + uy * 5.5, y1 - uy * hd - ux * 5.5);
+    ctx.closePath(); ctx.fill();
+    if (label) {
+      ctx.font = '600 13px ' + FD; ctx.textAlign = 'center';
+      ctx.fillText(label, lx ?? (x0 + x1) / 2, ly ?? (y0 + y1) / 2 - 9);
+    }
+  }
+
+  function drawSpring(x0, x1, y) {
+    const lead = 8, coils = 13, amp = 9;
+    const a = x0 + lead, b = x1 - lead, seg = (b - a) / (coils * 2);
+    ctx.beginPath(); ctx.moveTo(x0, y); ctx.lineTo(a, y);
+    for (let i = 0; i < coils * 2; i++) ctx.lineTo(a + seg * (i + 0.5), y + (i % 2 ? amp : -amp));
+    ctx.lineTo(b, y); ctx.lineTo(x1, y);
+    ctx.strokeStyle = C.steel; ctx.lineWidth = 2.2; ctx.lineJoin = 'round'; ctx.stroke();
+  }
+
+  function draw() {
+    if (!G) return;
+    const { w, h, wallX, massW, massH, cx, cy, ppm, trackY } = G;
+    ctx.clearRect(0, 0, w, h);
+    const R = S.A * ppm, th = S.theta, c = Math.cos(th), s = Math.sin(th);
+    // Tilt: the circle tips back about its horizontal diameter. Seen from the front, every vertical
+    // distance from the centre shrinks by cos(phi); horizontal positions are unchanged.
+    const e = tilt.t * tilt.t * (3 - 2 * tilt.t);            // smooth ease in and out
+    const ky = Math.max(0, Math.cos(e * Math.PI / 2));
+    const px = cx + R * c, py = cy - R * s * ky;                // ball on the circle (counterclockwise)
+    const sx = cx + S.x * ppm;                             // block centre on the spring
+    const floorY = trackY + massH / 2, mTop = trackY - massH / 2, wallTop = mTop - 20;
+    const vS = 68, vc = S.A * omega();                     // px per (m/s); ball speed v = A*omega
+    // Keep an arrow tip inside the canvas at extreme settings by shortening it along its own direction
+    const fitTip = (x0, y0, x1, y1) => {
+      let f = 1;
+      if (x1 < 4) f = Math.min(f, (x0 - 4) / (x0 - x1)); if (x1 > w - 4) f = Math.min(f, (w - 4 - x0) / (x1 - x0));
+      if (y1 < 4) f = Math.min(f, (y0 - 4) / (y0 - y1)); if (y1 > h - 4) f = Math.min(f, (h - 4 - y0) / (y1 - y0));
+      return [x0 + (x1 - x0) * f, y0 + (y1 - y0) * f];
+    };
+
+    // Section labels
+    ctx.font = '600 12px ' + FB; ctx.fillStyle = C.muted; ctx.textAlign = 'left';
+    ctx.fillText('Uniform circular motion', 14, 24);
+    ctx.fillText('Mass on a spring', 12, wallTop - 10);
+
+    // Equilibrium line and amplitude guides at x = ±A
+    ctx.lineWidth = 1; ctx.setLineDash([4, 4]);
+    ctx.strokeStyle = C.muted; ctx.beginPath(); ctx.moveTo(cx, cy - R * ky - 12); ctx.lineTo(cx, floorY); ctx.stroke();
+    ctx.strokeStyle = C.line; ctx.beginPath();
+    ctx.moveTo(cx - R, cy); ctx.lineTo(cx - R, floorY); ctx.moveTo(cx + R, cy); ctx.lineTo(cx + R, floorY); ctx.stroke();
+    ctx.setLineDash([]);
+
+    // Circle and its horizontal diameter
+    ctx.strokeStyle = C.steel; ctx.globalAlpha = 0.55;
+    ctx.lineWidth = 1.6; ctx.beginPath(); ctx.ellipse(cx, cy, R, R * ky, 0, 0, TAU); ctx.stroke();
+    ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(cx - R - 14, cy); ctx.lineTo(cx + R + 14, cy); ctx.stroke();
+    ctx.globalAlpha = 1;
+
+    // Radius (length A) and angle theta
+    if (show.rad) {
+      ctx.strokeStyle = C.steel; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(px, py); ctx.stroke();
+      const tn = ((th % TAU) + TAU) % TAU;
+      if (tn > 0.02 && ky > 0.02) { ctx.lineWidth = 1.4; ctx.beginPath(); ctx.ellipse(cx, cy, 24, 24 * ky, 0, 0, -tn, true); ctx.stroke(); }
+      ctx.fillStyle = C.ink; ctx.font = 'italic 600 13px ' + FB; ctx.textAlign = 'center';
+      ctx.fillText('θ', cx + 38 * Math.cos(tn / 2), cy - 38 * Math.sin(tn / 2) * ky + 4);
+      ctx.fillStyle = C.steel; ctx.font = '600 13px ' + FD;
+      ctx.fillText('A', cx + 0.6 * R * c - 12 * s, cy - 0.6 * R * s * ky - 12 * c + 4);
+    }
+
+    // Projection: the ball's shadow on the diameter, and a line straight down to the block
+    if (show.proj) {
+      ctx.strokeStyle = C.disp; ctx.globalAlpha = 0.75; ctx.lineWidth = 1.4; ctx.setLineDash([5, 4]);
+      ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(px, mTop - 2); ctx.stroke();
+      ctx.setLineDash([]); ctx.globalAlpha = 1;
+      arrow(cx, cy, px, cy, C.disp, 'x', false, (cx + px) / 2, cy + 19);
+      ctx.fillStyle = C.panel; ctx.strokeStyle = C.disp; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(px, cy, 4.5, 0, TAU); ctx.fill(); ctx.stroke();
+    }
+
+    // Ball
+    ctx.fillStyle = C.steel; ctx.beginPath(); ctx.arc(cx, cy, 3, 0, TAU); ctx.fill();
+    ctx.fillStyle = C.mass; ctx.strokeStyle = C.edge; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(px, py, BALL_R, 0, TAU); ctx.fill(); ctx.stroke();
+
+    // Horizontal component of the ball's velocity, v_x (dashed)
+    if (show.comp && vc > 0) {
+      // Draws "v" with a subscript, centred on (x, y)
+      const sub = (x, y, main, s2) => {
+        ctx.fillStyle = C.vel; ctx.textAlign = 'left';
+        ctx.font = '600 13px ' + FD; const mw = ctx.measureText(main).width;
+        ctx.font = '600 10px ' + FD; const sw = ctx.measureText(s2).width;
+        const x0 = x - (mw + sw) / 2;
+        ctx.font = '600 13px ' + FD; ctx.fillText(main, x0, y + 4);
+        ctx.font = '600 10px ' + FD; ctx.fillText(s2, x0 + mw, y + 8);
+      };
+      const [xx] = fitTip(px, py, px - vS * vc * s, py);
+      arrow(px, py, xx, py, C.vel, '', true);
+      // The label rides just outside the ball, radially away from the circle's centre (above the ball at
+      // the top, below it at the bottom, beside it at the sides), shifted toward the middle of the arrow.
+      // Every term varies smoothly with the angle, so the label glides around and never jumps or vanishes.
+      const dLab = BALL_R + 18;
+      sub(px + (xx - px) / 2 + dLab * c, py - dLab * s, 'v', 'x');
+    }
+
+    // Velocity: tangent to the circle
+    if (show.vel && vc > 0) {
+      const [tx, ty] = fitTip(px, py, px - vS * vc * s, py - vS * vc * c * ky);
+      // Label: in the front view it sits just past the arrow tip (as before). As the circle tips into
+      // Side View it moves smoothly to the middle of the arrow, just above it, like the block's "v" label.
+      const L = Math.hypot(tx - px, ty - py) || 1;
+      const fx = tx + (tx - px) / L * 12, fy = ty + (ty - py) / L * 12 + 4;   // front-view position
+      const sxL = (px + tx) / 2, syL = Math.min(py, ty) - 9;                  // side-view position
+      arrow(px, py, tx, ty, C.vel, 'v', false, fx + (sxL - fx) * e, fy + (syL - fy) * e);
+    }
+
+    // Spring: floor, wall, coil, block
+    ctx.strokeStyle = C.line; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(wallX, floorY); ctx.lineTo(w, floorY); ctx.stroke();
+    ctx.fillStyle = C.wall; ctx.fillRect(wallX - 6, wallTop, 6, floorY - wallTop + 1);
+    ctx.strokeStyle = C.wall; ctx.lineWidth = 1.2;
+    for (let y = wallTop + 4; y < floorY; y += 10) { ctx.beginPath(); ctx.moveTo(wallX - 6, y); ctx.lineTo(wallX - 16, y + 10); ctx.stroke(); }
+    const mLeft = sx - massW / 2;
+    drawSpring(wallX, mLeft, trackY);
+    ctx.fillStyle = C.mass; ctx.fillRect(mLeft, mTop, massW, massH);
+    ctx.strokeStyle = C.edge; ctx.lineWidth = 2; ctx.strokeRect(mLeft + 1, mTop + 1, massW - 2, massH - 2);
+    ctx.fillStyle = '#ffffff'; ctx.font = '800 14px ' + css('--font-display'); ctx.textAlign = 'center';
+    ctx.fillText('m', sx, trackY + 5);
+
+    // Block mass, bottom-left corner of the workspace
+    ctx.fillStyle = C.ink; ctx.font = '600 13px ' + FD; ctx.textAlign = 'left';
+    ctx.fillText('m = ' + MASS.toFixed(1) + ' kg', 12, h - 12);
+    if (show.vel) {
+      const [bx] = fitTip(sx, mTop - 12, sx + vS * S.v, mTop - 12);
+      arrow(sx, mTop - 12, bx, mTop - 12, C.vel, 'v', false, undefined, mTop - 21);
+    }
+
+    // Ruler in metres
+    const rulerY = floorY + 14;
+    ctx.font = '12px ' + FD; ctx.textAlign = 'center'; ctx.fillStyle = C.axis;   // axis numbers: 12 px
+    for (let i = -5; i <= 5; i++) {
+      const rx = cx + (i / 10) * ppm, major = i % 5 === 0;
+      ctx.strokeStyle = major ? C.muted : C.line; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(rx, rulerY); ctx.lineTo(rx, rulerY + (major ? 9 : 5)); ctx.stroke();
+      if (major || 0.1 * ppm >= 40) ctx.fillText((i / 10).toFixed(1), rx, rulerY + 22);
+    }
+    ctx.font = '12.1px ' + FD;
+    ctx.fillText('x (m)', Math.min(w - 22, cx + 0.5 * ppm + 46), rulerY + 22);
+  }
+
+  const sgn = v => (v < -0.0005 ? '−' : '+') + Math.abs(v).toFixed(3) + ' m';
+  const padS = (s, n) => s.padStart(n, ' ');
+  function updateText() {
+    const w0 = omega(), tn = ((S.theta % TAU) + TAU) % TAU, deg = tn * 180 / Math.PI;
+    document.getElementById('cTh').textContent = deg.toFixed(1) + '°';
+    document.getElementById('cW').textContent = w0.toFixed(2) + ' rad/s';
+    document.getElementById('cT').textContent = (TAU / w0).toFixed(2) + ' s';
+    document.getElementById('cKOut').textContent = S.k + ' N/m';
+    document.getElementById('cKDown').disabled = S.k <= +kIn.min;
+    document.getElementById('cKUp').disabled = S.k >= +kIn.max;
+  }
+
+  function step(dt) {
+    const w2 = S.k / MASS, w0 = Math.sqrt(w2);
+    S.theta = (S.theta + w0 * dt) % TAU;                  // ball: constant angular speed
+    const n = Math.max(1, Math.ceil(dt / 0.0005)), hh = dt / n;
+    for (let i = 0; i < n; i++) {                          // block: Hooke's law, velocity Verlet
+      const a = -w2 * S.x;
+      S.x += S.v * hh + 0.5 * a * hh * hh;
+      S.v += 0.5 * (a - w2 * S.x) * hh;
+    }
+  }
+  function tick(t) {
+    const dt = Math.min(0.05, (t - lastT) / 1000); lastT = t;
+    if (!S.paused && !S.dragging) step(dt);
+    // Tilt animation (3 s each way); it runs even while the motion is paused
+    if (tilt.t !== tilt.target) {
+      tilt.t = tilt.target > tilt.t ? Math.min(tilt.target, tilt.t + dt / 3) : Math.max(tilt.target, tilt.t - dt / 3);
+    }
+    draw(); updateText();
+    raf = requestAnimationFrame(tick);
+  }
+  function setActive(on) {
+    active = on;
+    if (on) {
+      resize();
+      if (raf === null) { lastT = performance.now(); raf = requestAnimationFrame(tick); }
+    } else if (raf !== null) { cancelAnimationFrame(raf); raf = null; }
+  }
+
+  // Controls
+  const playBtn = document.getElementById('cPlay');
+  playBtn.addEventListener('click', () => {
+    S.paused = !S.paused;
+    const label = S.paused ? 'Play' : 'Pause';
+    playBtn.setAttribute('aria-label', label); playBtn.title = label;
+    document.getElementById('cIcoPause').toggleAttribute('hidden', S.paused);
+    document.getElementById('cIcoPlay').toggleAttribute('hidden', !S.paused);
+  });
+  document.getElementById('cReset').addEventListener('click', () => { S.theta = 0; sync(); draw(); updateText(); });
+  kIn.addEventListener('input', () => { S.k = +kIn.value; sync(); draw(); updateText(); });
+  const nudge = (inp, d) => {
+    const st = +inp.step;
+    let v = Math.round((+inp.value + d * st) * 100) / 100;
+    v = Math.max(+inp.min, Math.min(+inp.max, v));
+    if (v === +inp.value) return;
+    inp.value = v; inp.dispatchEvent(new Event('input'));
+  };
+  document.getElementById('cKDown').addEventListener('click', () => nudge(kIn, -1));
+  document.getElementById('cKUp').addEventListener('click', () => nudge(kIn, 1));
+  const SHOWS = [['cProj', 'proj'], ['cRad', 'rad'], ['cVel', 'vel'], ['cComp', 'comp']];
+  SHOWS.forEach(([id, key]) => {
+    const box = document.getElementById(id);
+    box.checked = show[key];
+    box.addEventListener('change', () => { show[key] = box.checked; draw(); });
+  });
+
+  // Side View: switch every Show option off, then tip the circle edge-on over 3 s (Front View tips it back)
+  const sideBtn = document.getElementById('cSide');
+  sideBtn.addEventListener('click', () => {
+    tilt.target = tilt.target ? 0 : 1;
+    sideBtn.textContent = tilt.target ? 'Front View' : 'Side View';
+    sideBtn.setAttribute('aria-pressed', String(!!tilt.target));
+    if (tilt.target) {
+      // Remember the front-view Show settings, then show only the velocity vectors in the side view
+      savedShow = { ...show };
+      SHOWS.forEach(([id, key]) => { show[key] = key === 'vel'; document.getElementById(id).checked = key === 'vel'; });
+    } else if (savedShow) {
+      // Back to the front view: restore the Show settings from before Side View was pressed
+      SHOWS.forEach(([id, key]) => { show[key] = savedShow[key]; document.getElementById(id).checked = savedShow[key]; });
+      savedShow = null;
+    }
+    draw();
+  });
+
+  // Drag the ball around the circle to set the angle (the block follows)
+  const setAngle = (x, y) => { S.theta = (Math.atan2(G.cy - y, x - G.cx) + TAU) % TAU; sync(); draw(); updateText(); };
+  const local = e => { const r = cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+  cv.addEventListener('pointerdown', e => {
+    if (!G || tilt.t > 0.01) return;                  // dragging works only in the front view
+    const [x, y] = local(e), d = Math.hypot(x - G.cx, y - G.cy);
+    if (Math.abs(d - S.A * G.ppm) > 24) return;
+    S.dragging = true; cv.setPointerCapture(e.pointerId); setAngle(x, y);
+  });
+  cv.addEventListener('pointermove', e => { if (S.dragging) setAngle(...local(e)); });
+  const end = () => { S.dragging = false; };
+  cv.addEventListener('pointerup', end); cv.addEventListener('pointercancel', end);
+
+  window.addEventListener('resize', resize);
+  if (window.ResizeObserver) {
+    let lastW = 0;
+    // Resize on the next frame: resize() changes the canvas height, which must not happen inside the callback
+    let pending = false;
+    new ResizeObserver(() => {
+      if (pending) return;
+      pending = true;
+      requestAnimationFrame(() => {
+        pending = false;
+        const w = cv.getBoundingClientRect().width;
+        if (w !== lastW) { lastW = w; resize(); }
+      });
+    }).observe(cv);
+  }
+  window.matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', resize);
+  new MutationObserver(resize).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+
+  // Page switching (#spring / #energy / #circle). Spring and Energy is the spring page in energy mode.
+  const navSpring = document.getElementById('navSpring'), navCircle = document.getElementById('navCircle');
+  const navEnergy = document.getElementById('navEnergy');
+  function showPage(name) {
+    if (name !== 'circle' && name !== 'energy') name = 'spring';
+    document.getElementById('pageSpring').hidden = name === 'circle';
+    document.getElementById('pageCircle').hidden = name !== 'circle';
+    navSpring.setAttribute('aria-selected', String(name === 'spring'));
+    navEnergy.setAttribute('aria-selected', String(name === 'energy'));
+    navCircle.setAttribute('aria-selected', String(name === 'circle'));
+    document.dispatchEvent(new CustomEvent('springmode', { detail: name === 'energy' }));
+    setActive(name === 'circle');
+    window.dispatchEvent(new Event('resize'));           // the visible page re-fits its canvases
+  }
+  const go = name => { showPage(name); try { location.hash = name; } catch (e) {} };
+  navSpring.addEventListener('click', () => go('spring'));
+  navCircle.addEventListener('click', () => go('circle'));
+  navEnergy.addEventListener('click', () => go('energy'));
+  window.addEventListener('hashchange', () => showPage(location.hash.slice(1)));
+
+  kIn.value = 10;   // Circle and SHM starts at k = 10 N/m
+  sync();
+  showPage(location.hash.slice(1));
+})();
+</script>
+</body>
+</html>
