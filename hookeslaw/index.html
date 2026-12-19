@@ -581,13 +581,13 @@ button:focus-visible { outline: 2px solid var(--disp); outline-offset: 2px; }
     const sub = (x, y, main, s2, col, align) => {
       ctx.fillStyle = col; ctx.font = '600 13px ' + FD; const mw = ctx.measureText(main).width;
       ctx.font = '600 10px ' + FD; const sw = s2 ? ctx.measureText(s2).width : 0;
-      const x0 = align === 'right' ? x - mw - sw : x;
+      const x0 = align === 'right' ? x - mw - sw : align === 'center' ? x - (mw + sw) / 2 : x;
       ctx.textAlign = 'left'; ctx.font = '600 13px ' + FD; ctx.fillText(main, x0, y);
       if (s2) { ctx.font = '600 10px ' + FD; ctx.fillText(s2, x0 + mw, y + 4); }
     };
-    // U_s label sits just right of the right branch, about 60% of the way up the graph
-    const xU = Math.min(X_MAX, Math.sqrt(2 * 0.6 * eMax / state.k));
-    sub(X(xU) + 8, Y(0.5 * state.k * xU * xU) + 6, 'U', 's', C.energy, 'left');
+    // U_s label sits inside its parabola, just above the curve at x = +0.2 m
+    const xU = 0.4 * X_MAX;
+    sub(X(xU), Y(0.5 * state.k * xU * xU) - 22, 'U', 's', C.energy, 'center');
     if (E > eMax * 0.002) {
       // "Total" goes just below its line, in whichever clear gap is wider: right of the U_s branch,
       // or between the KE and U_s branches. Near the bottom of the graph it goes above the line instead.
@@ -600,7 +600,14 @@ button:focus-visible { outline: 2px solid var(--disp); outline-offset: 2px; }
       if (yBelow > pad.t + ph - 2) sub(X(X_MAX) - 6, Y(E) - 6, 'Total', '', C.ink, 'right');
       else if (rightR - rightL >= midR - midL) sub(Math.max(rightL, rightR - tw), yBelow, 'Total', '', C.ink, 'left');
       else sub((midL + midR - tw) / 2, yBelow, 'Total', '', C.ink, 'left');
-      if (E > eMax * 0.04 && A > 0.05) sub(X(0) + 6, Y(E) + 16, 'KE', '', C.ke, 'left');
+      // KE label sits inside its arch, just below the curve, 40% of the way from the centre to the turning point.
+      // When the arch is too small for that, it sits just under the peak instead.
+      if (A > 0.15) {
+        let xK = 0.4 * A; const yK = Y(E - 0.5 * state.k * xK * xK) + 30, yU = Y(0.5 * state.k * xU * xU) - 22;
+        if (Math.abs(yK - yU) < 22 && Math.abs(X(xK) - X(xU)) < 40) xK = -xK;   // would touch U_s: use the left side
+        sub(X(xK), yK, 'KE', '', C.ke, 'center');
+      }
+      else if (E > eMax * 0.04 && A > 0.05) sub(X(0) + 6, Y(E) + 16, 'KE', '', C.ke, 'left');
     }
   }
 
