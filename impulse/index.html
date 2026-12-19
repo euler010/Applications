@@ -68,9 +68,69 @@
   .ro.avg{border-color:var(--orange)} .ro.avg .v{color:var(--orange)}
   .hidden{display:none}
   .note{color:var(--muted);font-size:.85rem;margin-top:12px;line-height:1.45}
+
+  /* ---------- Screen sizes: large screens scale up, phones rearrange ---------- */
+  html{scrollbar-color:#5a6575 #1a2029}
+  ::-webkit-scrollbar{width:12px;height:12px;background:#1a2029}
+  ::-webkit-scrollbar-thumb{background:#5a6575;border-radius:6px;border:3px solid #1a2029}
+  ::-webkit-scrollbar-corner{background:#1a2029}
+
+  /* Sections that only fold up on phones: on larger screens they are always open with no heading bar */
+  details.fold > summary{display:none}
+  #moreCtl{display:none}
+
+  /* Large screens: the whole page (design size 1240 x 770) is scaled up to fit, centered */
+  #appScaler{transform-origin:0 0}
+  html.scaled, html.scaled body{overflow:hidden;height:100%}
+  html.scaled #appScaler{position:absolute;width:1240px}
+
+  /* Phones: portrait under 760px wide, or short landscape */
+  html.phone .panels{grid-template-columns:1fr;gap:10px;margin-bottom:10px;align-content:center}
+  html.phone .card-h{min-height:52px;padding:4px 12px;font-size:.92rem}
+  html.phone #velBtn{min-height:44px;padding:0 16px}
+  html.phone details.phone-section, html.phone details.fold{display:block;background:var(--card);border:1px solid var(--line);
+       border-radius:12px;margin-top:10px;overflow:hidden}
+  html.phone details.phone-section > summary, html.phone details.fold > summary{
+       display:flex;align-items:center;justify-content:space-between;min-height:48px;padding:0 14px;
+       font-weight:600;font-size:.95rem;cursor:pointer;list-style:none;user-select:none}
+  html.phone details > summary::-webkit-details-marker{display:none}
+  html.phone details > summary::after{content:'▾';color:var(--muted);transition:transform .15s}
+  html.phone details[open] > summary::after{transform:rotate(180deg)}
+  html.phone #moreCtl{display:block}
+  #moreBody{display:flex;flex-direction:column;gap:14px;padding:4px 14px 16px}
+  html.phone .speed{flex-wrap:wrap}
+  html.phone .seg button{width:58px;height:44px;font-size:.9rem}
+  html.phone .eslider{position:static;transform:none;width:auto;background:none;border:0;padding:0}
+  html.phone .eslider label{text-align:left}
+  html.phone .estep{width:44px;height:44px}
+  html.phone .eslider input{height:44px;margin:0}
+  html.phone details.fold .readouts{padding:0 12px 12px;grid-template-columns:1fr 1fr;gap:8px}
+  html.phone details.fold .about{margin:0;border:0;border-radius:0;padding:0 14px 14px}
+  html.phone details.fold .about h2{display:none}
+  html.phone .controls button{min-height:48px;font-size:14px;line-height:1.15;padding:4px 6px;white-space:normal}
+  html.phone #play{width:auto}
+
+  /* Phone, portrait: title on top, the four main buttons in a bar fixed to the bottom */
+  html.phone:not(.land) header{padding:10px 12px 6px}
+  html.phone:not(.land) main{padding:0 12px 16px}
+  html.phone:not(.land) body{padding-bottom:var(--barH,72px)}
+  html.phone:not(.land) .controls{position:fixed;left:0;right:0;bottom:0;z-index:20;display:grid;grid-template-columns:repeat(4,1fr);gap:6px;
+       padding:8px 10px calc(8px + env(safe-area-inset-bottom));background:rgba(245,246,248,.97);border-top:1px solid var(--line)}
+  html.phone:not(.land) .panels{min-height:calc(var(--vh,100vh) - var(--hdrH,48px) - var(--barH,72px))}
+
+  /* Phone, landscape: title and main buttons in a column on the left; the two panels side by side */
+  html.phone.land header{position:fixed;left:0;top:0;bottom:0;width:168px;z-index:20;flex-direction:column;flex-wrap:nowrap;
+       align-items:stretch;justify-content:flex-start;gap:10px;margin:0;padding:10px;overflow-y:auto;
+       background:var(--bg);border-right:1px solid var(--line)}
+  html.phone.land h1{font-size:15px}
+  html.phone.land .controls{flex-direction:column;gap:8px}
+  html.phone.land .controls button{width:100%}
+  html.phone.land main{margin-left:168px;max-width:none;padding:0 12px 16px}
+  html.phone.land .panels{grid-template-columns:1fr 1fr;min-height:var(--vh,100vh);padding:8px 0}
 </style>
 </head>
 <body>
+<div id="appScaler">
 <header>
   <h1>Impulse and Momentum</h1>
   <div class="controls">
@@ -101,6 +161,10 @@
     </section>
   </div>
 
+  <!-- phones only: the slow-rate buttons and the e slider move in here -->
+  <details class="phone-section" id="moreCtl"><summary>More controls</summary><div id="moreBody"></div></details>
+
+  <details class="fold" id="detailsBox" open><summary>Show details</summary>
   <div class="readouts">
     <div class="ro"><div class="k">Time of Contact</div><div class="v" id="rT">0.0 ms</div></div>
     <div class="ro"><div class="k">Force on Ball</div><div class="v" id="rF">0 N</div></div>
@@ -109,7 +173,9 @@
     <div class="ro"><div class="k">Change in Momentum</div><div class="v" id="rDP"></div></div>
     <div class="ro area"><div class="k">Impulse (Area)</div><div class="v" id="rA"></div></div>
   </div>
+  </details>
 
+  <details class="fold" id="aboutBox" open><summary>What is the coefficient of restitution?</summary>
   <section class="about">
     <h2>What is the coefficient of restitution?</h2>
     <p>The coefficient of restitution, e, measures how bouncy a collision is. For a ball hitting a wall, it is the
@@ -118,8 +184,10 @@
     Smaller values mean a slower rebound, with energy turned into heat, sound and deformation; the fraction of kinetic
     energy kept is e². A bouncier ball changes its momentum more, so it needs a larger impulse from the wall.</p>
   </section>
+  </details>
 
 </main>
+</div>
 
 <script>
 (() => {
@@ -218,16 +286,73 @@
   // ---------- Canvas setup ----------
   const gC = document.getElementById('graph'), sC = document.getElementById('scene');
   const gx = gC.getContext('2d'), sx = sC.getContext('2d');
+  let uiScale = 1;   // how much the whole page is scaled up on large screens
   function fit(c, ctx) {
-    const dpr = window.devicePixelRatio || 1, r = c.getBoundingClientRect();
-    c.width = Math.round(r.width * dpr); c.height = Math.round(r.height * dpr);
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    return { w: r.width, h: r.height };
+    // Drawing coordinates are the canvas's layout size; the pixel buffer also counts the screen's
+    // pixel ratio and any page scaling, so lines and text stay sharp at every size.
+    const k = (window.devicePixelRatio || 1) * uiScale, w = c.clientWidth, h = c.clientHeight;
+    c.width = Math.max(1, Math.round(w * k)); c.height = Math.max(1, Math.round(h * k));
+    ctx.setTransform(k, 0, 0, k, 0, 0);
+    return { w, h };
   }
   let gS = { w: 0, h: 0 }, sS = { w: 0, h: 0 };
   function resize() { gS = fit(gC, gx); sS = fit(sC, sx); draw(); }
   new ResizeObserver(resize).observe(gC.parentElement);
   new ResizeObserver(resize).observe(sC.parentElement);
+
+  // ---------- Screen-size layout ----------
+  // Large screens: the page keeps its laptop layout (design size 1240 x 770) and is scaled up to fit,
+  // centered. It is never scaled below 100%, so laptops look exactly as before.
+  // Phones (under 760px wide, or short landscape): the layout is rearranged instead of shrunk.
+  const DESIGN_W = 1240;
+  const appScaler = document.getElementById('appScaler');
+  const moreCtl = document.getElementById('moreCtl'), moreBody = document.getElementById('moreBody');
+  const speedEl = document.querySelector('.speed'), esEl = document.querySelector('.eslider');
+  const speedHome = document.createComment(' slow-rate home '), esHome = document.createComment(' e slider home ');
+  speedEl.parentNode.insertBefore(speedHome, speedEl); esEl.parentNode.insertBefore(esHome, esEl);
+  let phoneMode = false;
+  function enterPhone() {
+    moreBody.append(speedEl, esEl);                     // secondary controls go into "More controls"
+    moreCtl.open = false; $('detailsBox').open = false; $('aboutBox').open = false;
+  }
+  function leavePhone() {
+    speedHome.parentNode.insertBefore(speedEl, speedHome.nextSibling);
+    esHome.parentNode.insertBefore(esEl, esHome.nextSibling);
+    $('detailsBox').open = true; $('aboutBox').open = true;
+  }
+  function layoutApp() {
+    const de = document.documentElement, W = window.innerWidth, H = window.innerHeight;
+    const phone = W < 760 || (H < 500 && W > H), land = phone && W > H;
+    de.classList.toggle('phone', phone); de.classList.toggle('land', land);
+    if (phone !== phoneMode) { phoneMode = phone; phone ? enterPhone() : leavePhone(); }
+    de.style.setProperty('--vh', H + 'px');
+
+    // measure the page at its design width, unscaled
+    de.classList.remove('scaled'); appScaler.style.transform = ''; appScaler.style.left = appScaler.style.top = '';
+    let s = 1;
+    if (!phone) {
+      appScaler.style.width = DESIGN_W + 'px';
+      const DH = appScaler.offsetHeight;
+      s = Math.max(1, Math.min(W / DESIGN_W, H / DH));
+      if (s < 1.002) s = 1;
+      if (s > 1) {
+        de.classList.add('scaled');
+        appScaler.style.left = (W - DESIGN_W * s) / 2 + 'px';
+        appScaler.style.top = Math.max(0, (H - DH * s) / 2) + 'px';
+        appScaler.style.transform = `scale(${s})`;
+      } else appScaler.style.width = '';
+    } else appScaler.style.width = '';
+    if (phone && !land) {
+      de.style.setProperty('--hdrH', document.querySelector('header').offsetHeight + 'px');
+      de.style.setProperty('--barH', document.querySelector('.controls').offsetHeight + 'px');
+    }
+    if (s !== uiScale) uiScale = s;
+    resize();                                           // re-render canvases for the new size/scale
+  }
+  let layoutPending = false;
+  const requestLayout = () => { if (layoutPending) return; layoutPending = true; requestAnimationFrame(() => { layoutPending = false; layoutApp(); }); };
+  window.addEventListener('resize', requestLayout);
+  window.addEventListener('orientationchange', requestLayout);
 
   const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
   const COL = { blue: css('--blue'), blueFill: css('--blueFill'), orange: css('--orange'), orangeFill: css('--orangeFill'),
@@ -256,7 +381,7 @@
     // grid + ticks
     c.font = '14px Inter, sans-serif'; c.lineWidth = 1;   // axis numbers
     c.textAlign = 'right'; c.textBaseline = 'middle';
-    const fStep = ph < 220 ? 100 : 50;   // fewer labels when the graph is short
+    const fStep = ph < 120 ? 200 : ph < 220 ? 100 : 50;   // fewer labels when the graph is short
     for (let f = 0; f <= FMAX; f += 50) {
       c.strokeStyle = f === 0 ? COL.ink : '#eceff3';
       c.beginPath(); c.moveTo(L, Y(f)); c.lineTo(L + pw, Y(f)); c.stroke();
@@ -369,9 +494,11 @@
     const Y = v => Tm + ph - (v - VMIN) / (VMAX - VMIN) * ph;
     c.font = '14px Inter, sans-serif'; c.lineWidth = 1;
     c.textAlign = 'right'; c.textBaseline = 'middle';
+    const vStep = ph < 140 ? 4 : 2;   // fewer labels when the graph is short (phones)
     for (let v = VMIN; v <= VMAX; v += 2) {
       c.strokeStyle = v === 0 ? COL.ink : '#eceff3';
       c.beginPath(); c.moveTo(L, Y(v)); c.lineTo(L + pw, Y(v)); c.stroke();
+      if (v % vStep !== 0) continue;
       c.fillStyle = COL.muted; c.fillText(v > 0 ? '+' + v : v < 0 ? '−' + (-v) : '0', L - 7, Y(v));
     }
     c.textAlign = 'center'; c.textBaseline = 'top';
@@ -601,8 +728,8 @@
     else fade = { t0: performance.now(), reset: false, avg: newAvg };   // fade out, reset mid-fade, fade in
   });
 
-  resize();
-  if (document.fonts) document.fonts.ready.then(draw);
+  layoutApp();
+  if (document.fonts) document.fonts.ready.then(requestLayout);
   requestAnimationFrame(frame);
 })();
 </script>
