@@ -27,11 +27,13 @@ img,video{max-width:100%;height:auto}
 
 /* Utility classes */
 .absolute{position:absolute}
-.accent-blue-600{accent-color:#2563eb}
+.accent-blue-600{accent-color:#0A2472}
 .bg-amber-500{background-color:#f59e0b}
 .bg-black{background-color:#000000}
 .bg-blue-50{background-color:#eff6ff}
-.bg-blue-600{background-color:#2563eb}
+.bg-blue-600{background-color:#0A2472}
+.bg-brand{background-color:#0A2472}
+.border-brand{border-color:#071A52}
 .bg-emerald-600{background-color:#059669}
 .bg-gradient-to-b{background-image:linear-gradient(to bottom,var(--g-from,transparent),var(--g-to,transparent))}
 .bg-orange-600{background-color:#ea580c}
@@ -262,7 +264,7 @@ img,video{max-width:100%;height:auto}
 .hover\:bg-amber-600:hover{background-color:#d97706}
 .hover\:bg-blue-100:hover{background-color:#dbeafe}
 .hover\:bg-blue-50:hover{background-color:#eff6ff}
-.hover\:bg-blue-700:hover{background-color:#1d4ed8}
+.hover\:bg-blue-700:hover{background-color:#071A52}
 .hover\:bg-emerald-700:hover{background-color:#047857}
 .hover\:bg-slate-100:hover{background-color:#f1f5f9}
 .hover\:bg-slate-50:hover{background-color:#f8fafc}
@@ -435,7 +437,7 @@ img,video{max-width:100%;height:auto}
 <body class="text-slate-800 min-h-screen flex flex-col">
 
     <!-- Top Application Bar -->
-    <header class="bg-slate-900 text-white shadow-md border-b border-slate-800 sticky top-0 z-30">
+    <header class="bg-brand text-white shadow-md border-b border-brand sticky top-0 z-30">
         <div class="max-w-7xl mx-auto px-4 py-2.5 flex flex-wrap items-center justify-between gap-3">
             <div class="flex items-center">
                 <h1 class="text-base font-bold tracking-tight text-white">
@@ -617,7 +619,7 @@ img,video{max-width:100%;height:auto}
                                         <div class="grid grid-cols-6 gap-1.5 pb-2.5 border-b border-slate-100">
                                             <button type="button" onclick="setInkPreset('#000000')" title="Black" class="w-6 h-6 rounded-lg bg-black hover:scale-110 active:scale-95 transition shadow-2xs border border-slate-200"></button>
                                             <button type="button" onclick="setInkPreset('#dc2626')" title="Red" class="w-6 h-6 rounded-lg bg-red-600 hover:scale-110 active:scale-95 transition shadow-2xs"></button>
-                                            <button type="button" onclick="setInkPreset('#2563eb')" title="Blue" class="w-6 h-6 rounded-lg bg-blue-600 hover:scale-110 active:scale-95 transition shadow-2xs"></button>
+                                            <button type="button" onclick="setInkPreset('#2563eb')" title="Blue" class="w-6 h-6 rounded-lg hover:scale-110 active:scale-95 transition shadow-2xs" style="background-color: #2563eb;"></button>
                                             <button type="button" onclick="setInkPreset('#0B6623')" title="Green (#0B6623)" class="w-6 h-6 rounded-lg hover:scale-110 active:scale-95 transition shadow-2xs" style="background-color: #0B6623;"></button>
                                             <button type="button" onclick="setInkPreset('#9333ea')" title="Purple" class="w-6 h-6 rounded-lg bg-purple-600 hover:scale-110 active:scale-95 transition shadow-2xs"></button>
                                             <button type="button" onclick="setInkPreset('#ea580c')" title="Orange" class="w-6 h-6 rounded-lg bg-orange-600 hover:scale-110 active:scale-95 transition shadow-2xs"></button>
