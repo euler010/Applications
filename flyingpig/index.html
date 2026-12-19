@@ -28,21 +28,16 @@
       font-family: 'Inter', sans-serif;
       font-variant-numeric: tabular-nums;
     }
-    /* Custom clean scrollbars */
-    ::-webkit-scrollbar {
-      width: 5px;
-      height: 5px;
+    /* Dark scroll bars for any panel that has to scroll */
+    .panel-scroll {
+      scrollbar-width: thin;
+      scrollbar-color: #5a6575 #1a2029;
     }
-    ::-webkit-scrollbar-track {
-      background: rgba(241, 245, 249, 0.7);
-    }
-    ::-webkit-scrollbar-thumb {
-      background: #cbd5e1;
-      border-radius: 9999px;
-    }
-    ::-webkit-scrollbar-thumb:hover {
-      background: #94a3b8;
-    }
+    .panel-scroll::-webkit-scrollbar { width: 10px; height: 10px; background: #1a2029; }
+    .panel-scroll::-webkit-scrollbar-track { background: #1a2029; border-radius: 9999px; }
+    .panel-scroll::-webkit-scrollbar-thumb { background: #5a6575; border-radius: 9999px; border: 2px solid #1a2029; }
+    .panel-scroll::-webkit-scrollbar-thumb:hover { background: #748094; }
+    .panel-scroll::-webkit-scrollbar-corner { background: #1a2029; }
     /* Glassmorphism card utility */
     .glass-card {
       background: rgba(255, 255, 255, 0.88);
@@ -120,19 +115,71 @@
       cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='28' viewBox='0 0 24 24' fill='%23ffffff' stroke='%230f172a' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M18 11.5V9a2 2 0 0 0-4 0v2.5'%3E%3C/path%3E%3Cpath d='M14 10.5V8a2 2 0 0 0-4 0v2.5'%3E%3C/path%3E%3Cpath d='M10 11V9a2 2 0 0 0-4 0v4.5'%3E%3C/path%3E%3Cpath d='M18 11a2 2 0 0 1 4 2v2a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-2.6-2.6a2 2 0 0 1 2.83-2.82L9 15'%3E%3C/path%3E%3C/svg%3E") 12 12, grabbing !important;
     }
 
-    /* Mobile drawer slide transition for viewports under 768px */
-    @media (max-width: 767px) {
-      .mobile-drawer-sheet {
+    /* ---------- Screen sizes ----------
+       Computers ((min-width: 760px) and (min-height: 500px)): floating panels. Laptops and ordinary desktops
+       look exactly as before; on large screens (SmartBoard, 4K) the title and panels scale up from a
+       1600 x 900 reference size, never down. The 3D scene always fills the whole window.
+       Phones ((max-width: 759.98px), (max-height: 499.98px)): a control dock replaces the panels.
+       ------------------------------------------------------------------------------------------- */
+    :root { --ui-scale: 1; }
+
+    @media (min-width: 760px) and (min-height: 500px) {
+
+      html.ui-scaled #app-title {
+        top: calc(16px * var(--ui-scale));
+        left: calc(16px * var(--ui-scale));
+        transform: scale(var(--ui-scale));
+        transform-origin: top left;
+      }
+      html.ui-scaled #desktop-panel-left {
+        top: calc(54px * var(--ui-scale));
+        left: calc(16px * var(--ui-scale));
+        transform: scale(var(--ui-scale));
+        transform-origin: top left;
+      }
+      html.ui-scaled #desktop-panel-left > .glass-card {
+        max-height: calc((100vh - 70px * var(--ui-scale)) / var(--ui-scale));
+      }
+      html.ui-scaled #desktop-panel-right {
+        top: calc(16px * var(--ui-scale));
+        right: calc(16px * var(--ui-scale));
+        transform: scale(var(--ui-scale));
+        transform-origin: top right;
+      }
+      html.ui-scaled #desktop-panel-right > .glass-card {
+        max-height: calc((100vh - 32px * var(--ui-scale)) / var(--ui-scale));
+      }
+    }
+
+    /* A window too short for the controls panel scrolls it instead of cutting it off */
+    @media (min-width: 760px) and (min-height: 500px) and (max-height: 619.98px) {
+      html:not(.ui-scaled) #desktop-panel-right > .glass-card { max-height: calc(100vh - 32px); overflow-y: auto; }
+    }
+
+    .phone-only { display: none; }
+
+    @media (max-width: 759.98px), (max-height: 499.98px) {
+      .phone-only { display: block; }
+
+      #phone-title {
         position: fixed;
-        bottom: 0;
+        top: 10px;
+        left: 16px;
+        z-index: 20;
+      }
+
+      /* Portrait: dock along the bottom */
+      #phone-dock {
+        position: fixed;
         left: 0;
         right: 0;
-        max-height: 80vh;
-        z-index: 40;
-        transform: translateY(105%);
-        transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1);
-        display: flex;
-        flex-direction: column;
+        bottom: 0;
+        z-index: 30;
+        max-height: 58vh;
+        max-height: 58dvh;
+        overflow-y: auto;
+        overscroll-behavior: contain;
+        padding: 12px 16px calc(12px + env(safe-area-inset-bottom, 0px));
         background: rgba(255, 255, 255, 0.96);
         backdrop-filter: blur(20px);
         -webkit-backdrop-filter: blur(20px);
@@ -140,28 +187,58 @@
         border-radius: 1.5rem 1.5rem 0 0;
         box-shadow: 0 -12px 35px -8px rgba(15, 23, 42, 0.18);
       }
-      .mobile-drawer-sheet.drawer-open {
-        transform: translateY(0);
+      #phone-dock > * + * { margin-top: 6px; }
+
+      /* Finger-sized targets: at least 44 px tall */
+      #phone-dock button,
+      #phone-dock summary,
+      #phone-dock label { min-height: 44px; }
+      #phone-dock input[type=range] { display: block; height: 44px; }
+      #phone-dock input[type=range]::-webkit-slider-thumb { width: 26px; height: 26px; margin-top: -10px; }
+      #phone-dock input[type=range]::-moz-range-thumb { width: 26px; height: 26px; }
+
+      /* Collapsible sections */
+      .phone-section { border-top: 1px solid #e2e8f0; }
+      .phone-section > summary {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        cursor: pointer;
+        list-style: none;
+        font-size: 0.875rem;
+        line-height: 1.25rem;
+        font-weight: 600;
+        color: #475569;
       }
-      .mobile-drawer-backdrop {
-        position: fixed;
-        inset: 0;
-        background: rgba(15, 23, 42, 0.35);
-        backdrop-filter: blur(3px);
-        z-index: 35;
-        opacity: 0;
-        pointer-events: none;
-        transition: opacity 0.3s ease;
+      .phone-section > summary::-webkit-details-marker { display: none; }
+      .phone-section > summary::after {
+        content: '';
+        width: 8px;
+        height: 8px;
+        margin-right: 6px;
+        border-right: 2px solid #64748b;
+        border-bottom: 2px solid #64748b;
+        transform: translateY(-2px) rotate(45deg);
+        transition: transform 0.2s;
       }
-      .mobile-drawer-backdrop.active {
-        opacity: 1;
-        pointer-events: auto;
-      }
+      .phone-section[open] > summary::after { transform: translateY(2px) rotate(-135deg); }
+      .phone-section-body > * + * { margin-top: 12px; }
+      .phone-section-body { padding-bottom: 10px; }
     }
 
-    /* Safe area padding for mobile action buttons - raised for full mobile browser bar clearance */
-    .mobile-safe-bottom {
-      bottom: calc(4.25rem + env(safe-area-inset-bottom, 0px));
+    /* Short landscape screens: dock becomes a column on the right */
+    @media (max-height: 499.98px) and (orientation: landscape) {
+      #phone-dock {
+        top: 0;
+        left: auto;
+        width: min(340px, 46vw);
+        max-height: none;
+        padding: 12px 16px 12px 16px;
+        border-top: 0;
+        border-left: 1px solid rgba(203, 213, 225, 0.8);
+        border-radius: 1.5rem 0 0 1.5rem;
+        box-shadow: -12px 0 35px -8px rgba(15, 23, 42, 0.18);
+      }
     }
   </style>
   <!-- Utility Stylesheet (hand-written replacement for the Tailwind CSS CDN) -->
@@ -458,8 +535,8 @@
     .peer:checked ~ .peer-checked\:after\:border-white::after { content: var(--tw-content); border-color: #ffffff; }
     .peer:focus ~ .peer-focus\:outline-none { outline: none; }
 
-    /* ===== Responsive (min-width: 768px) ===== */
-    @media (min-width: 768px) {
+    /* ===== Computers (phones use the dock instead) ===== */
+    @media (min-width: 760px) and (min-height: 500px) {
       .md\:block { display: block; }
       .md\:flex { display: flex; }
       .md\:hidden { display: none; }
@@ -470,14 +547,14 @@
   <!-- 3D WebGL Canvas Container -->
   <div id="webgl-container" class="absolute inset-0 w-full h-full z-0 cursor-grab active:cursor-grabbing"></div>
 
-  <!-- Top App Navigation / Header Bar (Hidden on mobile phones <768px for clean view) -->
-  <header class="hidden md:block absolute top-4 left-4 z-20 pointer-events-none">
+  <!-- Title (computers) -->
+  <header id="app-title" class="hidden md:block absolute top-4 left-4 z-20 pointer-events-none">
     <h1 class="text-lg font-bold tracking-tight text-slate-900 px-1 title-float">Conical Pendulum Lab</h1>
   </header>
 
-  <!-- Left Floating Analytics & Free Body Diagram Card (Desktop/Laptop: Visible; Mobile <768px: hidden) -->
+  <!-- Left Floating Analytics & Free Body Diagram Card (computers) -->
   <aside id="desktop-panel-left" class="hidden md:block absolute top-[54px] left-4 z-20 w-[288px] max-w-[calc(100vw-2rem)] pointer-events-none">
-    <div class="glass-card rounded-2xl p-4 pointer-events-auto max-h-[calc(100vh-70px)] overflow-y-auto space-y-4">
+    <div class="glass-card panel-scroll rounded-2xl p-4 pointer-events-auto max-h-[calc(100vh-70px)] overflow-y-auto space-y-4">
       <!-- Camera View Presets -->
       <div class="border-b border-slate-200/80 pb-3">
         <div class="flex items-center justify-between mb-2">
@@ -560,9 +637,9 @@
     </div>
   </aside>
 
-  <!-- Right Floating Control Panel (Desktop: Visible; Mobile <768px: hidden) -->
+  <!-- Right Floating Control Panel (computers) -->
   <aside id="desktop-panel-right" class="hidden md:block absolute top-4 right-4 z-20 w-[288px] max-w-[calc(100vw-2rem)] pointer-events-none">
-    <div class="glass-card rounded-2xl p-3.5 pointer-events-auto space-y-3 shadow-lg text-sm">
+    <div class="glass-card panel-scroll rounded-2xl p-3.5 pointer-events-auto space-y-3 shadow-lg text-sm">
       <div class="flex items-center justify-between border-b border-slate-200/80 pb-2">
         <span class="text-sm font-semibold text-slate-500">Simulation Controls</span>
         <span id="badge-motion-status" class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-600">
@@ -669,11 +746,15 @@
     </div>
   </aside>
 
-  <!-- Mobile-Only Floating Play / Stop Action Bar (<768px) -->
-  <div class="md:hidden fixed mobile-safe-bottom inset-x-0 z-30 flex items-center justify-center px-4 pointer-events-none">
-    <div class="flex items-center gap-2 pointer-events-auto">
-      <!-- Primary Mobile Play / Stop Toggle Button -->
-      <button id="btn-mobile-play-pause" class="flex items-center gap-2.5 px-6 py-3 rounded-full bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white font-semibold text-sm shadow-xl shadow-emerald-900/25 transition-all">
+  <!-- Title (phones) -->
+  <div id="phone-title" class="phone-only pointer-events-none">
+    <span class="text-lg font-bold tracking-tight text-slate-900 title-float">Conical Pendulum Lab</span>
+  </div>
+
+  <!-- Phone control dock: the essentials stay visible, the rest folds away -->
+  <aside id="phone-dock" class="phone-only panel-scroll" aria-label="Simulation controls">
+    <div class="flex items-center gap-2">
+      <button id="btn-mobile-play-pause" class="flex-1 flex items-center justify-center gap-2.5 px-6 py-3 rounded-full bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white font-semibold text-sm shadow-xl shadow-emerald-900/25 transition-all">
         <svg id="icon-mobile-play" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z"/>
           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
@@ -683,47 +764,25 @@
         </svg>
         <span id="text-mobile-play-pause" class="tracking-wide">Play</span>
       </button>
-
-      <!-- Mobile Drawer Expand Button for optional settings & telemetry -->
-      <button id="btn-open-drawer" class="glass-btn p-3 rounded-full text-slate-700 active:scale-95 shadow-md flex items-center justify-center" aria-label="Open Controls Drawer">
-        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4"/>
+      <button id="m-btn-reset" class="glass-btn px-4 rounded-full text-slate-700 font-medium text-sm flex items-center justify-center gap-1.5" title="Reset Simulation">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
         </svg>
-      </button>
-    </div>
-  </div>
-
-  <!-- Mobile Drawer Backdrop Overlay (<768px) -->
-  <div id="drawer-backdrop" class="mobile-drawer-backdrop md:hidden"></div>
-
-  <!-- Mobile Collapsible Settings & Telemetry Drawer (<768px) -->
-  <aside id="mobile-drawer" class="mobile-drawer-sheet md:hidden">
-    <!-- Drawer Handle / Drag Header -->
-    <div class="flex items-center justify-between px-5 py-3 border-b border-slate-200">
-      <span class="text-lg font-bold tracking-tight text-slate-900">Conical Pendulum Lab</span>
-      <button id="btn-close-drawer" class="p-1 rounded-lg text-slate-400 hover:text-slate-600 active:bg-slate-100" aria-label="Close Drawer">
-        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
-        </svg>
+        <span>Reset</span>
       </button>
     </div>
 
-    <!-- Scrollable Drawer Body Content -->
-    <div class="overflow-y-auto px-5 py-4 space-y-4">
-      <!-- Camera View Presets on Mobile -->
-      <div>
-        <span class="text-sm font-semibold text-slate-500 block mb-2">Camera View</span>
-        <div class="grid grid-cols-4 gap-1.5">
-          <button id="m-cam-orbit" class="glass-btn px-2 py-2 rounded-xl text-sm font-semibold text-blue-700 bg-blue-50 border-blue-200 text-center">Orbit</button>
-          <button id="m-cam-side" class="glass-btn px-2 py-2 rounded-xl text-sm font-medium text-slate-600 text-center">Front</button>
-          <button id="m-cam-top" class="glass-btn px-2 py-2 rounded-xl text-sm font-medium text-slate-600 text-center">Top</button>
-          <button id="m-cam-follow" class="glass-btn px-2 py-2 rounded-xl text-sm font-medium text-slate-600 text-center">Follow</button>
-        </div>
+    <div>
+      <div class="flex justify-between items-baseline text-sm font-medium text-slate-700">
+        <span>Rotation Speed (ω)</span>
+        <span id="m-val-omega" class="font-numeric font-semibold text-blue-600">21.5 rpm</span>
       </div>
+      <input type="range" id="m-input-omega" min="0" max="6.0" step="0.05" value="2.25" class="w-full" aria-label="Rotation Speed">
+    </div>
 
-      <!-- Live Telemetry in Mobile Drawer -->
-      <div>
-        <span class="text-sm font-semibold text-slate-500 block mb-2">Live Telemetry</span>
+    <details id="phone-details" class="phone-section">
+      <summary>Show details</summary>
+      <div class="phone-section-body">
         <div class="grid grid-cols-2 gap-2">
           <div class="bg-slate-50 p-2.5 rounded-xl border border-slate-200">
             <span class="text-slate-500 block text-xs">Cone Angle</span>
@@ -742,86 +801,78 @@
             <span id="m-stat-fc" class="text-lg font-bold font-numeric text-amber-600">0.0 N</span>
           </div>
         </div>
-      </div>
-
-      <!-- Feature Toggles on Mobile -->
-      <div class="pt-2 border-t border-slate-200 space-y-2 text-sm">
-        <label class="flex items-center justify-between cursor-pointer">
-          <span class="font-medium text-slate-700">Show Force Vectors (FBD)</span>
-          <input type="checkbox" id="m-chk-fbd" class="sr-only peer">
-          <div class="w-8 h-4 bg-slate-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-4 peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-3 after:w-3 after:transition-all peer-checked:bg-blue-600 relative"></div>
-        </label>
-        <label class="flex items-center justify-between cursor-pointer">
-          <span class="font-medium text-slate-700">Vector Components</span>
-          <input type="checkbox" id="m-chk-components" class="sr-only peer">
-          <div class="w-8 h-4 bg-slate-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-4 peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-3 after:w-3 after:transition-all peer-checked:bg-blue-600 relative"></div>
-        </label>
-        <label class="flex items-center justify-between cursor-pointer">
-          <span class="font-medium text-slate-700">Centripetal Force (<span class="font-numeric font-semibold text-amber-600">F<sub>c</sub></span>)</span>
-          <input type="checkbox" id="m-chk-fc" class="sr-only peer">
-          <div class="w-8 h-4 bg-slate-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-4 peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-3 after:w-3 after:transition-all peer-checked:bg-amber-500 relative"></div>
-        </label>
-        <label class="flex items-center justify-between cursor-pointer">
-          <span class="font-medium text-slate-700">Orbit Ring &amp; Cone</span>
-          <input type="checkbox" id="m-chk-orbit" checked class="sr-only peer">
-          <div class="w-8 h-4 bg-slate-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-4 peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-3 after:w-3 after:transition-all peer-checked:bg-blue-600 relative"></div>
-        </label>
-      </div>
-
-      <!-- Force Vector Legend in Mobile Drawer -->
-      <div class="pt-2 border-t border-slate-200">
-        <span class="text-sm font-semibold text-slate-500 block mb-2">Force Vector Legend</span>
-        <div class="space-y-1.5 text-sm">
-          <div id="m-legend-tension" class="flex items-center gap-2 p-1.5" style="opacity: 0.4;">
-            <span class="w-3 h-3 rounded-full bg-blue-500 shadow-sm shadow-blue-400/50"></span>
-            <span class="font-medium text-slate-700">Tension (<span class="font-numeric font-semibold text-blue-600">F<sub>T</sub></span>)</span>
-          </div>
-          <div id="m-legend-gravity" class="flex items-center gap-2 p-1.5" style="opacity: 0.4;">
-            <span class="w-3 h-3 rounded-full bg-emerald-500 shadow-sm shadow-emerald-400/50"></span>
-            <span class="font-medium text-slate-700">Gravity / Weight (<span class="font-numeric font-semibold text-emerald-600">F<sub>g</sub></span>)</span>
-          </div>
-          <div id="m-legend-fc" class="flex items-center gap-2 p-1.5" style="opacity: 0.4;">
-            <span class="w-3 h-3 rounded-full bg-amber-500 shadow-sm shadow-amber-400/50"></span>
-            <span class="font-medium text-slate-700">Centripetal (<span class="font-numeric font-semibold text-amber-600">F<sub>c</sub></span>)</span>
+        <div>
+          <span class="text-sm font-semibold text-slate-500 block mb-2">Force Vector Legend</span>
+          <div class="space-y-1.5 text-sm">
+            <div id="m-legend-tension" class="flex items-center gap-2 p-1.5" style="opacity: 0.4;">
+              <span class="w-3 h-3 rounded-full bg-blue-500 shadow-sm shadow-blue-400/50"></span>
+              <span class="font-medium text-slate-700">Tension (<span class="font-numeric font-semibold text-blue-600">F<sub>T</sub></span>)</span>
+            </div>
+            <div id="m-legend-gravity" class="flex items-center gap-2 p-1.5" style="opacity: 0.4;">
+              <span class="w-3 h-3 rounded-full bg-emerald-500 shadow-sm shadow-emerald-400/50"></span>
+              <span class="font-medium text-slate-700">Gravity / Weight (<span class="font-numeric font-semibold text-emerald-600">F<sub>g</sub></span>)</span>
+            </div>
+            <div id="m-legend-fc" class="flex items-center gap-2 p-1.5" style="opacity: 0.4;">
+              <span class="w-3 h-3 rounded-full bg-amber-500 shadow-sm shadow-amber-400/50"></span>
+              <span class="font-medium text-slate-700">Centripetal (<span class="font-numeric font-semibold text-amber-600">F<sub>c</sub></span>)</span>
+            </div>
           </div>
         </div>
       </div>
+    </details>
 
-      <!-- Sliders inside Mobile Drawer -->
-      <div class="space-y-3 pt-2 border-t border-slate-200">
+    <details id="phone-more" class="phone-section">
+      <summary>More controls</summary>
+      <div class="phone-section-body">
         <div>
-          <div class="flex justify-between items-baseline text-sm font-medium text-slate-700 mb-1">
-            <span>Rotation Speed (ω)</span>
-            <span id="m-val-omega" class="font-numeric font-semibold text-blue-600">21.5 rpm</span>
+          <span class="text-sm font-semibold text-slate-500 block mb-2">Camera View</span>
+          <div class="grid grid-cols-4 gap-1.5">
+            <button id="m-cam-orbit" class="glass-btn px-2 py-2 rounded-xl text-sm font-semibold text-blue-700 bg-blue-50 border-blue-200 text-center">Orbit</button>
+            <button id="m-cam-side" class="glass-btn px-2 py-2 rounded-xl text-sm font-medium text-slate-600 text-center">Front</button>
+            <button id="m-cam-top" class="glass-btn px-2 py-2 rounded-xl text-sm font-medium text-slate-600 text-center">Top</button>
+            <button id="m-cam-follow" class="glass-btn px-2 py-2 rounded-xl text-sm font-medium text-slate-600 text-center">Follow</button>
           </div>
-          <input type="range" id="m-input-omega" min="0" max="6.0" step="0.05" value="2.25" class="w-full">
         </div>
+
+        <div class="text-sm">
+          <label class="flex items-center justify-between cursor-pointer">
+            <span class="font-medium text-slate-700">Show Force Vectors (FBD)</span>
+            <input type="checkbox" id="m-chk-fbd" class="sr-only peer">
+            <div class="w-8 h-4 bg-slate-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-4 peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-3 after:w-3 after:transition-all peer-checked:bg-blue-600 relative"></div>
+          </label>
+          <label class="flex items-center justify-between cursor-pointer">
+            <span class="font-medium text-slate-700">Vector Components</span>
+            <input type="checkbox" id="m-chk-components" class="sr-only peer">
+            <div class="w-8 h-4 bg-slate-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-4 peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-3 after:w-3 after:transition-all peer-checked:bg-blue-600 relative"></div>
+          </label>
+          <label class="flex items-center justify-between cursor-pointer">
+            <span class="font-medium text-slate-700">Centripetal Force (<span class="font-numeric font-semibold text-amber-600">F<sub>c</sub></span>)</span>
+            <input type="checkbox" id="m-chk-fc" class="sr-only peer">
+            <div class="w-8 h-4 bg-slate-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-4 peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-3 after:w-3 after:transition-all peer-checked:bg-amber-500 relative"></div>
+          </label>
+          <label class="flex items-center justify-between cursor-pointer">
+            <span class="font-medium text-slate-700">Orbit Ring &amp; Cone</span>
+            <input type="checkbox" id="m-chk-orbit" checked class="sr-only peer">
+            <div class="w-8 h-4 bg-slate-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-4 peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-3 after:w-3 after:transition-all peer-checked:bg-blue-600 relative"></div>
+          </label>
+        </div>
+
         <div>
-          <div class="flex justify-between items-baseline text-sm font-medium text-slate-700 mb-1">
+          <div class="flex justify-between items-baseline text-sm font-medium text-slate-700">
             <span>String Length (L)</span>
             <span id="m-val-length" class="font-numeric font-semibold text-slate-800">3.0 m</span>
           </div>
-          <input type="range" id="m-input-length" min="1.5" max="3.5" step="0.1" value="3.0" class="w-full">
+          <input type="range" id="m-input-length" min="1.5" max="3.5" step="0.1" value="3.0" class="w-full" aria-label="String Length">
         </div>
         <div>
-          <div class="flex justify-between items-baseline text-sm font-medium text-slate-700 mb-1">
+          <div class="flex justify-between items-baseline text-sm font-medium text-slate-700">
             <span>Pig Mass (m)</span>
             <span id="m-val-mass" class="font-numeric font-semibold text-slate-800">25 kg</span>
           </div>
-          <input type="range" id="m-input-mass" min="15" max="45" step="1" value="25" class="w-full">
+          <input type="range" id="m-input-mass" min="15" max="45" step="1" value="25" class="w-full" aria-label="Pig Mass">
         </div>
       </div>
-
-      <!-- Quick Reset Button in Drawer -->
-      <div class="pt-2 pb-4">
-        <button id="m-btn-reset" class="w-full py-2.5 px-4 rounded-xl glass-btn text-slate-700 font-medium text-sm flex items-center justify-center gap-2">
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
-          </svg>
-          Reset Simulation
-        </button>
-      </div>
-    </div>
+    </details>
   </aside>
 
   <!-- Shown only if the 3D libraries or WebGL fail to load -->
@@ -833,6 +884,14 @@
   </div>
 
   <script>
+    (function () {
+      const W = window.innerWidth, H = window.innerHeight;
+      const phone = window.matchMedia('(max-width: 759.98px), (max-height: 499.98px)').matches;
+      const s = phone ? 1 : Math.max(1, Math.min(W / 1600, H / 900));
+      document.documentElement.style.setProperty('--ui-scale', s.toFixed(4));
+      document.documentElement.classList.toggle('ui-scaled', s > 1.0005);
+    })();
+
     const GRAVITY = 9.81; // m/s²
     const state = {
       omega: 0.0,
@@ -866,8 +925,93 @@
     let labelTension, labelGravity, labelCentripetal, labelAngle;
     let labelTensionY, labelTensionX;
 
+    // ---------- Screen sizes ----------
+    const phoneMedia = window.matchMedia('(max-width: 759.98px), (max-height: 499.98px)');
+    const REF_W = 1600, REF_H = 900; // large screens scale the menus up from this size
+    let uiScale = 1;
+    let framingKey = null;
+    let labelResolution = 1;
+    const vectorLabels = [];
+
     function isMobileViewport() {
-      return window.innerWidth < 768;
+      return phoneMedia.matches;
+    }
+
+    // The part of the window the phone dock and title leave uncovered (the whole window on computers)
+    function getSceneRect(W, H) {
+      if (!isMobileViewport()) return { x: 0, y: 0, w: W, h: H };
+      let x = 0, y = 0, w = W, h = H;
+      const dock = document.getElementById('phone-dock');
+      const title = document.getElementById('phone-title');
+      if (dock) {
+        const r = dock.getBoundingClientRect();
+        if (r.width && r.height) {
+          if (r.top <= 1 && r.left > 0) w = r.left; // landscape: column on the right
+          else h = r.top;                           // portrait: dock along the bottom
+        }
+      }
+      if (title) {
+        const t = title.getBoundingClientRect();
+        if (t.height) { y = t.bottom + 4; h -= y; }
+      }
+      return { x, y, w: Math.max(w, 1), h: Math.max(h, 1) };
+    }
+
+    // Computers keep the original camera distance; a narrow phone view steps back so the whole swing fits
+    function framingDistanceScale() {
+      if (!isMobileViewport()) return 1;
+      const container = document.getElementById('webgl-container');
+      const r = getSceneRect(container.clientWidth, container.clientHeight);
+      return Math.min(1.9, Math.max(1, PHONE_FIT_ASPECT / (r.w / r.h)));
+    }
+    const PHONE_FIT_ASPECT = 0.85;
+
+    function applyLayout() {
+      const container = document.getElementById('webgl-container');
+      const W = container.clientWidth;
+      const H = container.clientHeight;
+      const phone = isMobileViewport();
+
+      // Menus: unchanged on laptops, scaled up on large screens, never down
+      uiScale = phone ? 1 : Math.max(1, Math.min(W / REF_W, H / REF_H));
+      document.documentElement.style.setProperty('--ui-scale', uiScale.toFixed(4));
+      document.documentElement.classList.toggle('ui-scaled', uiScale > 1.0005);
+
+      if (!renderer || !camera) return;
+
+      // The scene always fills the whole window, drawn at the screen's pixel density
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 3));
+      renderer.setSize(W, H);
+
+      // Centre the scene in the area the phone controls leave uncovered
+      const r = getSceneRect(W, H);
+      if (r.x === 0 && r.y === 0 && r.w === W && r.h === H) {
+        camera.clearViewOffset();
+        camera.aspect = W / H;
+      } else {
+        camera.aspect = r.w / r.h;
+        camera.setViewOffset(r.w, r.h, -r.x, -r.y, W, H);
+      }
+      camera.updateProjectionMatrix();
+
+      // Re-frame when moving between computer, phone portrait and phone landscape (not when a section opens)
+      let key = 'computer';
+      if (phone) {
+        const d = document.getElementById('phone-dock').getBoundingClientRect();
+        key = (d.top <= 1 && d.left > 0) ? 'phone-side' : 'phone-bottom';
+      }
+      if (framingKey !== null && key !== framingKey && controls) setCameraView(state.camMode);
+      framingKey = key;
+
+      updateLabelResolution(H);
+    }
+
+    // 3D labels are drawn at twice the resolution on very large or dense screens, so they stay sharp
+    function updateLabelResolution(H) {
+      const res = (H * (window.devicePixelRatio || 1) >= 2000) ? 2 : 1;
+      if (res === labelResolution) return;
+      labelResolution = res;
+      vectorLabels.forEach(drawVectorLabel);
     }
 
     function initScene() {
@@ -881,16 +1025,11 @@
 
       camera = new THREE.PerspectiveCamera(45, width / height, 0.1, 100);
       
-      // Zoom out a small amount on mobile screens so the whole apparatus fits comfortably
-      if (isMobileViewport()) {
-        camera.position.set(6.45, 4.85, 8.55);
-      } else {
-        camera.position.set(5.25, 3.97, 6.99);
-      }
+      camera.position.set(5.25, 3.97, 6.99); // phones are re-framed by setCameraView once the layout is known
 
       renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false, powerPreference: 'high-performance' });
       renderer.setSize(width, height);
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 3));
       renderer.shadowMap.enabled = true;
       renderer.shadowMap.type = THREE.PCFSoftShadowMap;
       container.appendChild(renderer.domElement);
@@ -1343,13 +1482,16 @@
       scene.add(coneMesh);
     }
 
-    function createVectorLabel(baseText, subText, color = '#1e293b') {
-      const canvas = document.createElement('canvas');
-      canvas.width = 384;
-      canvas.height = 112;
+    function drawVectorLabel(label) {
+      const f = labelResolution;
+      const canvas = label.canvas;
+      canvas.width = 384 * f;
+      canvas.height = 112 * f;
       const ctx = canvas.getContext('2d');
+      ctx.setTransform(f, 0, 0, f, 0, 0);
+      const { baseText, subText, color } = label;
 
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.clearRect(0, 0, 384, 112);
       ctx.textAlign = 'left';
       ctx.textBaseline = 'alphabetic';
 
@@ -1383,8 +1525,24 @@
         ctx.fillText(subText, startX + baseWidth + 2, subY);
       }
 
+      if (label.texture) {
+        // Mipmaps keep the larger texture smooth when it is drawn small
+        label.texture.generateMipmaps = f > 1;
+        label.texture.minFilter = f > 1 ? THREE.LinearMipmapLinearFilter : THREE.LinearFilter;
+        label.texture.needsUpdate = true;
+      }
+    }
+
+    function createVectorLabel(baseText, subText, color = '#1e293b') {
+      const canvas = document.createElement('canvas');
+      const label = { canvas, baseText, subText, color, texture: null };
+      drawVectorLabel(label);
+
       const texture = new THREE.CanvasTexture(canvas);
       texture.minFilter = THREE.LinearFilter;
+      label.texture = texture;
+      if (labelResolution > 1) drawVectorLabel(label);
+      vectorLabels.push(label);
       const spriteMat = new THREE.SpriteMaterial({ map: texture, depthTest: false, transparent: true });
       const sprite = new THREE.Sprite(spriteMat);
       sprite.scale.set(1.5, 0.44, 1);
@@ -1860,24 +2018,6 @@
       if (playPauseBtn) playPauseBtn.addEventListener('click', togglePlayPause);
       if (mPlayPauseBtn) mPlayPauseBtn.addEventListener('click', togglePlayPause);
 
-      // ----- Mobile drawer -----
-      const mobileDrawer = $('mobile-drawer');
-      const drawerBackdrop = $('drawer-backdrop');
-
-      function openDrawer() {
-        if (mobileDrawer) mobileDrawer.classList.add('drawer-open');
-        if (drawerBackdrop) drawerBackdrop.classList.add('active');
-      }
-
-      function closeDrawer() {
-        if (mobileDrawer) mobileDrawer.classList.remove('drawer-open');
-        if (drawerBackdrop) drawerBackdrop.classList.remove('active');
-      }
-
-      if ($('btn-open-drawer')) $('btn-open-drawer').addEventListener('click', openDrawer);
-      if ($('btn-close-drawer')) $('btn-close-drawer').addEventListener('click', closeDrawer);
-      if (drawerBackdrop) drawerBackdrop.addEventListener('click', closeDrawer);
-
       // ----- Display toggles (desktop and mobile copies kept in sync) -----
       const toggles = [
         { key: 'showFBD', ids: ['chk-fbd', 'm-chk-fbd'], initial: false },
@@ -1938,10 +2078,7 @@
       }
 
       if ($('btn-reset')) $('btn-reset').addEventListener('click', executeReset);
-      if ($('m-btn-reset')) $('m-btn-reset').addEventListener('click', () => {
-        executeReset();
-        closeDrawer();
-      });
+      if ($('m-btn-reset')) $('m-btn-reset').addEventListener('click', executeReset);
 
       // ----- Camera presets -----
       const camButtons = {
@@ -1988,29 +2125,21 @@
 
       controls.enabled = (mode !== 'follow');
 
+      const k = framingDistanceScale();
       if (mode === 'orbit') {
-        if (isMobileViewport()) {
-          camera.position.set(6.45, 4.85, 8.55);
-        } else {
-          camera.position.set(5.25, 3.97, 6.99);
-        }
+        camera.position.set(5.25 * k, 2.4 + 1.57 * k, 6.99 * k);
         controls.target.set(0, 2.4, 0);
       } else if (mode === 'side') {
-        const sideDist = isMobileViewport() ? 9.5 : 7.76;
-        camera.position.set(0, 2.5, sideDist);
+        camera.position.set(0, 2.5, 7.76 * k);
         controls.target.set(0, 2.5, 0);
       } else if (mode === 'top') {
-        const topHeight = isMobileViewport() ? 11.2 : 9.0;
-        camera.position.set(0, topHeight, 0.01);
+        camera.position.set(0, 9.0 * k, 0.01);
         controls.target.set(0, 0, 0);
       }
     }
 
     function onWindowResize() {
-      const container = document.getElementById('webgl-container');
-      camera.aspect = container.clientWidth / container.clientHeight;
-      camera.updateProjectionMatrix();
-      renderer.setSize(container.clientWidth, container.clientHeight);
+      applyLayout();
     }
 
     let lastTime = performance.now();
@@ -2062,6 +2191,14 @@
         return;
       }
       setupEventListeners();
+
+      // Re-layout on resize, rotation, crossing the phone boundary, and opening or closing a phone section
+      window.addEventListener('orientationchange', () => setTimeout(applyLayout, 150));
+      if (phoneMedia.addEventListener) phoneMedia.addEventListener('change', applyLayout);
+      if (window.ResizeObserver) new ResizeObserver(() => applyLayout()).observe(document.getElementById('phone-dock'));
+      applyLayout();
+      setCameraView('orbit');
+
       animate();
     }
   </script>
