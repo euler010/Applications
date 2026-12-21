@@ -1659,32 +1659,34 @@
       drawApsisLabel(`Aphelion (${aphDist} AU) `, aphPt, 'left');
     }
 
-    // Draws an apsis label beside its point. When the label reaches the canvas edge it is held inside
-    // the edge and slides smoothly down under the point as the ellipse widens (no sudden jump),
-    // ending centered below the point, clear of the Sun's glow.
-    const APSIS_DROP = 44;                     // how far the label moves down when fully under its point
+    // Draws an apsis label beside its point. As the canvas edge gets close, the label first glides
+    // straight down beside its point (so it never covers the point or the Sun), and only once it is
+    // fully below them does it slide inward along the edge. Every step is continuous.
+    const APSIS_LOOKAHEAD = 40;   // px of remaining room over which the label glides down
+    const APSIS_BELOW = 36;       // baseline offset below the axis: clears the point and the Sun and its glow
     function drawApsisLabel(text, pt, side) {
       // Measure with every digit as "0" so the label doesn't shift when its number changes (e.g. 0.19 -> 0.20)
       const w = ctx.measureText(text.replace(/[0-9]/g, '0')).width;
       const pad = 4;
-      let shift, x;
+      let room, x;
       if (side === 'right') {
         const ideal = pt.x + pad;              // left edge when beside the point
         const limit = width - pad - w;         // furthest right the left edge may go
-        shift = Math.max(0, ideal - limit);
+        room = limit - ideal;                  // space left before the label meets the edge
         x = Math.min(ideal, limit);
         ctx.textAlign = 'left';
       } else {
         const ideal = pt.x - pad;              // right edge when beside the point
         const limit = pad + w;                 // furthest left the right edge may go
-        shift = Math.max(0, limit - ideal);
+        room = ideal - limit;
         x = Math.max(ideal, limit);
         ctx.textAlign = 'right';
       }
-      // Fully below once the label has slid half its width under the point
-      const t = Math.min(1, shift / (w / 2 + pad));
+      // Fully below by the time the room runs out, so the later inward slide passes under the point and Sun
+      const t = Math.min(1, Math.max(0, (APSIS_LOOKAHEAD - room) / APSIS_LOOKAHEAD));
       const ease = t * t * (3 - 2 * t);
-      ctx.fillText(text, x, pt.y - 6 + APSIS_DROP * ease);
+      const yBeside = pt.y - 6, yBelow = pt.y + APSIS_BELOW;
+      ctx.fillText(text, x, yBeside + (yBelow - yBeside) * ease);
     }
 
     function drawFoci(e) {
