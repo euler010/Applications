@@ -343,6 +343,16 @@
 
     .phone-only { display: none; }
 
+    /* Medium windows (768-1023 px): title with Pause and Reset on one row, eccentricity below.
+       Reset used to be hidden at these widths. */
+    @media (min-width: 768px) and (max-width: 1023px) {
+      #appHeader { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "title actions" "ecc ecc"; }
+      #hdrTitle { grid-area: title; width: auto; }
+      #hdrMobilePlay { display: none !important; }
+      #hdrActions { grid-area: actions; display: flex !important; }
+      #eccentricityControlWrapper { grid-area: ecc; justify-self: center; }
+    }
+
     /* ---------- Phones: narrow screens, or short landscape screens ---------- */
     @media (max-width: 767px), (max-height: 500px) and (max-width: 1023px) {
       .ui-scale { zoom: 1; }
@@ -794,7 +804,8 @@
       alienShip.wobblePhase = Math.random() * Math.PI * 2;
       alienShip.animTimer = 0;
 
-      const sunScreen = toScreen(userEccentricity * 1.0, 0);
+      const shownBody = CELESTIAL_BODIES[currentBodyIndex];
+      const sunScreen = toScreen(shownBody.isFixed ? shownBody.e : userEccentricity, 0);
       const SUN_SAFE_DISTANCE = 95;
 
       let startX = 0, startY = 0, targetX = 0, targetY = 0;
@@ -1196,16 +1207,23 @@
 
     const presetButtons = [btnPresetZero, btnPresetLow, btnPresetMid, btnPresetHigh, btnPresetMax];
 
+    // Solves Kepler's equation E - e sin E = M. Newton's method alone can run away near perihelion
+    // at very high eccentricity (e = 0.98), so each step is kept inside a bracket that always holds the root.
     function solveKepler(M, e) {
-      let E = M;
-      for (let i = 0; i < 25; i++) {
-        const f = E - e * Math.sin(E) - M;
-        const fPrime = 1 - e * Math.cos(E);
-        const dE = -f / fPrime;
-        E += dE;
-        if (Math.abs(dE) < 1e-7) break;
+      const twoPi = 2 * Math.PI;
+      const turns = Math.floor(M / twoPi);
+      const m = M - turns * twoPi;                 // 0 <= m < 2*pi
+      let lo = 0, hi = twoPi;                      // f(lo) <= 0 <= f(hi)
+      let E = e > 0.8 ? Math.PI : m;
+      for (let i = 0; i < 60; i++) {
+        const f = E - e * Math.sin(E) - m;
+        if (f > 0) hi = E; else lo = E;
+        let next = E - f / (1 - e * Math.cos(E));
+        if (!(next > lo && next < hi)) next = (lo + hi) / 2;   // fall back to bisection
+        if (Math.abs(next - E) < 1e-9) { E = next; break; }
+        E = next;
       }
-      return E;
+      return E + turns * twoPi;
     }
 
     function calculateOrbitalState(t, period, e, bodyData) {
@@ -1328,7 +1346,8 @@
 
     window.addEventListener('resize', applyLayout);
     window.addEventListener('orientationchange', applyLayout);
-    PHONE_QUERY.addEventListener('change', applyLayout);
+    if (PHONE_QUERY.addEventListener) PHONE_QUERY.addEventListener('change', applyLayout);
+    else if (PHONE_QUERY.addListener) PHONE_QUERY.addListener(applyLayout);
     // Any change to the canvas area (dock opening, rotation, iframe resize) redraws at the right size.
     if (window.ResizeObserver) new ResizeObserver(() => resizeCanvas()).observe(canvas);
 
@@ -1625,7 +1644,7 @@
         const lw = ctx.measureText(label).width;
         const x = Math.min(Math.max(pt.x, 4 + lw / 2), width - 4 - lw / 2);
         ctx.textAlign = 'center';
-        ctx.fillText(label, x, pt.y + 20);
+        ctx.fillText(label, x, pt.y + 38);
       }
     }
 
@@ -1809,7 +1828,10 @@
       const vUnitScreenY = -state.vy_unit; // Invert y for canvas screen space
 
       if (showVelocityVector) {
-        const vLength = Math.min(97.5, Math.max(33.75, (state.velocity / 29.78) * 67.5));
+        // Speed relative to this body's circular-orbit speed at its own distance, so the arrow
+        // lengthens and shortens around every orbit (outer planets were stuck at the minimum length)
+        const vCircular = 29.78 / Math.sqrt(body.a_real);
+        const vLength = Math.min(97.5, Math.max(33.75, (state.velocity / vCircular) * 67.5));
         const vEndX = planetPos.x + vUnitScreenX * vLength;
         const vEndY = planetPos.y + vUnitScreenY * vLength;
 
@@ -1842,7 +1864,9 @@
         const gUnitY = dySun / distSun;
 
         // Gravitational acceleration magnitude scaled smoothly for screen visibility (25% longer)
-        const gLength = Math.min(127.5, Math.max(33.75, 75 / Math.pow(Math.max(0.12, state.r), 0.75)));
+        // Distance measured in units of this body's semi-major axis, for the same reason as the velocity arrow
+        const rRel = state.r / body.a_real;
+        const gLength = Math.min(127.5, Math.max(33.75, 75 / Math.pow(Math.max(0.12, rRel), 0.75)));
         const gVecX = gUnitX * gLength;
         const gVecY = gUnitY * gLength;
 
@@ -2035,6 +2059,7 @@
         sliderEccentricity.value = body.e;
         txtEccentricityVal.textContent = body.e.toFixed(3);
 
+        updatePresetHighlights(-1);
         presetButtons.forEach(btn => {
           btn.disabled = true;
           btn.classList.add('cursor-not-allowed', 'opacity-30');
@@ -2118,7 +2143,7 @@
     });
 
     function render(timestamp) {
-      const dt = Math.min((timestamp - lastTimestamp) / 1000, 0.1);
+      const dt = Math.min(Math.max(0, (timestamp - lastTimestamp) / 1000), 0.1);
       lastTimestamp = timestamp;
 
       if (isRunning) {
