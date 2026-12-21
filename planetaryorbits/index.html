@@ -1330,9 +1330,32 @@
       return body.isFixed ? body.e : userEccentricity;
     }
 
+    // On screens at least this wide (in drawing pixels), the Aphelion and Perihelion labels always sit
+    // beside the ellipse and the zoom is limited so they never overlap it. Narrower screens (phones in
+    // portrait) would shrink the ellipse too much, so there the labels glide below their points instead.
+    const LABELS_BESIDE_MIN_WIDTH = 560;
+    const APSIS_PAD = 4;                     // gap between a label and its point, and to the canvas edge
+    const APSIS_FONT = '13px Inter, system-ui, sans-serif';
+
+    function labelsBeside() { return width >= LABELS_BESIDE_MIN_WIDTH; }
+
+    // Width of the widest label any body can show, so the zoom doesn't twitch as the numbers change
+    function apsisLabelRoom() {
+      fgCtx.save();
+      fgCtx.font = APSIS_FONT;
+      const w = Math.max(fgCtx.measureText(' Perihelion (00.00 AU)').width, fgCtx.measureText('Aphelion (00.00 AU) ').width);
+      fgCtx.restore();
+      return w;
+    }
+
     function fitScale(e) {
       const b = Math.sqrt(Math.max(0, 1 - e * e));
-      return Math.min(width / FIT_MARGIN, height / (FIT_MARGIN * Math.max(b, 0.01)));
+      let s = Math.min(width / FIT_MARGIN, height / (FIT_MARGIN * Math.max(b, 0.01)));
+      if (labelsBeside()) {
+        // Ellipse plus a label on each side must fit the width
+        s = Math.min(s, width / 2 - 2 * APSIS_PAD - apsisLabelRoom());
+      }
+      return Math.max(1, s);
     }
 
     // ---------- Screen-size handling ----------
@@ -1648,7 +1671,7 @@
       ctx.arc(periPt.x, periPt.y, 3.5, 0, Math.PI * 2);
       ctx.fill();
       ctx.fillStyle = '#fda4af';
-      ctx.font = '13px Inter, system-ui, sans-serif';
+      ctx.font = APSIS_FONT;
       drawApsisLabel(` Perihelion (${periDist} AU)`, periPt, 'right');
 
       ctx.fillStyle = 'rgba(56, 189, 248, 0.9)';
@@ -1665,9 +1688,16 @@
     const APSIS_LOOKAHEAD = 40;   // px of remaining room over which the label glides down
     const APSIS_BELOW = 36;       // baseline offset below the axis: clears the point and the Sun and its glow
     function drawApsisLabel(text, pt, side) {
+      if (labelsBeside()) {
+        // The zoom leaves room for the label beside the ellipse, so it never covers the orbit or the sectors
+        ctx.textAlign = side === 'right' ? 'left' : 'right';
+        ctx.fillText(text, side === 'right' ? pt.x + APSIS_PAD : pt.x - APSIS_PAD, pt.y - 6);
+        return;
+      }
+      // Narrow screens: glide below the point as the edge gets close
       // Measure with every digit as "0" so the label doesn't shift when its number changes (e.g. 0.19 -> 0.20)
       const w = ctx.measureText(text.replace(/[0-9]/g, '0')).width;
-      const pad = 4;
+      const pad = APSIS_PAD;
       let room, x;
       if (side === 'right') {
         const ideal = pt.x + pad;              // left edge when beside the point
