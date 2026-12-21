@@ -1695,6 +1695,29 @@
       scene.add(vectorGroup);
     }
 
+    // Top View: put the camera high enough that the circle the pig flies at the chosen speed, string length
+    // and mass fits in the open part of the screen (between the side panels on computers, above or beside
+    // the controls on phones), with a little room to spare. Never lower than the original 9 m.
+    function topViewHeight() {
+      const container = document.getElementById('webgl-container');
+      const W = container.clientWidth, H = container.clientHeight;
+      const theta = solveEquilibriumAngle(state.targetOmega, state.length, state.armRadius);
+      const orbitRadius = state.armRadius + state.length * Math.sin(theta);
+      const pigHeight = state.poleHeight - state.length * Math.cos(theta);
+      const reach = (orbitRadius + 0.75 * Math.cbrt(state.mass / 25.0)) * 1.12; // pig body and wings, plus margin
+
+      let aspect; // width / height of the open area, measured with the scene's view height
+      if (isMobileViewport()) {
+        const r = getSceneRect(W, H, true);
+        aspect = r.w / r.h;
+      } else {
+        const panels = 2 * (288 + 32) * uiScale; // both side panels and their margins
+        aspect = Math.max(0.5, (W - panels) / H);
+      }
+      const halfView = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * Math.min(1, aspect);
+      return Math.max(9.0, pigHeight + reach / halfView);
+    }
+
     function solveEquilibriumAngle(w, L, armR) {
       if (w <= 0.001) return 0.0;
       
@@ -2029,6 +2052,7 @@
         omegaSliders.forEach((s) => { s.value = value; });
         setText(['val-omega'], formatOmegaDisplay(state.targetOmega));
         setText(['m-val-omega'], formatRpm(state.targetOmega));
+        if (state.camMode === 'top' && controls) setCameraView('top');
       }
       omegaSliders.forEach((s) => s.addEventListener('input', (e) => syncOmega(e.target.value)));
 
@@ -2039,6 +2063,7 @@
         state.length = parseFloat(value);
         lengthSliders.forEach((s) => { s.value = value; });
         setText(['val-length', 'm-val-length'], state.length.toFixed(1) + ' m');
+        if (state.camMode === 'top' && controls) setCameraView('top');
       }
       lengthSliders.forEach((s) => s.addEventListener('input', (e) => syncLength(e.target.value)));
 
@@ -2051,6 +2076,7 @@
         setText(['val-mass', 'm-val-mass'], state.mass.toFixed(0) + ' kg');
         const scale = Math.cbrt(state.mass / 25.0);
         childGroup.scale.set(scale, scale, scale);
+        if (state.camMode === 'top' && controls) setCameraView('top');
       }
       massSliders.forEach((s) => s.addEventListener('input', (e) => syncMass(e.target.value)));
 
@@ -2218,7 +2244,7 @@
         camera.position.set(0, 2.5, 7.76 * k);
         controls.target.set(0, 2.5, 0);
       } else if (mode === 'top') {
-        camera.position.set(0, 9.0 * k, 0.01);
+        camera.position.set(0, topViewHeight(), 0.01);
         controls.target.set(0, 0, 0);
       }
     }
