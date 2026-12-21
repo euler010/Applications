@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Rotating Space Station</title>
+<meta name="claude:search" content="An interactive physics simulation of a rotating space station that uses spin to create artificial gravity. Throw or drop a ball and watch its path from outside the station and from a 2D view that turns with it, plus a 3D first-person view from the thrower. Sliders set the radius, spin rate, throw speed and angle, showing the Coriolis effect and centripetal acceleration.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@500;600;700&family=Source+Sans+3:wght@400;500;600&display=swap">
@@ -89,6 +90,49 @@ input:disabled,button:disabled{opacity:.45;cursor:not-allowed}
 .tele b{font-family:var(--f-mono);font-weight:500;font-size:16px;font-variant-numeric:tabular-nums}
 .tele b.good{color:#1f9d55}.tele b.warn{color:var(--catcher)}
 .note{color:var(--muted);font-size:14px;margin:0}
+
+/* ================= Fit any screen (layout and sizing only) =================
+   Fixed-layout page. Laptops/iframes up to about 1600x900: unchanged.
+   Larger screens (SmartBoard, 4K): the whole page is scaled up in proportion,
+   using 1600x900 as the reference (never below its current size) - see fitScreen().
+   Phones (narrow, or short landscape): the page is rearranged into #phone. */
+html{scrollbar-color:#5a6676 #1b2433}
+.p-panel{scrollbar-color:#5a6676 #1b2433;scrollbar-width:thin}
+::-webkit-scrollbar{width:10px;height:10px}
+::-webkit-scrollbar-track{background:#1b2433}
+::-webkit-scrollbar-thumb{background:#5a6676;border-radius:5px;border:2px solid #1b2433}
+#phone[hidden]{display:none}
+html.phone .wrap{display:none}
+html.phone #phone{display:flex;flex-direction:column;gap:10px}
+html.phone .p-panel{display:contents}
+html.phone .p-head{order:-1}
+html.phone .p-head h1{font-size:20px}
+html.phone .p-stage{background:var(--panel);border:1px solid var(--line);border-radius:6px;overflow:hidden;display:flex;flex-direction:column;min-width:0}
+html.phone .p-essential{display:flex;flex-direction:column;gap:8px}
+html.phone .p-essential .vhead{padding:0;border:0;gap:8px}
+html.phone .p-essential .seg,html.phone .p-essential .vbtns{flex:1 1 100%}
+html.phone .p-essential .seg button,html.phone .p-essential .vbtns>button{flex:1 1 0;justify-content:center}
+html.phone .p-essential .vbtns{flex-wrap:wrap}
+html.phone button{min-height:44px}
+html.phone .steprow button{width:44px;height:44px}
+html.phone input[type=range]{height:44px}
+html.phone input[type=checkbox]{width:22px;height:22px;flex:none}
+html.phone .chk{min-height:44px;font-size:15px!important}
+html.phone .vecbox{position:static;background:none;border:0;padding:0;font-size:15px;min-height:44px;gap:8px}
+html.phone .legend{align-items:center;padding:4px 12px}
+.p-toggle{display:flex;align-items:center;justify-content:space-between;width:100%;text-align:left}
+.p-toggle::after{content:"";width:8px;height:8px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg);margin:0 4px 4px 0;transition:transform .15s}
+.p-toggle[aria-expanded=true]::after{transform:rotate(-135deg);margin:4px 4px 0 0}
+.p-body{display:flex;flex-direction:column;gap:12px;background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:4px 12px 12px}
+.p-body[hidden]{display:none}
+html.phone .p-body .group:first-of-type{border-top:0}
+html.phone .p-body .tele{margin-top:8px}
+/* short landscape phone: animation on the left at full height, controls scroll on the right */
+html.phone-land #phone{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:start;height:calc(100vh - 40px);height:calc(100dvh - 40px)}
+html.phone-land .p-panel{display:flex;flex-direction:column;gap:10px;height:100%;min-height:0;overflow-y:auto;padding-right:4px}
+html.phone-land .p-essential{position:sticky;top:0;z-index:3;background:var(--bg);padding-bottom:6px}
+html.phone-land .p-stage{align-self:center}
+@media (prefers-reduced-motion:reduce){.p-toggle::after{transition:none}}
 </style>
 </head>
 <body>
@@ -150,6 +194,20 @@ input:disabled,button:disabled{opacity:.45;cursor:not-allowed}
       <div class="tele" id="tele"></div>
       <p class="note">In the outside view the ball travels in a straight line, because nothing pushes on it once it leaves the hand. Seen from inside the station, the same flight bends sideways: the Coriolis effect. Throw spinward and the ball lands short and stays low. Throw antispinward and it seems to float.</p>
     </section>
+  </div>
+</div>
+
+<!-- Phone layout: filled by fitScreen() on narrow or short screens; empty and hidden otherwise -->
+<div id="phone" hidden>
+  <div class="p-stage"></div>
+  <div class="p-panel">
+    <div class="p-head"></div>
+    <div class="p-essential"></div>
+    <div class="p-thrower"></div>
+    <button class="p-toggle" id="pMoreBtn" aria-expanded="false" aria-controls="pMore">More controls</button>
+    <div class="p-body" id="pMore" hidden></div>
+    <button class="p-toggle" id="pDetBtn" aria-expanded="false" aria-controls="pDet">Show details</button>
+    <div class="p-body" id="pDet" hidden></div>
   </div>
 </div>
 
@@ -273,8 +331,8 @@ $('fIn').onclick=()=>setFrame('inertial');$('fRot').onclick=()=>setFrame('rotati
 const c2=$('c2'),g2=c2.getContext('2d');
 function css(n){return getComputedStyle(document.documentElement).getPropertyValue(n).trim();}
 function draw2D(){
-  const dpr=window.devicePixelRatio||1,W=c2.clientWidth,H=c2.clientHeight;
-  if(c2.width!==Math.round(W*dpr)){c2.width=Math.round(W*dpr);c2.height=Math.round(H*dpr);}
+  const dpr=(window.devicePixelRatio||1)*(window.__fitScale||1),W=c2.clientWidth,H=c2.clientHeight; // sharp at any page scale
+  if(c2.width!==Math.round(W*dpr)||c2.height!==Math.round(H*dpr)){c2.width=Math.round(W*dpr);c2.height=Math.round(H*dpr);}
   g2.setTransform(dpr,0,0,dpr,0,0);g2.clearRect(0,0,W,H);
   const col={hull:css('--hull'),thr:css('--thrower'),cat:css('--catcher'),ball:css('--ball'),ghost:css('--ghost'),muted:css('--muted'),line:css('--line')};
   const inertial=P.frame==='inertial', R=S.R, RP=inertial?pre:0, rotA=inertial?pre+S.w*t:0, Q=p=>RP?rot(p,RP):p;
@@ -447,8 +505,8 @@ function rebuild3D(){
 }
 function draw3D(){
   if(!HAS3D){$('hud3').textContent='3D view needs WebGL and could not start.';return;}
-  const W=c3.clientWidth,H=c3.clientHeight,dpr=window.devicePixelRatio||1;
-  if(c3.width!==Math.round(W*dpr)){renderer.setPixelRatio(dpr);renderer.setSize(W,H,false);camera.aspect=W/H;camera.updateProjectionMatrix();}
+  const W=c3.clientWidth,H=c3.clientHeight,dpr=(window.devicePixelRatio||1)*(window.__fitScale||1);
+  if(W>0&&H>0&&(c3.width!==Math.floor(W*dpr)||c3.height!==Math.floor(H*dpr))){renderer.setPixelRatio(dpr);renderer.setSize(W,H,false);camera.aspect=W/H;camera.updateProjectionMatrix();}
   const rA=S.rA,eye=new THREE.Vector3(rA[0]*(S.R-EYE),rA[1]*(S.R-EYE),0);
   const tc=Math.min(t,S.Tc),q=posR(tc),bp=new THREE.Vector3(q[0],q[1],0);
   camera.position.copy(eye);camera.up.set(-rA[0],-rA[1],0);camera.lookAt(bp);
@@ -476,6 +534,68 @@ function frame(now){
   draw2D();draw3D();requestAnimationFrame(frame);
 }
 recompute();requestAnimationFrame(frame);
+})();
+</script>
+<script>
+/* ===== Fit any screen: layout and sizing only (content and behaviour unchanged) ===== */
+(function(){
+  const REF_W=1600, REF_H=900;               // reference size for scaling up on big screens
+  const root=document.documentElement, wrap=document.querySelector('.wrap'), phone=document.getElementById('phone');
+  const q=s=>document.querySelector(s), views=document.querySelectorAll('.views>.view');
+  const side=views[0], eye=views[1];
+  const stage=q('.p-stage');
+  // [element, phone container] in phone order; each element keeps a marker at its desktop spot
+  const plan=[
+    [q('header'), q('.p-head')],
+    [side.querySelector('.canvasbox'), stage],
+    [side.querySelector('.legend'), stage],
+    [q('aside .btns'), q('.p-essential')],
+    [side.querySelector('.vhead'), q('.p-essential')],
+    [eye, q('.p-thrower')],
+    [q('.vecbox'), q('#pMore')],
+    ...[...document.querySelectorAll('aside .group')].map(g=>[g, q('#pMore')]),
+    [q('#tele'), q('#pDet')],
+    [q('.note'), q('#pDet')],
+  ].map(([el,to])=>{const m=document.createComment('desktop spot');el.parentNode.insertBefore(m,el);return {el,to,m};});
+  let mode='';
+  function toggle(btn,body,open,close){btn.addEventListener('click',()=>{const on=body.hidden;body.hidden=!on;btn.setAttribute('aria-expanded',on);if(close)btn.textContent=on?close:open;fitStage();});}
+  toggle(q('#pMoreBtn'),q('#pMore'));
+  toggle(q('#pDetBtn'),q('#pDet'),'Show details','Hide details');
+  const sideBox=plan[1].el, legend=plan[2].el;
+  function fitStage(){ // landscape phone: size the side view to the full height beside the controls
+    if(mode!=='land'){sideBox.style.width=sideBox.style.height=sideBox.style.aspectRatio=stage.style.width='';return;}
+    for(let k=0;k<3;k++){ // the legend wraps to the canvas width, so settle the size in a few passes
+      let h=phone.clientHeight-legend.offsetHeight-2, w=h*20/17; const maxW=phone.clientWidth*0.62;
+      if(w>maxW){w=maxW;h=w*17/20;}
+      sideBox.style.aspectRatio='auto';sideBox.style.width=w+'px';sideBox.style.height=h+'px';stage.style.width=(w+2)+'px';
+    }
+  }
+  function setMode(m){
+    if(m===mode)return; mode=m;
+    root.classList.toggle('phone',m!=='desk'); root.classList.toggle('phone-land',m==='land');
+    if(m==='desk'){plan.forEach(({el,m})=>m.parentNode.insertBefore(el,m.nextSibling));phone.hidden=true;}
+    else{plan.forEach(({el,to})=>to.appendChild(el));phone.hidden=false;}
+  }
+  function fitScreen(){
+    const W=window.innerWidth, H=window.innerHeight;
+    setMode(H<500&&W>H ? 'land' : W<760 ? 'port' : 'desk');
+    let s=1;
+    if(mode==='desk') s=Math.max(1,Math.min(W/REF_W,H/REF_H));   // never below today's size
+    window.__fitScale=s;
+    const st=wrap.style;
+    if(s>1.001){
+      const cs=getComputedStyle(document.body), padL=parseFloat(cs.paddingLeft), padR=parseFloat(cs.paddingRight);
+      const avail=root.clientWidth-padL-padR, dw=Math.min(avail/s,REF_W);
+      st.maxWidth='none';st.width=dw+'px';st.margin='0';st.marginLeft=((avail-dw*s)/2)+'px';
+      st.transformOrigin='0 0';st.transform='scale('+s+')';
+      st.marginBottom=(wrap.offsetHeight*(s-1))+'px';   // keep the page's scroll height right
+    }else{st.maxWidth=st.width=st.margin=st.marginLeft=st.marginBottom=st.transform=st.transformOrigin='';}
+    fitStage();
+  }
+  let raf=0; const later=()=>{cancelAnimationFrame(raf);raf=requestAnimationFrame(fitScreen);};
+  window.addEventListener('resize',later); window.addEventListener('orientationchange',later);
+  if(window.visualViewport) visualViewport.addEventListener('resize',later);
+  fitScreen();
 })();
 </script>
 
