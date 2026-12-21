@@ -103,6 +103,7 @@ html{scrollbar-color:#5a6676 #1b2433}
 ::-webkit-scrollbar-thumb{background:#5a6676;border-radius:5px;border:2px solid #1b2433}
 #phone[hidden]{display:none}
 html.phone .wrap{display:none}
+html.phone body{margin:0}
 html.phone #phone{display:flex;flex-direction:column;gap:10px}
 html.phone .p-panel{display:contents}
 html.phone .p-head{order:-1}
@@ -128,7 +129,7 @@ html.phone .legend{align-items:center;padding:4px 12px}
 html.phone .p-body .group:first-of-type{border-top:0}
 html.phone .p-body .tele{margin-top:8px}
 /* short landscape phone: animation on the left at full height, controls scroll on the right */
-html.phone-land #phone{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:start;height:calc(100vh - 40px);height:calc(100dvh - 40px)}
+html.phone-land #phone{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:start;height:calc(100vh - 24px);height:calc(100dvh - 24px)}
 html.phone-land .p-panel{display:flex;flex-direction:column;gap:10px;height:100%;min-height:0;overflow-y:auto;padding-right:4px}
 html.phone-land .p-essential{position:sticky;top:0;z-index:3;background:var(--bg);padding-bottom:6px}
 html.phone-land .p-stage{align-self:center}
@@ -270,10 +271,10 @@ function autoAim(){
   const m=$('aimmsg');
   if(roots.length){
     roots.sort((x,y)=>flight(x).T-flight(y).T);
-    P.alpha=Math.round(roots[0]*10)/10;
+    P.alpha=roots[0]; // exact angle; the slider shows it to 0.1 deg
     m.textContent=roots.length>1?`Two angles reach the catcher; using the quicker one (the other is ${roots[1].toFixed(1)}°).`:'Aimed. This throw lands at the catcher’s feet.';
-  }else{P.alpha=Math.round(best[0]*10)/10;m.textContent='The catcher is out of reach at this speed. Showing the closest throw; try a faster one.';}
-  $('alpha').value=P.alpha;recompute();
+  }else{P.alpha=best[0];m.textContent='The catcher is out of reach at this speed. Showing the closest throw; try a faster one.';}
+  $('alpha').value=Math.round(P.alpha*10)/10;recompute();
 }
 
 /* ---------- controls ---------- */
@@ -323,7 +324,7 @@ $('default').addEventListener('click',()=>{ // restore every control to its page
   P.R=+$('R').value;P.rpm=+$('rpm').value;P.delta=+$('delta').value;P.v=+$('v').value;P.alpha=+$('alpha').value;
   P.speed=SPEEDS[$('speed').value];P.ghost=$('ghost').checked;P.zoom=$('zoom').checked;P.vecs=$('vecs').checked;
   setFrame('inertial');t=0;pre=0;playing=false;setSpin(false);$('aimmsg').textContent='';setDrop(false);});
-$('spin').addEventListener('click',()=>{if(spinning){setSpin(false);return;}fold();setSpin(true);});
+$('spin').addEventListener('click',()=>{if(spinning){setSpin(false);return;}if(!playing)fold();setSpin(true);}); // mid-flight: keep the throw going
 function setFrame(f){P.frame=f;$('fIn').setAttribute('aria-pressed',f==='inertial');$('fRot').setAttribute('aria-pressed',f==='rotating');}
 $('fIn').onclick=()=>setFrame('inertial');$('fRot').onclick=()=>setFrame('rotating');
 
@@ -595,6 +596,7 @@ recompute();requestAnimationFrame(frame);
   let raf=0; const later=()=>{cancelAnimationFrame(raf);raf=requestAnimationFrame(fitScreen);};
   window.addEventListener('resize',later); window.addEventListener('orientationchange',later);
   if(window.visualViewport) visualViewport.addEventListener('resize',later);
+  if(window.ResizeObserver) new ResizeObserver(()=>{if(window.__fitScale>1.001)later();}).observe(wrap);
   fitScreen();
 })();
 </script>
