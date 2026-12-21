@@ -904,19 +904,11 @@
             ctx.fill();
             ctx.restore();
 
-            // Draw Floor
-            ctx.beginPath();
-            ctx.moveTo(40, floorY);
-            ctx.lineTo(800 - 40, floorY);
-            ctx.strokeStyle = '#334155';
-            ctx.lineWidth = 4;
-            ctx.stroke();
-
-            // Hatching: slashes start just below the floor line and stay
-            // within its left and right ends (x = 40 to 760)
+            // Hatching (drawn first, so the floor line covers its top ends):
+            // slashes run up into the floor and stay within its left and right ends (x = 40 to 760)
             const floorLeft = 40, floorRight = 800 - 40;
-            const hatchTop = floorY + 3;      // floor line is 4px thick: clear its lower edge
-            const hatchBottom = floorY + 17;
+            const hatchTop = floorY;          // centre of the floor line: hidden under it
+            const hatchBottom = floorY + 16;
             const hatchDx = (hatchBottom - hatchTop) * 0.75; // same slant as before
             const hatchStep = 18;
             const firstX = floorLeft + hatchDx + 1;
@@ -931,6 +923,14 @@
             }
             ctx.strokeStyle = '#64748b';
             ctx.lineWidth = 2;
+            ctx.stroke();
+
+            // Draw Floor
+            ctx.beginPath();
+            ctx.moveTo(40, floorY);
+            ctx.lineTo(800 - 40, floorY);
+            ctx.strokeStyle = '#334155';
+            ctx.lineWidth = 4;
             ctx.stroke();
 
             // Draw Mass 1
