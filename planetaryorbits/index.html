@@ -804,8 +804,7 @@
       alienShip.wobblePhase = Math.random() * Math.PI * 2;
       alienShip.animTimer = 0;
 
-      const shownBody = CELESTIAL_BODIES[currentBodyIndex];
-      const sunScreen = toScreen(shownBody.isFixed ? shownBody.e : userEccentricity, 0);
+      const sunScreen = toScreen(displayE, 0);
       const SUN_SAFE_DISTANCE = 95;
 
       let startX = 0, startY = 0, targetX = 0, targetY = 0;
@@ -1303,17 +1302,28 @@
         c2d.scale(cv.width / width, cv.height / height);
       }
 
-      // Snap the zoom to the new size; render() keeps it fitted to the ellipse from here.
-      scale = fitScale(currentEccentricity());
-      scaleNeedsSnap = false;
+      scale = fitScale(displayE);
     }
 
     // ---------- Zoom that fits the ellipse ----------
     // The orbit is drawn as large as the canvas allows while keeping the same margin as a circle has now:
     // a circle (e = 0) fits the shorter side, and a flatter ellipse grows until it fits the width instead.
     const FIT_MARGIN = 2.38;                 // canvas side / semi-axis, same proportion as before
-    const ZOOM_EASE_SECONDS = 0.35;          // how quickly the view zooms when the eccentricity jumps
-    let scaleNeedsSnap = true;
+    const E_CHANGE_SECONDS = 0.2;            // presets, planet changes and slider moves animate over this time
+
+    // The eccentricity actually drawn. It glides to the chosen value, and the zoom is computed from it
+    // every frame, so the ellipse always fits on screen while it changes.
+    let displayE = 0.30;
+    const eTween = { from: 0.30, to: 0.30, elapsed: E_CHANGE_SECONDS };
+    function stepDisplayE(dt) {
+      const target = currentEccentricity();
+      if (target !== eTween.to) { eTween.from = displayE; eTween.to = target; eTween.elapsed = 0; }
+      eTween.elapsed = Math.min(E_CHANGE_SECONDS, eTween.elapsed + dt);
+      const p = eTween.elapsed / E_CHANGE_SECONDS;
+      const ease = p * p * (3 - 2 * p);
+      displayE = eTween.from + (eTween.to - eTween.from) * ease;
+      return displayE;
+    }
 
     function currentEccentricity() {
       const body = CELESTIAL_BODIES[currentBodyIndex];
@@ -1649,21 +1659,32 @@
       drawApsisLabel(`Aphelion (${aphDist} AU) `, aphPt, 'left');
     }
 
-    // Draws an apsis label beside its point; on narrow screens where it would run off the edge,
-    // it goes centered just below the point instead, kept inside the canvas.
+    // Draws an apsis label beside its point. When the label reaches the canvas edge it is held inside
+    // the edge and slides smoothly down under the point as the ellipse widens (no sudden jump),
+    // ending centered below the point, clear of the Sun's glow.
+    const APSIS_DROP = 44;                     // how far the label moves down when fully under its point
     function drawApsisLabel(text, pt, side) {
-      const w = ctx.measureText(text).width;
-      const fits = side === 'right' ? pt.x + 4 + w <= width - 4 : pt.x - 4 - w >= 4;
-      if (fits) {
-        ctx.textAlign = side === 'right' ? 'left' : 'right';
-        ctx.fillText(text, side === 'right' ? pt.x + 4 : pt.x - 4, pt.y - 6);
+      // Measure with every digit as "0" so the label doesn't shift when its number changes (e.g. 0.19 -> 0.20)
+      const w = ctx.measureText(text.replace(/[0-9]/g, '0')).width;
+      const pad = 4;
+      let shift, x;
+      if (side === 'right') {
+        const ideal = pt.x + pad;              // left edge when beside the point
+        const limit = width - pad - w;         // furthest right the left edge may go
+        shift = Math.max(0, ideal - limit);
+        x = Math.min(ideal, limit);
+        ctx.textAlign = 'left';
       } else {
-        const label = text.trim();
-        const lw = ctx.measureText(label).width;
-        const x = Math.min(Math.max(pt.x, 4 + lw / 2), width - 4 - lw / 2);
-        ctx.textAlign = 'center';
-        ctx.fillText(label, x, pt.y + 38);
+        const ideal = pt.x - pad;              // right edge when beside the point
+        const limit = pad + w;                 // furthest left the right edge may go
+        shift = Math.max(0, limit - ideal);
+        x = Math.max(ideal, limit);
+        ctx.textAlign = 'right';
       }
+      // Fully below once the label has slid half its width under the point
+      const t = Math.min(1, shift / (w / 2 + pad));
+      const ease = t * t * (3 - 2 * t);
+      ctx.fillText(text, x, pt.y - 6 + APSIS_DROP * ease);
     }
 
     function drawFoci(e) {
@@ -2181,12 +2202,9 @@
       drawAlienShip();
 
       const currentBody = CELESTIAL_BODIES[currentBodyIndex];
-      const e = currentBody.isFixed ? currentBody.e : userEccentricity;
-
-      // Ease the zoom toward the size that fits this ellipse
-      const targetScale = fitScale(e);
-      if (scaleNeedsSnap) { scale = targetScale; scaleNeedsSnap = false; }
-      else scale += (targetScale - scale) * (1 - Math.exp(-dt / ZOOM_EASE_SECONDS));
+      // Drawn eccentricity glides to the chosen one; zoom always matches what is drawn
+      const e = stepDisplayE(dt);
+      scale = fitScale(e);
 
       const state = calculateOrbitalState(simTime, orbitalPeriod, e, currentBody);
 
@@ -2219,6 +2237,7 @@
     }
 
     window.onload = function () {
+      displayE = eTween.from = eTween.to = currentEccentricity();
       initStarfield();
       applyLayout();
       setCelestialBody(0);
