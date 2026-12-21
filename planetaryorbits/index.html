@@ -1459,6 +1459,16 @@
       }
     }
 
+    // Adds the orbit between eccentric anomalies E1 and E2 to the current path, about one point per degree
+    function traceOrbitArc(E1, E2, a, b) {
+      const steps = Math.max(4, Math.ceil(Math.abs(E2 - E1) / (Math.PI / 180)));
+      for (let s = 0; s <= steps; s++) {
+        const E = E1 + (E2 - E1) * (s / steps);
+        const pt = toScreen(a * Math.cos(E), b * Math.sin(E));
+        ctx.lineTo(pt.x, pt.y);
+      }
+    }
+
     function drawKeplerSlices(period, e, timeNow) {
       const a = 1.0;
       const b = a * Math.sqrt(Math.max(0, 1 - e * e));
@@ -1466,7 +1476,6 @@
       const sunPos = toScreen(c, 0);
 
       const numSlices = 12;
-      const stepsPerSlice = 24;
 
       // Continuous orbital progress across the 12 equal-time sectors
       const monthFraction = (((timeNow % period) + period) % period) / period;
@@ -1479,13 +1488,12 @@
         ctx.beginPath();
         ctx.moveTo(sunPos.x, sunPos.y);
 
-        for (let s = 0; s <= stepsPerSlice; s++) {
-          const frac = s / stepsPerSlice;
-          const M_step = M1 + (M2 - M1) * frac;
-          const E_step = solveKepler(M_step, e);
-          const pt = toScreen(a * Math.cos(E_step), b * Math.sin(E_step));
-          ctx.lineTo(pt.x, pt.y);
-        }
+        // Sector edges stay at equal time steps (M1, M2); the curved edge between them is traced in
+        // even steps along the orbit (eccentric anomaly) so it hugs the ellipse even near perihelion,
+        // where a high-eccentricity orbit sweeps a wide angle in very little time.
+        const E1 = solveKepler(M1, e);
+        const E2 = solveKepler(M2, e);
+        traceOrbitArc(E1, E2, a, b);
         ctx.closePath();
 
         // Calculate smooth fade-in/out glow factor using a continuous cosine cross-fade
@@ -1609,7 +1617,8 @@
       ctx.save();
       ctx.beginPath();
       ctx.moveTo(sunPos.x, sunPos.y);
-      for (const m of marks) ctx.lineTo(m.pt.x, m.pt.y);
+      // Trace the wake's outer edge along the orbit (from the line back to the tail) so it hugs the ellipse
+      traceOrbitArc(solveKepler(Mnow, e), solveKepler(Mnow - span, e), a, b);
       ctx.closePath();
       ctx.fillStyle = fill;
       ctx.fill();
