@@ -51,6 +51,8 @@
     /* Distance/Speed readout text, 1px smaller than the standard sizes */
     #readout .text-xs { font-size: 11px; line-height: 15px; }
     #readout .text-base { font-size: 15px; line-height: 22px; }
+    /* "Distance (r)" and "Speed (v)": same size and grey as the Sun / Planet / Focus key */
+    #readout .readout-label { font-size: 12px; line-height: 16px; }
     .justify-between { justify-content: space-between; }
     .justify-center { justify-content: center; }
     .gap-1 { gap: 0.25rem; }
@@ -603,7 +605,7 @@
       <!-- Distance and speed readout, side by side in the top right (drawn behind the orbit) -->
       <div id="readout" class="ui-scale absolute top-3 right-3 pointer-events-none flex items-stretch gap-3 bg-slate-900/80 backdrop-blur-md px-3 py-2 rounded-lg border border-slate-800 shadow-sm">
         <div class="readout flex flex-col">
-          <span class="text-xs text-slate-300 font-medium">Distance (r)</span>
+          <span class="readout-label text-slate-400 font-medium">Distance (r)</span>
           <div class="flex items-baseline gap-1 mt-0.5">
             <span id="txtPlanetDist" class="text-base font-bold font-mono text-yellow-400">1.00</span>
             <span class="text-xs font-mono text-slate-400">AU</span>
@@ -612,7 +614,7 @@
         </div>
         <span class="readout-divider" aria-hidden="true"></span>
         <div class="readout flex flex-col">
-          <span class="text-xs text-slate-300 font-medium">Speed (v)</span>
+          <span class="readout-label text-slate-400 font-medium">Speed (v)</span>
           <div class="flex items-baseline gap-1 mt-0.5">
             <span id="txtPlanetSpeed" class="text-base font-bold font-mono text-sky-300">29.8</span>
             <span class="text-xs font-mono text-slate-400">km/s</span>
