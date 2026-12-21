@@ -1066,8 +1066,20 @@
       const height = container.clientHeight;
 
       scene = new THREE.Scene();
-      scene.background = new THREE.Color(0xf8fafc);
-      scene.fog = new THREE.FogExp2(0xf8fafc, 0.035);
+      // Light-blue sky: pale at the horizon, deeper overhead. The fog matches the horizon so the floor fades into it.
+      scene.background = new THREE.Color(0xeff6ff);
+      scene.fog = new THREE.FogExp2(0xeff6ff, 0.035);
+      const skyMat = new THREE.ShaderMaterial({
+        uniforms: {
+          topColor: { value: new THREE.Color(0xbfdbfe) },
+          horizonColor: { value: new THREE.Color(0xeff6ff) }
+        },
+        vertexShader: 'varying vec3 vDir; void main() { vDir = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+        fragmentShader: 'uniform vec3 topColor; uniform vec3 horizonColor; varying vec3 vDir; void main() { float h = clamp(vDir.y, 0.0, 1.0); gl_FragColor = vec4(mix(horizonColor, topColor, pow(h, 0.55)), 1.0); }',
+        side: THREE.BackSide,
+        depthWrite: false
+      });
+      scene.add(new THREE.Mesh(new THREE.SphereGeometry(70, 32, 16), skyMat));
 
       camera = new THREE.PerspectiveCamera(45, width / height, 0.1, 100);
       
@@ -1124,10 +1136,35 @@
 
     function createEnvironment() {
       const floorGeo = new THREE.CircleGeometry(25, 64);
+      let seed = 7;
+      const rand = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
+      // Grass: a tiled texture of short blades in several greens
+      const gc = document.createElement('canvas');
+      gc.width = gc.height = 512;
+      const g = gc.getContext('2d');
+      g.fillStyle = '#4c7a36';
+      g.fillRect(0, 0, 512, 512);
+      for (let i = 0; i < 260; i++) {           // soft patches
+        const x = rand() * 512, y = rand() * 512, r = 20 + rand() * 60;
+        g.fillStyle = `rgba(${45 + rand() * 35 | 0}, ${85 + rand() * 40 | 0}, ${30 + rand() * 20 | 0}, 0.22)`;
+        g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill();
+      }
+      g.lineCap = 'round';
+      for (let i = 0; i < 9000; i++) {          // blades
+        const x = rand() * 512, y = rand() * 512, len = 3 + rand() * 7, a = -Math.PI / 2 + (rand() - 0.5) * 0.9;
+        const l = rand();
+        g.strokeStyle = `rgb(${40 + l * 55 | 0}, ${78 + l * 60 | 0}, ${26 + l * 28 | 0})`;
+        g.lineWidth = 0.8 + rand() * 1.2;
+        g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(a) * len, y + Math.sin(a) * len); g.stroke();
+      }
+      const groundTex = new THREE.CanvasTexture(gc);
+      groundTex.wrapS = groundTex.wrapT = THREE.RepeatWrapping;
+      groundTex.repeat.set(14, 14);
+      groundTex.anisotropy = renderer.capabilities.getMaxAnisotropy();
       const floorMat = new THREE.MeshStandardMaterial({
-        color: 0xffffff,
-        roughness: 0.9,
-        metalness: 0.05
+        map: groundTex,
+        roughness: 1.0,
+        metalness: 0.0
       });
       const floor = new THREE.Mesh(floorGeo, floorMat);
       floor.rotation.x = -Math.PI / 2;
@@ -1135,7 +1172,9 @@
       floor.receiveShadow = true;
       scene.add(floor);
 
-      groundGrid = new THREE.GridHelper(20, 20, 0xcbd5e1, 0xe2e8f0);
+      groundGrid = new THREE.GridHelper(20, 20, 0xffffff, 0xffffff);
+      groundGrid.material.transparent = true;
+      groundGrid.material.opacity = 0.22;
       groundGrid.position.y = 0.002;
       scene.add(groundGrid);
 
