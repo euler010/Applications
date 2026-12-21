@@ -45,6 +45,9 @@
     .items-center { align-items: center; }
     .items-start { align-items: flex-start; }
     .items-baseline { align-items: baseline; }
+    .items-stretch { align-items: stretch; }
+    .readout { min-width: 5.5rem; }
+    .readout-divider { width: 1px; background-color: rgba(51, 65, 85, 0.8); }
     .justify-between { justify-content: space-between; }
     .justify-center { justify-content: center; }
     .gap-1 { gap: 0.25rem; }
@@ -461,30 +464,6 @@
         </div>
       </div>
 
-      <!-- Box 3: Planet Telemetry (Speed & Distance) -->
-      <div class="bg-slate-950/80 border border-slate-800 rounded-xl p-3 flex flex-col gap-2 hover:border-slate-700/90 transition shadow-sm">
-        <div class="flex items-center justify-between pb-1 border-b border-slate-800/80">
-          <span class="text-xs font-semibold text-slate-200">Planet Telemetry</span>
-          <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
-        </div>
-        <div class="grid grid-cols-2 gap-2 mt-0.5">
-          <div class="bg-slate-900/90 border border-slate-800/80 rounded-lg p-2.5 flex flex-col">
-            <span class="text-xs text-slate-300 font-medium">Distance (r)</span>
-            <div class="flex items-baseline gap-1 mt-0.5">
-              <span id="txtPlanetDist" class="text-base font-bold font-mono text-yellow-400">1.00</span>
-              <span class="text-xs font-mono text-slate-400">AU</span>
-            </div>
-          </div>
-          <div class="bg-slate-900/90 border border-slate-800/80 rounded-lg p-2.5 flex flex-col">
-            <span class="text-xs text-slate-300 font-medium">Speed (v)</span>
-            <div class="flex items-baseline gap-1 mt-0.5">
-              <span id="txtPlanetSpeed" class="text-base font-bold font-mono text-sky-300">29.8</span>
-              <span class="text-xs font-mono text-slate-400">km/s</span>
-            </div>
-          </div>
-        </div>
-      </div>
-
       <!-- Box 4: Velocity Vector Checkbox -->
       <div class="bg-slate-950/80 border border-slate-700/80 rounded-xl p-3 flex flex-col justify-between hover:border-slate-500/80 transition shadow-sm">
         <label class="flex items-center gap-2.5 cursor-pointer group">
@@ -505,6 +484,25 @@
     <!-- Interactive Orbit Canvas -->
     <div class="relative flex-1 w-full h-full bg-slate-950 flex items-center justify-center overflow-hidden" id="canvasContainer">
       <canvas id="orbitCanvas" class="w-full h-full block"></canvas>
+
+      <!-- Distance and speed readout, top left of the animation -->
+      <div class="absolute top-3 left-3 pointer-events-none flex items-stretch gap-3 bg-slate-900/80 backdrop-blur-md px-3 py-2 rounded-lg border border-slate-800 shadow-sm">
+        <div class="readout flex flex-col">
+          <span class="text-xs text-slate-300 font-medium">Distance (r)</span>
+          <div class="flex items-baseline gap-1 mt-0.5">
+            <span id="txtPlanetDist" class="text-base font-bold font-mono text-yellow-400">1.00</span>
+            <span class="text-xs font-mono text-slate-400">AU</span>
+          </div>
+        </div>
+        <span class="readout-divider" aria-hidden="true"></span>
+        <div class="readout flex flex-col">
+          <span class="text-xs text-slate-300 font-medium">Speed (v)</span>
+          <div class="flex items-baseline gap-1 mt-0.5">
+            <span id="txtPlanetSpeed" class="text-base font-bold font-mono text-sky-300">29.8</span>
+            <span class="text-xs font-mono text-slate-400">km/s</span>
+          </div>
+        </div>
+      </div>
 
       <!-- Minimal Legend in Top Right Corner -->
       <div class="absolute top-3 right-3 pointer-events-none hidden sm:flex items-center gap-3 bg-slate-900/80 backdrop-blur-md px-3 py-1.5 rounded-lg border border-slate-800 text-xs text-slate-400">
