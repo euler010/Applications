@@ -1303,8 +1303,26 @@
         c2d.scale(cv.width / width, cv.height / height);
       }
 
-      const minDimension = Math.min(width, height);
-      scale = minDimension / 2.38;
+      // Snap the zoom to the new size; render() keeps it fitted to the ellipse from here.
+      scale = fitScale(currentEccentricity());
+      scaleNeedsSnap = false;
+    }
+
+    // ---------- Zoom that fits the ellipse ----------
+    // The orbit is drawn as large as the canvas allows while keeping the same margin as a circle has now:
+    // a circle (e = 0) fits the shorter side, and a flatter ellipse grows until it fits the width instead.
+    const FIT_MARGIN = 2.38;                 // canvas side / semi-axis, same proportion as before
+    const ZOOM_EASE_SECONDS = 0.35;          // how quickly the view zooms when the eccentricity jumps
+    let scaleNeedsSnap = true;
+
+    function currentEccentricity() {
+      const body = CELESTIAL_BODIES[currentBodyIndex];
+      return body.isFixed ? body.e : userEccentricity;
+    }
+
+    function fitScale(e) {
+      const b = Math.sqrt(Math.max(0, 1 - e * e));
+      return Math.min(width / FIT_MARGIN, height / (FIT_MARGIN * Math.max(b, 0.01)));
     }
 
     // ---------- Screen-size handling ----------
@@ -2164,6 +2182,11 @@
 
       const currentBody = CELESTIAL_BODIES[currentBodyIndex];
       const e = currentBody.isFixed ? currentBody.e : userEccentricity;
+
+      // Ease the zoom toward the size that fits this ellipse
+      const targetScale = fitScale(e);
+      if (scaleNeedsSnap) { scale = targetScale; scaleNeedsSnap = false; }
+      else scale += (targetScale - scale) * (1 - Math.exp(-dt / ZOOM_EASE_SECONDS));
 
       const state = calculateOrbitalState(simTime, orbitalPeriod, e, currentBody);
 
