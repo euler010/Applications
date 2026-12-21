@@ -912,11 +912,22 @@
             ctx.lineWidth = 4;
             ctx.stroke();
 
-            // Hatching
+            // Hatching: slashes start just below the floor line and stay
+            // within its left and right ends (x = 40 to 760)
+            const floorLeft = 40, floorRight = 800 - 40;
+            const hatchTop = floorY + 3;      // floor line is 4px thick: clear its lower edge
+            const hatchBottom = floorY + 17;
+            const hatchDx = (hatchBottom - hatchTop) * 0.75; // same slant as before
+            const hatchStep = 18;
+            const firstX = floorLeft + hatchDx + 1;
+            const lastX = floorRight - 1;
+            const count = Math.floor((lastX - firstX) / hatchStep) + 1;
+            const offset = (lastX - firstX - (count - 1) * hatchStep) / 2; // centre the pattern
             ctx.beginPath();
-            for (let x = 30; x < 800 - 20; x += 18) {
-                ctx.moveTo(x, floorY);
-                ctx.lineTo(x - 12, floorY + 16);
+            for (let i = 0; i < count; i++) {
+                const x = firstX + offset + i * hatchStep;
+                ctx.moveTo(x, hatchTop);
+                ctx.lineTo(x - hatchDx, hatchBottom);
             }
             ctx.strokeStyle = '#64748b';
             ctx.lineWidth = 2;
