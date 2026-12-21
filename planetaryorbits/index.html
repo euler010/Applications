@@ -415,14 +415,6 @@
         </div>
       </div>
 
-      <!-- Connecting Line Checkbox -->
-      <div class="bg-slate-950/80 border border-slate-700/80 rounded-xl p-3 flex flex-col justify-between hover:border-slate-500/80 transition shadow-sm">
-        <label class="flex items-center gap-2.5 cursor-pointer group">
-          <input type="checkbox" id="chkConnectingLine" class="mt-0.5">
-          <span class="text-sm font-semibold text-slate-200 group-hover:text-indigo-300 transition">Connecting Line</span>
-        </label>
-      </div>
-
       <!-- Box 1: Show Foci Checkbox -->
       <div class="bg-slate-950/80 border border-slate-700/80 rounded-xl p-3 flex flex-col gap-2.5 hover:border-slate-500/80 transition shadow-sm">
         <!-- Kepler's First Law Header -->
@@ -464,19 +456,19 @@
         </div>
       </div>
 
-      <!-- Box 4: Velocity Vector Checkbox -->
-      <div class="bg-slate-950/80 border border-slate-700/80 rounded-xl p-3 flex flex-col justify-between hover:border-slate-500/80 transition shadow-sm">
+      <!-- Box 3: Velocity Vector, Gravity Vector and Connecting Line -->
+      <div class="bg-slate-950/80 border border-slate-700/80 rounded-xl p-3 flex flex-col gap-2 hover:border-slate-500/80 transition shadow-sm">
         <label class="flex items-center gap-2.5 cursor-pointer group">
           <input type="checkbox" id="chkVelocityVector" checked class="mt-0.5">
           <span class="text-sm font-semibold text-slate-200 group-hover:text-indigo-300 transition">Velocity Vector</span>
         </label>
-      </div>
-
-      <!-- Box 5: Gravity Vector Checkbox -->
-      <div class="bg-slate-950/80 border border-slate-700/80 rounded-xl p-3 flex flex-col justify-between hover:border-slate-500/80 transition shadow-sm">
-        <label class="flex items-center gap-2.5 cursor-pointer group">
+        <label class="flex items-center gap-2.5 cursor-pointer group pt-2 border-t border-slate-800/80">
           <input type="checkbox" id="chkGravityVector" class="mt-0.5">
           <span class="text-sm font-semibold text-slate-200 group-hover:text-indigo-300 transition">Gravity Vector</span>
+        </label>
+        <label class="flex items-center gap-2.5 cursor-pointer group pt-2 border-t border-slate-800/80">
+          <input type="checkbox" id="chkConnectingLine" class="mt-0.5">
+          <span class="text-sm font-semibold text-slate-200 group-hover:text-indigo-300 transition">Connecting Line</span>
         </label>
       </div>
     </aside>
