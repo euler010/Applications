@@ -325,14 +325,107 @@
       outline: 2px solid #38bdf8;
       outline-offset: 2px;
     }
+
+    /* ===================== Screen-size handling ===================== */
+    /* Phones keep the full visible height (dvh ignores the collapsing URL bar). */
+    html { height: 100%; }
+    body.min-h-screen { min-height: 100vh; min-height: 100dvh; height: 100vh; height: 100dvh; }
+
+    /* Large screens: panels grow with the window (reference 1600 x 900), never below 1. --ui is set by script. */
+    .ui-scale { zoom: var(--ui, 1); }
+
+    /* The canvas fills its area; the script measures the canvas itself. */
+    #orbitCanvas { position: absolute; inset: 0; }
+
+    .phone-only { display: none; }
+
+    /* ---------- Phones: narrow screens, or short landscape screens ---------- */
+    @media (max-width: 767px), (max-height: 500px) and (max-width: 1023px) {
+      .ui-scale { zoom: 1; }
+      .phone-only { display: block; }
+
+      /* Header: title + Play/Reset on one row, eccentricity below */
+      #appHeader {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        grid-template-areas: "title actions" "ecc ecc";
+        gap: 8px 12px;
+        padding: 8px 12px;
+      }
+      #hdrTitle { grid-area: title; width: auto; }
+      #hdrTitle h1 { white-space: normal; line-height: 1.2; }
+      #hdrMobilePlay { display: none !important; }
+      #hdrActions { grid-area: actions; display: flex !important; }
+      #eccentricityControlWrapper { grid-area: ecc; max-width: none; padding: 0 12px; min-height: 44px; }
+      #presetButtonsGroup { display: none !important; }
+
+      /* 44px touch targets */
+      #appHeader button, #controlDock button, #controlDock select { min-height: 44px; }
+      #hdrActions button { padding-left: 14px; padding-right: 14px; }
+      #btnPrevBody, #btnNextBody { min-width: 44px; }
+      #controlDock label { min-height: 44px; }
+      #controlDock label.items-start { padding-top: 10px; padding-bottom: 6px; }
+      input[type="checkbox"] { width: 1.4rem; height: 1.4rem; }
+      input[type="checkbox"]::before { width: 0.8rem; height: 0.8rem; }
+      #controlDock input[type="checkbox"].mt-0\.5 { margin-top: 0; }
+      #stringPropertyWrapper { margin-top: 0; padding-top: 0; }
+
+      /* Slider: 44px tall touch area with a larger thumb */
+      #sliderEccentricity { height: 44px; background: transparent; }
+      #sliderEccentricity::-webkit-slider-runnable-track { height: 6px; border-radius: 9999px; background: #1e293b; }
+      #sliderEccentricity::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: 26px; height: 26px; margin-top: -10px; border-radius: 50%; background: #6366f1; border: 2px solid #e0e7ff; }
+      #sliderEccentricity::-moz-range-track { height: 6px; border-radius: 9999px; background: #1e293b; }
+      #sliderEccentricity::-moz-range-thumb { width: 22px; height: 22px; border-radius: 50%; background: #6366f1; border: 2px solid #e0e7ff; }
+
+      /* Control dock */
+      #controlDock { gap: 10px; padding: 10px 12px; }
+      .more-toggle {
+        display: flex; width: 100%; align-items: center; justify-content: space-between;
+        padding: 0 14px; border-radius: 0.75rem;
+        background: rgba(2, 6, 23, 0.8); border: 1px solid rgba(51, 65, 85, 0.8);
+        color: var(--slate-200); font-size: 0.875rem; font-weight: 600;
+      }
+      .more-toggle svg { transition: transform 0.15s ease; }
+      .more-toggle[aria-expanded="true"] svg { transform: rotate(180deg); }
+      #morePanel { display: none; }
+      #controlDock.more-open #morePanel { display: flex; }
+
+      /* Readout moves into the dock: Distance and Speed side by side */
+      #controlDock #readout {
+        position: static; display: grid; grid-template-columns: minmax(0, 1fr) 1px minmax(0, 1fr);
+        gap: 12px; border-radius: 0.75rem; background: rgba(2, 6, 23, 0.8); padding: 8px 14px;
+      }
+      #controlDock #readout .readout { min-width: 0; }
+      #controlDock #readout .readout-divider { height: auto; }
+
+      /* Eccentricity presets and the color key move into More controls */
+      #phoneExtrasSlot { display: flex; flex-direction: column; gap: 10px; }
+      #phoneExtrasSlot #presetButtonsGroup { display: grid !important; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
+      #phoneExtrasSlot #presetButtonsGroup button { min-height: 44px; padding: 0; }
+      #phoneExtrasSlot #legend { position: static; display: flex !important; flex-wrap: wrap; justify-content: center; gap: 16px; padding: 10px 12px; border-radius: 0.75rem; }
+    }
+
+    /* Phone portrait: animation in the middle, dock along the bottom */
+    @media (max-width: 767px) and (orientation: portrait) {
+      main { flex-direction: column; }
+      #controlDock { order: 2; width: 100%; max-height: 55%; border-bottom-width: 0; border-top-width: 1px; padding-bottom: max(10px, env(safe-area-inset-bottom, 0px)); }
+    }
+
+    /* Phone landscape: one-row header, dock on the left, animation on the right */
+    @media (max-width: 767px) and (orientation: landscape), (max-height: 500px) and (max-width: 1023px) and (orientation: landscape) {
+      #appHeader { grid-template-columns: minmax(0, 11rem) minmax(0, 1fr) auto; grid-template-areas: "title ecc actions"; }
+      #hdrTitle h1 { font-size: 0.8125rem; }
+      main { flex-direction: row; }
+      #controlDock { width: 17rem; height: 100%; border-bottom-width: 0; border-right-width: 1px; padding-left: max(12px, env(safe-area-inset-left, 0px)); }
+    }
   </style>
 </head>
 <body class="bg-slate-950 text-slate-100 h-full min-h-screen overflow-hidden flex flex-col">
 
   <!-- Header & Top Controls Bar -->
-  <header class="border-b border-slate-800 bg-slate-900/90 backdrop-blur-md z-30 px-4 py-2.5 sm:px-6 shadow-lg flex flex-col lg:flex-row items-center justify-between gap-3">
+  <header id="appHeader" class="ui-scale border-b border-slate-800 bg-slate-900/90 backdrop-blur-md z-30 px-4 py-2.5 sm:px-6 shadow-lg flex flex-col lg:flex-row items-center justify-between gap-3">
     <!-- Title -->
-    <div class="flex items-center gap-3 w-full lg:w-auto justify-between lg:justify-start">
+    <div id="hdrTitle" class="flex items-center gap-3 w-full lg:w-auto justify-between lg:justify-start">
       <div class="flex items-center gap-2.5">
         <h1 class="text-sm sm:text-base font-bold tracking-tight text-white whitespace-nowrap">
           Planetary Orbits and Kepler's Laws
@@ -340,7 +433,7 @@
       </div>
 
       <!-- Compact Play/Reset Buttons on Mobile -->
-      <div class="flex lg:hidden items-center gap-2">
+      <div id="hdrMobilePlay" class="flex lg:hidden items-center gap-2">
         <button id="btnMobilePlayPause" class="p-1.5 bg-indigo-600 rounded-lg text-xs font-semibold text-white">
           <svg id="iconMobilePause" class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M6 4h4v16H6V4zm8 0h4v16h-4V4z"/></svg>
           <svg id="iconMobilePlay" class="w-4 h-4 hidden" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
@@ -365,7 +458,7 @@
     </div>
 
     <!-- Header Actions (Play / Reset / Recenter) -->
-    <div class="hidden lg:flex items-center gap-2 text-xs">
+    <div id="hdrActions" class="hidden lg:flex items-center gap-2 text-xs">
       <button id="btnPlayPause" class="px-3 py-1.5 bg-indigo-600 hover:bg-indigo-500 text-white rounded-lg font-semibold shadow-md shadow-indigo-600/20 transition flex items-center gap-1.5">
         <svg id="iconPause" class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 24 24"><path d="M6 4h4v16H6V4zm8 0h4v16h-4V4z"/></svg>
         <svg id="iconPlay" class="w-3.5 h-3.5 hidden" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
@@ -379,7 +472,7 @@
 
   <main class="flex-1 relative flex flex-col md:flex-row overflow-hidden">
     <!-- Left Sidebar: Controls -->
-    <aside class="w-full md:w-72 lg:w-80 shrink-0 border-b md:border-b-0 md:border-r border-slate-800 bg-slate-900/85 backdrop-blur-md p-3.5 sm:p-4 z-20 flex flex-col gap-3 overflow-y-auto">
+    <aside id="controlDock" class="ui-scale w-full md:w-72 lg:w-80 shrink-0 border-b md:border-b-0 md:border-r border-slate-800 bg-slate-900/85 backdrop-blur-md p-3.5 sm:p-4 z-20 flex flex-col gap-3 overflow-y-auto">
       <!-- Celestial Body Selector with Left/Right Navigation Arrows -->
       <div class="pb-2.5 border-b border-slate-800/90 flex flex-col gap-1.5">
         <div class="flex items-center gap-1.5">
@@ -414,6 +507,17 @@
           </button>
         </div>
       </div>
+
+      <!-- Phone only: distance/speed readout moves here, then the toggle for the optional controls -->
+      <div id="dockReadoutSlot" class="phone-only"></div>
+      <button id="btnMoreControls" type="button" class="phone-only more-toggle" aria-expanded="false" aria-controls="morePanel">
+        <span>More controls</span>
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M19 9l-7 7-7-7"/></svg>
+      </button>
+
+      <!-- Optional controls: always shown on computers, collapsible on phones -->
+      <div id="morePanel" class="flex flex-col gap-3">
+      <div id="phoneExtrasSlot" class="phone-only"></div>
 
       <!-- Box 1: Show Foci Checkbox -->
       <div class="bg-slate-950/80 border border-slate-700/80 rounded-xl p-3 flex flex-col gap-2.5 hover:border-slate-500/80 transition shadow-sm">
@@ -471,6 +575,7 @@
           <span class="text-sm font-semibold text-slate-200 group-hover:text-indigo-300 transition">Connecting Line</span>
         </label>
       </div>
+      </div>
     </aside>
 
     <!-- Interactive Orbit Canvas -->
@@ -478,7 +583,7 @@
       <canvas id="orbitCanvas" class="w-full h-full block"></canvas>
 
       <!-- Distance and speed readout, stacked in the top left of the animation -->
-      <div class="absolute top-3 left-3 pointer-events-none flex flex-col gap-2 bg-slate-900/80 backdrop-blur-md px-3 py-2 rounded-lg border border-slate-800 shadow-sm">
+      <div id="readout" class="ui-scale absolute top-3 left-3 pointer-events-none flex flex-col gap-2 bg-slate-900/80 backdrop-blur-md px-3 py-2 rounded-lg border border-slate-800 shadow-sm">
         <div class="readout flex flex-col">
           <span class="text-xs text-slate-300 font-medium">Distance (r)</span>
           <div class="flex items-baseline gap-1 mt-0.5">
@@ -499,7 +604,7 @@
       </div>
 
       <!-- Minimal Legend in Top Right Corner -->
-      <div class="absolute top-3 right-3 pointer-events-none hidden sm:flex items-center gap-3 bg-slate-900/80 backdrop-blur-md px-3 py-1.5 rounded-lg border border-slate-800 text-xs text-slate-400">
+      <div id="legend" class="ui-scale absolute top-3 right-3 pointer-events-none hidden sm:flex items-center gap-3 bg-slate-900/80 backdrop-blur-md px-3 py-1.5 rounded-lg border border-slate-800 text-xs text-slate-400">
         <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-amber-400"></span> Sun</span>
         <span class="flex items-center gap-1.5"><span id="legendPlanetDot" class="w-2.5 h-2.5 rounded-full bg-sky-400"></span> <span id="legendPlanetName">Planet</span></span>
         <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full border border-violet-400 border-dashed"></span> Focus</span>
@@ -1152,21 +1257,67 @@
       }
     }
 
+    // Canvas is sized from its own box (it fills its area) and drawn at the device pixel ratio.
+    // It is never inside a zoomed panel, so no extra scaling applies to it.
+    let currentDpr = window.devicePixelRatio || 1;
     function resizeCanvas() {
-      const container = document.getElementById('canvasContainer');
-      width = container.clientWidth;
-      height = container.clientHeight;
-      const dpr = window.devicePixelRatio || 1;
-      canvas.width = width * dpr;
-      canvas.height = height * dpr;
+      // On large screens the scene's labels, Sun, planet and arrows grow with the panels (--ui);
+      // the canvas still renders at full device resolution and the orbit fills the same share of the window.
+      const ui = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--ui')) || 1;
+      width = Math.max(1, canvas.clientWidth / ui);
+      height = Math.max(1, canvas.clientHeight / ui);
+      currentDpr = window.devicePixelRatio || 1;
+      canvas.width = Math.round(canvas.clientWidth * currentDpr);
+      canvas.height = Math.round(canvas.clientHeight * currentDpr);
       ctx.resetTransform();
-      ctx.scale(dpr, dpr);
+      ctx.scale(canvas.width / width, canvas.height / height);
 
       const minDimension = Math.min(width, height);
       scale = minDimension / 2.38;
     }
 
-    window.addEventListener('resize', resizeCanvas);
+    // ---------- Screen-size handling ----------
+    const PHONE_QUERY = window.matchMedia('(max-width: 767px), (max-height: 500px) and (max-width: 1023px)');
+    const UI_REF_W = 1600, UI_REF_H = 900;
+    const elReadout = document.getElementById('readout');
+    const elLegend = document.getElementById('legend');
+    const elPresets = document.getElementById('presetButtonsGroup');
+    const elEccWrapper = document.getElementById('eccentricityControlWrapper');
+    const elCanvasContainer = document.getElementById('canvasContainer');
+    const elDock = document.getElementById('controlDock');
+    const elMoreBtn = document.getElementById('btnMoreControls');
+
+    function applyLayout() {
+      const phone = PHONE_QUERY.matches;
+      // Panels scale up on large screens only; laptops and phones stay at 1.
+      const ui = phone ? 1 : Math.max(1, Math.min(window.innerWidth / UI_REF_W, window.innerHeight / UI_REF_H));
+      document.documentElement.style.setProperty('--ui', ui.toFixed(3));
+
+      if (phone) {
+        // Readout sits in the dock; presets and the color key go into More controls.
+        document.getElementById('dockReadoutSlot').appendChild(elReadout);
+        const extras = document.getElementById('phoneExtrasSlot');
+        extras.appendChild(elPresets);
+        extras.appendChild(elLegend);
+      } else {
+        elCanvasContainer.appendChild(elReadout);
+        elCanvasContainer.appendChild(elLegend);
+        elEccWrapper.appendChild(elPresets);
+      }
+      resizeCanvas();
+    }
+
+    elMoreBtn.addEventListener('click', () => {
+      const open = !elDock.classList.contains('more-open');
+      elDock.classList.toggle('more-open', open);
+      elMoreBtn.setAttribute('aria-expanded', String(open));
+    });
+
+    window.addEventListener('resize', applyLayout);
+    window.addEventListener('orientationchange', applyLayout);
+    PHONE_QUERY.addEventListener('change', applyLayout);
+    // Any change to the canvas area (dock opening, rotation, iframe resize) redraws at the right size.
+    if (window.ResizeObserver) new ResizeObserver(() => resizeCanvas()).observe(canvas);
 
     function toScreen(xAU, yAU) {
       const centerX = width / 2;
@@ -1438,16 +1589,31 @@
       ctx.fill();
       ctx.fillStyle = '#fda4af';
       ctx.font = '13px Inter, system-ui, sans-serif';
-      ctx.textAlign = 'left';
-      ctx.fillText(` Perihelion (${periDist} AU)`, periPt.x + 4, periPt.y - 6);
+      drawApsisLabel(` Perihelion (${periDist} AU)`, periPt, 'right');
 
       ctx.fillStyle = 'rgba(56, 189, 248, 0.9)';
       ctx.beginPath();
       ctx.arc(aphPt.x, aphPt.y, 3.5, 0, Math.PI * 2);
       ctx.fill();
       ctx.fillStyle = '#7dd3fc';
-      ctx.textAlign = 'right';
-      ctx.fillText(`Aphelion (${aphDist} AU) `, aphPt.x - 4, aphPt.y - 6);
+      drawApsisLabel(`Aphelion (${aphDist} AU) `, aphPt, 'left');
+    }
+
+    // Draws an apsis label beside its point; on narrow screens where it would run off the edge,
+    // it goes centered just below the point instead, kept inside the canvas.
+    function drawApsisLabel(text, pt, side) {
+      const w = ctx.measureText(text).width;
+      const fits = side === 'right' ? pt.x + 4 + w <= width - 4 : pt.x - 4 - w >= 4;
+      if (fits) {
+        ctx.textAlign = side === 'right' ? 'left' : 'right';
+        ctx.fillText(text, side === 'right' ? pt.x + 4 : pt.x - 4, pt.y - 6);
+      } else {
+        const label = text.trim();
+        const lw = ctx.measureText(label).width;
+        const x = Math.min(Math.max(pt.x, 4 + lw / 2), width - 4 - lw / 2);
+        ctx.textAlign = 'center';
+        ctx.fillText(label, x, pt.y + 20);
+      }
     }
 
     function drawFoci(e) {
@@ -1946,6 +2112,9 @@
         simTime += dt;
       }
 
+      // Moving the window to a screen with a different pixel density keeps the canvas sharp.
+      if ((window.devicePixelRatio || 1) !== currentDpr) resizeCanvas();
+
       const realTimeSec = timestamp / 1000;
       drawStars(realTimeSec);
 
@@ -1987,7 +2156,7 @@
 
     window.onload = function () {
       initStarfield();
-      resizeCanvas();
+      applyLayout();
       setCelestialBody(0);
       lastTimestamp = performance.now();
       requestAnimationFrame(render);
