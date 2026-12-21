@@ -211,6 +211,7 @@
   const kSl = $('kSl'), playBtn = $('playBtn');
 
   let SW = 0, SH = 0, BWpx = 0, BHpx = 0;
+  let drag = null, dragPointer = null;                          // what is being dragged, and by which pointer
   // Drawing scale: 1 up to a 1600x900 window; on bigger windows (SmartBoard, 4K) everything drawn
   // in the panels (lines, ticks, arrows, text) grows in proportion, so it looks like the 1600x900 layout.
   let U = 1;
@@ -561,9 +562,6 @@
     k = parseFloat(kSl.value); $('kOut').textContent = `${k} N/m`; resetMotion();
   });
   playBtn.addEventListener('click', () => setRunning(!running));
-  // Step: pause (if needed) and advance to the next stop. Stops are every 1/40 of a period,
-  // plus the exact moments the block passes equilibrium and spring equilibrium, so a step
-  // can land right on either line.
   // Step stops: the key moments of the cycle (turning points, equilibrium, spring equilibrium)
   // are always stops, and each gap between key moments is split into equal time steps of
   // about 1/80 of a period, so consecutive steps take (nearly) the same time.
@@ -611,14 +609,14 @@
   $('oEq').addEventListener('click', () => { y0 = yEq(); invalidate(); });
   $('oSeq').addEventListener('click', () => { y0 = H - L0 - BH / 2; invalidate(); });   // block center when spring is unstretched
 
-  // dragging
-  let drag = null;
+  // dragging (state declared near the top)
   // pointer position in drawing units (same at every screen size and scaling, mouse, pen or touch)
   function pos(ev) {
     const r = scene.getBoundingClientRect();
     return { x: (ev.clientX - r.left) / r.width * SW, y: (ev.clientY - r.top) / r.height * SH };
   }
   scene.addEventListener('pointerdown', ev => {
+    if (drag || ev.button !== 0) return;                         // ignore a 2nd finger/palm and right/middle clicks
     const p = pos(ev), ax = axisX(), bx = blockX();
     const bwPx = BW * pxPerM(), yb = yNow();
     const top = hToPx(yb + BH / 2), bottom = hToPx(yb - BH / 2);
@@ -629,6 +627,7 @@
       A = yb - yEq(); if (Math.abs(A) < 0.005) A = 0;
       t = 0; setRunning(false); invalidate();
     } else return;
+    dragPointer = ev.pointerId;
     scene.setPointerCapture(ev.pointerId);
   });
   scene.addEventListener('pointermove', ev => {
@@ -639,6 +638,7 @@
       scene.style.cursor = (Math.abs(p.x - ax) < 28 || overBlock) ? 'grab' : 'default';
       return;
     }
+    if (ev.pointerId !== dragPointer) return;                   // only the finger that started the drag moves things
     scene.style.cursor = 'grabbing';
     if (drag === 'origin') setOrigin(pxToH(p.y));
     else {
@@ -649,13 +649,16 @@
     }
   });
   // Letting go of the block releases it: it oscillates in SHM about equilibrium
-  const endDrag = () => {
-    const wasBlock = drag && drag.type === 'block';
+  const endDrag = ev => {
+    if (!drag || ev.pointerId !== dragPointer) return;
+    dragPointer = null;
+    const wasBlock = drag.type === 'block';
     drag = null; scene.style.cursor = 'default';
     if (wasBlock) { t = 0; setRunning(A !== 0); }   // moving the origin leaves the motion alone
   };
   scene.addEventListener('pointerup', endDrag);
   scene.addEventListener('pointercancel', endDrag);
+  scene.addEventListener('lostpointercapture', endDrag);      // e.g. button released outside the frame
 
   // ---------- Loop ----------
   let last = performance.now();
