@@ -46,6 +46,15 @@
         #m2Slider::-webkit-slider-thumb:hover {
             box-shadow: 0 0 0 6px rgba(22, 163, 74, 0.3), 0 2px 4px rgba(0,0,0,0.1);
         }
+
+        /* Slate thumb for Pulley Mass Slider */
+        #mpSlider::-webkit-slider-thumb {
+            background: #475569;
+            box-shadow: 0 0 0 4px rgba(71, 85, 105, 0.2), 0 2px 4px rgba(0,0,0,0.1);
+        }
+        #mpSlider::-webkit-slider-thumb:hover {
+            box-shadow: 0 0 0 6px rgba(71, 85, 105, 0.3), 0 2px 4px rgba(0,0,0,0.1);
+        }
     </style>
 </head>
 <body class="min-h-screen text-slate-800 flex flex-col">
@@ -116,7 +125,7 @@
                 </button>
             </div>
 
-            <!-- M1 Slider Card -->
+            <!-- Masses Card (M1 + M2) -->
             <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5">
                 <div class="flex justify-between items-center mb-4">
                     <div class="flex items-center gap-2">
@@ -135,26 +144,45 @@
                     <span>Default: 14 kg</span>
                     <span>25 kg</span>
                 </div>
+                <div class="border-t border-slate-100 mt-5 pt-5">
+                    <div class="flex justify-between items-center mb-4">
+                        <div class="flex items-center gap-2">
+                            <div class="w-3 h-3 rounded-full bg-green-600"></div>
+                            <span class="text-sm font-bold text-slate-600">Right Mass (M₂)</span>
+                        </div>
+                        <div class="text-xl font-bold mono text-green-700"><span id="m2Value">15.0</span> <span class="text-sm text-slate-500">kg</span></div>
+                    </div>
+                    <div class="flex items-center gap-3 mb-2">
+                        <button id="m2Minus" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center font-bold flex-shrink-0 transition-colors"><i class="fa-solid fa-minus"></i></button>
+                        <input type="range" id="m2Slider" min="0.0" max="25.0" step="0.5" value="15.0" class="styled-slider flex-1">
+                        <button id="m2Plus" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center font-bold flex-shrink-0 transition-colors"><i class="fa-solid fa-plus"></i></button>
+                    </div>
+                    <div class="flex justify-between text-xs text-slate-400 font-medium px-1">
+                        <span>0 kg</span>
+                        <span>Default: 15 kg</span>
+                        <span>25 kg</span>
+                    </div>
+                </div>
             </div>
 
-            <!-- M2 Slider Card -->
+            <!-- Pulley Mass Card -->
             <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5">
                 <div class="flex justify-between items-center mb-4">
                     <div class="flex items-center gap-2">
-                        <div class="w-3 h-3 rounded-full bg-green-600"></div>
-                        <span class="text-sm font-bold text-slate-600">Right Mass (M₂)</span>
+                        <div class="w-3 h-3 rounded-full bg-slate-600"></div>
+                        <span class="text-sm font-bold text-slate-600">Pulley Mass (M)</span>
                     </div>
-                    <div class="text-xl font-bold mono text-green-700"><span id="m2Value">15.0</span> <span class="text-sm text-slate-500">kg</span></div>
+                    <div class="text-xl font-bold mono text-slate-700"><span id="mpValue">0.0</span> <span class="text-sm text-slate-500">kg</span></div>
                 </div>
                 <div class="flex items-center gap-3 mb-2">
-                    <button id="m2Minus" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center font-bold flex-shrink-0 transition-colors"><i class="fa-solid fa-minus"></i></button>
-                    <input type="range" id="m2Slider" min="0.0" max="25.0" step="0.5" value="15.0" class="styled-slider flex-1">
-                    <button id="m2Plus" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center font-bold flex-shrink-0 transition-colors"><i class="fa-solid fa-plus"></i></button>
+                    <button id="mpMinus" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center font-bold flex-shrink-0 transition-colors"><i class="fa-solid fa-minus"></i></button>
+                    <input type="range" id="mpSlider" min="0" max="100" step="1" value="0" class="styled-slider flex-1">
+                    <button id="mpPlus" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center font-bold flex-shrink-0 transition-colors"><i class="fa-solid fa-plus"></i></button>
                 </div>
                 <div class="flex justify-between text-xs text-slate-400 font-medium px-1">
                     <span>0 kg</span>
-                    <span>Default: 15 kg</span>
-                    <span>25 kg</span>
+                    <span>Default: 0 kg</span>
+                    <span>100 kg</span>
                 </div>
             </div>
 
@@ -183,18 +211,24 @@
                 <button id="btnCloseEquations" class="text-slate-400 hover:text-slate-600 transition"><i class="fa-solid fa-xmark text-xl"></i></button>
             </div>
             <div class="p-6 text-slate-700 space-y-4">
-                <p class="text-sm">When the system is in motion, the acceleration (<span class="italic font-semibold">a</span>) and the dynamic tension (<span class="italic font-semibold">F<sub>T</sub></span>) are calculated as:</p>
+                <p class="text-sm">When the system is in motion, the acceleration (<span class="italic font-semibold">a</span>) and the tensions on each side of the pulley (<span class="italic font-semibold">F<sub>T1</sub></span>, <span class="italic font-semibold">F<sub>T2</sub></span>) are calculated as:</p>
                 
                 <div class="bg-slate-50 rounded-xl p-4 border border-slate-100 text-sm space-y-3">
                     <div class="flex items-center gap-4">
                         <span class="text-slate-500">Acceleration:</span>
-                        <span class="text-blue-700 font-bold text-base">a = g · (m₁ - m₂) / (m₁ + m₂)</span>
+                        <span class="text-blue-700 font-bold text-base">a = g · (m₁ - m₂) / (m₁ + m₂ + M/2)</span>
                     </div>
                     <div class="flex items-center gap-4">
-                        <span class="text-slate-500">Tension:</span>
-                        <span class="text-blue-700 font-bold text-base">F<sub>T</sub> = (2 · m₁ · m₂ · g) / (m₁ + m₂)</span>
+                        <span class="text-slate-500">Left tension:</span>
+                        <span class="text-blue-700 font-bold text-base">F<sub>T1</sub> = m₁ · (g - a)</span>
+                    </div>
+                    <div class="flex items-center gap-4">
+                        <span class="text-slate-500">Right tension:</span>
+                        <span class="text-blue-700 font-bold text-base">F<sub>T2</sub> = m₂ · (g + a)</span>
                     </div>
                 </div>
+
+                <p class="text-sm">The pulley (mass <span class="italic font-semibold">M</span>, radius <span class="italic font-semibold">R</span>) is a uniform cylinder, so <span class="italic font-semibold">I</span> = ½<span class="italic">MR</span>². The difference in tension turns it: (<span class="italic">F</span><sub>T1</sub> - <span class="italic">F</span><sub>T2</sub>)<span class="italic">R</span> = <span class="italic">I</span>α, with α = <span class="italic">a</span>/<span class="italic">R</span>. When <span class="italic font-semibold">M</span> = 0, both tensions equal 2m₁m₂g / (m₁ + m₂).</p>
 
                 <p class="text-sm">When a mass rests on the ground, the system is in static equilibrium. The tension equals the weight of the suspended mass, and the grounded mass experiences a normal force (<span class="italic font-semibold">F<sub>N</sub></span>):</p>
                 
@@ -228,6 +262,8 @@
         // UI Elements
         const m1Slider = document.getElementById('m1Slider');
         const m2Slider = document.getElementById('m2Slider');
+        const mpSlider = document.getElementById('mpSlider');
+        const mpValue = document.getElementById('mpValue');
         const gSelect = document.getElementById('gSelect');
         const m1Value = document.getElementById('m1Value');
         const m2Value = document.getElementById('m2Value');
@@ -274,6 +310,7 @@
         let state = {
             m1: 14.0,
             m2: 15.0,
+            mp: 0.0, // pulley mass (uniform cylinder, I = ½·M·R²)
             g: 9.80,
             y: 1.6, // Will be centered dynamically in init
             v: 0,
@@ -338,6 +375,14 @@
             drawScene();
         });
 
+        mpSlider.addEventListener('input', (e) => {
+            state.isTransitioning = false;
+            state.mp = parseFloat(e.target.value);
+            mpValue.textContent = state.mp.toFixed(1);
+            computeTheoreticalPhysics();
+            drawScene();
+        });
+
         gSelect.addEventListener('change', (e) => {
             state.isTransitioning = false;
             state.g = parseFloat(e.target.value);
@@ -388,6 +433,7 @@
             // Restore default physics state
             state.m1 = 14.0;
             state.m2 = 15.0;
+            state.mp = 0.0;
             state.g = 9.80;
             state.y = getDynamicStringLength() / 2;
             state.v = 0;
@@ -397,9 +443,11 @@
             // Reset UI Sliders and Selectors
             m1Slider.value = "14.0";
             m2Slider.value = "15.0";
+            mpSlider.value = "0";
             gSelect.value = "9.8";
             m1Value.textContent = "14.0";
             m2Value.textContent = "15.0";
+            mpValue.textContent = "0.0";
             
             // Reset Vector Status
             vectorStatus.textContent = "ON";
@@ -437,6 +485,18 @@
         document.getElementById('m1Plus').addEventListener('click', () => adjustMass(true, 0.5));
         document.getElementById('m2Minus').addEventListener('click', () => adjustMass(false, -0.5));
         document.getElementById('m2Plus').addEventListener('click', () => adjustMass(false, 0.5));
+
+        function adjustPulleyMass(delta) {
+            state.isTransitioning = false;
+            const newVal = Math.max(0, Math.min(100, parseFloat(mpSlider.value) + delta));
+            mpSlider.value = String(newVal);
+            state.mp = newVal;
+            mpValue.textContent = newVal.toFixed(1);
+            computeTheoreticalPhysics();
+            drawScene();
+        }
+        document.getElementById('mpMinus').addEventListener('click', () => adjustPulleyMass(-1));
+        document.getElementById('mpPlus').addEventListener('click', () => adjustPulleyMass(1));
 
         toggleVectors.addEventListener('click', () => {
             state.showVectors = !state.showVectors;
@@ -671,10 +731,11 @@
                 state.a = 0;
             } else {
                 // Dynamic motion (or true pause during motion)
-                state.a = ((m1 - m2) / (m1 + m2)) * g;
-                const dynamicTension = (2 * m1 * m2 * g) / (m1 + m2);
-                state.tension1 = dynamicTension;
-                state.tension2 = dynamicTension;
+                // Pulley is a uniform cylinder: I = ½·M·R², so I/R² = M/2 adds to the inertia.
+                // With a massive pulley the two string tensions differ (their difference turns the pulley).
+                state.a = ((m1 - m2) / (m1 + m2 + state.mp / 2)) * g;
+                state.tension1 = m1 * (g - state.a); // left side (M₁ accelerates down when a > 0)
+                state.tension2 = m2 * (g + state.a); // right side
                 state.normal1 = 0;
                 state.normal2 = 0;
             }
@@ -688,7 +749,7 @@
             
             let theoA = 0;
             if (state.m1 + state.m2 > 0) {
-                theoA = ((state.m1 - state.m2) / (state.m1 + state.m2)) * state.g;
+                theoA = ((state.m1 - state.m2) / (state.m1 + state.m2 + state.mp / 2)) * state.g;
             }
             if (theoAccelReadout) {
                 theoAccelReadout.textContent = Math.abs(theoA).toFixed(2);

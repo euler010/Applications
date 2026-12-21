@@ -88,6 +88,8 @@ img, video { max-width: 100%; height: auto; }
 .mb-2 { margin-bottom: 0.5rem; }
 .mb-4 { margin-bottom: 1rem; }
 .mt-1 { margin-top: 0.25rem; }
+.mt-5 { margin-top: 1.25rem; }
+.pt-5 { padding-top: 1.25rem; }
 .p-2 { padding: 0.5rem; }
 .p-4 { padding: 1rem; }
 .p-5 { padding: 1.25rem; }
@@ -122,6 +124,7 @@ img, video { max-width: 100%; height: auto; }
 .bg-blue-50 { background-color: #eff6ff; }
 .bg-blue-600 { background-color: #2563eb; }
 .bg-green-600 { background-color: #16a34a; }
+.bg-slate-600 { background-color: #475569; }
 .bg-amber-500 { background-color: #f59e0b; }
 
 /* ---------- Typography ---------- */
