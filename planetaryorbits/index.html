@@ -485,6 +485,7 @@
             <span id="txtPlanetDist" class="text-base font-bold font-mono text-yellow-400">1.00</span>
             <span class="text-xs font-mono text-slate-400">AU</span>
           </div>
+          <span class="text-xs font-semibold font-mono text-yellow-400"><span id="txtPlanetDistPct">100</span>% of max</span>
         </div>
         <span class="readout-divider" aria-hidden="true"></span>
         <div class="readout flex flex-col">
@@ -493,6 +494,7 @@
             <span id="txtPlanetSpeed" class="text-base font-bold font-mono text-sky-300">29.8</span>
             <span class="text-xs font-mono text-slate-400">km/s</span>
           </div>
+          <span class="text-xs font-semibold font-mono text-sky-300"><span id="txtPlanetSpeedPct">100</span>% of max</span>
         </div>
       </div>
 
@@ -1050,6 +1052,8 @@
     const txtEccentricityVal = document.getElementById('txtEccentricityVal');
     const txtPlanetDist = document.getElementById('txtPlanetDist');
     const txtPlanetSpeed = document.getElementById('txtPlanetSpeed');
+    const txtPlanetDistPct = document.getElementById('txtPlanetDistPct');
+    const txtPlanetSpeedPct = document.getElementById('txtPlanetSpeedPct');
 
     const selectBody = document.getElementById('selectBody');
     const btnPrevBody = document.getElementById('btnPrevBody');
@@ -1956,6 +1960,14 @@
       // Real-time telemetry update
       txtPlanetDist.textContent = state.r.toFixed(2);
       txtPlanetSpeed.textContent = state.velocity.toFixed(1);
+
+      // Percent of the orbit's maximum: farthest at aphelion a(1 + e), fastest at perihelion
+      const aReal = currentBody.a_real;
+      const maxDist = aReal * (1 + e);
+      const maxSpeed = 29.78 * Math.sqrt((1 + e) / (aReal * (1 - e)));
+      const pct = (v, max) => Math.round(Math.min(100, Math.max(0, (v / max) * 100)));
+      txtPlanetDistPct.textContent = pct(state.r, maxDist);
+      txtPlanetSpeedPct.textContent = pct(state.velocity, maxSpeed);
 
       if (showKeplerSlices) {
         drawKeplerSlices(orbitalPeriod, e, simTime);
