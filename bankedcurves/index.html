@@ -133,10 +133,72 @@ input[type=range] { width: 100%; accent-color: var(--accent); height: 28px; marg
   .slider-row > .check { grid-row: 1; }
   .slider-row > .check + label, .slider-row > .check ~ .big { grid-row: 2; }
 }
+
+/* ================= Fit any screen (layout and sizing only) =================
+   Fixed-layout page. Laptops and ordinary desktops: unchanged.
+   Larger screens (SmartBoard, 4K): the whole page is scaled up in proportion until it fills the window
+   (html.scaled, see fitScreen()). Phones (under 760px wide, or short landscape): rearranged (html.phone). */
+html { scrollbar-color: #64748b #1e293b; }
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-track { background: #1e293b; }
+::-webkit-scrollbar-thumb { background: #64748b; border-radius: 5px; border: 2px solid #1e293b; }
+.only-phone { display: none; }
+.details { display: contents; }           /* desktop: formula, readouts and note sit in the control panel as before */
+html.scaled .wrap { width: 1240px; max-width: none; margin: 0; transform-origin: 0 0; }
+/* measuring pass: the tallest the page gets (friction rows showing), so toggling friction never changes the scale */
+html.fit-measure #fricControls[hidden] { display: grid !important; }
+html.fit-measure #roFbox[hidden] { display: block !important; }
+html.fit-measure #lgf[hidden] { display: inline-flex !important; }
+
+/* ---- phones: shared ---- */
+html.phone body { padding-block: 10px 24px; }
+html.phone .wrap { gap: 12px; }
+html.phone .bench { display: contents; }
+html.phone header { order: 0; }
+html.phone #trackPanel { order: 1; }
+html.phone section.control { order: 2; }
+html.phone section[aria-label="Free-body diagram"] { order: 3; }
+html.phone .panel { padding: 10px; }
+html.phone #trackPanel { padding-bottom: 0; }
+html.phone .only-phone { display: inline-flex; }
+html.phone button { min-height: 44px; padding: 10px 12px; font-size: 15px; align-items: center; justify-content: center; }
+html.phone .toggles { gap: 8px; }
+html.phone .toggles #btnMore { order: 4; }
+html.phone .toggles .opt { order: 5; }
+html.phone .toggles:not(.open) .opt { display: none; }
+html.phone .check { min-height: 44px; }
+html.phone .check input { width: 24px; height: 24px; }
+html.phone input[type=range] { height: 44px; }
+html.phone .slider-row { grid-template-columns: minmax(0, 1fr) auto; }
+html.phone .slider-row > label { grid-column: 1; }
+html.phone .slider-row > .big, html.phone .slider-row > .mid { grid-column: 2; grid-row: 1; }
+html.phone .slider-row > input, html.phone .slider-row > .track-wrap, html.phone .slider-row > .range-inline { grid-column: 1 / -1; }
+html.phone .slider-row > .check { grid-column: 1 / -1; grid-row: 1; padding-bottom: 0; }
+html.phone .slider-row > .check + label, html.phone .slider-row > .check ~ .big { grid-row: 2; }
+html.phone #fricControls .slider-row > :first-child { grid-column: 1; }
+html.phone .disclose { display: flex; width: 100%; justify-content: space-between; font-weight: 600; }
+html.phone .disclose::after { content: ""; width: 8px; height: 8px; border-right: 2px solid var(--muted); border-bottom: 2px solid var(--muted); transform: rotate(45deg); margin: -4px 4px 0 0; }
+html.phone .disclose[aria-expanded="true"]::after { transform: rotate(-135deg); margin-top: 4px; }
+html.phone .details { display: grid; gap: 14px; }
+html.phone .details:not(.open) { display: none; }
+html.phone .formula { white-space: normal; }
+
+/* ---- portrait phone: animation on top at full width, essential controls under it, diagram below ---- */
+html.phone:not(.phone-land) #stage { aspect-ratio: 4 / 3; }
+
+/* ---- short landscape phone: animation on the left at full height, everything else scrolls on the right ---- */
+html.phone-land body { padding-left: calc(56vw + 10px); padding-right: max(10px, env(safe-area-inset-right, 0px)); padding-block: 8px 16px; }
+html.phone-land .wrap { max-width: none; }
+html.phone-land #trackPanel {
+  position: fixed; z-index: 5; top: 0; bottom: 0; left: 0; width: 56vw; border-radius: 0; border-width: 0 1px 0 0; gap: 6px;
+  padding: max(6px, env(safe-area-inset-top, 0px)) 8px max(6px, env(safe-area-inset-bottom, 0px)) max(8px, env(safe-area-inset-left, 0px));
+}
+html.phone-land #trackPanel #stage { aspect-ratio: auto; min-height: 0; border-radius: 6px; }
 </style>
 </head>
 <body>
 
+<div id="fitBox">
 <div class="wrap">
   <header>
     <h1>Banked Curve Lab</h1>
@@ -146,13 +208,14 @@ input[type=range] { width: 100%; accent-color: var(--accent); height: 28px; marg
     <section class="panel" id="trackPanel" aria-label="3D track view">
       <div class="panel-head">
         <span class="label" style="text-transform:none;letter-spacing:0.02em;font-size:12.5px">Track Radius: 20 m</span>
-        <div class="toggles">
+        <div class="toggles" id="trackToggles">
           <button id="btnPlay" aria-pressed="true">Pause</button>
           <button id="btnVec" aria-pressed="true">Vectors</button>
-          <button id="btnFollow" aria-pressed="false">Chase cam</button>
+          <button id="btnFollow" class="opt" aria-pressed="false">Chase cam</button>
           <button id="btnReset">Reset</button>
-          <button id="btnZoomIn" aria-label="Zoom in" style="min-width:34px">+</button>
-          <button id="btnZoomOut" aria-label="Zoom out" style="min-width:34px">−</button>
+          <button id="btnZoomIn" class="opt" aria-label="Zoom in" style="min-width:34px">+</button>
+          <button id="btnZoomOut" class="opt" aria-label="Zoom out" style="min-width:34px">−</button>
+          <button id="btnMore" class="only-phone" aria-expanded="false" aria-controls="trackToggles">More</button>
         </div>
       </div>
       <div id="stage">
@@ -205,6 +268,9 @@ input[type=range] { width: 100%; accent-color: var(--accent); height: 28px; marg
       </div>
     </div>
 
+    <!-- Phones only: formula, readouts and explanation fold away under "Show details" -->
+    <button id="btnDetails" class="only-phone disclose" aria-expanded="false" aria-controls="details">Show details</button>
+    <div class="details" id="details">
     <div class="formula" id="formula"></div>
     <div class="readouts">
       <div class="ro"><div class="u">Speed v</div><div class="v" id="roV"></div><div class="u" id="roKmh"></div></div>
@@ -214,8 +280,95 @@ input[type=range] { width: 100%; accent-color: var(--accent); height: 28px; marg
       <div class="ro fr" id="roFbox" hidden><div class="u">Friction needed f/N</div><div class="v" id="roF"></div><div class="u" id="roFd"></div></div>
     </div>
     <p class="note" id="note"></p>
+    </div>
   </section>
 </div>
+</div><!-- /fitBox -->
+
+<script>
+/* ===== Fit any screen: layout and sizing only (content and behaviour unchanged) =====
+   desk  : laptops/desktops. Scale 1 (unchanged) until the window has room for the whole page at a larger size;
+           then the page (designed at 1240 px wide) scales up in proportion and fills the window, centred.
+   port  : phones under 760 px wide. Animation on top, essential controls, then the diagram; extras fold away.
+   land  : short landscape (under 500 px tall). Animation on the left at full height, the rest scrolls on the right. */
+(() => {
+  const DESIGN_W = 1240;
+  const root = document.documentElement, box = document.getElementById('fitBox'), wrap = box.querySelector('.wrap');
+  let mode = '', scale = 1, hMax = 0, hSeen = 0, raf = 0;
+  window.__fitScale = 1; window.__fitMode = 'desk';
+
+  function setMode(m) {
+    if (m === mode) return;
+    mode = m;
+    root.classList.toggle('phone', m !== 'desk');
+    root.classList.toggle('phone-land', m === 'land');
+  }
+  function pads() {
+    const cs = getComputedStyle(document.body);
+    const n = k => parseFloat(cs[k]) || 0;   // the body's padding and margin surround the page
+    return { x: n('paddingLeft') + n('paddingRight') + n('marginLeft') + n('marginRight'),
+             y: n('paddingTop') + n('paddingBottom') + n('marginTop') + n('marginBottom') };
+  }
+  // the page's height at its design width with the friction rows showing (its tallest), so toggling friction never rescales
+  function measureMax() {
+    root.classList.add('fit-measure');
+    const h = wrap.offsetHeight;
+    root.classList.remove('fit-measure');
+    return Math.max(h + 8, hSeen);   // +8: text in those rows can run a little taller than the placeholders measured
+  }
+  function placeBox() {
+    if (scale > 1.001) {
+      const h = wrap.offsetHeight;
+      if (h > hMax + 0.5) { hSeen = h; later(); return; }   // taller than expected: refit once, and remember it
+      box.style.width = DESIGN_W * scale + 'px';
+      box.style.height = h * scale + 'px';
+    }
+  }
+
+  function fitScreen() {
+    raf = 0;
+    const W = window.innerWidth, H = window.innerHeight;
+    setMode(H < 500 && W > H ? 'land' : W < 760 ? 'port' : 'desk');
+    let s = 1;
+    root.classList.remove('scaled'); wrap.style.transform = ''; box.style.cssText = '';
+    const p = pads();
+    if (mode === 'desk' && W - p.x > DESIGN_W) {
+      root.classList.add('scaled');                          // design width: exactly what a wide window shows today
+      hMax = measureMax();
+      s = Math.max(1, Math.min((W - p.x) / DESIGN_W, (H - p.y) / hMax));
+      if (s <= 1.001) { s = 1; root.classList.remove('scaled'); }
+    }
+    scale = s;
+    if (s > 1) {
+      wrap.style.transform = 'scale(' + s + ')';
+      box.style.margin = Math.max(0, (H - p.y - hMax * s) / 2) + 'px auto 0';
+      placeBox();
+    }
+    window.__fitScale = s; window.__fitMode = mode;
+    window.dispatchEvent(new Event('fitchange'));
+  }
+  const later = () => { if (!raf) raf = requestAnimationFrame(fitScreen); };
+  window.addEventListener('resize', later);
+  window.addEventListener('orientationchange', later);
+  window.addEventListener('load', later);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(later);
+  new ResizeObserver(placeBox).observe(wrap);               // friction rows appearing/disappearing: keep the box snug
+
+  // phones: "More" shows the extra view buttons; "Show details" shows the formula, readouts and explanation
+  const more = document.getElementById('btnMore'), toggles = document.getElementById('trackToggles');
+  more.addEventListener('click', () => {
+    const open = toggles.classList.toggle('open');
+    more.setAttribute('aria-expanded', open); more.textContent = open ? 'Less' : 'More';
+  });
+  const det = document.getElementById('btnDetails'), details = document.getElementById('details');
+  det.addEventListener('click', () => {
+    const open = details.classList.toggle('open');
+    det.setAttribute('aria-expanded', open); det.textContent = open ? 'Hide details' : 'Show details';
+  });
+
+  fitScreen();
+})();
+</script>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
@@ -276,7 +429,9 @@ input[type=range] { width: 100%; accent-color: var(--accent); height: 28px; marg
   // ---------- three.js scene ----------
   const stage = $('stage');
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  // sharp on any screen: one backing pixel per device pixel, including any page scaling (see applyFit)
+  const fitScale = () => window.__fitScale || 1;
+  renderer.setPixelRatio(Math.min((window.devicePixelRatio || 1) * fitScale(), 4));
   renderer.shadowMap.enabled = true;
   stage.prepend(renderer.domElement);
 
@@ -474,6 +629,14 @@ input[type=range] { width: 100%; accent-color: var(--accent); height: 28px; marg
     if (!w || !h) return;
     renderer.setSize(w, h, false);
     const hb = w * 2.295 / 4;
+    if (document.documentElement.classList.contains('phone')) {
+      // phones: same track size across the width, centred in the visible stage (extra room split above and below)
+      camera.fov = 2 * Math.atan(TAN_BASE * Math.max(h, hb) / hb) * 180 / Math.PI;
+      camera.aspect = w / h;
+      camera.clearViewOffset();
+      camera.updateProjectionMatrix();
+      return;
+    }
     const e = Math.max(0, h - hb);
     const full = hb + 2 * e;                       // virtual frame centered on the base view
     camera.fov = 2 * Math.atan(TAN_BASE * Math.max(full, h) / hb) * 180 / Math.PI;
@@ -513,7 +676,7 @@ input[type=range] { width: 100%; accent-color: var(--accent); height: 28px; marg
   let lastK = 72;
   function showScale() {
     const vbW = svg.viewBox.baseVal.width || 420;
-    const pxPerUnit = (svg.clientWidth || vbW) / vbW;           // viewBox units → screen px
+    const pxPerUnit = (svg.getBoundingClientRect().width || vbW) / vbW;   // viewBox units → screen px (includes page scaling)
     const pxPerKN = lastK / (MASS * G / 1000) * pxPerUnit;      // k is px per mg
     $('scaleNote').textContent = `Scale: 1 kN = ${pxPerKN.toFixed(1)} pixels  (m = ${MASS} kg)`;
   }
@@ -767,6 +930,16 @@ input[type=range] { width: 100%; accent-color: var(--accent); height: 28px; marg
   $('btnZoomIn').addEventListener('click', () => zoom(1 / 1.15));
   $('btnZoomOut').addEventListener('click', () => zoom(1.15));
 
+  // page scaled up (big screens) or rearranged (phones): keep the 3D view sharp and drags matched to the finger/mouse
+  function applyFit() {
+    const s = fitScale();
+    renderer.setPixelRatio(Math.min((window.devicePixelRatio || 1) * s, 4));
+    controls.rotateSpeed = 1 / s; controls.panSpeed = 1 / s;   // OrbitControls measures drags in unscaled pixels
+    resize();
+    showScale();
+  }
+  window.addEventListener('fitchange', applyFit);
+
   const refreshTheme = () => { themeColors(); drawFBD(state()); };
   matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', refreshTheme);
   new MutationObserver(refreshTheme).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
@@ -805,7 +978,7 @@ input[type=range] { width: 100%; accent-color: var(--accent); height: 28px; marg
 
   themeColors();
   setAngleTicks();
-  resize();
+  applyFit();
   update();
   requestAnimationFrame(tick);
 })();
