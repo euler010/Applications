@@ -128,6 +128,51 @@
     .is-lifting .dog-ear { animation: dogEarLift 1.2s ease-out forwards; }
     .is-floating .dog-ear { animation: dogEar 1.8s ease-in-out infinite; }
     .is-lifting .dog-tail, .is-floating .dog-tail { animation: dogTail 0.5s ease-in-out infinite; }
+    /* ================= Fit any screen (layout and sizing only) =================
+       Fixed-layout page. Laptops and ordinary desktops (up to about 1600x900): unchanged.
+       Larger screens (SmartBoard, 4K): the whole page is scaled up in proportion,
+       growing smoothly from 1600x900 until it fills the screen - see fitScreen().
+       Phones (under 760px wide, or short landscape): the page is rearranged into #phone. */
+    html { scrollbar-color: #64748b #1e293b; }
+    ::-webkit-scrollbar { width: 10px; height: 10px; }
+    ::-webkit-scrollbar-track { background: #1e293b; }
+    ::-webkit-scrollbar-thumb { background: #64748b; border-radius: 5px; border: 2px solid #1e293b; }
+    html.scaled, html.scaled body { overflow: hidden; }
+    html.scaled #fit-page { flex: none; }
+    #phone[hidden] { display: none; }
+    html.phone #fit-page { display: none; }
+    html.phone #phone { display: flex; flex-direction: column; gap: 10px; padding: 8px; box-sizing: border-box; }
+    html.phone .p-panel { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+    html.phone .p-head h1 { font-size: 18px; line-height: 1.3; padding: 2px 4px; }
+    html.phone .p-stage { min-width: 0; }
+    html.phone .p-essential { display: flex; flex-direction: column; gap: 10px; }
+    /* the Scale Telemetry heading and its weight badge become a card of their own */
+    html.phone .p-essential > .border-b { background: #fff; border: 1px solid #e2e8f0; border-radius: 16px; padding: 8px 12px; gap: 8px; flex-wrap: wrap; }
+    /* 44px touch targets */
+    html.phone #phone button { min-height: 44px; }
+    html.phone #btn-accel-minus, html.phone #btn-accel-plus { width: 44px; height: 44px; font-size: 20px; }
+    html.phone #phone input[type=range] { height: 44px; }
+    html.phone #phone input[type=checkbox] { width: 22px; height: 22px; flex: none; }
+    html.phone .p-tools { display: flex; flex-wrap: wrap; gap: 8px; }
+    html.phone .p-tools > label, html.phone .p-tools > button { min-height: 44px; font-size: 14px; padding: 0 14px; flex: 1 1 auto; justify-content: center; }
+    .p-toggle { display: flex; align-items: center; justify-content: space-between; width: 100%; text-align: left; min-height: 44px;
+      padding: 0 16px; background: #fff; border: 1px solid #e2e8f0; border-radius: 16px; font-size: 14px; font-weight: 600; color: #334155; }
+    .p-toggle::after { content: ""; width: 8px; height: 8px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor;
+      transform: rotate(45deg); margin: 0 4px 4px 0; transition: transform .15s; }
+    .p-toggle[aria-expanded=true]::after { transform: rotate(-135deg); margin: 4px 4px 0 0; }
+    .p-body { display: flex; flex-direction: column; gap: 10px; }
+    .p-body[hidden] { display: none; }
+    /* short landscape phone: animation on the left at full height, controls scroll on the right */
+    html.phone-land #phone { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr);
+      grid-template-areas: "stage head" "stage panel"; height: 100vh; height: 100dvh; gap: 8px 10px; }
+    html.phone-land .p-head { grid-area: head; }
+    html.phone-land .p-stage { grid-area: stage; height: 100%; min-height: 0; }
+    html.phone-land .p-stage > div { height: 100%; }
+    html.phone-land .p-panel { grid-area: panel; min-height: 0; overflow-y: auto; padding-right: 4px; scrollbar-width: thin; }
+    /* the motion buttons (Constant Velocity / Stop / Malfunction) stay pinned at the bottom; the rest scrolls above them */
+    html.phone-land .p-essential { display: contents; }
+    html.phone-land .p-essential > .rounded-2xl { order: 10; position: sticky; bottom: 0; z-index: 30; box-shadow: 0 -6px 10px -4px rgba(15, 23, 42, 0.12); }
+    @media (prefers-reduced-motion: reduce) { .p-toggle::after { transition: none; } }
   </style>
   <style id="utilities">
     /* ===== Utility stylesheet (replaces the Tailwind CDN) =====
@@ -430,6 +475,7 @@
 </head>
 <body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col selection:bg-blue-600 selection:text-white">
 
+  <div id="fit-page" class="flex flex-col flex-1">
   <header class="border-b border-slate-200 bg-white/95 backdrop-blur sticky top-0 z-40 px-4 lg:px-8 py-3 shadow-sm">
     <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-4">
       <div class="flex items-center">
@@ -852,6 +898,20 @@
     </section>
 
   </main>
+  </div>
+
+  <!-- Phone layout: filled by fitScreen() on narrow or short screens; empty and hidden otherwise -->
+  <div id="phone" hidden>
+    <div class="p-head"></div>
+    <div class="p-stage"></div>
+    <div class="p-panel">
+      <div class="p-essential"></div>
+      <button type="button" class="p-toggle" id="p-more-btn" aria-expanded="false" aria-controls="p-more">More controls</button>
+      <div class="p-body" id="p-more" hidden></div>
+      <button type="button" class="p-toggle" id="p-details-btn" aria-expanded="false" aria-controls="p-details">Show details</button>
+      <div class="p-body" id="p-details" hidden></div>
+    </div>
+  </div>
 
   <script>
     // Physics constants & simulator state
@@ -965,15 +1025,20 @@
     const soundIconOn = document.getElementById('sound-icon-on');
 
     // Canvas resize handling
+    // Backing store = layout size x device pixel ratio x any page scale (see fitScreen),
+    // so the shaft stays sharp at any size; drawing still uses layout (CSS) pixels.
     function resizeShaftCanvas() {
       if (!shaftCanvas || !shaftCanvas.parentElement) return;
-      const rect = shaftCanvas.parentElement.getBoundingClientRect();
-      const dpr = window.devicePixelRatio || 1;
-      shaftCanvas.width = rect.width * dpr;
-      shaftCanvas.height = rect.height * dpr;
-      if (ctx) ctx.scale(dpr, dpr);
+      const rect = shaftCanvas.parentElement.getBoundingClientRect();   // on-screen size (includes page scale)
+      const dpr = window.devicePixelRatio || 1, k = dpr * (window.__fitScale || 1);
+      const w = Math.max(1, Math.floor(rect.width * dpr));
+      const h = Math.max(1, Math.floor(rect.height * dpr));
+      if (shaftCanvas.width !== w) shaftCanvas.width = w;
+      if (shaftCanvas.height !== h) shaftCanvas.height = h;
+      if (ctx) ctx.setTransform(k, 0, 0, k, 0, 0);
     }
     window.addEventListener('resize', resizeShaftCanvas);
+    if (window.ResizeObserver && shaftCanvas) new ResizeObserver(resizeShaftCanvas).observe(shaftCanvas.parentElement);
 
     // Particle streaks for extreme speed clarity
     const speedStreaks = [];
@@ -1790,6 +1855,79 @@
       updatePhysicsDisplays();
       requestAnimationFrame(animate);
     };
+  </script>
+  <script>
+  /* ===== Fit any screen: layout and sizing only (content and behaviour unchanged) ===== */
+  (function () {
+    const DESIGN_W = 1344, DESIGN_H = 641;   // today's page content (1280 x 609) plus its margins
+    const LAPTOP_FIT = Math.min(1600 / DESIGN_W, 900 / DESIGN_H);  // how much room a 1600x900 window has
+    const FULL_FIT = 1.6;                    // from here on the page simply fills the screen
+    const root = document.documentElement, page = document.getElementById('fit-page'), phone = document.getElementById('phone');
+    const q = s => document.querySelector(s), byId = id => document.getElementById(id);
+    const teleHead = byId('weight-ratio-badge').parentElement;
+    // [element, phone container] in phone order; each element leaves a marker at its desktop spot
+    const plan = [
+      [q('header h1').parentElement, q('.p-head')],
+      [byId('shaft-viewport').parentElement, q('.p-stage')],
+      [teleHead, q('.p-essential')],
+      [byId('accel-slider').closest('.rounded-xl'), q('.p-essential')],
+      [byId('btn-at-rest').closest('.rounded-2xl'), q('.p-essential')],
+      [byId('audio-toggle-btn').parentElement, byId('p-more')],
+      [byId('btn-rider-woman').closest('.rounded-2xl'), byId('p-more')],
+      [teleHead.nextElementSibling, byId('p-details')],
+    ].map(([el, to]) => { const m = document.createComment('desktop spot'); el.parentNode.insertBefore(m, el); return { el, to, m }; });
+    // the header's toggles go into More controls as a wrapping row of big buttons
+    const tools = plan[5].el;
+    function toggle(btn, body, open, close) {
+      btn.addEventListener('click', () => {
+        const on = body.hidden; body.hidden = !on; btn.setAttribute('aria-expanded', on);
+        if (close) btn.textContent = on ? close : open;
+        placeSpringMass();
+      });
+    }
+    toggle(byId('p-more-btn'), byId('p-more'), 'More controls', 'Fewer controls');
+    toggle(byId('p-details-btn'), byId('p-details'), 'Show details', 'Hide details');
+
+    let mode = '';
+    function setMode(m) {
+      if (m === mode) return; mode = m;
+      root.classList.toggle('phone', m !== 'desk'); root.classList.toggle('phone-land', m === 'land');
+      if (m === 'desk') {
+        plan.forEach(({ el, m }) => m.parentNode.insertBefore(el, m.nextSibling));
+        tools.classList.remove('p-tools'); phone.hidden = true;
+      } else {
+        plan.forEach(({ el, to }) => to.appendChild(el));
+        tools.classList.add('p-tools'); phone.hidden = false;
+      }
+    }
+    // Page scale: 1 up to about 1600x900 (laptops unchanged), then grows smoothly and fills very large screens
+    function pageScale(W, H) {
+      const fit = Math.min(W / DESIGN_W, H / DESIGN_H);
+      if (fit <= LAPTOP_FIT) return 1;
+      if (fit >= FULL_FIT) return fit;
+      return 1 + (fit - LAPTOP_FIT) * (FULL_FIT - 1) / (FULL_FIT - LAPTOP_FIT);
+    }
+    function fitScreen() {
+      const W = window.innerWidth, H = window.innerHeight;
+      setMode(H < 500 && W > H ? 'land' : W < 760 ? 'port' : 'desk');
+      const s = mode === 'desk' ? pageScale(W, H) : 1;
+      window.__fitScale = s;
+      const st = page.style;
+      root.classList.toggle('scaled', s > 1.001);
+      if (s > 1.001) {
+        st.width = (W / s) + 'px'; st.transformOrigin = '0 0'; st.transform = 'scale(' + s + ')';
+      } else {
+        st.width = st.transform = st.transformOrigin = '';
+      }
+      resizeShaftCanvas();
+      placeSpringMass();
+    }
+    let raf = 0; const later = () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(fitScreen); };
+    window.addEventListener('resize', later); window.addEventListener('orientationchange', later);
+    if (window.visualViewport) visualViewport.addEventListener('resize', later);
+    fitScreen();
+    window.addEventListener('load', fitScreen);
+  })();
   </script>
 </body>
 </html>
