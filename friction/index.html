@@ -412,7 +412,7 @@
   </style>
   <!-- Must run before Tone.js loads: suppresses Tone's "%c * Tone.js v14.8.49 *" console banner. -->
   <script>window.TONE_SILENCE_LOGGING = true;</script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+  <script async src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
   <style>
     @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
     body {
@@ -421,7 +421,7 @@
       -webkit-user-select: none;
     }
     #canvas-macro {
-      touch-action: none; /* let pointer drags pull the block instead of scrolling the page */
+      touch-action: pan-y; /* horizontal drags pull the block; vertical swipes still scroll the page */
     }
     input[type=range] {
       accent-color: #2563eb;
@@ -719,6 +719,7 @@
       microRoughnessOffset: 0.0,
       microLift: 0.0, // Smooth vertical displacement of top surface
       microSeat: null,  // Smoothed vertical seat so the block rests on its highest peaks
+      microShearView: 0.0, // On-screen shift of the block's surface (smoothed; held while sliding)
       microSettle: 0.0, // Contact aging, 0..1: how far the asperities have crept into each other at rest
       isDraggingBlock: false,
       dragStartX: 0,
@@ -944,12 +945,21 @@
       }
     }
 
+    // How much the page is enlarged on big screens (set by applyResponsiveLayout; 1 on laptops).
+    let pageScale = 1;
+
     function resizeCanvases() {
       const dpr = window.devicePixelRatio || 1;
       [elCanvasMacro, elCanvasMicro, elCanvasGraph].forEach(canvas => {
+        // On-screen size. Chrome/Firefox report it exactly via getBoundingClientRect (zoom
+        // included); a browser whose rect ignores the page zoom gets layout size x pageScale.
         const rect = canvas.getBoundingClientRect();
-        const pw = Math.max(1, Math.round(rect.width * dpr));
-        const ph = Math.max(1, Math.round(rect.height * dpr));
+        const cw = canvas.clientWidth, ch = canvas.clientHeight;
+        const rectIsZoomed = Math.abs(rect.width - cw * pageScale) <= Math.abs(rect.width - cw);
+        const visW = rectIsZoomed ? rect.width : cw * pageScale;
+        const visH = rectIsZoomed ? rect.height : ch * pageScale;
+        const pw = Math.max(1, Math.round(visW * dpr));
+        const ph = Math.max(1, Math.round(visH * dpr));
         // Assigning width/height clears the canvas, so only do it on a real change.
         if (canvas.width !== pw) canvas.width = pw;
         if (canvas.height !== ph) canvas.height = ph;
@@ -965,7 +975,6 @@
     // ================= Responsive layout =================
     // pageScale: how much the page is enlarged on big screens (1 on laptops, never below 1).
     // Canvases draw at (device pixel ratio x pageScale) so they stay sharp when enlarged.
-    let pageScale = 1;
     const ZOOM_OK = typeof CSS !== 'undefined' && CSS.supports && CSS.supports('zoom', '2');
     const rootEl = document.documentElement;
 
@@ -1087,6 +1096,8 @@
         } else {
           state.isSliding = true;
           state.frictionForce = fk;
+          // Carry the static strain into the sliding offset so the surfaces don't jump.
+          state.microRoughnessOffset += state.microStrain;
           state.microStrain = 0;
           triggerStaticSnap();
         }
@@ -1101,6 +1112,9 @@
           state.blockA = 0;
           state.isSliding = false;
           state.frictionForce = F_app;
+          // Re-locking: the static strain starts again from here, without a jump.
+          state.microStrain = (fsMax > 0 ? F_app / fsMax : 0) * 18;
+          state.microRoughnessOffset -= state.microStrain;
         } else {
           if (state.blockV > 0.1) {
             playSlideSound();
@@ -1109,6 +1123,11 @@
           state.groundScroll += visualScrollSpeed * dt;
           state.microRoughnessOffset += state.blockV * dt * 8;
         }
+      }
+
+      // On-screen shear follows the static strain smoothly and holds still while sliding.
+      if (!state.isSliding) {
+        state.microShearView += (state.microStrain - state.microShearView) * Math.min(1, dt * 12);
       }
 
       const targetMicroLift = state.isSliding ? 1.0 : 0.0; // block is seated on its peaks; slight lift while sliding
@@ -1318,7 +1337,10 @@
         const blockCenterX = blockX + blockW / 2;
 
         const vY = blockY - 40;
-        const vLen = Math.min(Math.max(state.blockV * 18, 16), 110);
+        const vText = `v = ${state.blockV.toFixed(2)} m/s`;
+        ctxMacro.font = 'bold 12px Inter, sans-serif';
+        const vRoom = w - blockCenterX - 14 - ctxMacro.measureText(vText).width; // keep label on screen
+        const vLen = Math.max(8, Math.min(Math.max(state.blockV * 18, 16), 110, vRoom));
         const vEndX = blockCenterX + vLen;
 
         ctxMacro.strokeStyle = '#059669';
@@ -1339,13 +1361,17 @@
         ctxMacro.font = 'bold 12px Inter, sans-serif';
         ctxMacro.textAlign = 'left';
         ctxMacro.textBaseline = 'middle';
-        ctxMacro.fillText(`v = ${state.blockV.toFixed(2)} m/s`, vEndX + 8, vY);
+        ctxMacro.fillText(vText, vEndX + 8, vY);
 
         const aY = blockY - 18;
         const accelMag = Math.abs(state.blockA);
         if (accelMag > 0.05) {
           const aSign = state.blockA >= 0 ? 1 : -1;
-          const aLen = Math.min(accelMag * 14, 90) * aSign;
+          const aText = `a = ${state.blockA.toFixed(2)} m/s²`;
+          ctxMacro.font = 'bold 12px Inter, sans-serif';
+          const aTextW = ctxMacro.measureText(aText).width;
+          const aRoom = (aSign >= 0 ? w - blockCenterX : blockCenterX) - 14 - aTextW; // keep label on screen
+          const aLen = Math.max(8, Math.min(accelMag * 14, 90, aRoom)) * aSign;
           const aEndX = blockCenterX + aLen;
 
           ctxMacro.strokeStyle = '#7c3aed';
@@ -1372,17 +1398,19 @@
           ctxMacro.font = 'bold 12px Inter, sans-serif';
           if (aSign >= 0) {
             ctxMacro.textAlign = 'left';
-            ctxMacro.fillText(`a = ${state.blockA.toFixed(2)} m/s²`, aEndX + 8, aY);
+            ctxMacro.fillText(aText, aEndX + 8, aY);
           } else {
             ctxMacro.textAlign = 'right';
-            ctxMacro.fillText(`a = ${state.blockA.toFixed(2)} m/s²`, aEndX - 8, aY);
+            ctxMacro.fillText(aText, aEndX - 8, aY);
           }
         } else {
           ctxMacro.fillStyle = '#6b21a8';
           ctxMacro.font = 'bold 11px Inter, sans-serif';
           ctxMacro.textAlign = 'left';
           ctxMacro.textBaseline = 'middle';
-          ctxMacro.fillText(`a = 0.0 m/s² (Steady velocity)`, blockCenterX + 4, aY);
+          const steadyText = `a = 0.0 m/s² (Steady velocity)`;
+          const steadyX = Math.max(8, Math.min(blockCenterX + 4, w - 8 - ctxMacro.measureText(steadyText).width));
+          ctxMacro.fillText(steadyText, steadyX, aY);
         }
       }
 
@@ -1432,8 +1460,11 @@
       const verticalLift = state.microLift;
       // View follows the block: the table scrolls left as the block slides right, and
       // static shear nudges the block's surface to the right.
-      const tableOffset = state.microRoughnessOffset;
-      const shear = state.microStrain;
+      // Alignment of block vs. table (continuous through breakaway and re-locking),
+      // split into the block's on-screen shift and the table's scroll.
+      const alignment = state.microRoughnessOffset + state.microStrain;
+      const shear = state.microShearView;
+      const tableOffset = alignment - shear;
 
       function sampleTerrain(arr, rawX) {
         const n = arr.length;
@@ -1965,6 +1996,10 @@
     btnReset.addEventListener('click', () => {
       initAudio();
       stopAutoPull();
+      if (activePointerId !== null) {
+        try { elCanvasMacro.releasePointerCapture(activePointerId); } catch (err) {}
+      }
+      onDragEnd(); // a drag in progress must not snap the force back after Reset
       setAppliedForce(0);
       state.frictionForce = 0;
       state.blockV = 0;
@@ -1975,6 +2010,7 @@
       state.microRoughnessOffset = 0;
       state.microLift = 0;
       state.microSettle = 0;
+      state.microShearView = 0;
       generateAsperities(); // fresh random surfaces
       state.history = [{ t: 0, fApp: 0, fFric: 0 }];
       state.elapsedTime = 0;
@@ -1989,6 +2025,12 @@
     });
 
     btnSound.addEventListener('click', () => {
+      if (typeof Tone === 'undefined') {           // sound library blocked or not loaded
+        state.soundEnabled = false;
+        soundStatus.textContent = "Unavailable";
+        soundStatus.className = "text-slate-500 font-bold";
+        return;
+      }
       initAudio();
       state.soundEnabled = !state.soundEnabled;
       if (state.soundEnabled) {
@@ -2020,17 +2062,22 @@
       requestAnimationFrame(mainLoop);
     }
 
-    window.onload = function() {
-      // Firefox restores slider positions on reload; push the real state back into
-      // every control so the UI and the physics agree.
+    // Firefox restores slider positions on reload; push the real state back into
+    // every control so the UI and the physics agree. Done now and again at "load",
+    // because Firefox may restore the sliders after this script has run.
+    function syncControlsToState() {
       sliderMass.value = state.mass;
       sliderMassVal.textContent = `${state.mass.toFixed(1)} kg`;
       sliderMus.value = state.mu_s;
       setAppliedForce(state.appliedForce);
       resizeCanvases();
       updateMetricsUI();
-      requestAnimationFrame(mainLoop);
-    };
+    }
+    // Start right away (the page is already parsed here); don't wait for fonts or the
+    // optional sound library to finish downloading.
+    syncControlsToState();
+    requestAnimationFrame(mainLoop);
+    window.addEventListener('load', syncControlsToState);
   </script>
 </body>
 </html>
