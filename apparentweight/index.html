@@ -1334,11 +1334,6 @@
       state.stopping = false;
       state.rampingAccelToZero = false;
 
-      // Start motion immediately if elevator is currently at rest
-      if (Math.abs(state.velocity) < 0.05 && Math.abs(newA) > 0.01) {
-        state.velocity = Math.sign(newA) * 0.35;
-      }
-
       if (newA <= -9.75) {
         triggerMalfunctionVisuals();
       } else {
@@ -1352,6 +1347,7 @@
             const dir = state.velocity > 0 ? 'up' : 'down';
             updateBadge(`Constant speed (${dir})`, 'bg-blue-50 text-blue-700 border-blue-300 font-bold');
           } else {
+            state.velocity = 0.0;   // too slow to count as moving: stop completely
             updateBadge('At rest', 'bg-slate-100 text-slate-700 border-slate-300');
           }
         }
@@ -1806,6 +1802,7 @@
             const dir = state.velocity > 0 ? 'up' : 'down';
             updateBadge(`Constant speed (${dir})`, 'bg-blue-50 text-blue-700 border-blue-300 font-bold');
           } else {
+            state.velocity = 0.0;   // too slow to count as moving: stop completely
             updateBadge('At rest', 'bg-slate-100 text-slate-700 border-slate-300');
           }
         } else {
