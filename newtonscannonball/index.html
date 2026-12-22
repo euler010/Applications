@@ -387,20 +387,110 @@
       background-color: #020617;
     }
   </style>
+
+  <!-- ==========================================================================
+       SCREEN SIZES (layout and sizing only)
+       Full-window scene: the 3D view always fills every bit of the window not used by the docked menus.
+       • Laptops / ordinary desktops (up to about 1600x900): unchanged.
+       • Larger screens (SmartBoard, 4K): the menus (header, side panel, view buttons, hint, pop-up) grow in
+         proportion to the window, from 1600x900, never smaller than now - see updateLayout() (--ui-scale).
+       • Phones (under 760px wide, upright tablets, or short landscape screens): rearranged (html.phone):
+         upright = scene on top, controls in a bottom sheet; sideways = scene left, controls in a side panel.
+       ========================================================================== -->
+  <style>
+    :root { --ui-scale: 1; }
+
+    /* Computers: the page is exactly the window (or Google Sites frame); the side panel scrolls on its own */
+    html:not(.phone) body { height: 100vh; overflow: hidden; }
+    html:not(.phone) #appMain { flex-direction: row; min-height: 0; }
+    html:not(.phone) #canvasContainer { min-height: 0; }
+    html:not(.phone) #sidePanel { flex-shrink: 0; width: 24rem; max-height: none; border-top-width: 0; border-left-width: 1px; }
+    html:not(.phone) .preset-grid { grid-template-columns: repeat(1, minmax(0, 1fr)); }
+
+    /* Large screens: scale only the menus */
+    html.ui-scaled #appHeader,
+    html.ui-scaled #sidePanel,
+    html.ui-scaled #viewControls,
+    html.ui-scaled #dragHint,
+    html.ui-scaled .info-box { zoom: var(--ui-scale); }
+
+    /* "More controls" exists only on phones; on computers its contents sit in the panel as before */
+    .more-toggle { display: none; }
+    .more-controls { display: contents; }
+    .phone-tools { display: none; }
+
+    /* The pop-up never runs off a short screen */
+    .info-box { max-height: 100%; overflow-y: auto; }
+
+    /* The 3D view fills its area exactly and never pushes the menus around */
+    #canvasContainer { min-width: 0; overflow: hidden; }
+    #glCanvas { position: absolute; inset: 0; }
+
+    /* 3D view: touch drags rotate it (and two fingers pinch to zoom) instead of scrolling the page */
+    #glCanvas { touch-action: none; }
+
+    /* ---------- Phones ---------- */
+    html.phone, html.phone body { height: 100%; }
+    html.phone body { height: 100vh; height: 100dvh; min-height: 0; overflow: hidden; }
+    html.phone #appHeader { padding: 8px 14px; }
+    html.phone #appMain { flex: 1 1 0%; min-height: 0; flex-direction: column; }
+    html.phone #canvasContainer { flex: 1 1 0%; min-height: 0; }
+    html.phone #sidePanel { width: 100%; max-height: 58%; flex: 0 0 auto; padding: 12px; gap: 12px;
+                            border-top-width: 1px; border-left-width: 0; overscroll-behavior: contain; }
+    html.phone #sidePanel > div:first-child,
+    html.phone .more-controls > div:not(.phone-tools) { padding: 12px 14px; }
+
+    html.land #appMain { flex-direction: row; }
+    html.land #sidePanel { width: min(320px, 46vw); max-height: none; height: 100%;
+                           border-top-width: 0; border-left-width: 1px; }
+    html.land .preset-grid { grid-template-columns: repeat(1, minmax(0, 1fr)); }
+
+    html.phone .more-toggle { display: flex; align-items: center; justify-content: center; gap: 6px; width: 100%;
+      min-height: 44px; border-radius: 0.75rem; border: 1px solid #1e293b; background-color: rgba(2, 6, 23, 0.6);
+      color: #cbd5e1; font-size: 0.8125rem; font-weight: 600; touch-action: manipulation; flex-shrink: 0; }
+    html.phone .more-toggle::after { content: "▾"; color: #64748b; transition: transform 0.15s ease; }
+    html.phone .more-toggle[aria-expanded="true"]::after { transform: rotate(180deg); }
+    html.phone .more-controls { display: none; flex-direction: column; gap: 12px; }
+    html.phone .more-controls.open { display: flex; }
+
+    html.phone .phone-tools { display: flex; flex-direction: column; gap: 8px; padding: 0; }
+    html.phone #simSpeedGroup { width: 100%; }
+    html.phone #simSpeedGroup .speed-label { display: inline; }
+    html.phone #simSpeedGroup button { min-height: 44px; flex: 1 1 0%; justify-content: center; }
+    html.phone .phone-view-slot { display: flex; gap: 8px; }
+    html.phone .phone-view-slot button { flex: 1 1 0%; min-height: 44px; justify-content: center; }
+
+    /* Finger-sized controls (at least 44px) */
+    html.phone #viewControls { top: 10px; right: 10px; }
+    html.phone #zoomInBtn, html.phone #zoomOutBtn { width: 44px; height: 44px; }
+    html.phone .info-btn { width: 44px; height: 44px; }
+    html.phone .info-btn svg { width: 22px; height: 22px; }
+    html.phone .info-close { width: 44px; height: 44px; top: 4px; right: 4px; }
+    html.phone #fireBtn { min-height: 44px; padding-left: 1.4rem; padding-right: 1.4rem; }
+    html.phone .preset-btn { min-height: 44px; }
+    html.phone .foci-label { min-height: 44px; }
+    html.phone input[type=range] { height: 44px; border-radius: 0;
+      background: linear-gradient(#1e293b, #1e293b) center / 100% 8px no-repeat; }
+    html.phone input[type=range]::-webkit-slider-thumb { width: 28px; height: 28px; }
+    html.phone input[type=range]::-moz-range-thumb { width: 28px; height: 28px; }
+
+    /* The drag hint moves to the bottom of the view so it never sits under the buttons */
+    html.phone #dragHint { top: auto; bottom: 10px; left: 50%; transform: translateX(-50%); white-space: nowrap; font-size: 11px; }
+  </style>
 </head>
 <body class="bg-slate-950 text-slate-100 flex flex-col min-h-screen">
 
   <!-- Top Navigation Header -->
-  <header class="bg-slate-900/90 border-b border-slate-800 px-5 py-3 flex items-center justify-between backdrop-blur-md sticky top-0 z-40">
+  <header id="appHeader" class="bg-slate-900/90 border-b border-slate-800 px-5 py-3 flex items-center justify-between backdrop-blur-md sticky top-0 z-40">
     <div class="flex items-center gap-3">
       <div>
         <h1 class="title-gradient font-bold tracking-tight">Newton's Cannonball</h1>
       </div>
     </div>
 
-    <!-- Quick Simulation Speed Controls -->
-    <div class="flex items-center gap-1.5 bg-slate-900 border border-slate-800 rounded-xl p-1">
-      <span class="text-xs text-slate-400 font-medium px-2 hidden sm:inline">Sim Speed:</span>
+    <!-- Quick Simulation Speed Controls (moved under "More controls" on phones) -->
+    <div id="simSpeedGroup" class="flex items-center gap-1.5 bg-slate-900 border border-slate-800 rounded-xl p-1">
+      <span class="speed-label text-xs text-slate-400 font-medium px-2 hidden sm:inline">Sim Speed:</span>
       <button id="speed1x" class="sim-speed-btn px-2.5 py-1 text-xs font-semibold rounded-lg text-slate-400 hover:text-slate-200 transition-all">1x</button>
       <button id="speed500x" class="sim-speed-btn px-2.5 py-1 text-xs font-semibold rounded-lg bg-cyan-500/20 text-cyan-400 border border-cyan-500/30 transition-all">500x</button>
       <button id="speed1000x" class="sim-speed-btn px-2.5 py-1 text-xs font-semibold rounded-lg text-slate-400 hover:text-slate-200 transition-all">1000x</button>
@@ -412,13 +502,14 @@
   </header>
 
   <!-- Main Interactive Simulation Viewport -->
-  <main class="flex-1 flex flex-col lg:flex-row relative overflow-hidden">
+  <main id="appMain" class="flex-1 flex flex-col lg:flex-row relative overflow-hidden">
     <!-- 3D Three.js WebGL Canvas Container -->
     <div id="canvasContainer" class="flex-1 relative bg-slate-950 cursor-grab active:cursor-grabbing min-h-[500px] lg:min-h-0">
       <canvas id="glCanvas" class="w-full h-full block"></canvas>
 
-      <!-- View Navigation Overlay Buttons (info button at the far right) -->
-      <div class="absolute top-4 right-4 z-20 flex items-center gap-2">
+      <!-- View Navigation Overlay Buttons (info button at the far right).
+           On phones only +, - and the info button stay here; the others move under "More controls". -->
+      <div id="viewControls" class="absolute top-4 right-4 z-20 flex items-center gap-2">
         <button id="zoomInBtn" class="bg-slate-900/80 hover:bg-slate-800 text-slate-300 border border-slate-700/70 rounded-xl px-2.5 py-1.5 h-[30px] text-xs font-bold shadow-lg backdrop-blur-md transition-all flex items-center justify-center hover:text-cyan-400 active:scale-95 touch-manipulation" title="Zoom In">
           <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4v16m8-8H4" />
@@ -456,13 +547,13 @@
       </div>
 
       <!-- Drag / Orbit Hint -->
-      <div class="absolute top-4 left-4 z-20 text-xs text-slate-400 bg-slate-900/60 px-2.5 py-1 rounded-lg border border-slate-800/60 backdrop-blur-sm pointer-events-none">
+      <div id="dragHint" class="absolute top-4 left-4 z-20 text-xs text-slate-400 bg-slate-900/60 px-2.5 py-1 rounded-lg border border-slate-800/60 backdrop-blur-sm pointer-events-none">
         Click &amp; drag to rotate • Scroll to zoom
       </div>
     </div>
 
-    <!-- Control Sidebar -->
-    <div class="w-full lg:w-96 bg-slate-900/95 border-t lg:border-t-0 lg:border-l border-slate-800 p-5 flex flex-col gap-5 overflow-y-auto max-h-[50vh] lg:max-h-[calc(100vh-61px)]">
+    <!-- Control Sidebar (a bottom sheet on phones held upright, a side panel on phones turned sideways) -->
+    <div id="sidePanel" class="w-full lg:w-96 bg-slate-900/95 border-t lg:border-t-0 lg:border-l border-slate-800 p-5 flex flex-col gap-5 overflow-y-auto max-h-[50vh] lg:max-h-[calc(100vh-61px)]">
       
       <!-- Velocity Slider Card -->
       <div class="bg-slate-950/60 rounded-2xl border border-slate-800 p-4 shadow-xl space-y-3">
@@ -487,6 +578,14 @@
         </div>
       </div>
 
+      <!-- Phones only: everything below folds away under "More controls" -->
+      <button type="button" id="moreToggle" class="more-toggle" aria-expanded="false" aria-controls="moreControls">More controls</button>
+      <div id="moreControls" class="more-controls">
+      <div id="phoneTools" class="phone-tools">
+        <div id="phoneSpeedSlot"></div>
+        <div id="phoneViewSlot" class="phone-view-slot"></div>
+      </div>
+
       <!-- Presets Card: Grey by default, activates theme color upon click -->
       <div class="bg-slate-950/60 rounded-2xl border border-slate-800 p-4 shadow-xl space-y-3">
         <div class="flex items-center justify-between">
@@ -496,7 +595,7 @@
           <span class="text-[11px] text-slate-400">Click to Launch</span>
         </div>
 
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-2">
+        <div class="preset-grid grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-2">
           <!-- Preset 1: Violet -->
           <button class="preset-btn group p-2.5 rounded-xl border text-left transition-all duration-200 bg-slate-900 border-slate-800 hover:border-slate-700 flex items-center justify-between"
                   data-preset="1" data-speed="2200" data-color="#8b5cf6">
@@ -562,7 +661,7 @@
       <!-- Show Foci Option Card -->
       <div class="bg-slate-950/60 rounded-2xl border border-slate-800 p-4 shadow-xl space-y-2.5">
         <div class="flex items-center justify-between">
-          <label for="showFociCheckbox" class="flex items-center gap-2.5 cursor-pointer select-none">
+          <label for="showFociCheckbox" class="foci-label flex items-center gap-2.5 cursor-pointer select-none">
             <input type="checkbox" id="showFociCheckbox" class="cursor-pointer">
             <span class="text-xs font-bold text-slate-200 tracking-wide">Show Foci</span>
           </label>
@@ -572,6 +671,7 @@
           Earth becomes transparent, collision is bypassed to trace the full ellipse, and Keplerian foci are revealed.
         </p>
       </div>
+      </div><!-- /moreControls -->
 
     </div>
   </main>
@@ -797,7 +897,7 @@
     camera.lookAt(camTarget);
 
     const renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: true, alpha: false });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2)); // refined in handleResize()
     renderer.setSize(container.clientWidth, container.clientHeight);
 
     // Subtle starfield: stars spread evenly over a sky sphere that moves with the
@@ -1657,7 +1757,7 @@
       }
 
       // 5. Reset camera orientation and zoom distance to default startup position
-      camera.position.set(0, 0, defaultCamDist);
+      camera.position.set(0, 0, getFitCamDist());
       camera.lookAt(camTarget);
 
       // 6. Reset Earth rotation orientation
@@ -1769,7 +1869,7 @@
 
     // Reset View Button
     resetViewBtn.addEventListener('click', () => {
-      camera.position.set(0, 0, defaultCamDist);
+      camera.position.set(0, 0, getFitCamDist());
       camera.lookAt(camTarget);
     });
 
@@ -1816,33 +1916,25 @@
     }
     soundToggleBtn.addEventListener('click', () => setSoundEnabled(!soundEnabled));
 
-    // Interactive Camera Drag / Orbit
+    // Interactive Camera Drag / Orbit (mouse, finger, pen or SmartBoard touch; two fingers pinch to zoom)
     let isDragging = false;
     let prevMouseX = 0;
     let prevMouseY = 0;
+    const activePointers = new Map();
+    let pinchStartDist = 0;
+    let pinchStartRadius = 0;
 
-    container.addEventListener('mousedown', (e) => {
-      isDragging = true;
-      prevMouseX = e.clientX;
-      prevMouseY = e.clientY;
-    });
-
-    window.addEventListener('mouseup', () => { isDragging = false; });
-
-    container.addEventListener('mousemove', (e) => {
-      if (!isDragging) return;
-      const dx = e.clientX - prevMouseX;
-      const dy = e.clientY - prevMouseY;
-      prevMouseX = e.clientX;
-      prevMouseY = e.clientY;
-
+    function orbitBy(dx, dy) {
+      // Same turn per screen distance at any size: on scaled-up screens a drag of the same
+      // share of the screen turns the Earth the same amount as on a laptop
+      const rotSpeed = 0.005 / uiScale;
       const offset = new THREE.Vector3().subVectors(camera.position, camTarget);
       let radius = offset.length();
       let theta = Math.atan2(offset.x, offset.z);
       let phi = Math.acos(Math.max(-1, Math.min(1, offset.y / radius)));
 
-      theta -= dx * 0.005;
-      phi -= dy * 0.005;
+      theta -= dx * rotSpeed;
+      phi -= dy * rotSpeed;
       phi = Math.max(0.05, Math.min(Math.PI - 0.05, phi));
 
       offset.x = radius * Math.sin(phi) * Math.sin(theta);
@@ -1851,7 +1943,62 @@
 
       camera.position.copy(camTarget).add(offset);
       camera.lookAt(camTarget);
+    }
+
+    function pointerSpread() {
+      const pts = [...activePointers.values()];
+      return Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+    }
+
+    canvas.addEventListener('pointerdown', (e) => {
+      try { canvas.setPointerCapture(e.pointerId); } catch (err) {}
+      activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (activePointers.size === 1) {
+        isDragging = true;
+        prevMouseX = e.clientX;
+        prevMouseY = e.clientY;
+      } else if (activePointers.size === 2) {
+        isDragging = false;
+        pinchStartDist = Math.max(1, pointerSpread());
+        pinchStartRadius = camera.position.distanceTo(camTarget);
+      }
     });
+
+    canvas.addEventListener('pointermove', (e) => {
+      if (!activePointers.has(e.pointerId)) return;
+      activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (activePointers.size >= 2) {
+        // Pinch: spreading the fingers zooms in, like scrolling
+        const offset = new THREE.Vector3().subVectors(camera.position, camTarget);
+        let radius = pinchStartRadius * (pinchStartDist / Math.max(1, pointerSpread()));
+        radius = Math.max(R_EARTH * 2.2, Math.min(R_EARTH * 25, radius));
+        offset.setLength(radius);
+        camera.position.copy(camTarget).add(offset);
+        camera.lookAt(camTarget);
+        return;
+      }
+      if (!isDragging) return;
+      const dx = e.clientX - prevMouseX;
+      const dy = e.clientY - prevMouseY;
+      prevMouseX = e.clientX;
+      prevMouseY = e.clientY;
+      orbitBy(dx, dy);
+    });
+
+    function endPointer(e) {
+      activePointers.delete(e.pointerId);
+      if (activePointers.size === 1) {
+        // One finger left after a pinch: carry on rotating from where it is
+        const [pt] = activePointers.values();
+        isDragging = true;
+        prevMouseX = pt.x;
+        prevMouseY = pt.y;
+      } else if (activePointers.size === 0) {
+        isDragging = false;
+      }
+    }
+    canvas.addEventListener('pointerup', endPointer);
+    canvas.addEventListener('pointercancel', endPointer);
 
     // Zoom on wheel
     container.addEventListener('wheel', (e) => {
@@ -1865,15 +2012,99 @@
       camera.lookAt(camTarget);
     }, { passive: false });
 
-    // Responsive Canvas Resize
+    // ---------- Screen sizes ----------
+    const PHONE_QUERY = '(max-width: 759.98px), (max-height: 499.98px), (max-width: 999.98px) and (orientation: portrait)';
+    const phoneMedia = window.matchMedia(PHONE_QUERY);
+    const REF_W = 1600, REF_H = 900;   // large screens scale the menus up from this size
+    let uiScale = 1;
+    let layoutMode = '';
+
+    const appHeader = document.getElementById('appHeader');
+    const simSpeedGroup = document.getElementById('simSpeedGroup');
+    const viewControls = document.getElementById('viewControls');
+    const phoneSpeedSlot = document.getElementById('phoneSpeedSlot');
+    const phoneViewSlot = document.getElementById('phoneViewSlot');
+    const moreToggle = document.getElementById('moreToggle');
+    const moreControls = document.getElementById('moreControls');
+    const movableViewButtons = [resetViewBtn, clearPathsBtn, resetAppBtn];
+
+    moreToggle.addEventListener('click', () => {
+      const open = !moreControls.classList.contains('open');
+      moreControls.classList.toggle('open', open);
+      moreToggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+      moreToggle.textContent = open ? 'Fewer controls' : 'More controls';
+    });
+
+    function updateLayout() {
+      const W = window.innerWidth, H = window.innerHeight;
+      const phone = phoneMedia.matches;
+      const mode = !phone ? 'desk' : (H < 500 && W > H ? 'land' : 'port');
+      const root = document.documentElement;
+
+      if (mode !== layoutMode) {
+        root.classList.toggle('phone', phone);
+        root.classList.toggle('port', mode === 'port');
+        root.classList.toggle('land', mode === 'land');
+        if (phone) {
+          // Phones: speed buttons and the text view buttons go under "More controls"
+          phoneSpeedSlot.appendChild(simSpeedGroup);
+          movableViewButtons.forEach(btn => phoneViewSlot.appendChild(btn));
+        } else {
+          // Computers: everything back in its usual place
+          appHeader.appendChild(simSpeedGroup);
+          movableViewButtons.forEach(btn => viewControls.insertBefore(btn, infoBtn));
+        }
+        layoutMode = mode;
+      }
+
+      // Menus: unchanged on laptops, scaled up on large screens, never down
+      uiScale = phone ? 1 : Math.max(1, Math.min(W / REF_W, H / REF_H));
+      root.style.setProperty('--ui-scale', uiScale.toFixed(4));
+      root.classList.toggle('ui-scaled', uiScale > 1.0005);
+    }
+
+    // Camera distance that frames the scene: the usual view, pulled back on tall, narrow views
+    // (upright phones) so the orbits still fit across the width
+    let lastFitDist = defaultCamDist;
+    function getFitCamDist() {
+      const aspect = camera.aspect || 1;
+      return aspect < 1 ? defaultCamDist / aspect : defaultCamDist;
+    }
+
+    // Responsive Canvas Resize: always fills its area, sharp on high-resolution screens
     function handleResize() {
-      const w = container.clientWidth;
-      const h = container.clientHeight;
+      const w = Math.max(1, container.clientWidth);
+      const h = Math.max(1, container.clientHeight);
+      // Render at the screen's pixel ratio (up to 3), keeping very large canvases to about 4K's pixel count
+      let dpr = Math.min(window.devicePixelRatio || 1, 3);
+      const maxPixels = 3840 * 2160;
+      if (w * h * dpr * dpr > maxPixels) dpr = Math.max(1, Math.sqrt(maxPixels / (w * h)));
+      renderer.setPixelRatio(dpr);
       camera.aspect = w / h;
       camera.updateProjectionMatrix();
       renderer.setSize(w, h);
+
+      // Keep the same framing when the shape of the view changes (e.g. a phone is rotated)
+      const fit = getFitCamDist();
+      if (Math.abs(fit - lastFitDist) > 1) {
+        const offset = new THREE.Vector3().subVectors(camera.position, camTarget);
+        offset.setLength(Math.max(R_EARTH * 2.2, Math.min(R_EARTH * 25, offset.length() * fit / lastFitDist)));
+        camera.position.copy(camTarget).add(offset);
+        camera.lookAt(camTarget);
+        lastFitDist = fit;
+      }
     }
-    window.addEventListener('resize', handleResize);
+
+    function onWindowResize() {
+      updateLayout();
+      handleResize();
+    }
+    updateLayout();
+    window.addEventListener('resize', onWindowResize);
+    window.addEventListener('orientationchange', onWindowResize);
+    phoneMedia.addEventListener?.('change', onWindowResize);
+    // The view also resizes when "More controls" opens or closes on a phone
+    if (window.ResizeObserver) new ResizeObserver(() => handleResize()).observe(container);
 
     /* ==========================================================================
        6. MAIN ANIMATION & PHYSICS INTEGRATION LOOP
