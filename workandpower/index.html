@@ -33,7 +33,7 @@
   main { flex: 1; min-height: 0; padding: 1rem 1.2rem; }
   .card { background: #fff; border: .12rem solid #94a3b8; border-radius: .75rem; }
 
-  /* ---------- tabs 1 and 2 ---------- */
+  /* ---------- layout ---------- */
   .race { height: 100%; display: grid; gap: 1rem; grid-template-columns: 24.5rem minmax(0,1fr) 24.5rem; grid-template-areas: "a mid b"; }
   .person.a { grid-area: a; --c: #2a78d6; --tint: #dbe9fa; }
   .person.b { grid-area: b; --c: #eb6834; --tint: #fce3d8; }
@@ -56,13 +56,13 @@
   .who b { font-size: 1.3rem; } .who span { color: #475569; }
   .spd { display: flex; justify-content: space-between; color: #334155; }
   .spd b { color: #0f172a; }
-  input[type=range] { width: 100%; height: 1.8rem; margin: 0; background: none; -webkit-appearance: none; appearance: none; cursor: pointer; touch-action: pan-y;
+  input[type=range] { --sz: 2.3rem; display: block; width: 100%; height: var(--sz); margin: .2rem 0 0; background: none; -webkit-appearance: none; appearance: none; cursor: pointer; touch-action: pan-y;
     --track: linear-gradient(var(--c), var(--c)) 0 / var(--fill, 0%) 100% no-repeat #cbd5e1; }
-  input[type=range]::-webkit-slider-runnable-track { height: .55rem; border-radius: .3rem; background: var(--track); }
-  input[type=range]::-moz-range-track { height: .55rem; border-radius: .3rem; background: var(--track); }
-  input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 1.35rem; height: 1.35rem; margin-top: -.4rem; border-radius: 50%; background: var(--c); border: .15rem solid #fff; box-shadow: 0 0 0 .08rem #475569; }
-  input[type=range]::-moz-range-thumb { width: 1.05rem; height: 1.05rem; border-radius: 50%; background: var(--c); border: .15rem solid #fff; box-shadow: 0 0 0 .08rem #475569; }
-  .ends { display: flex; justify-content: space-between; font-size: .85rem; color: #475569; margin-top: -.25rem; }
+  input[type=range]::-webkit-slider-runnable-track { height: .7rem; border-radius: .35rem; background: var(--track); }
+  input[type=range]::-moz-range-track { height: .7rem; border-radius: .35rem; background: var(--track); }
+  input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; box-sizing: border-box; margin-top: calc((.7rem - var(--sz)) / 2); width: var(--sz); height: var(--sz); border-radius: .4rem; background: linear-gradient(90deg, #fff 0 .13rem, transparent .13rem .37rem, #fff .37rem .5rem, transparent .5rem .74rem, #fff .74rem) center / .87rem 1rem no-repeat var(--c); border: .12rem solid #1e293b; box-shadow: 0 .1rem .25rem rgba(15,23,42,.35); cursor: grab; }
+  input[type=range]::-moz-range-thumb { box-sizing: border-box; width: var(--sz); height: var(--sz); border-radius: .4rem; background: linear-gradient(90deg, #fff 0 .13rem, transparent .13rem .37rem, #fff .37rem .5rem, transparent .5rem .74rem, #fff .74rem) center / .87rem 1rem no-repeat var(--c); border: .12rem solid #1e293b; box-shadow: 0 .1rem .25rem rgba(15,23,42,.35); cursor: grab; }
+  input[type=range]:active::-webkit-slider-thumb { cursor: grabbing; }
   .big { display: flex; justify-content: space-between; align-items: baseline; gap: .5rem; }
   .big .lab { font-weight: 600; color: #334155; }
   .big .val { font-size: 1.9rem; font-weight: 700; color: #0f172a; white-space: nowrap; }
@@ -91,37 +91,8 @@
   .final.done { background: var(--tint); }
   .final.done div + div { border-color: #94a3b8; }
 
-  /* ---------- tab 3 ---------- */
-  .mine { height: 100%; display: grid; gap: 1rem; grid-template-columns: 27rem minmax(0,1fr) 27rem; }
-  .mine .card { padding: 1.1rem 1.3rem; min-height: 0; }
-  .mine h2 { margin: 0 0 .9rem; font-size: 1.25rem; }
-  .field { margin-bottom: 1.15rem; }
-  .field label, .field .lbl { display: block; font-weight: 600; margin-bottom: .35rem; }
-  .row { display: flex; gap: .6rem; align-items: center; flex-wrap: wrap; }
-  .field input, .field select { border: .1rem solid #64748b; border-radius: .45rem; padding: .5rem .65rem; background: #fff; font-size: 1.1rem; }
-  .field input { width: 7rem; }
-  .field input.wide { width: 100%; }
-  .btn { border: .1rem solid #475569; background: #fff; border-radius: .5rem; padding: .5rem 1rem; font-weight: 600; color: #334155; }
-  .btn:hover { background: #f1f5f9; }
-  .btn:disabled { opacity: .5; cursor: default; }
-  .btn.dark { background: #334155; color: #fff; }
-  .btn.dark:hover:enabled { background: #1e293b; }
-  .res { display: flex; flex-direction: column; gap: .9rem; }
-  .res .eq { font-size: 1.2rem; line-height: 1.7; }
-  .res .hero { font-size: 3.4rem; font-weight: 700; line-height: 1.1; }
-  .res .hero small { font-size: 1.5rem; }
-  .res .bulbs { height: 3rem; }
-  .stairs { flex: 1; min-height: 11rem; position: relative; }
-  .stairs canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
-  .runs { overflow: auto; }
-  .runs table { width: 100%; border-collapse: collapse; }
-  .runs th { text-align: left; font-size: .9rem; color: #475569; font-weight: 600; padding: .3rem .3rem; border-bottom: .1rem solid #94a3b8; }
-  .runs td { padding: .5rem .3rem .15rem; }
-  .runs .n { text-align: right; }
-  .runs td.n { white-space: nowrap; }
-  .runs .barcell { padding: 0 .3rem .5rem; border-bottom: .06rem solid #e2e8f0; }
-  .runs .barcell i { display: block; height: .7rem; background: #2a78d6; border-radius: 0 .25rem .25rem 0; }
-  .runs .x { border: 0; background: none; padding: .1rem .5rem; color: #475569; font-size: 1.1rem; }
+  .btn { border: 0; background: #334155; color: #fff; border-radius: .5rem; padding: .5rem 1rem; font-weight: 600; }
+  .btn:hover { background: #1e293b; }
 
   dialog { border: .12rem solid #94a3b8; border-radius: .75rem; padding: 1.4rem 1.6rem; max-width: min(42rem, 92vw); line-height: 1.5; font-size: 1.05rem; color: #1f2937; }
   dialog::backdrop { background: rgba(15,23,42,.4); }
@@ -138,6 +109,7 @@
   body.phone .race { height: auto; gap: .6rem; grid-template-columns: minmax(0,1fr) minmax(0,1fr); grid-template-areas: "mid mid" "a b"; }
   body.phone .scene { flex: none; aspect-ratio: 760/600; }
   body.phone .person { padding: .6rem; }
+  body.phone input[type=range] { --sz: 2.9rem; }
   body.phone .who { flex-direction: column; }
   body.phone .spd { flex-direction: column; }
   body.phone .big { flex-direction: column; gap: 0; }
@@ -149,8 +121,6 @@
   body.phone .graph { flex: none; height: 11rem; }
   body.phone .final { grid-template-columns: 1fr; gap: .4rem; }
   body.phone .final div + div { border-left: 0; }
-  body.phone .mine { height: auto; grid-template-columns: minmax(0,1fr); }
-  body.phone .stairs { flex: none; height: 13rem; }
 </style>
 </head>
 <body>
@@ -159,7 +129,6 @@
   <div class="tabs" role="tablist">
     <button class="tab" role="tab" data-t="lift">Lifting a Bucket</button>
     <button class="tab" role="tab" data-t="ramp">Walking Up a Ramp</button>
-    <button class="tab" role="tab" data-t="mine">Your Power</button>
   </div>
   <button class="reset" id="reset">Reset</button>
   <button class="info" id="info">How it works</button>
@@ -180,37 +149,8 @@
     </div>
     <div class="card person b" id="pb"></div>
   </section>
-
-  <section class="mine" id="mine" hidden>
-    <div class="card">
-      <h2>Climb some stairs</h2>
-      <div class="field"><label for="mName">Name or label for this run (optional)</label><input class="wide" id="mName" maxlength="24" placeholder="e.g. Walking"></div>
-      <div class="field"><label for="mMass">Mass</label><div class="row"><input id="mMass" type="number" min="0" step="any" inputmode="decimal">
-        <select id="mUnit" aria-label="Mass unit"><option value="1">kg</option><option value="0.45359237">lb</option></select></div></div>
-      <div class="field"><label for="mHow">Height of the stairs</label>
-        <div class="row" style="margin-bottom:.5rem"><select id="mHow"><option value="steps">Count the steps</option><option value="total">Enter the total height</option></select></div>
-        <div class="row" id="hSteps"><input id="mN" type="number" min="0" step="1" inputmode="numeric" aria-label="Number of steps" placeholder="steps"> steps × <input id="mRise" type="number" min="0" step="any" inputmode="decimal" aria-label="Height of one step in centimeters" placeholder="height"> cm</div>
-        <div class="row" id="hTotal" hidden><input id="mH" type="number" min="0" step="any" inputmode="decimal" aria-label="Total height in meters"> m</div></div>
-      <div class="field"><label for="mT">Time to climb</label><div class="row"><input id="mT" type="number" min="0" step="any" inputmode="decimal"> s
-        <button class="btn" id="watch">Start stopwatch</button></div></div>
-      <button class="btn dark" id="save" disabled>Save this run</button>
-    </div>
-    <div class="card res">
-      <h2 style="margin:0">Your average power</h2>
-      <div><div class="hero" id="oP">—</div><div class="cap" id="oHp" style="font-size:1.1rem">Enter a mass, a height and a time.</div></div>
-      <div class="bulbs" id="oBulbs"></div>
-      <div class="cap" id="oCap">Each bulb = 100 W</div>
-      <div class="eq" id="oEq"></div>
-      <div class="stairs"><canvas id="stairs" role="img" aria-label="A person climbing a staircase of vertical height h"></canvas></div>
-    </div>
-    <div class="card runs">
-      <h2>Compare runs</h2>
-      <p class="cap" id="noRuns">Save a slow climb, then a fast one. The work should match, but will the power?</p>
-      <table id="tbl" hidden><thead><tr><th>Run</th><th class="n">Work</th><th class="n">Time</th><th class="n">Avg. power</th><th></th></tr></thead><tbody id="rows"></tbody></table>
-    </div>
-  </section>
 </main>
-<dialog id="dlg"><div id="dlgBody"></div><button class="btn dark" id="dlgX">Close</button></dialog>
+<dialog id="dlg"><div id="dlgBody"></div><button class="btn" id="dlgX">Close</button></dialog>
 
 <script>
 (() => {
@@ -273,7 +213,7 @@ const panels = [$("pa"), $("pb")].map((el, i) => {
   el.innerHTML = `
    <div class="who"><b data-e="name"></b><span data-e="mass"></span></div>
    <div><label class="spd" for="sl${i}"><span data-e="limit"></span><b data-e="pct"></b></label>
-     <input type="range" id="sl${i}" min="10" max="100" step="1"><div class="ends" aria-hidden="true"><span>10%</span><span>100%</span></div></div>
+     <input type="range" id="sl${i}" min="10" max="100" step="1"></div>
    <div><div class="big"><span class="lab">Instantaneous power</span><span class="val"><span data-e="P"></span> <small>W</small> <span class="hp" data-e="hp"></span></span></div>
      <div class="bulbs" data-e="bulbs"></div><div class="cap" data-e="bcap"></div></div>
    <div><div class="big"><span class="lab">Total work done</span><span class="val"><span data-e="W"></span> <small>J</small></span></div>
@@ -425,8 +365,7 @@ const LOOK = {
   Marcus: { skin: "#8d5a3b", hair: "#1f1a17", legs: "#475569", shoe: "#1f2937" },
   Dave:   { skin: "#e8b48c", hair: "#7a4a24", legs: "#475569", shoe: "#1f2937" },
   Elena:  { skin: "#e3ab82", hair: "#4a2c1a", legs: "#334155", shoe: "#f8fafc" },
-  Priya:  { skin: "#a86f47", hair: "#1c1512", legs: "#334155", shoe: "#f8fafc" },
-  You:    { skin: "#c98d64", hair: "#33231a", legs: "#475569", shoe: "#1f2937" }
+  Priya:  { skin: "#a86f47", hair: "#1c1512", legs: "#334155", shoe: "#f8fafc" }
 };
 const shade = (hex, k) => "#" + [1, 3, 5].map(i => Math.round(parseInt(hex.slice(i, i + 2), 16) * k).toString(16).padStart(2, "0")).join("");
 function shoe(c, p, ang, u, col) { c.save(); c.translate(p[0], p[1]); c.rotate(ang); c.beginPath(); c.moveTo(-.05 * u, -.085 * u); c.lineTo(.05 * u, -.085 * u); c.quadraticCurveTo(.18 * u, -.05 * u, .19 * u, 0); c.lineTo(-.07 * u, 0); c.closePath(); c.fillStyle = col; c.fill(); c.strokeStyle = "#1f2937"; c.lineWidth = .012 * u; c.stroke(); c.restore(); }
@@ -466,7 +405,7 @@ function puller(c, x, y, u, ropeX, d, name, col) {
 }
 
 /* ---------- walking / running person; (x, y) = point on the ground, sl = slope angle ---------- */
-function walker(c, x, y, u, sl, phase, v, name, col, tail = true) {
+function walker(c, x, y, u, sl, phase, v, name, col) {
   const k = LOOK[name], q = clamp(v / 3, 0, 1), mv = clamp(v / .25, 0, 1), st = strideOf(v), stance = lerp(.62, .45, q), half = st * stance / 2;
   const cs = Math.cos(sl), sn = Math.sin(sl);
   const foot = o => { const p = (phase + o) % 1; let a, lift, tilt = 0;
@@ -485,7 +424,7 @@ function walker(c, x, y, u, sl, phase, v, name, col, tail = true) {
   leg(F, k.legs);
   line(c, [neck, [neck[0] + .02 * u, neck[1] - .1 * u]], k.skin, .085 * u);
   torso(c, hip, neck, u, col, .075 * u, .055 * u);
-  head(c, neck[0] + .04 * u, neck[1] - .19 * u, u, k, tail, q * mv + Math.sin(phase * 2 * TAU) * .25 * mv);
+  head(c, neck[0] + .04 * u, neck[1] - .19 * u, u, k, true, q * mv + Math.sin(phase * 2 * TAU) * .25 * mv);
   arm(1, shade(col, .88));
 }
 
@@ -553,51 +492,6 @@ function sceneRamp(c) {
 }
 
 /* =====================================================================
-   Tab 3 — your power
-   ===================================================================== */
-const runs = []; let cur = null, watch0 = 0;
-$("oBulbs").innerHTML = bulbSVG.repeat(12);
-const num = id => { const v = parseFloat($(id).value); return v > 0 && isFinite(v) ? v : 0; };
-function calc() {
-  const steps = $("mHow").value === "steps"; $("hSteps").hidden = !steps; $("hTotal").hidden = steps;
-  const m = num("mMass") * +$("mUnit").value, h = steps ? num("mN") * num("mRise") / 100 : num("mH"), t = num("mT");
-  cur = m && h && t && !watch0 ? { h, t, W: m * g * h, P: m * g * h / t } : null;
-  $("save").disabled = !cur;
-  put($("oP"), cur ? `${fmt(cur.P)} <small>W (${hpTxt(cur.P)})</small>` : "—");
-  put($("oHp"), cur ? "" : "Enter a mass, a height and a time.");
-  setBulbs($("oBulbs"), cur ? cur.P / 100 : 0);
-  put($("oCap"), !cur ? "Each bulb = 100 W" : cur.P > 1200 ? `Enough for ${(cur.P / 100).toFixed(1)} bulbs of 100 W. That is a lot of power, so check your numbers.` : `Enough to light ${(cur.P / 100).toFixed(1)} bulbs (each bulb = 100 W)`);
-  put($("oEq"), cur ? `<i class="v">W</i> = <i class="v">mgh</i> = (${m.toFixed(1)} kg)(9.8 m/s²)(${h.toFixed(2)} m) = <b>${fmt(cur.W)} J</b><br><i class="v">P</i> = <i class="v">W</i> / <i class="v">t</i> = (${fmt(cur.W)} J) / (${t.toFixed(2)} s) = <b>${fmt(cur.P)} W</b> (${hpTxt(cur.P)})`
-    : `<i class="v">W</i> = <i class="v">mgh</i><br><i class="v">P</i> = <i class="v">W</i> / <i class="v">t</i>`);
-  if (tab === "mine") drawStairs(cur ? cur.h : 0);
-}
-function drawStairs(hm) {
-  const [c, w, h] = fit($("stairs")), k = Math.min(w / 560, h / 210); c.translate((w - 560 * k) / 2, h - 210 * k); c.scale(k, k);
-  const n = 7, dx = 46, dy = 16, x0 = 70, y0 = 200;
-  c.beginPath(); c.moveTo(x0, y0); for (let i = 0; i < n; i++) { c.lineTo(x0 + i * dx, y0 - (i + 1) * dy); c.lineTo(x0 + (i + 1) * dx, y0 - (i + 1) * dy); } c.lineTo(x0 + n * dx + 46, y0 - n * dy); c.lineTo(x0 + n * dx + 46, y0); c.closePath();
-  c.fillStyle = "#cbd5e1"; c.fill(); c.strokeStyle = "#475569"; c.lineWidth = 2.5; c.stroke(); line(c, [[20, y0], [540, y0]], "#475569", 2.5);
-  walker(c, x0 + 3.45 * dx, y0 - 4 * dy, 52, .33, .06, 1.3, "You", COL[0], false);
-  const hx = x0 + n * dx + 68, t = y0 - n * dy; line(c, [[hx, t + 8], [hx, y0 - 8]], "#475569", 2); c.fillStyle = "#475569";
-  for (const [yy, s] of [[t, 1], [y0 - 1, -1]]) { c.beginPath(); c.moveTo(hx, yy); c.lineTo(hx - 6, yy + 11 * s); c.lineTo(hx + 6, yy + 11 * s); c.fill(); }
-  text(c, hm ? `h = ${hm.toFixed(2)} m` : "h", hx + 11, (t + y0) / 2, 16, { w: 600, c: "#0f172a" });
-}
-function drawRuns() {
-  $("noRuns").hidden = runs.length > 0; $("tbl").hidden = !runs.length;
-  const mx = Math.max(1, ...runs.map(r => r.P)), b = $("rows"); b.textContent = "";
-  runs.forEach((r, i) => {
-    const tr = b.insertRow(); tr.insertCell().textContent = r.name;
-    for (const s of [fmt(r.W) + " J", r.t.toFixed(2) + " s", `${fmt(r.P)} W (${hpTxt(r.P)})`]) { const d = tr.insertCell(); d.className = "n"; d.textContent = s; }
-    const d = tr.insertCell(), x = document.createElement("button"); x.className = "x"; x.textContent = "×"; x.setAttribute("aria-label", "Remove " + r.name); x.onclick = () => { runs.splice(i, 1); drawRuns(); }; d.append(x);
-    const c = b.insertRow().insertCell(); c.colSpan = 5; c.className = "barcell"; const bar = document.createElement("i"); bar.style.width = r.P / mx * 100 + "%"; c.append(bar);
-  });
-}
-["mMass", "mUnit", "mHow", "mN", "mRise", "mH", "mT"].forEach(id => $(id).addEventListener("input", calc));
-let runNo = 0;
-$("save").onclick = () => { if (!cur) return; runNo++; runs.push({ name: $("mName").value.trim() || "Run " + runNo, ...cur }); $("mName").value = ""; $("mT").value = ""; calc(); drawRuns(); };
-function stopWatch() { if (!watch0) return; $("mT").value = ((performance.now() - watch0) / 1000).toFixed(2); watch0 = 0; $("watch").textContent = "Start stopwatch"; calc(); }
-$("watch").onclick = () => { if (watch0) return stopWatch(); watch0 = performance.now(); $("watch").textContent = "Stop"; calc(); };
-
-/* =====================================================================
    Tabs, controls, main loop
    ===================================================================== */
 const HELP = {
@@ -607,19 +501,16 @@ const HELP = {
   ramp: `<h2>Walking Up a Ramp</h2><p>Each woman has a mass of 60 kg and climbs a ramp 10 m long and 3 m high. Her top speed is 3 m/s.</p>
     <p>Her total work has two parts: <i class="v">W</i> = <i class="v">mgh</i> + ½<i class="v">mv</i>². The first part is always 1,764 J at the top. The second depends on how fast she is moving when she gets there.</p>
     <p>Instantaneous power is <i class="v">P</i> = <i class="v">Fv</i>, where <i class="v">F</i> = <i class="v">mg</i> sin <i class="v">θ</i> + <i class="v">ma</i>. That is why her power jumps while she speeds up and dips while she slows down.</p>
-    <p><b>What is left out:</b> the energy her body uses just to move its arms and legs, and energy lost as heat. The clock stops at the top of the ramp, so slowing down on the landing is not counted.</p>`,
-  mine: `<h2>Your Power</h2><p>Time yourself climbing a flight of stairs. Your work against gravity is <i class="v">W</i> = <i class="v">mgh</i>, where <i class="v">h</i> is the vertical height of the stairs. Your average power is that work divided by the time.</p>
-    <p><b>What is left out:</b> your kinetic energy and the extra energy your body turns into heat.</p><p>Saved runs show work, time and power but not mass. They disappear when the page is closed or reset.</p>`
+    <p><b>What is left out:</b> the energy her body uses just to move its arms and legs, and energy lost as heat. The clock stops at the top of the ramp, so slowing down on the landing is not counted.</p>`
 };
 let tab = "lift", rate = 1, dirty = true, rem = 16;
-function goLabel() { const s = S[tab]; if (!s) return; $("go").textContent = s.run ? "Pause" : s.r.every(r => r.done) ? "Run again" : s.started ? "Resume" : "Start"; }
+function goLabel() { const s = S[tab]; $("go").textContent = s.run ? "Pause" : s.r.every(r => r.done) ? "Run again" : s.started ? "Resume" : "Start"; }
 function restart(defaults) { const s = S[tab]; s.r = s.r.map((r, i) => newRunner(defaults ? MODES[tab].start[i] : r.pct)); s.run = s.started = false; setupPanels(); }
-function toggle() { const s = S[tab]; if (!s) return; if (s.r.every(r => r.done)) restart(false); s.run = !s.run; s.started = true; dirty = true; goLabel(); }
+function toggle() { const s = S[tab]; if (s.r.every(r => r.done)) restart(false); s.run = !s.run; s.started = true; dirty = true; goLabel(); }
 function show(t) {
-  if (S[tab]) S[tab].run = false;
+  S[tab].run = false;
   tab = t; document.querySelectorAll(".tab").forEach(b => b.setAttribute("aria-selected", b.dataset.t === t));
-  $("race").hidden = t === "mine"; $("mine").hidden = t !== "mine";
-  if (t === "mine") calc(); else setupPanels();
+  setupPanels();
   goLabel(); dirty = true;
 }
 document.querySelectorAll(".tab").forEach(b => b.onclick = () => show(b.dataset.t));
@@ -628,21 +519,17 @@ $("rates").onclick = e => { if (e.target.dataset.r) setRate(+e.target.dataset.r)
 function setRate(r) { rate = r; [...$("rates").children].forEach(b => b.setAttribute("aria-pressed", +b.dataset.r === r)); }
 function setScale(m) { matched = m; [...$("scales").children].forEach(b => b.setAttribute("aria-pressed", (b.dataset.m === "1") === m)); dirty = true; }
 $("scales").onclick = e => { if (e.target.dataset.m) setScale(e.target.dataset.m === "1"); };
-$("reset").onclick = () => {
-  if (tab === "mine") { watch0 = 0; $("watch").textContent = "Start stopwatch"; ["mName", "mMass", "mN", "mRise", "mH", "mT"].forEach(i => $(i).value = ""); runs.length = 0; runNo = 0; drawRuns(); calc(); }
-  else restart(true);
-  goLabel(); dirty = true;
-};
-$("info").onclick = () => { if (S[tab]) { S[tab].run = false; goLabel(); } $("dlgBody").innerHTML = HELP[tab] + "<p>One horsepower (hp) is about 746 W.</p>"; $("dlg").showModal(); };
+$("reset").onclick = () => { restart(true); goLabel(); dirty = true; };
+$("info").onclick = () => { S[tab].run = false; goLabel(); $("dlgBody").innerHTML = HELP[tab] + "<p>One horsepower (hp) is about 746 W.</p>"; $("dlg").showModal(); };
 $("dlgX").onclick = () => $("dlg").close();
-addEventListener("keydown", e => { if (e.code === "Space" && S[tab] && !$("dlg").open && !/BUTTON|SELECT/.test(e.target.tagName)) { e.preventDefault(); toggle(); } });
+addEventListener("keydown", e => { if (e.code === "Space" && !$("dlg").open && !/BUTTON|SELECT/.test(e.target.tagName)) { e.preventDefault(); toggle(); } });
 
 function resize() {
   const W = innerWidth, H = innerHeight, phone = W < 760 || (H < 480 && W < 1000);
   document.body.classList.toggle("phone", phone);
   rem = phone ? 15 : Math.max(10.5, 16 * Math.min(W / 1600, H / 850));
   document.documentElement.style.fontSize = rem + "px";
-  dirty = true; if (tab === "mine") calc();
+  dirty = true;
 }
 addEventListener("resize", resize);
 if (document.fonts) document.fonts.ready.then(resize);
@@ -652,9 +539,8 @@ function tick(dt) { const s = S[tab]; acc += dt; while (acc >= DT) { s.r.forEach
   if (s.r.every(r => r.done && r.ve <= 0)) s.run = false; }
 function frame(now) {
   const dt = Math.min(.1, (now - last) / 1000); last = now;
-  if (watch0) $("mT").value = ((performance.now() - watch0) / 1000).toFixed(2);
-  if (S[tab]) { if (S[tab].run) { tick(dt * rate); dirty = true; goLabel(); }
-    if (dirty) { dirty = false; drawScene(); drawPanels(); message(); } }
+  if (S[tab].run) { tick(dt * rate); dirty = true; goLabel(); }
+  if (dirty) { dirty = false; drawScene(); drawPanels(); message(); }
   requestAnimationFrame(frame);
 }
 window.powerApp = { S, MODES, advance(t) { S[tab].started = true; for (let x = 0; x < t; x += .05) tick(.05); goLabel(); dirty = true; } };   // used for testing
