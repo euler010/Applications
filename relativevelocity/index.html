@@ -223,6 +223,17 @@
        mode-scaled   larger screens: the page is laid out at 1600px wide and scaled up as one piece
        mode-phone    narrow (<760px) or short landscape screens: animation on top/left, controls in a dock */
     #phoneDock { display: none; }
+    .frame-emoji { flex: none; white-space: nowrap; }
+
+    /* Bigger touch targets on touch-first devices (tablets, and touch displays that report a touch-first pointer).
+       The slider's touch area grows, but negative margins keep its footprint (and the layout) unchanged. */
+    @media (pointer: coarse) {
+      html:not(.mode-phone) input[type="range"] { height: 32px; margin-top: -13px; margin-bottom: -13px; background: transparent; }
+      html:not(.mode-phone) #btnPlayPause,
+      html:not(.mode-phone) #btnResetPositions,
+      html:not(.mode-phone) #timeScaleSelect { min-height: 44px; }
+      html:not(.mode-phone) #frameButtonsContainer > button { min-height: 52px; }
+    }
 
     html.mode-scaled, html.mode-scaled body { height: 100%; overflow: hidden; }
     html.mode-scaled #appRoot {
@@ -235,7 +246,10 @@
     html.mode-phone #appRoot { height: var(--app-h, 100vh); min-height: 0; }
     html.mode-phone #appHeader { position: static; padding: 6px 10px; gap: 6px; }
     html.mode-phone #appHeader h1 { font-size: 15px; line-height: 20px; }
-    html.mode-phone #playbackBar { padding: 4px; gap: 6px; }
+    html.mode-phone #playbackBar { padding: 4px; gap: 6px; max-width: 100%; min-width: 0; }
+    html.mode-phone #playbackDivider { display: none; }
+    html.mode-phone #btnPlayPause, html.mode-phone #btnResetPositions { flex: none; padding-left: 12px; padding-right: 12px; }
+    html.mode-phone #timeScaleSelect { flex: 1 1 auto; min-width: 0; }
     html.mode-phone #btnPlayPause,
     html.mode-phone #btnResetPositions,
     html.mode-phone #timeScaleSelect { min-height: 44px; font-size: 14px; line-height: 20px; }
@@ -295,7 +309,7 @@
         <span>Reset</span>
       </button>
 
-      <div class="h-4 w-px bg-slate-300 mx-1"></div>
+      <div id="playbackDivider" class="h-4 w-px bg-slate-300 mx-1"></div>
 
       <!-- Time scale selector (rescaled so loading speed is Default Speed) -->
       <select id="timeScaleSelect" class="bg-white text-slate-700 text-xs rounded-lg px-2 py-1.5 border border-slate-200 focus:outline-none focus:ring-1 focus:ring-blue-500 font-medium cursor-pointer">
@@ -531,6 +545,14 @@
       return `${formatSpeedNumber(v)} m/s ${v > 0 ? 'east' : 'west'}`;
     }
 
+    // A swimmer faces the way it moves through the water (its velocity relative to the river),
+    // not the way it drifts relative to the shore. If it isn't swimming at all, it faces its drift direction.
+    function isSwimmerFacingWest(id) {
+      const throughWater = state.velocities[id] - state.velocities.river;
+      if (Math.abs(throughWater) > 0.001) return throughWater < 0;
+      return state.velocities[id] < 0;
+    }
+
     // ---- Geometry helpers ----
     function getHalfViewMeters() {
       return (canvasLogicalW / 2) / PIXELS_PER_METER;
@@ -625,7 +647,7 @@
         }`;
         
         btn.innerHTML = `
-          <span class="text-base">${ent.emoji}</span>
+          <span class="text-base frame-emoji">${ent.emoji}</span>
           <div class="truncate">
             <div class="text-[12px] font-semibold truncate leading-tight">${ent.name}</div>
             <div class="text-[11px] ${isSelected ? 'text-blue-600 font-bold' : 'text-slate-500'} mono leading-none mt-0.5">${formatVelocityWithDirection(getRelativeVelocity(ent.id))}</div>
@@ -1111,7 +1133,7 @@
         ctx.setLineDash([]);
       }
 
-      const facingWest = state.velocities.turtle < 0;
+      const facingWest = isSwimmerFacingWest('turtle');
 
       ctx.save();
       ctx.translate(x, y);
@@ -1234,7 +1256,7 @@
         ctx.setLineDash([]);
       }
 
-      const facingWest = state.velocities.fish < 0;
+      const facingWest = isSwimmerFacingWest('fish');
 
       ctx.save();
       ctx.translate(x, y);
@@ -1660,6 +1682,8 @@
     window.addEventListener('resize', onViewportChange);
     window.addEventListener('orientationchange', onViewportChange);
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(onViewportChange);
+    // Re-measure whenever a web font (Inter) finishes downloading, in case it changed the page height
+    if (document.fonts && document.fonts.addEventListener) document.fonts.addEventListener('loadingdone', onViewportChange);
     // Opening/closing a dock section changes the canvas size; the animation loop re-sizes the canvas automatically.
 
     window.addEventListener('load', () => {
