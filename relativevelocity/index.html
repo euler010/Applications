@@ -201,25 +201,82 @@
       font-family: 'Inter', sans-serif;
       font-variant-numeric: tabular-nums;
     }
+    /* Dark-themed scroll bars wherever anything scrolls */
+    html { scrollbar-color: #475569 #1e293b; }
     ::-webkit-scrollbar {
-      width: 6px;
-      height: 6px;
+      width: 8px;
+      height: 8px;
     }
     ::-webkit-scrollbar-track {
-      background: #f8fafc;
+      background: #1e293b;
     }
     ::-webkit-scrollbar-thumb {
-      background: #cbd5e1;
+      background: #475569;
       border-radius: 4px;
     }
     ::-webkit-scrollbar-thumb:hover {
-      background: #94a3b8;
+      background: #64748b;
     }
+
+    /* ===================== Screen-size modes (set on <html> by applyLayout) =====================
+       (none)        laptop / desktop: the page lays out exactly as it always has
+       mode-scaled   larger screens: the page is laid out at 1600px wide and scaled up as one piece
+       mode-phone    narrow (<760px) or short landscape screens: animation on top/left, controls in a dock */
+    #phoneDock { display: none; }
+
+    html.mode-scaled, html.mode-scaled body { height: 100%; overflow: hidden; }
+    html.mode-scaled #appRoot {
+      position: absolute; top: 0; left: 0;
+      width: 1600px; min-height: 0;
+      transform-origin: 0 0;
+    }
+
+    html.mode-phone, html.mode-phone body { height: 100%; overflow: hidden; }
+    html.mode-phone #appRoot { height: var(--app-h, 100vh); min-height: 0; }
+    html.mode-phone #appHeader { position: static; padding: 6px 10px; gap: 6px; }
+    html.mode-phone #appHeader h1 { font-size: 15px; line-height: 20px; }
+    html.mode-phone #playbackBar { padding: 4px; gap: 6px; }
+    html.mode-phone #btnPlayPause,
+    html.mode-phone #btnResetPositions,
+    html.mode-phone #timeScaleSelect { min-height: 44px; font-size: 14px; line-height: 20px; }
+    html.mode-phone #appMain {
+      flex: 1 1 auto; min-height: 0; max-width: none;
+      padding: 8px; gap: 8px;
+    }
+    html.mode-phone #rightCol { display: none; }
+    html.mode-phone #leftCol { flex: 1 1 auto; min-height: 0; min-width: 0; }
+    html.mode-phone #canvasWrap { height: auto; flex: 1 1 0%; min-height: 150px; }
+    html.mode-phone #phoneDock {
+      display: flex; flex-direction: column; gap: 8px;
+      overflow-y: auto; overscroll-behavior: contain;
+      -webkit-overflow-scrolling: touch;
+    }
+    html.mode-phone.phone-portrait #appMain { flex-direction: column; }
+    html.mode-phone.phone-portrait #phoneDock { flex: 0 1 auto; max-height: 46%; }
+    html.mode-phone.phone-landscape #appMain { flex-direction: row; }
+    html.mode-phone.phone-landscape #phoneDock { flex: none; width: min(46%, 340px); }
+
+    /* Finger-sized controls on phones (44px+) */
+    html.mode-phone #frameButtonsContainer > button { min-height: 52px; }
+    html.mode-phone input[type="range"] { height: 44px; background: transparent; }
+    #phoneDock details > summary {
+      list-style: none; cursor: pointer;
+      min-height: 48px; padding: 0 14px;
+      display: flex; align-items: center; justify-content: space-between;
+      background: #ffffff; border: 1px solid #e2e8f0; border-radius: 0.75rem;
+      font-size: 14px; font-weight: 600; color: #0f172a;
+    }
+    #phoneDock details > summary::-webkit-details-marker { display: none; }
+    #phoneDock details > summary::after { content: '\25BE'; color: #64748b; font-size: 14px; transition: transform 150ms; }
+    #phoneDock details[open] > summary::after { transform: rotate(180deg); }
+    #phoneDock .dock-body { margin-top: 8px; }
   </style>
 </head>
-<body class="bg-slate-100 text-slate-800 min-h-screen flex flex-col antialiased">
+<body class="bg-slate-100 text-slate-800 antialiased">
+<!-- appRoot: holds the whole page so it can be scaled as one piece on large screens -->
+<div id="appRoot" class="min-h-screen flex flex-col">
 
-  <header class="bg-white border-b border-slate-200 px-4 py-3 sm:px-6 shadow-sm flex flex-wrap items-center justify-between gap-3 sticky top-0 z-30">
+  <header id="appHeader" class="bg-white border-b border-slate-200 px-4 py-3 sm:px-6 shadow-sm flex flex-wrap items-center justify-between gap-3 sticky top-0 z-30">
     <div class="flex items-center gap-3">
       <h1 class="text-base sm:text-lg font-bold tracking-tight text-slate-900">
         Relative Velocity Laboratory
@@ -227,7 +284,7 @@
     </div>
 
     <!-- Playback and Simulation Speed Controls -->
-    <div class="flex items-center gap-2 bg-slate-50 p-1.5 rounded-xl border border-slate-200 shadow-inner">
+    <div id="playbackBar" class="flex items-center gap-2 bg-slate-50 p-1.5 rounded-xl border border-slate-200 shadow-inner">
       <button id="btnPlayPause" class="px-3.5 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-medium text-xs sm:text-sm flex items-center gap-1.5 transition active:scale-95 shadow-sm">
         <svg id="iconPlayPause" class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M6 4h4v16H6V4zm8 0h4v16h-4V4z"/></svg>
         <span id="textPlayPause">Pause</span>
@@ -251,19 +308,19 @@
     </div>
   </header>
 
-  <main class="flex-1 lg:flex-none max-w-[1600px] w-full mx-auto p-3 sm:p-5 flex flex-col lg:flex-row gap-4">
+  <main id="appMain" class="flex-1 lg:flex-none max-w-[1600px] w-full mx-auto p-3 sm:p-5 flex flex-col lg:flex-row gap-4">
     
     <!-- Left Column: Primary Simulation Canvas & Live Readouts -->
-    <div class="flex-1 flex flex-col gap-3">
+    <div id="leftCol" class="flex-1 flex flex-col gap-3">
       
       <!-- Canvas container: fixed height on small screens; on wide screens it grows so the left column
            ends level with the right-hand panels (shoreline stays 64px, lanes spread with the river) -->
-      <div class="relative w-full rounded-xl overflow-hidden border border-slate-200 bg-white shadow-sm h-[370px] sm:h-[410px] lg:h-auto lg:flex-1 lg:min-h-[410px]">
+      <div id="canvasWrap" class="relative w-full rounded-xl overflow-hidden border border-slate-200 bg-white shadow-sm h-[370px] sm:h-[410px] lg:h-auto lg:flex-1 lg:min-h-[410px]">
         <canvas id="simCanvas" class="absolute inset-0 w-full h-full block cursor-pointer"></canvas>
       </div>
 
       <!-- Live Relative Velocities bar -->
-      <div class="bg-white border border-slate-200 rounded-xl p-3 sm:p-4 shadow-xs flex flex-wrap items-center justify-between gap-3">
+      <div id="hudBar" class="bg-white border border-slate-200 rounded-xl p-3 sm:p-4 shadow-xs flex flex-wrap items-center justify-between gap-3">
         <div class="flex items-center gap-2">
           <span class="text-xs font-semibold text-slate-500">Live Relative Velocities:</span>
         </div>
@@ -287,10 +344,10 @@
     </div>
 
     <!-- Right Column: Reference Frame Selector & Velocity Controls -->
-    <div class="w-full lg:w-96 flex flex-col gap-3">
+    <div id="rightCol" class="w-full lg:w-96 flex flex-col gap-3">
       
       <!-- Frame Selection Section -->
-      <div class="bg-white border border-slate-200 rounded-xl p-3 sm:p-4 shadow-xs">
+      <div id="framePanel" class="bg-white border border-slate-200 rounded-xl p-3 sm:p-4 shadow-xs">
         <h2 class="text-xs sm:text-sm font-bold text-slate-900 flex items-center gap-1.5 mb-1.5">
           <svg class="w-4 h-4 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4"/></svg>
           Select Reference Frame (Stationary)
@@ -301,7 +358,7 @@
         </div>
       </div>
 
-      <div class="bg-white border border-slate-200 rounded-xl p-3 sm:p-4 shadow-xs space-y-3 lg:flex-1">
+      <div id="velocityPanel" class="bg-white border border-slate-200 rounded-xl p-3 sm:p-4 shadow-xs space-y-3 lg:flex-1">
         <div class="flex items-center justify-between">
           <h2 class="text-xs sm:text-sm font-bold text-slate-900 flex items-center gap-1.5">
             <svg class="w-4 h-4 text-emerald-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
@@ -345,7 +402,21 @@
       </div>
 
     </div>
+
+    <!-- Phone-only control dock: the panels above are moved in here on narrow or short screens -->
+    <div id="phoneDock" aria-label="Controls">
+      <div id="dockFrameSlot"></div>
+      <details id="dockControls">
+        <summary>More controls</summary>
+        <div id="dockControlsSlot" class="dock-body"></div>
+      </details>
+      <details id="dockDetails">
+        <summary>Show details</summary>
+        <div id="dockDetailsSlot" class="dock-body"></div>
+      </details>
+    </div>
   </main>
+</div>
 
   <script>
     // System definitions: East is positive (+x), West is negative (-x)
@@ -462,8 +533,7 @@
 
     // ---- Geometry helpers ----
     function getHalfViewMeters() {
-      const canvasLogicalWidth = canvas.width / (window.devicePixelRatio || 1);
-      return (canvasLogicalWidth / 2) / PIXELS_PER_METER;
+      return (canvasLogicalW / 2) / PIXELS_PER_METER;
     }
 
     // Half-width of each object's drawn body, in meters
@@ -513,14 +583,34 @@
     const canvas = document.getElementById('simCanvas');
     const ctx = canvas.getContext('2d');
 
-    function resizeCanvas() {
-      const rect = canvas.getBoundingClientRect();
+    // ---- Canvas sizing ----
+    // The scene is drawn in "logical" pixels (22 px per meter, 64 px shores, 410 px design height).
+    // Bitmap pixels per logical pixel = device pixel ratio x any CSS scale applied to the page x zoom,
+    // where zoom < 1 only when the canvas is shorter than its 410 px design height (phones),
+    // so the whole scene shrinks evenly instead of the lanes crowding together.
+    const CANVAS_DESIGN_HEIGHT = 410;
+    let canvasLogicalW = 0, canvasLogicalH = 0, canvasDrawScale = 1;
+
+    function measureCanvas() {
+      const cssW = canvas.clientWidth, cssH = canvas.clientHeight;      // layout size (ignores transforms)
+      const rect = canvas.getBoundingClientRect();                      // on-screen size (includes transforms)
+      const panelScale = cssW > 0 ? rect.width / cssW : 1;
       const dpr = window.devicePixelRatio || 1;
-      canvas.width = Math.round(rect.width * dpr);
-      canvas.height = Math.round(rect.height * dpr);
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      const zoom = cssH > 0 ? Math.min(1, cssH / CANVAS_DESIGN_HEIGHT) : 1;
+      const pxW = Math.max(1, Math.round(cssW * panelScale * dpr));
+      const pxH = Math.max(1, Math.round(cssH * panelScale * dpr));
+      return { pxW, pxH, drawScale: (pxW / Math.max(cssW, 1)) * zoom };
     }
-    window.addEventListener('resize', resizeCanvas);
+
+    function resizeCanvas() {
+      const m = measureCanvas();
+      canvas.width = m.pxW;
+      canvas.height = m.pxH;
+      canvasDrawScale = m.drawScale;
+      canvasLogicalW = m.pxW / canvasDrawScale;
+      canvasLogicalH = m.pxH / canvasDrawScale;
+      ctx.setTransform(canvasDrawScale, 0, 0, canvasDrawScale, 0, 0);
+    }
 
     const frameButtonsContainer = document.getElementById('frameButtonsContainer');
     function renderFrameButtons() {
@@ -862,8 +952,8 @@
     }
 
     function drawSimulation() {
-      const width = canvas.width / (window.devicePixelRatio || 1);
-      const height = canvas.height / (window.devicePixelRatio || 1);
+      const width = canvasLogicalW;
+      const height = canvasLogicalH;
 
       ctx.clearRect(0, 0, width, height);
 
@@ -1406,11 +1496,13 @@
     }
 
     canvas.addEventListener('click', (e) => {
+      // Convert the on-screen click point into the scene's logical pixels
+      // (works at any page scale, device pixel ratio or phone zoom)
       const rect = canvas.getBoundingClientRect();
-      const clickX = e.clientX - rect.left;
-      const clickY = e.clientY - rect.top;
-      const width = rect.width;
-      const height = rect.height;
+      const width = canvasLogicalW;
+      const height = canvasLogicalH;
+      const clickX = (e.clientX - rect.left) * (width / rect.width);
+      const clickY = (e.clientY - rect.top) * (height / rect.height);
 
       const topShoreHeight = 64;
       const bottomShoreHeight = 64;
@@ -1484,9 +1576,8 @@
 
       // Re-size the canvas if its display size or the device pixel ratio changed
       // (e.g. window dragged to a monitor with a different scaling), so it never renders blurry.
-      const rect = canvas.getBoundingClientRect();
-      const dpr = window.devicePixelRatio || 1;
-      if (canvas.width !== Math.round(rect.width * dpr) || canvas.height !== Math.round(rect.height * dpr)) {
+      const m = measureCanvas();
+      if (canvas.width !== m.pxW || canvas.height !== m.pxH || Math.abs(canvasDrawScale - m.drawScale) > 1e-6) {
         resizeCanvas();
       }
 
@@ -1499,7 +1590,80 @@
       requestAnimationFrame(animateLoop);
     }
 
+    // ===================== Screen-size layout =====================
+    const DESIGN_WIDTH = 1600;          // page is designed at up to 1600px wide (main column max width)
+    const appRoot = document.getElementById('appRoot');
+    const rootEl = document.documentElement;
+
+    // Panels that move into the phone dock, with where they normally live
+    const dockMoves = [
+      { el: document.getElementById('framePanel'),    slot: document.getElementById('dockFrameSlot') },
+      { el: document.getElementById('velocityPanel'), slot: document.getElementById('dockControlsSlot') },
+      { el: document.getElementById('hudBar'),        slot: document.getElementById('dockDetailsSlot') },
+    ].map(m => ({ ...m, home: m.el.parentNode, next: m.el.nextSibling }));
+    let panelsInDock = false;
+
+    function setPanelsInDock(inDock) {
+      if (inDock === panelsInDock) return;
+      dockMoves.forEach(m => {
+        if (inDock) m.slot.appendChild(m.el);
+        else m.home.insertBefore(m.el, m.next);
+      });
+      panelsInDock = inDock;
+    }
+
+    function isPhoneViewport(w, h) {
+      return w < 760 || (h < 500 && w < 1000);
+    }
+
+    function applyLayout() {
+      const w = window.innerWidth;
+      const h = window.innerHeight;
+      const phone = isPhoneViewport(w, h);
+
+      setPanelsInDock(phone);
+      rootEl.classList.toggle('mode-phone', phone);
+      rootEl.classList.toggle('phone-portrait', phone && h >= w);
+      rootEl.classList.toggle('phone-landscape', phone && h < w);
+
+      if (phone) {
+        rootEl.classList.remove('mode-scaled');
+        appRoot.style.transform = '';
+        appRoot.style.left = '';
+        rootEl.style.setProperty('--app-h', h + 'px');
+        return;
+      }
+
+      // Lay the page out at its 1600px design width and measure its natural height...
+      rootEl.classList.add('mode-scaled');
+      appRoot.style.transform = 'none';
+      appRoot.style.left = '0px';
+      const designH = appRoot.offsetHeight;
+      const s = Math.min(w / DESIGN_WIDTH, h / designH);
+
+      if (s >= 1) {
+        // ...then scale it up to fit (centered side to side; any spare height stays below, as before)
+        appRoot.style.left = ((w - DESIGN_WIDTH * s) / 2) + 'px';
+        appRoot.style.transform = `scale(${s})`;
+      } else {
+        // Ordinary laptop / smaller window: exactly the original layout, never shrunk
+        rootEl.classList.remove('mode-scaled');
+        appRoot.style.transform = '';
+        appRoot.style.left = '';
+      }
+    }
+
+    function onViewportChange() {
+      applyLayout();
+      resizeCanvas();
+    }
+    window.addEventListener('resize', onViewportChange);
+    window.addEventListener('orientationchange', onViewportChange);
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(onViewportChange);
+    // Opening/closing a dock section changes the canvas size; the animation loop re-sizes the canvas automatically.
+
     window.addEventListener('load', () => {
+      applyLayout();
       resizeCanvas();
       renderFrameButtons();
       updateSliderLabels();
