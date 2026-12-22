@@ -35,8 +35,8 @@
 
   /* ---------- layout ---------- */
   .race { height: 100%; display: grid; gap: 1rem; grid-template-columns: 24.5rem minmax(0,1fr) 24.5rem; grid-template-areas: "a mid b"; }
-  .person.a { grid-area: a; --c: #2a78d6; --tint: #dbe9fa; }
-  .person.b { grid-area: b; --c: #eb6834; --tint: #fce3d8; }
+  .person.a { grid-area: a; }
+  .person.b { grid-area: b; }
   .mid { grid-area: mid; display: flex; flex-direction: column; gap: .75rem; min-height: 0; min-width: 0; }
   .scene { flex: 1; min-height: 0; position: relative; overflow: hidden; }
   .scene canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
@@ -117,7 +117,7 @@
   body.phone .split { flex-direction: column; min-height: 2.7em; }
   body.phone .bulbs { flex-wrap: wrap; height: auto; gap: .2rem 0; }
   body.phone .bulbs svg { flex: 0 0 12.5%; height: 1.6rem; }
-  body.phone .race .bulbs.ten svg { flex-basis: 20%; }
+  body.phone .race .bulbs.twelve svg { flex-basis: 16.66%; }
   body.phone .graph { flex: none; height: 11rem; }
   body.phone .final { grid-template-columns: 1fr; gap: .4rem; }
   body.phone .final div + div { border-left: 0; }
@@ -159,46 +159,48 @@ const $ = id => document.getElementById(id);
 const g = 9.8, TAU = Math.PI * 2;
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), lerp = (a, b, t) => a + (b - a) * t;
 const hp = P => P / 745.7, hpTxt = P => P < .5 ? "0 hp" : hp(P).toFixed(hp(P) < .1 ? 3 : 2) + " hp";   // 1 hp = 745.7 W
-const COL = ["#2a78d6", "#eb6834"];
 const fmt = (x, d = 0) => x.toFixed(d).replace(/\B(?=(\d{3})+(?!\d))/g, ",");
 
 /* =====================================================================
    PHYSICS SETTINGS — change these to change the demonstration
    ===================================================================== */
 const MODES = {
-  lift: { names: ["Marcus", "Dave"], m: 10, mLabel: "10 kg bucket", dist: 4, sin: 1, vmax: 1.0, acc: 2, ke: false,
-          start: [30, 40], bulbW: 10, bulbs: 10, wMax: 392, limit: "max" },
-  ramp: { names: ["Elena", "Priya"], m: 60, mLabel: "60 kg", dist: 10, sin: 0.3, vmax: 3.0, acc: 1.5, ke: true,
+  lift: { names: ["Marcus", "Dave"], colors: ["#2a78d6", "#eb6834"], tints: ["#dbe9fa", "#fce3d8"], m: 10, mLabel: "10 kg bucket", dist: 4, sin: 1, vmax: 1.0, acc: 2, stops: true, keD: 1,
+          start: [30, 40], bulbW: 10, bulbs: 12, wMax: 392, limit: "max" },
+  ramp: { names: ["Elena", "Priya"], colors: ["#0d9488", "#7c3aed"], tints: ["#d5f0ed", "#e9defd"], m: 60, mLabel: "60 kg", dist: 10, sin: 0.3, vmax: 3.0, acc: 1.5, stops: false, keD: 0,
           start: [20, 30], bulbW: 50, bulbs: 16, wMax: 2034, limit: "max" }
 };
 const newRunner = pct => ({ pct, s: 0, v: 0, t: 0, P: 0, PE: 0, KE: 0, W: 0, done: false, hist: [[0, 0]], phase: 0, extra: 0, ve: 0, tailPhase: 0 });
 const S = {};
 for (const k in MODES) S[k] = { run: false, started: false, r: MODES[k].start.map(newRunner) };
 
-/* One small time step. Lifting: P = mgv. Ramp: P = Fv with F = mg sin(theta) + ma,
-   so the total work comes out to exactly mgh + (1/2)mv^2. */
+/* One small time step. P = Fv with F = mg sin(theta) + ma (sin = 1 for the straight lift),
+   so the work so far is always mgh + (1/2)mv^2. The bucket brakes to rest exactly at the top
+   (stops: true), so its total work is exactly mgh. */
 function step(M, r, dt) {
   if (r.done) {                       // past the finish: walk to a stop on the landing (not counted)
     if (r.ve > 0) { const dv = r.dec * dt; r.ve = Math.max(0, r.ve - dv); r.extra += r.ve * dt; advance(r, r.ve, dt); }
     return;
   }
   const v0 = r.v, target = M.vmax * r.pct / 100;
-  r.v = v0 + clamp(target - v0, -M.acc * dt, M.acc * dt);
+  const left = M.dist - r.s, brake = M.stops && v0 > 0 && v0 * v0 / (2 * M.acc) >= left;
+  r.v = brake ? Math.max(0, v0 - v0 * v0 / (2 * left) * dt) : v0 + clamp(target - v0, -M.acc * dt, M.acc * dt);
   const a = (r.v - v0) / dt, vm = (r.v + v0) / 2;
   let h = dt;
-  if (r.s + vm * dt >= M.dist) { h = (M.dist - r.s) / vm; r.v = v0 + a * h; r.s = M.dist; r.done = true; }
+  if (brake && r.v === 0) { h = 2 * left / v0; r.s = M.dist; r.done = true; }
+  else if (r.s + vm * dt >= M.dist) { h = (M.dist - r.s) / vm; r.v = v0 + a * h; r.s = M.dist; r.done = true; }
   else r.s += vm * dt;
   r.t += h;
-  r.P = (M.m * g * M.sin + (M.ke ? M.m * a : 0)) * r.v;
+  r.P = M.m * (g * M.sin + a) * r.v;
   r.PE = M.m * g * M.sin * r.s;
-  r.KE = M.ke ? .5 * M.m * r.v * r.v : 0;
+  r.KE = .5 * M.m * r.v * r.v;
   r.W = r.PE + r.KE;
   advance(r, vm, h);
   const L = r.hist[r.hist.length - 1];
   if (r.t - L[0] > .04 || r.done) r.hist.push([r.t, r.P]);
   if (r.done) {
-    if (M.ke) { r.ve = r.v; r.dec = r.v * r.v / (2 * (.45 + .75 * r.v / 3)); }
-    r.P = 0; r.v = M.ke ? r.v : 0;
+    if (!M.stops) { r.ve = r.v; r.dec = r.v * r.v / (2 * (.45 + .75 * r.v / 3)); }
+    r.P = 0;
   }
 }
 const strideOf = v => lerp(.95, 1.75, clamp(v / 3, 0, 1));
@@ -222,7 +224,7 @@ const panels = [$("pa"), $("pb")].map((el, i) => {
    <div class="graph"><canvas role="img"></canvas></div>
    <div class="final" data-e="final"><div><span>Total work</span><b data-e="fW"></b></div><div><span>Time</span><b data-e="fT"></b></div><div><span>Average power</span><b data-e="fP"></b></div></div>`;
   const e = {}; el.querySelectorAll("[data-e]").forEach(n => e[n.dataset.e] = n);
-  e.slider = el.querySelector("input"); e.graph = el.querySelector("canvas"); e.hover = null;
+  e.card = el; e.slider = el.querySelector("input"); e.graph = el.querySelector("canvas"); e.hover = null;
   e.slider.addEventListener("input", () => { S[tab].r[i].pct = +e.slider.value; dirty = true; });
   e.graph.addEventListener("pointermove", ev => { const b = e.graph.getBoundingClientRect(); e.hover = (ev.clientX - b.left) / b.width; dirty = true; });
   e.graph.addEventListener("pointerleave", () => { e.hover = null; dirty = true; });
@@ -233,9 +235,10 @@ const put = (n, s) => { if (n._h !== s) { n.innerHTML = s; n._h = s; } };
 function setupPanels() {
   const M = MODES[tab];
   panels.forEach((e, i) => {
+    e.card.style.setProperty("--c", M.colors[i]); e.card.style.setProperty("--tint", M.tints[i]);
     put(e.name, M.names[i]); put(e.mass, M.mLabel);
     put(e.limit, "Speed (% of " + M.limit + ")");
-    put(e.bulbs, bulbSVG.repeat(M.bulbs)); e.bulbs.classList.toggle("ten", M.bulbs === 10);
+    put(e.bulbs, bulbSVG.repeat(M.bulbs)); e.bulbs.classList.toggle("twelve", M.bulbs === 12);
     e.slider.value = S[tab].r[i].pct;
     e.slider.setAttribute("aria-label", M.names[i] + ", speed percent");
   });
@@ -250,15 +253,12 @@ function drawPanels() {
     put(e.P, fmt(r.P)); put(e.hp, `(${hpTxt(r.P)})`); put(e.W, fmt(r.W));
     setBulbs(e.bulbs, r.P / M.bulbW);
     put(e.bcap, `${(r.P / M.bulbW).toFixed(1)} bulbs lit (each bulb = ${M.bulbW} W)`);
-    e.bPE.style.width = r.PE / M.wMax * 100 + "%"; e.bKE.style.width = r.KE / M.wMax * 100 + "%";
-    e.bKE.hidden = !M.ke;
-    put(e.split, M.ke
-      ? `<span><span class="key"></span>Gaining height: ${fmt(r.PE)} J</span><span><span class="key ke"></span>Kinetic: ${fmt(r.KE)} J</span>`
-      : `<span>Height gained: ${r.s.toFixed(2)} m of ${M.dist} m</span>`);
+    e.bPE.style.width = r.PE / M.wMax * 100 + "%"; e.bKE.hidden = r.KE < .05; e.bKE.style.width = r.KE / M.wMax * 100 + "%";
+    put(e.split, `<span><span class="key"></span>Gaining height: ${fmt(r.PE)} J</span><span><span class="key ke"></span>Kinetic: ${fmt(r.KE, M.keD)} J</span>`);
     e.final.classList.toggle("done", r.done);
     put(e.fW, r.done ? fmt(r.W) + " J" : "—"); put(e.fT, r.done ? r.t.toFixed(2) + " s" : "—");
     put(e.fP, r.done ? fmt(r.W / r.t, r.W / r.t < 100 ? 1 : 0) + ` W<small>(${hpTxt(r.W / r.t)})</small>` : "—<small>&nbsp;</small>");
-    drawGraph(e, r, M, COL[i], M.names[i]);
+    drawGraph(e, r, M, M.colors[i], M.names[i]);
   });
 }
 function message() {
@@ -465,7 +465,7 @@ function sceneLift(c) {
     const loops = Math.ceil(r.s * 1.5); c.strokeStyle = "#a8763e"; c.lineWidth = 3.5;
     for (let n = 0; n < Math.max(1, loops); n++) { c.beginPath(); c.ellipse(rope + 1, G - 4 - n * 3.4, 19 - (n % 2) * 3, 4.5, 0, 0, TAU); c.stroke(); }
     c.save(); if (i) { c.translate(bx * 2, 0); c.scale(-1, 1); c.translate(0, 0); } bucket(c, bx, by); c.restore();
-    puller(c, 180, G, u, rope, r.s, M.names[i], COL[i]);
+    puller(c, 180, G, u, rope, r.s, M.names[i], M.colors[i]);
     c.restore();
     text(c, M.names[i], i ? 580 : 180, G + 22, 17, { a: "center", w: 700, c: "#0f172a" });
   }
@@ -483,11 +483,11 @@ function sceneRamp(c) {
     rr(c, hx - 44, y0 - 1.5 * u - 13, 88, 26, 6, "#cbd5e1"); text(c, "h = 3 m", hx, y0 - 1.5 * u, 16, { a: "center", w: 600, c: "#0f172a" });
     c.save(); c.translate(x0 + base * .56, y0 - 3 * u * .56); c.rotate(-sl); text(c, "10 m", 0, 18, 16, { a: "center", w: 600, c: "#0f172a" }); c.restore();
     text(c, M.names[i], x0, y0 - 2.75 * u, 18, { w: 700, c: "#0f172a" });
-    c.fillStyle = COL[i]; c.beginPath(); c.arc(x0 - 14, y0 - 2.75 * u - 1, 7, 0, TAU); c.fill();
+    c.fillStyle = M.colors[i]; c.beginPath(); c.arc(x0 - 14, y0 - 2.75 * u - 1, 7, 0, TAU); c.fill();
     // finish flag line
     line(c, [[xe, top], [xe, top - 12]], "#16a34a", 4);
     const s = r.s, on = !r.done, px = on ? x0 + s * Math.cos(sl) * u : xe + r.extra * u, py = on ? y0 - s * .3 * u : top;
-    walker(c, px, py, u, on ? sl * clamp(s / .3, 0, 1) : 0, r.phase, r.done ? r.ve : r.v, M.names[i], COL[i]);
+    walker(c, px, py, u, on ? sl * clamp(s / .3, 0, 1) : 0, r.phase, r.done ? r.ve : r.v, M.names[i], M.colors[i]);
   }
 }
 
@@ -495,9 +495,10 @@ function sceneRamp(c) {
    Tabs, controls, main loop
    ===================================================================== */
 const HELP = {
-  lift: `<h2>Lifting a Bucket</h2><p>Each man raises a 10 kg bucket 4 m. The work to raise it is <i class="v">W</i> = <i class="v">mgh</i> = (10 kg)(9.8 m/s²)(4 m) = 392 J at any speed.</p>
-    <p>Instantaneous power is <i class="v">P</i> = <i class="v">Fv</i> = <i class="v">mgv</i>. Average power is the total work divided by the time.</p>
-    <p><b>What is left out:</b> the bucket’s kinetic energy (never more than 5 J), friction in the pulley, and the mass of the rope. The bucket starts and ends at rest.</p>`,
+  lift: `<h2>Lifting a Bucket</h2><p>Each man raises a 10 kg bucket 4 m. The bucket starts at rest and slows to a stop at the top, so its overall change in kinetic energy is zero. The total work is <i class="v">W</i> = <i class="v">mgh</i> = (10 kg)(9.8 m/s²)(4 m) = 392 J at any speed.</p>
+    <p>During the lift, the work done so far is <i class="v">mgh</i> + ½<i class="v">mv</i>². The kinetic part is small, never more than 5 J.</p>
+    <p>Instantaneous power is <i class="v">P</i> = <i class="v">Fv</i>, where <i class="v">F</i> = <i class="v">mg</i> + <i class="v">ma</i>. Power is higher while the bucket speeds up and lower while it slows down. Average power is the total work divided by the time.</p>
+    <p><b>What is left out:</b> friction in the pulley, the mass of the rope, and the energy the man’s body turns into heat.</p>`,
   ramp: `<h2>Walking Up a Ramp</h2><p>Each woman has a mass of 60 kg and climbs a ramp 10 m long and 3 m high. Her top speed is 3 m/s.</p>
     <p>Her total work has two parts: <i class="v">W</i> = <i class="v">mgh</i> + ½<i class="v">mv</i>². The first part is always 1,764 J at the top. The second depends on how fast she is moving when she gets there.</p>
     <p>Instantaneous power is <i class="v">P</i> = <i class="v">Fv</i>, where <i class="v">F</i> = <i class="v">mg</i> sin <i class="v">θ</i> + <i class="v">ma</i>. That is why her power jumps while she speeds up and dips while she slows down.</p>
