@@ -220,9 +220,70 @@
             .lg\:col-span-6 { grid-column: span 6 / span 6; }
             .lg\:col-span-8 { grid-column: span 8 / span 8; }
         }
+
+        /* ================= Screen sizes =================
+           Laptops: the page is exactly as designed (100%).
+           Large screens (SmartBoard, 4K): the whole page is scaled up to fit, centered (never below 100%).
+           Phones (under 760px wide, or short landscape): rearranged instead of shrunk. */
+        html { scrollbar-color: #5a6575 #1a2029; }
+        ::-webkit-scrollbar { width: 12px; height: 12px; background: #1a2029; }
+        ::-webkit-scrollbar-thumb { background: #5a6575; border-radius: 6px; border: 3px solid #1a2029; }
+        ::-webkit-scrollbar-corner { background: #1a2029; }
+        button, input, summary { touch-action: manipulation; }
+
+        html.scaled body { height: var(--vh, 100vh); min-height: 0; overflow: hidden; }
+        html.scaled #appScaler { position: absolute; transform-origin: 0 0; }
+
+        /* ---------- Phones ---------- */
+        #phoneApp { display: none; }
+        html.phone body { height: var(--vh, 100vh); min-height: 0; overflow: hidden; }
+        html.phone #appScaler { display: none; }
+        html.phone #phoneApp { display: flex; flex-direction: column; height: var(--vh, 100vh); }
+        #phHeader { flex: none; padding: 8px 12px 0; }
+        html.phone #phHeader > header { margin: 0; }
+        /* the two track animations, centered in the space the menus leave */
+        #phStage { flex: 1 0 auto; display: flex; align-items: center; justify-content: center; padding: 8px 12px; min-width: 0; }
+        html.phone #phStage > main { margin: 0; gap: 8px; width: 100%; }
+        html.phone #phStage .glass-panel { padding: 4px; }
+        html.phone .track-box { height: auto; aspect-ratio: 2.95; }
+        /* folding sections; scroll inside with dark scroll bars when they don't fit */
+        #phDrawer { flex: 0 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 0 12px 8px; display: flex; flex-direction: column; gap: 8px; }
+        details.ph-fold { flex: none; background: rgba(255, 255, 255, 0.94); border: 1px solid var(--slate-200); border-radius: .75rem; }
+        details.ph-fold > summary { min-height: 48px; display: flex; align-items: center; justify-content: space-between; padding: 0 14px; font-size: 14px; font-weight: 700; letter-spacing: .05em; color: var(--slate-700); cursor: pointer; list-style: none; }
+        details.ph-fold > summary::-webkit-details-marker { display: none; }
+        details.ph-fold > summary::after { content: '\25BE'; color: var(--slate-400); transition: transform .15s; }
+        details.ph-fold[open] > summary::after { transform: rotate(180deg); }
+        .ph-body { padding: 0 8px 8px; }
+        html.phone .ph-body > section, html.phone .ph-body > div { margin: 0; }
+        html.phone .ph-body > section { grid-template-columns: minmax(0, 1fr) !important; gap: 8px; }
+        html.phone .ph-body > section > * { grid-column: auto !important; }
+        html.phone .ph-body .glass-panel { box-shadow: none; }
+        html.phone .ph-body .justify-between { flex-wrap: wrap; row-gap: 2px; }
+        html.phone .ph-body .grid-cols-5 { grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); }
+        html.phone .ph-body .grid-cols-5 > div { padding-left: 2px; padding-right: 2px; }
+        /* essential controls, always visible */
+        #phBar { flex: none; padding: 8px 12px max(8px, env(safe-area-inset-bottom)); background: rgba(255, 255, 255, 0.94); border-top: 1px solid var(--slate-200); }
+        /* finger-sized targets (44px+) */
+        html.phone #phBar button { min-height: 44px; }
+        html.phone .btn-speed { min-height: 44px; min-width: 52px; }
+        html.phone .ph-body label.cursor-pointer { min-height: 44px; }
+        html.phone .ph-body input[type=checkbox] { width: 22px; height: 22px; }
+        html.phone input[type=range] { height: 44px; }
+        html.phone input[type=range]::-webkit-slider-thumb { width: 28px; height: 28px; margin-top: -11px; }
+        html.phone input[type=range]::-moz-range-thumb { width: 28px; height: 28px; }
+        html.phone #tabHistory, html.phone #tabEuler { min-height: 44px; }
+
+        /* short landscape phones: tracks on the left, menus in a column on the right */
+        html.phone.land #phoneApp { display: grid; grid-template-columns: minmax(0, 1fr) minmax(250px, 37%); grid-template-rows: auto auto minmax(0, 1fr); grid-template-areas: "stage head" "stage bar" "stage drawer"; }
+        html.phone.land #phStage { grid-area: stage; container-type: size; padding: 8px 4px 8px 12px; min-height: 0; }
+        html.phone.land #phStage > main { width: min(100cqw, calc((100cqh - 34px) * 1.475 + 10px)); }
+        html.phone.land #phHeader { grid-area: head; padding: 8px 12px 0 4px; }
+        html.phone.land #phBar { grid-area: bar; border-top: 0; background: transparent; padding: 8px 12px 8px 4px; }
+        html.phone.land #phDrawer { grid-area: drawer; padding: 0 12px 8px 4px; }
     </style>
 </head>
-<body class="min-h-screen flex flex-col p-2 md:p-3 select-none">
+<body class="min-h-screen select-none">
+<div id="appScaler" class="flex flex-col p-2 md:p-3">
 
     <!-- Header (Tightened padding to save vertical space) -->
     <header class="max-w-7xl w-full mx-auto mb-2">
@@ -241,14 +302,14 @@
         
         <!-- LEFT: Circular Loop Canvas Card -->
         <div class="glass-panel rounded-xl p-2 flex flex-col relative overflow-hidden border-t-4 border-t-blue-600">
-            <div class="relative w-full h-44 sm:h-48 md:h-52 bg-gradient-to-b from-sky-50/60 via-white to-slate-50 rounded-lg border border-slate-200 overflow-hidden shadow-inner">
+            <div class="track-box relative w-full h-44 sm:h-48 md:h-52 bg-gradient-to-b from-sky-50/60 via-white to-slate-50 rounded-lg border border-slate-200 overflow-hidden shadow-inner">
                 <canvas id="canvasCircular" class="w-full h-full block"></canvas>
             </div>
         </div>
 
         <!-- RIGHT: Euler Spiral Clothoid Loop Canvas Card -->
         <div class="glass-panel rounded-xl p-2 flex flex-col relative overflow-hidden border-t-4 border-t-emerald-600">
-            <div class="relative w-full h-44 sm:h-48 md:h-52 bg-gradient-to-b from-emerald-50/40 via-white to-slate-50 rounded-lg border border-slate-200 overflow-hidden shadow-inner">
+            <div class="track-box relative w-full h-44 sm:h-48 md:h-52 bg-gradient-to-b from-emerald-50/40 via-white to-slate-50 rounded-lg border border-slate-200 overflow-hidden shadow-inner">
                 <canvas id="canvasClothoid" class="w-full h-full block"></canvas>
             </div>
         </div>
@@ -447,6 +508,20 @@
             </div>
         </div>
     </footer>
+</div>
+
+    <!-- Phones only: the same panels, rearranged by the script below -->
+    <div id="phoneApp">
+        <div id="phHeader"></div>
+        <div id="phStage"></div>
+        <div id="phDrawer">
+            <details class="ph-fold" id="fMore"><summary>More controls</summary><div class="ph-body" id="fMoreBody"></div></details>
+            <details class="ph-fold" id="fTele"><summary>Telemetry</summary><div class="ph-body" id="fTeleBody"></div></details>
+            <details class="ph-fold" id="fGraph"><summary>G-force graph</summary><div class="ph-body" id="fGraphBody"></div></details>
+            <details class="ph-fold" id="fInfo"><summary>History and Euler Spiral</summary><div class="ph-body" id="fInfoBody"></div></details>
+        </div>
+        <div id="phBar"></div>
+    </div>
 
     <script>
         // ============================================================================
@@ -1251,10 +1326,10 @@
         // ============================================================================
         // LIVE G-FORCE GRAPH
         // ============================================================================
-        function drawGForceGraph() {
+        function drawGForceGraph(dims) {
             const ctx = ctxGraph;
-            const w = canvasGraph.width;
-            const h = canvasGraph.height;
+            const w = dims.width;
+            const h = dims.height;
             ctx.clearRect(0, 0, w, h);
 
             const padLeft = 52;
@@ -1423,9 +1498,9 @@
                 advanceSimulation(dt);
             }
 
-            drawTrackScene(ctxCirc, canvasCirc, state.circularTrack, state.carCirc, false);
-            drawTrackScene(ctxCloth, canvasCloth, state.clothoidTrack, state.carCloth, true);
-            drawGForceGraph();
+            drawTrackScene(ctxCirc, prepCanvas(canvasCirc, ctxCirc, REF_TRACK_W), state.circularTrack, state.carCirc, false);
+            drawTrackScene(ctxCloth, prepCanvas(canvasCloth, ctxCloth, REF_TRACK_W), state.clothoidTrack, state.carCloth, true);
+            drawGForceGraph(prepCanvas(canvasGraph, ctxGraph, REF_GRAPH_W));
 
             requestAnimationFrame(animate);
         }
@@ -1490,9 +1565,6 @@
             state.showNormalForce = e.target.checked;
         });
 
-        window.addEventListener('resize', () => {
-            resizeCanvases();
-        });
 
         // Tab Switching Logic
         const tabHistory = document.getElementById('tabHistory');
@@ -1523,8 +1595,138 @@
         tabHistory.addEventListener('click', () => switchTab('history'));
         tabEuler.addEventListener('click', () => switchTab('euler'));
 
+        // ============================================================================
+        // SCREEN-SIZE LAYOUT
+        // ============================================================================
+        // Large screens: the page keeps its laptop layout (design width 1304px) and is scaled up
+        // to fit the window, centered. It is never scaled below 100%, so laptops look exactly as before.
+        // Phones (under 760px wide, or short landscape): the panels are rearranged instead of shrunk.
+        const DESIGN_W = 1304;
+        const REF_TRACK_W = 614;   // track canvas width (CSS px) in the design layout
+        const REF_GRAPH_W = 815;   // G-force graph canvas width (CSS px) in the design layout
+        let uiScale = 1;           // how much the whole page is scaled up on large screens
+        let phoneMode = false;
+        const appScaler = document.getElementById('appScaler');
+
+        // Drawing units: the canvas code works in pixels of its backing store. On laptops and
+        // large screens one drawing unit = (page scale) backing pixels, so everything is drawn
+        // exactly as before at 100% and scales with the page above that, at full sharpness.
+        // On phones the drawing is sized as in the design layout, so it keeps its proportions.
+        function prepCanvas(cvs, ctx, refW) {
+            let k = uiScale;
+            if (phoneMode) k = cvs.width > 0 ? cvs.width / refW : 1;
+            ctx.setTransform(k, 0, 0, k, 0, 0);
+            return { width: cvs.width / k, height: cvs.height / k };
+        }
+
+        // Panels that move into the phone layout, each with a marker for its home position
+        const btnRow = document.getElementById('btnStart').parentElement;
+        const footerEl = appScaler.querySelector('footer');
+        const movers = {
+            header: appScaler.querySelector('header'),
+            main: appScaler.querySelector('main'),
+            controls: appScaler.querySelectorAll('section')[0],
+            telemetry: appScaler.querySelectorAll('section')[1],
+            graph: footerEl.children[0],
+            info: footerEl.children[1],
+            btnRow
+        };
+        const homes = new Map();
+        Object.values(movers).forEach((el) => {
+            const marker = document.createComment(' home ');
+            el.parentNode.insertBefore(marker, el);
+            homes.set(el, marker);
+        });
+        const fold = (id) => document.getElementById(id);
+
+        function enterPhone() {
+            fold('phHeader').append(movers.header);
+            fold('phStage').append(movers.main);
+            fold('phBar').append(movers.btnRow);
+            fold('fMoreBody').append(movers.controls);
+            fold('fTeleBody').append(movers.telemetry);
+            fold('fGraphBody').append(movers.graph);
+            fold('fInfoBody').append(movers.info);
+            fold('fMore').open = false;
+            fold('fTele').open = true;
+            fold('fGraph').open = false;
+            fold('fInfo').open = false;
+        }
+        function leavePhone() {
+            homes.forEach((marker, el) => marker.parentNode.insertBefore(el, marker.nextSibling));
+        }
+
+        // Page height at the design width, using the taller of the History / Euler Spiral tabs
+        function designHeight() {
+            const hc = contentHistory.className, ec = contentEuler.className;
+            const show = (a, b) => {
+                a.classList.remove('hidden'); a.classList.add('flex');
+                b.classList.add('hidden'); b.classList.remove('flex');
+                return appScaler.offsetHeight;
+            };
+            const h = Math.max(show(contentHistory, contentEuler), show(contentEuler, contentHistory));
+            contentHistory.className = hc; contentEuler.className = ec;
+            return h;
+        }
+
+        function layoutApp() {
+            const de = document.documentElement;
+            const W = window.innerWidth, H = window.innerHeight;
+            const phone = W < 760 || (H < 500 && W > H);
+            const land = phone && W > H;
+            de.classList.toggle('phone', phone);
+            de.classList.toggle('land', land);
+            if (phone !== phoneMode) { phoneMode = phone; phone ? enterPhone() : leavePhone(); }
+            de.style.setProperty('--vh', H + 'px');
+
+            // measure the page at its design width, unscaled
+            de.classList.remove('scaled');
+            appScaler.style.transform = '';
+            appScaler.style.left = appScaler.style.top = '';
+            let s = 1;
+            if (!phone) {
+                appScaler.style.width = DESIGN_W + 'px';
+                const DH = designHeight();
+                s = Math.max(1, Math.min(W / DESIGN_W, H / DH));
+                if (s < 1.002) s = 1;
+                if (s > 1) {
+                    de.classList.add('scaled');
+                    appScaler.style.left = (W - DESIGN_W * s) / 2 + 'px';
+                    appScaler.style.top = Math.max(0, (H - DH * s) / 2) + 'px';
+                    appScaler.style.transform = `scale(${s})`;
+                } else {
+                    appScaler.style.width = '';
+                }
+            } else {
+                appScaler.style.width = '';
+            }
+            uiScale = s;
+            resizeCanvases();   // backing stores follow the new size, page scale and pixel ratio
+        }
+
+        let layoutPending = false;
+        function requestLayout() {
+            if (layoutPending) return;
+            layoutPending = true;
+            requestAnimationFrame(() => { layoutPending = false; layoutApp(); });
+        }
+        window.addEventListener('resize', requestLayout);
+        window.addEventListener('orientationchange', requestLayout);
+        (function watchPixelRatio() {
+            if (!window.matchMedia) return;
+            const mq = matchMedia(`(resolution: ${window.devicePixelRatio || 1}dppx)`);
+            const onChange = () => { requestLayout(); watchPixelRatio(); };
+            if (mq.addEventListener) mq.addEventListener('change', onChange, { once: true });
+        })();
+        if (document.fonts && document.fonts.ready) document.fonts.ready.then(requestLayout);
+        // canvases whose box changes size (a section unfolding, rotation) get new backing stores
+        if (window.ResizeObserver) {
+            const ro = new ResizeObserver(() => resizeCanvases());
+            [canvasCirc, canvasCloth, canvasGraph].forEach((c) => ro.observe(c.parentElement));
+        }
+
         window.onload = function () {
-            resizeCanvases();
+            layoutApp();
             rebuildTracks();
             updateTelemetryUI();
             requestAnimationFrame(animate);
