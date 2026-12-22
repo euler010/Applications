@@ -1,0 +1,644 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Work and Power</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; }
+  /* 1rem = 16px on a 1600 x 850 screen; script rescales it so the layout fills any screen */
+  html { font-size: 16px; }
+  html, body { margin: 0; height: 100%; }
+  body { display: flex; flex-direction: column; background: #e9edf2; color: #1f2937;
+    font-family: Inter, system-ui, sans-serif; font-variant-numeric: tabular-nums; overflow: auto; }
+  button, input, select { font: inherit; color: inherit; }
+  button { cursor: pointer; }
+  :focus-visible { outline: .19rem solid #2563eb; outline-offset: .12rem; }
+  [hidden] { display: none !important; }
+
+  header { display: flex; align-items: center; padding: .56rem 1.05rem; background: #1e293b; color: #fff; flex: none; }
+  header h1 { font-size: 1.12rem; margin: 0 3rem 0 0; font-weight: 600; letter-spacing: .02em; white-space: nowrap; }
+  .tabs { display: flex; gap: .45rem; }
+  .tab, .reset, .info { font-size: 1rem; border: 0; border-radius: .5em; padding: .45em 1.1em; white-space: nowrap; }
+  .tab { background: #334155; color: #cbd5e1; }
+  .tab:hover { background: #475569; }
+  .tab[aria-selected=true] { background: #f8fafc; color: #0f172a; font-weight: 600; }
+  .reset { margin-left: 3rem; background: #dc2626; color: #fff; font-weight: 600; }
+  .reset:hover { background: #b91c1c; }
+  .info { margin-left: auto; background: none; border: .1rem solid #94a3b8; color: #fff; }
+  .info:hover { background: #334155; }
+  header :focus-visible { outline-color: #93c5fd; }
+
+  main { flex: 1; min-height: 0; padding: 1rem 1.2rem; }
+  .card { background: #fff; border: .12rem solid #94a3b8; border-radius: .75rem; }
+
+  /* ---------- tabs 1 and 2 ---------- */
+  .race { height: 100%; display: grid; gap: 1rem; grid-template-columns: 24.5rem minmax(0,1fr) 24.5rem; grid-template-areas: "a mid b"; }
+  .person.a { grid-area: a; --c: #2a78d6; --tint: #dbe9fa; }
+  .person.b { grid-area: b; --c: #eb6834; --tint: #fce3d8; }
+  .mid { grid-area: mid; display: flex; flex-direction: column; gap: .75rem; min-height: 0; min-width: 0; }
+  .scene { flex: 1; min-height: 0; position: relative; overflow: hidden; }
+  .scene canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .controls { display: flex; gap: 1rem; align-items: center; justify-content: center; flex-wrap: wrap; }
+  .go { background: #15803d; color: #fff; border: 0; border-radius: .5rem; font-weight: 600; font-size: 1.15rem; padding: .55rem 1.6rem; min-width: 9.5rem; }
+  .go:hover { background: #166534; }
+  .seg { display: flex; align-items: center; gap: .5rem; color: #475569; }
+  .seg div { display: flex; border: .1rem solid #94a3b8; border-radius: .5rem; overflow: hidden; background: #fff; }
+  .seg button { border: 0; background: none; padding: .45rem .85rem; }
+  .seg button + button { border-left: .1rem solid #cbd5e1; }
+  .seg button[aria-pressed=true] { background: #334155; color: #fff; font-weight: 600; }
+  .msg { min-height: 5rem; padding: .7rem 1.1rem; display: flex; align-items: center; justify-content: center; text-align: center; line-height: 1.4; font-size: 1.05rem; color: #334155; }
+  .msg.done { background: #f0fdf4; border-color: #16a34a; color: #14532d; }
+
+  .person { padding: .85rem 1.1rem; display: flex; flex-direction: column; gap: .6rem; min-height: 0; border-top: .4rem solid var(--c); }
+  .who { display: flex; justify-content: space-between; align-items: baseline; }
+  .who b { font-size: 1.3rem; } .who span { color: #475569; }
+  .spd { display: flex; justify-content: space-between; color: #334155; }
+  .spd b { color: #0f172a; }
+  input[type=range] { width: 100%; height: 1.8rem; margin: 0; accent-color: var(--c); cursor: pointer; touch-action: pan-y; }
+  .ends { display: flex; justify-content: space-between; font-size: .85rem; color: #475569; margin-top: -.25rem; }
+  .big { display: flex; justify-content: space-between; align-items: baseline; gap: .5rem; }
+  .big .lab { font-weight: 600; color: #334155; }
+  .big .val { font-size: 1.9rem; font-weight: 700; color: #0f172a; white-space: nowrap; }
+  .big .val small { font-size: 1.1rem; font-weight: 600; }
+  .bulbs { display: flex; justify-content: space-between; height: 2.1rem; }
+  .bulbs svg { height: 100%; flex: 1 1 0; min-width: 0; overflow: visible; }
+  .bulbs .halo { fill: #fde047; opacity: calc(var(--on) * .45); }
+  .bulbs .glass { fill: #e2e8f0; stroke: #64748b; stroke-width: 1.2; }
+  .bulbs .lit { fill: #facc15; stroke: #a16207; stroke-width: 1.2; opacity: var(--on); }
+  .bulbs .base { fill: #64748b; }
+  .cap { font-size: .88rem; color: #475569; }
+  .bar { height: .85rem; background: #eef2f6; border-radius: .25rem; display: flex; gap: 2px; overflow: hidden; }
+  .bar i { display: block; height: 100%; width: 0; background: var(--c); }
+  .bar i.ke { background: repeating-linear-gradient(45deg, #334155 0 3px, #94a3b8 3px 6px); }
+  .key { display: inline-block; width: .75em; height: .75em; border-radius: .15em; background: var(--c); margin-right: .3em; }
+  .key.ke { background: repeating-linear-gradient(45deg, #334155 0 3px, #94a3b8 3px 6px); }
+  .split { display: flex; justify-content: space-between; }
+  .graph { flex: 1; min-height: 9rem; position: relative; }
+  .graph canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .final { display: grid; grid-template-columns: 1fr 1fr 1.25fr; border-radius: .5rem; background: #f1f5f9; text-align: center; padding: .5rem .2rem; }
+  .final div + div { border-left: .1rem solid #cbd5e1; }
+  .final span { display: block; font-size: .85rem; color: #475569; }
+  .final b { font-size: 1.2rem; }
+  .final.done { background: var(--tint); }
+  .final.done div + div { border-color: #94a3b8; }
+
+  /* ---------- tab 3 ---------- */
+  .mine { height: 100%; display: grid; gap: 1rem; grid-template-columns: 27rem minmax(0,1fr) 27rem; }
+  .mine .card { padding: 1.1rem 1.3rem; min-height: 0; }
+  .mine h2 { margin: 0 0 .9rem; font-size: 1.25rem; }
+  .field { margin-bottom: 1.15rem; }
+  .field label, .field .lbl { display: block; font-weight: 600; margin-bottom: .35rem; }
+  .row { display: flex; gap: .6rem; align-items: center; flex-wrap: wrap; }
+  .field input, .field select { border: .1rem solid #64748b; border-radius: .45rem; padding: .5rem .65rem; background: #fff; font-size: 1.1rem; }
+  .field input { width: 7rem; }
+  .field input.wide { width: 100%; }
+  .btn { border: .1rem solid #475569; background: #fff; border-radius: .5rem; padding: .5rem 1rem; font-weight: 600; color: #334155; }
+  .btn:hover { background: #f1f5f9; }
+  .btn:disabled { opacity: .5; cursor: default; }
+  .btn.dark { background: #334155; color: #fff; }
+  .btn.dark:hover:enabled { background: #1e293b; }
+  .res { display: flex; flex-direction: column; gap: .9rem; }
+  .res .eq { font-size: 1.2rem; line-height: 1.7; }
+  .res .hero { font-size: 3.4rem; font-weight: 700; line-height: 1.1; }
+  .res .hero small { font-size: 1.5rem; }
+  .res .bulbs { height: 3rem; }
+  .stairs { flex: 1; min-height: 11rem; position: relative; }
+  .stairs canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .runs { overflow: auto; }
+  .runs table { width: 100%; border-collapse: collapse; }
+  .runs th { text-align: left; font-size: .9rem; color: #475569; font-weight: 600; padding: .3rem .3rem; border-bottom: .1rem solid #94a3b8; }
+  .runs td { padding: .5rem .3rem .15rem; }
+  .runs .n { text-align: right; }
+  .runs .barcell { padding: 0 .3rem .5rem; border-bottom: .06rem solid #e2e8f0; }
+  .runs .barcell i { display: block; height: .7rem; background: #2a78d6; border-radius: 0 .25rem .25rem 0; }
+  .runs .x { border: 0; background: none; padding: .1rem .5rem; color: #475569; font-size: 1.1rem; }
+
+  dialog { border: .12rem solid #94a3b8; border-radius: .75rem; padding: 1.4rem 1.6rem; max-width: min(42rem, 92vw); line-height: 1.5; font-size: 1.05rem; color: #1f2937; }
+  dialog::backdrop { background: rgba(15,23,42,.4); }
+  dialog h2 { margin: 0 0 .7rem; font-size: 1.3rem; } dialog p { margin: 0 0 .8rem; }
+  i.v { font-style: italic; font-family: inherit; }
+
+  /* ---------- phones and narrow windows ---------- */
+  body.phone header { flex-wrap: wrap; gap: .5rem; padding: .5rem .6rem; }
+  body.phone header h1 { margin: 0; }
+  body.phone .tabs { order: 3; width: 100%; }
+  body.phone .tab { flex: 1; padding: .7em .3em; font-size: .92rem; }
+  body.phone .reset { margin-left: auto; } body.phone .info { margin-left: 0; }
+  body.phone main { padding: .6rem; flex: none; }
+  body.phone .race { height: auto; gap: .6rem; grid-template-columns: minmax(0,1fr) minmax(0,1fr); grid-template-areas: "mid mid" "a b"; }
+  body.phone .scene { flex: none; aspect-ratio: 760/600; }
+  body.phone .person { padding: .6rem; }
+  body.phone .who { flex-direction: column; }
+  body.phone .spd { flex-direction: column; }
+  body.phone .big { flex-direction: column; gap: 0; }
+  body.phone .split { flex-direction: column; min-height: 2.7em; }
+  body.phone .bulbs { flex-wrap: wrap; height: auto; gap: .2rem 0; }
+  body.phone .bulbs svg { flex: 0 0 12.5%; height: 1.6rem; }
+  body.phone .race .bulbs.ten svg { flex-basis: 20%; }
+  body.phone .graph { flex: none; height: 11rem; }
+  body.phone .final { grid-template-columns: 1fr; gap: .4rem; }
+  body.phone .final div + div { border-left: 0; }
+  body.phone .mine { height: auto; grid-template-columns: minmax(0,1fr); }
+  body.phone .stairs { flex: none; height: 13rem; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Work and Power</h1>
+  <div class="tabs" role="tablist">
+    <button class="tab" role="tab" data-t="lift">Lifting a Bucket</button>
+    <button class="tab" role="tab" data-t="ramp">Walking Up a Ramp</button>
+    <button class="tab" role="tab" data-t="mine">Your Power</button>
+  </div>
+  <button class="reset" id="reset">Reset</button>
+  <button class="info" id="info">How it works</button>
+</header>
+<main>
+  <section class="race" id="race">
+    <div class="card person a" id="pa"></div>
+    <div class="mid">
+      <div class="card scene"><canvas id="scene" role="img"></canvas></div>
+      <div class="controls">
+        <button class="go" id="go">Start</button>
+        <div class="seg" role="group" aria-label="Playback speed"><span>Playback</span><div id="rates">
+          <button data-r="1">1×</button><button data-r="2">2×</button><button data-r="4">4×</button></div></div>
+      </div>
+      <div class="card msg" id="msg" aria-live="polite"></div>
+    </div>
+    <div class="card person b" id="pb"></div>
+  </section>
+
+  <section class="mine" id="mine" hidden>
+    <div class="card">
+      <h2>Climb some stairs</h2>
+      <div class="field"><label for="mName">Name or label for this run (optional)</label><input class="wide" id="mName" maxlength="24" placeholder="e.g. Walking"></div>
+      <div class="field"><label for="mMass">Mass</label><div class="row"><input id="mMass" type="number" min="0" step="any" inputmode="decimal">
+        <select id="mUnit" aria-label="Mass unit"><option value="1">kg</option><option value="0.45359237">lb</option></select></div></div>
+      <div class="field"><label for="mHow">Height of the stairs</label>
+        <div class="row" style="margin-bottom:.5rem"><select id="mHow"><option value="steps">Count the steps</option><option value="total">Enter the total height</option></select></div>
+        <div class="row" id="hSteps"><input id="mN" type="number" min="0" step="1" inputmode="numeric" aria-label="Number of steps" placeholder="steps"> steps × <input id="mRise" type="number" min="0" step="any" inputmode="decimal" aria-label="Height of one step in centimeters" placeholder="height"> cm</div>
+        <div class="row" id="hTotal" hidden><input id="mH" type="number" min="0" step="any" inputmode="decimal" aria-label="Total height in meters"> m</div></div>
+      <div class="field"><label for="mT">Time to climb</label><div class="row"><input id="mT" type="number" min="0" step="any" inputmode="decimal"> s
+        <button class="btn" id="watch">Start stopwatch</button></div></div>
+      <button class="btn dark" id="save" disabled>Save this run</button>
+    </div>
+    <div class="card res">
+      <h2 style="margin:0">Your average power</h2>
+      <div><div class="hero" id="oP">—</div><div class="cap" id="oHp" style="font-size:1.1rem">Enter a mass, a height and a time.</div></div>
+      <div class="bulbs" id="oBulbs"></div>
+      <div class="cap" id="oCap">Each bulb = 100 W</div>
+      <div class="eq" id="oEq"></div>
+      <div class="stairs"><canvas id="stairs" role="img" aria-label="A person climbing a staircase of vertical height h"></canvas></div>
+    </div>
+    <div class="card runs">
+      <h2>Compare runs</h2>
+      <p class="cap" id="noRuns">Save a slow climb, then a fast one. The work should match, but will the power?</p>
+      <table id="tbl" hidden><thead><tr><th>Run</th><th class="n">Work</th><th class="n">Time</th><th class="n">Avg. power</th><th></th></tr></thead><tbody id="rows"></tbody></table>
+    </div>
+  </section>
+</main>
+<dialog id="dlg"><div id="dlgBody"></div><button class="btn dark" id="dlgX">Close</button></dialog>
+
+<script>
+(() => {
+"use strict";
+const $ = id => document.getElementById(id);
+const g = 9.8, TAU = Math.PI * 2;
+const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), lerp = (a, b, t) => a + (b - a) * t;
+const COL = ["#2a78d6", "#eb6834"];
+const fmt = (x, d = 0) => x.toFixed(d).replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+
+/* =====================================================================
+   PHYSICS SETTINGS — change these to change the demonstration
+   ===================================================================== */
+const MODES = {
+  lift: { names: ["Marcus", "Dave"], m: 10, mLabel: "10 kg bucket", dist: 4, sin: 1, vmax: 1.0, acc: 2, ke: false,
+          start: [50, 100], bulbW: 10, bulbs: 10, pMax: 120, wMax: 392, limit: "max" },
+  ramp: { names: ["Elena", "Priya"], m: 60, mLabel: "60 kg", dist: 10, sin: 0.3, vmax: 3.0, acc: 1.5, ke: true,
+          start: [10, 10], bulbW: 50, bulbs: 16, pMax: 900, wMax: 2034, limit: "max" }
+};
+const newRunner = pct => ({ pct, s: 0, v: 0, t: 0, P: 0, PE: 0, KE: 0, W: 0, done: false, hist: [[0, 0]], phase: 0, extra: 0, ve: 0, tailPhase: 0 });
+const S = {};
+for (const k in MODES) S[k] = { run: false, started: false, r: MODES[k].start.map(newRunner) };
+
+/* One small time step. Lifting: P = mgv. Ramp: P = Fv with F = mg sin(theta) + ma,
+   so the total work comes out to exactly mgh + (1/2)mv^2. */
+function step(M, r, dt) {
+  if (r.done) {                       // past the finish: walk to a stop on the landing (not counted)
+    if (r.ve > 0) { const dv = r.dec * dt; r.ve = Math.max(0, r.ve - dv); r.extra += r.ve * dt; advance(r, r.ve, dt); }
+    return;
+  }
+  const v0 = r.v, target = M.vmax * r.pct / 100;
+  r.v = v0 + clamp(target - v0, -M.acc * dt, M.acc * dt);
+  const a = (r.v - v0) / dt, vm = (r.v + v0) / 2;
+  let h = dt;
+  if (r.s + vm * dt >= M.dist) { h = (M.dist - r.s) / vm; r.v = v0 + a * h; r.s = M.dist; r.done = true; }
+  else r.s += vm * dt;
+  r.t += h;
+  r.P = (M.m * g * M.sin + (M.ke ? M.m * a : 0)) * r.v;
+  r.PE = M.m * g * M.sin * r.s;
+  r.KE = M.ke ? .5 * M.m * r.v * r.v : 0;
+  r.W = r.PE + r.KE;
+  advance(r, vm, h);
+  const L = r.hist[r.hist.length - 1];
+  if (r.t - L[0] > .04 || r.done) r.hist.push([r.t, r.P]);
+  if (r.done) {
+    if (M.ke) { r.ve = r.v; r.dec = r.v * r.v / (2 * (.45 + .75 * r.v / 3)); }
+    r.P = 0; r.v = M.ke ? r.v : 0;
+  }
+}
+const strideOf = v => lerp(.95, 1.75, clamp(v / 3, 0, 1));
+function advance(r, v, dt) { r.phase = (r.phase + v * dt / strideOf(v)) % 1; }
+
+/* =====================================================================
+   Person panels
+   ===================================================================== */
+const bulbSVG = '<svg viewBox="0 0 24 34" aria-hidden="true"><circle class="halo" cx="12" cy="12" r="15"/><path class="glass" d="M12 2a9 9 0 0 0-5 16.5c1 .8 1.5 2 1.5 3.500h7c0-1.500.5-2.700 1.500-3.500A9 9 0 0 0 12 2z"/><path class="lit" d="M12 2a9 9 0 0 0-5 16.500c1 .8 1.500 2 1.500 3.500h7c0-1.500.5-2.700 1.500-3.500A9 9 0 0 0 12 2z"/><path class="base" d="M8.500 23.500h7v5.500l-2 2.500h-3l-2-2.500z"/></svg>';
+function setBulbs(el, x) { [...el.children].forEach((b, i) => b.style.setProperty("--on", clamp(x - i, 0, 1).toFixed(3))); }
+const panels = [$("pa"), $("pb")].map((el, i) => {
+  el.innerHTML = `
+   <div class="who"><b data-e="name"></b><span data-e="mass"></span></div>
+   <div><label class="spd" for="sl${i}"><span data-e="limit"></span><b data-e="pct"></b></label>
+     <input type="range" id="sl${i}" min="10" max="100" step="1"><div class="ends" aria-hidden="true"><span>10%</span><span>100%</span></div></div>
+   <div><div class="big"><span class="lab">Instantaneous power</span><span class="val"><span data-e="P"></span> <small>W</small></span></div>
+     <div class="bulbs" data-e="bulbs"></div><div class="cap" data-e="bcap"></div></div>
+   <div><div class="big"><span class="lab">Total work done</span><span class="val"><span data-e="W"></span> <small>J</small></span></div>
+     <div class="bar"><i data-e="bPE"></i><i class="ke" data-e="bKE"></i></div>
+     <div class="cap split" data-e="split"></div></div>
+   <div class="graph"><canvas role="img"></canvas></div>
+   <div class="final" data-e="final"><div><span>Total work</span><b data-e="fW"></b></div><div><span>Time</span><b data-e="fT"></b></div><div><span>Average power</span><b data-e="fP"></b></div></div>`;
+  const e = {}; el.querySelectorAll("[data-e]").forEach(n => e[n.dataset.e] = n);
+  e.slider = el.querySelector("input"); e.graph = el.querySelector("canvas"); e.hover = null;
+  e.slider.addEventListener("input", () => { S[tab].r[i].pct = +e.slider.value; dirty = true; });
+  e.graph.addEventListener("pointermove", ev => { const b = e.graph.getBoundingClientRect(); e.hover = (ev.clientX - b.left) / b.width; dirty = true; });
+  e.graph.addEventListener("pointerleave", () => { e.hover = null; dirty = true; });
+  return e;
+});
+const put = (n, s) => { if (n._h !== s) { n.innerHTML = s; n._h = s; } };
+
+function setupPanels() {
+  const M = MODES[tab];
+  panels.forEach((e, i) => {
+    put(e.name, M.names[i]); put(e.mass, M.mLabel);
+    put(e.limit, "Speed (% of " + M.limit + ")");
+    put(e.bulbs, bulbSVG.repeat(M.bulbs)); e.bulbs.classList.toggle("ten", M.bulbs === 10);
+    e.slider.value = S[tab].r[i].pct;
+    e.slider.setAttribute("aria-label", M.names[i] + ", speed percent");
+  });
+  $("scene").setAttribute("aria-label", tab === "lift" ? "Two men side by side raising identical buckets with a rope and pulley" : "Two women walking up identical ramps");
+}
+function drawPanels() {
+  const M = MODES[tab], st = S[tab];
+  panels.forEach((e, i) => {
+    const r = st.r[i];
+    put(e.pct, `${r.pct}% = ${(M.vmax * r.pct / 100).toFixed(2)} m/s`);
+    put(e.P, fmt(r.P)); put(e.W, fmt(r.W));
+    setBulbs(e.bulbs, r.P / M.bulbW);
+    put(e.bcap, `${(r.P / M.bulbW).toFixed(1)} bulbs lit (each bulb = ${M.bulbW} W)`);
+    e.bPE.style.width = r.PE / M.wMax * 100 + "%"; e.bKE.style.width = r.KE / M.wMax * 100 + "%";
+    e.bKE.hidden = !M.ke;
+    put(e.split, M.ke
+      ? `<span><span class="key"></span>Gaining height: ${fmt(r.PE)} J</span><span><span class="key ke"></span>Kinetic: ${fmt(r.KE)} J</span>`
+      : `<span>Height gained: ${r.s.toFixed(2)} m of ${M.dist} m</span>`);
+    e.final.classList.toggle("done", r.done);
+    put(e.fW, r.done ? fmt(r.W) + " J" : "—"); put(e.fT, r.done ? r.t.toFixed(2) + " s" : "—");
+    put(e.fP, r.done ? fmt(r.W / r.t, r.W / r.t < 100 ? 1 : 0) + " W" : "—");
+    drawGraph(e, r, M, COL[i], M.names[i]);
+  });
+}
+function message() {
+  const st = S[tab], M = MODES[tab], [a, b] = st.r, m = $("msg"), both = a.done && b.done;
+  m.classList.toggle("done", both);
+  let s;
+  if (!both) {
+    s = tab === "lift"
+      ? "Both men raise identical buckets 4 m. Set each speed, press Start, and change the speeds during the lift if you like."
+      : "Both women climb identical ramps, 10 m long and 3 m high. Press Start, then move a slider to make her speed up.";
+  } else {
+    const n = M.names, pa = a.W / a.t, pb = b.W / b.t, f = pa > pb ? 0 : 1, F = st.r[f], O = st.r[1 - f];
+    const ratio = Math.max(pa, pb) / Math.min(pa, pb), same = ratio < 1.01;
+    if (tab === "lift") s = same
+      ? `Same work (392 J) in the same time, so their average power is the same.`
+      : `<span>Both men did the <b>same work</b>, 392 J. ${n[f]} did it in ${F.t.toFixed(1)} s instead of ${O.t.toFixed(1)} s, so his <b>average power</b> was ${ratio.toFixed(1)} times as large.</span>`;
+    else {
+      const dK = Math.abs(a.KE - b.KE), kf = a.KE > b.KE ? 0 : 1;
+      const w = dK < 1 ? `Both women did the same work, ${fmt(a.W)} J.`
+        : `Both did ${fmt(a.PE)} J of work to gain the same height, but ${n[kf]} was moving faster at the top, so she did <b>${fmt(dK)} J more work</b>.`;
+      s = `<span>${w} ${same ? "Their average power was about the same." : `${n[f]}’s <b>average power</b> was ${ratio.toFixed(1)} times as large.`}</span>`;
+    }
+  }
+  put(m, s);
+}
+
+/* =====================================================================
+   Canvas helpers
+   ===================================================================== */
+function fit(cv) {
+  const d = window.devicePixelRatio || 1, w = cv.clientWidth, h = cv.clientHeight;
+  const W = Math.round(w * d), H = Math.round(h * d);
+  if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
+  const c = cv.getContext("2d"); c.setTransform(d, 0, 0, d, 0, 0); c.clearRect(0, 0, w, h);
+  c.lineCap = c.lineJoin = "round";
+  return [c, w, h];
+}
+const FONT = "Inter, system-ui, sans-serif";
+function text(c, s, x, y, size, o = {}) {
+  c.font = `${o.w || 500} ${size}px ${FONT}`; c.textAlign = o.a || "left"; c.textBaseline = o.b || "middle";
+  if (o.halo) { c.strokeStyle = "#fff"; c.lineWidth = size * .3; c.strokeText(s, x, y); }
+  c.fillStyle = o.c || "#334155"; c.fillText(s, x, y);
+}
+function line(c, pts, col, w) { c.strokeStyle = col; c.lineWidth = w; c.beginPath(); pts.forEach((p, i) => i ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1])); c.stroke(); }
+function rr(c, x, y, w, h, r, f, s, lw = 1.5) { c.beginPath(); c.roundRect(x, y, w, h, r); if (f) { c.fillStyle = f; c.fill(); } if (s) { c.strokeStyle = s; c.lineWidth = lw; c.stroke(); } }
+
+/* ---------- power vs. time graph ---------- */
+const tMax = () => { const t = Math.max(...S[tab].r.map(r => r.t)); return [10, 15, 20, 30, 40, 50, 60].find(x => t <= x) || 60; };
+function drawGraph(e, r, M, col, name) {
+  const [c, w, h] = fit(e.graph), f = Math.max(11, rem * .82), T = tMax();
+  const L = f * 2.9, R = w - f * .9, top = f * 1.9, B = h - f * 2.5;
+  const X = t => L + (R - L) * t / T, Y = p => B - (B - top) * p / M.pMax;
+  text(c, "Power (W) vs. time", 0, f * .6, f * 1.05, { w: 600 });
+  const dy = M.pMax === 120 ? 40 : 300;
+  for (let p = 0; p <= M.pMax; p += dy) { line(c, [[L, Y(p)], [R, Y(p)]], p ? "#e2e8f0" : "#334155", p ? 1 : 1.5); text(c, p, L - f * .4, Y(p), f, { a: "right", c: "#475569" }); }
+  const dt = T <= 10 ? 2 : T <= 20 ? 5 : 10;
+  for (let t = 0; t <= T; t += dt) text(c, t, X(t), B + f * .85, f, { a: "center", c: "#475569" });
+  text(c, "Time (s)", (L + R) / 2, h - f * .55, f, { a: "center", c: "#475569" });
+  const H = r.hist;
+  if (H.length > 1) {
+    c.beginPath(); c.moveTo(X(0), Y(0)); H.forEach(p => c.lineTo(X(p[0]), Y(p[1]))); c.lineTo(X(r.t), Y(0)); c.closePath();
+    c.globalAlpha = .24; c.fillStyle = col; c.fill(); c.globalAlpha = 1;
+    const pts = H.map(p => [X(p[0]), Y(p[1])]); if (r.done) pts.push([X(r.t), Y(0)]);
+    line(c, pts, col, 2);
+    if (X(r.t) - L > f * 7) text(c, "area = work", (X(0) + X(r.t)) / 2, B - f * .8, f, { a: "center", w: 600, c: "#0f172a", halo: true });
+    if (r.done) {
+      const pa = r.W / r.t; c.setLineDash([5, 5]); line(c, [[L, Y(pa)], [X(r.t), Y(pa)]], "#0f172a", 1.5); c.setLineDash([]);
+      const room = R - X(r.t) > f * 5.2;
+      text(c, "average", room ? X(r.t) + f * .5 : X(r.t) - f * .3, room ? Y(pa) : Y(pa) - f * 1.2, f, { a: room ? "left" : "right", w: 600, c: "#0f172a", halo: true });
+    }
+  }
+  e.graph.setAttribute("aria-label", `${name}: power versus time. ${fmt(r.W)} joules in ${r.t.toFixed(1)} seconds.`);
+  if (e.hover != null && r.t > 0) {
+    const t = (e.hover * w - L) / (R - L) * T;
+    if (t >= 0 && t <= r.t) {
+      let k = H.findIndex(p => p[0] >= t); if (k < 1) k = H.length - 1;
+      const p0 = H[k - 1], p1 = H[k], P = lerp(p0[1], p1[1], (t - p0[0]) / (p1[0] - p0[0] || 1));
+      line(c, [[X(t), top], [X(t), B]], "#64748b", 1);
+      c.fillStyle = "#fff"; c.beginPath(); c.arc(X(t), Y(P), 6, 0, TAU); c.fill(); c.fillStyle = col; c.beginPath(); c.arc(X(t), Y(P), 4, 0, TAU); c.fill();
+      const s = `${P.toFixed(0)} W at ${t.toFixed(1)} s`; c.font = `600 ${f}px ${FONT}`; const tw = c.measureText(s).width + f, tx = clamp(X(t) - tw / 2, L, R - tw);
+      rr(c, tx, top - f * .3, tw, f * 1.7, 4, "#1e293b"); text(c, s, tx + tw / 2, top + f * .58, f, { a: "center", w: 600, c: "#fff" });
+    }
+  }
+}
+
+/* =====================================================================
+   Figures — every limb is two segments solved from its end point
+   ===================================================================== */
+function limb(c, a, b, l1, l2, bend, col1, col2, w1, w2) {
+  let dx = b[0] - a[0], dy = b[1] - a[1], d = Math.hypot(dx, dy) || 1e-6; const m = (l1 + l2) * .998;
+  if (d > m) { b = [a[0] + dx / d * m, a[1] + dy / d * m]; dx = b[0] - a[0]; dy = b[1] - a[1]; d = m; }
+  const k = (l1 * l1 - l2 * l2 + d * d) / (2 * d), q = Math.sqrt(Math.max(0, l1 * l1 - k * k)) * bend;
+  const j = [a[0] + dx / d * k - dy / d * q, a[1] + dy / d * k + dx / d * q];
+  line(c, [j, b], col2, w2); line(c, [a, j], col1, w1);
+  return b;
+}
+const LOOK = {
+  Marcus: { skin: "#8d5a3b", hair: "#1f1a17", legs: "#475569", shoe: "#1f2937" },
+  Dave:   { skin: "#e8b48c", hair: "#7a4a24", legs: "#475569", shoe: "#1f2937" },
+  Elena:  { skin: "#e3ab82", hair: "#4a2c1a", legs: "#334155", shoe: "#f8fafc" },
+  Priya:  { skin: "#a86f47", hair: "#1c1512", legs: "#334155", shoe: "#f8fafc" },
+  You:    { skin: "#c98d64", hair: "#33231a", legs: "#475569", shoe: "#1f2937" }
+};
+const shade = (hex, k) => "#" + [1, 3, 5].map(i => Math.round(parseInt(hex.slice(i, i + 2), 16) * k).toString(16).padStart(2, "0")).join("");
+function shoe(c, p, ang, u, col) { c.save(); c.translate(p[0], p[1]); c.rotate(ang); c.beginPath(); c.moveTo(-.05 * u, -.085 * u); c.lineTo(.05 * u, -.085 * u); c.quadraticCurveTo(.18 * u, -.05 * u, .19 * u, 0); c.lineTo(-.07 * u, 0); c.closePath(); c.fillStyle = col; c.fill(); c.strokeStyle = "#1f2937"; c.lineWidth = .012 * u; c.stroke(); c.restore(); }
+function head(c, x, y, u, k, tail, swing) {
+  // hair behind, face, hair on top; faces +x
+  if (tail) { c.strokeStyle = k.hair; c.lineWidth = .075 * u; c.beginPath(); c.moveTo(x - .09 * u, y - .05 * u); c.quadraticCurveTo(x - .24 * u, y - .02 * u, x - (.2 + swing * .08) * u, y + (.17 - swing * .06) * u); c.stroke(); }
+  c.fillStyle = k.skin; c.beginPath(); c.ellipse(x, y, .098 * u, .122 * u, 0, 0, TAU); c.fill();
+  c.beginPath(); c.moveTo(x + .088 * u, y - .02 * u); c.lineTo(x + .122 * u, y + .022 * u); c.lineTo(x + .085 * u, y + .035 * u); c.fill();
+  c.fillStyle = k.hair; c.beginPath(); c.moveTo(x + .085 * u, y - .055 * u); c.quadraticCurveTo(x + .07 * u, y - .15 * u, x - .02 * u, y - .142 * u);
+  c.quadraticCurveTo(x - .135 * u, y - .125 * u, x - .112 * u, y + .03 * u); c.lineTo(x - .06 * u, y + .05 * u); c.quadraticCurveTo(x - .055 * u, y - .05 * u, x + .085 * u, y - .055 * u); c.fill();
+  c.fillStyle = "#1f2937"; c.beginPath(); c.arc(x + .055 * u, y - .012 * u, .012 * u, 0, TAU); c.fill();
+}
+function torso(c, hip, neck, u, col, wS, wH) {
+  const dx = neck[0] - hip[0], dy = neck[1] - hip[1], d = Math.hypot(dx, dy), nx = -dy / d, ny = dx / d;
+  c.fillStyle = col; c.strokeStyle = col; c.lineWidth = .1 * u; c.beginPath();
+  c.moveTo(hip[0] + nx * wH, hip[1] + ny * wH); c.lineTo(neck[0] + nx * wS, neck[1] + ny * wS); c.lineTo(neck[0] - nx * wS, neck[1] - ny * wS); c.lineTo(hip[0] - nx * wH, hip[1] - ny * wH); c.closePath(); c.fill(); c.stroke();
+}
+
+/* ---------- a man pulling a rope hand over hand; u = pixels per meter, faces +x ---------- */
+const STROKE = .6;                                    // meters of rope per pull
+function puller(c, x, y, u, ropeX, d, name, col) {
+  const k = LOOK[name], T = STROKE * u;
+  const hands = [0, .5].map(o => { const p = (d / (2 * STROKE) + o) % 1, top = y - 1.84 * u;
+    if (p < .5) return [ropeX, top + 2 * p * T];
+    const q = (p - .5) * 2, e = q * q * (3 - 2 * q); return [ropeX - Math.sin(q * Math.PI) * .13 * u, top + T * (1 - e)]; });
+  const lean = Math.sin(d / STROKE * TAU) * .012 * u;
+  const hip = [x - .03 * u, y - .88 * u], neck = [x + .03 * u + lean, y - 1.42 * u], sh = [neck[0], neck[1] + .05 * u];
+  const fF = [x + .19 * u, y - .07 * u], fB = [x - .24 * u, y - .07 * u];
+  limb(c, sh, hands[1], .32 * u, .33 * u, 1, shade(col, .72), k.skin, .1 * u, .075 * u);
+  limb(c, hip, fB, .42 * u, .43 * u, -1, shade(k.legs, .8), shade(k.legs, .8), .16 * u, .13 * u); shoe(c, [fB[0], y], 0, u, k.shoe);
+  limb(c, hip, fF, .42 * u, .43 * u, -1, k.legs, k.legs, .17 * u, .135 * u); shoe(c, [fF[0], y], 0, u, k.shoe);
+  line(c, [[neck[0] + .01 * u, neck[1]], [neck[0] + .02 * u, neck[1] - .1 * u]], k.skin, .1 * u);
+  torso(c, hip, neck, u, col, .1 * u, .07 * u);
+  head(c, neck[0] + .035 * u, neck[1] - .2 * u, u, k, false, 0);
+  limb(c, sh, hands[0], .32 * u, .33 * u, 1, shade(col, .88), k.skin, .105 * u, .08 * u);
+  for (const h of hands) { c.fillStyle = k.skin; c.beginPath(); c.arc(h[0], h[1], .052 * u, 0, TAU); c.fill(); }
+}
+
+/* ---------- walking / running person; (x, y) = point on the ground, sl = slope angle ---------- */
+function walker(c, x, y, u, sl, phase, v, name, col, tail = true) {
+  const k = LOOK[name], q = clamp(v / 3, 0, 1), mv = clamp(v / .25, 0, 1), st = strideOf(v), stance = lerp(.62, .45, q), half = st * stance / 2;
+  const cs = Math.cos(sl), sn = Math.sin(sl);
+  const foot = o => { const p = (phase + o) % 1; let a, lift, tilt = 0;
+    if (p < stance) { a = lerp(half, -half, p / stance) + .07; lift = 0; }
+    else { const s = (p - stance) / (1 - stance); a = lerp(-half, half, s * s * (3 - 2 * s)) + .07; lift = Math.sin(s * Math.PI) * lerp(.1, .3, q); tilt = Math.sin(s * TAU) * lerp(.3, .75, q); }
+    a = lerp(o ? .07 : -.03, a, mv); lift *= mv; tilt *= mv;
+    return { p: [x + (a * cs - lift * sn) * u, y - (a * sn + lift * cs) * u], t: tilt }; };
+  const F = foot(0), B = foot(.5), bob = Math.cos(phase * 2 * TAU) * .018 * mv;
+  const lean = lerp(0, .1, mv * .5) + q * .11;
+  const hip = [x + .01 * u, y - (.875 + bob - .035 * mv) * u], neck = [hip[0] + Math.sin(lean) * .5 * u, hip[1] - Math.cos(lean) * .5 * u], sh = [neck[0], neck[1] + .05 * u];
+  const leg = (f, cc) => { const an = [f.p[0], f.p[1] - .07 * u], e = limb(c, hip, an, .41 * u, .41 * u, -1, cc, cc, .145 * u, .11 * u); shoe(c, [e[0], e[1] + .07 * u], -sl + f.t, u, k.shoe); };
+  const arm = (s, cc) => { const sw = s * Math.sin(phase * TAU + .6) * mv, amp = lerp(.32, .75, q), A = lean * .3 + sw * amp, bend = lerp(.18, 1.6, q * mv + .06) ;
+    const el = [sh[0] + Math.sin(A) * .27 * u, sh[1] + Math.cos(A) * .27 * u], hd = [el[0] + Math.sin(A + bend) * .25 * u, el[1] + Math.cos(A + bend) * .25 * u];
+    line(c, [el, hd], k.skin, .065 * u); line(c, [sh, el], cc, .085 * u); c.fillStyle = k.skin; c.beginPath(); c.arc(hd[0], hd[1], .045 * u, 0, TAU); c.fill(); };
+  arm(-1, shade(col, .72)); leg(B, shade(k.legs, .75));
+  leg(F, k.legs);
+  line(c, [neck, [neck[0] + .02 * u, neck[1] - .1 * u]], k.skin, .085 * u);
+  torso(c, hip, neck, u, col, .075 * u, .055 * u);
+  head(c, neck[0] + .04 * u, neck[1] - .19 * u, u, k, tail, q * mv + Math.sin(phase * 2 * TAU) * .25 * mv);
+  arm(1, shade(col, .88));
+}
+
+/* =====================================================================
+   Scenes (drawn in a 760 x 600 space, scaled to fit)
+   ===================================================================== */
+function ground(c, y, h) { c.fillStyle = "#cbd5e1"; c.fillRect(-900, y, 2600, h); line(c, [[-900, y], [1700, y]], "#475569", 3); }
+function drawScene() {
+  const [c, w, h] = fit($("scene")), k = Math.min(w / 760, h / 600);
+  c.translate((w - 760 * k) / 2, tab === "lift" ? h - 600 * k : (h - 600 * k) / 2); c.scale(k, k);
+  (tab === "lift" ? sceneLift : sceneRamp)(c);
+}
+function bucket(c, x, y) {                              // y = bottom of the bucket
+  c.strokeStyle = "#64748b"; c.lineWidth = 2.5; c.beginPath(); c.arc(x, y - 44, 22, Math.PI, 0); c.stroke();
+  c.beginPath(); c.moveTo(x - 24, y - 44); c.lineTo(x + 24, y - 44); c.lineTo(x + 18, y); c.lineTo(x - 18, y); c.closePath();
+  const gr = c.createLinearGradient(x - 24, 0, x + 24, 0); gr.addColorStop(0, "#94a3b8"); gr.addColorStop(.4, "#e2e8f0"); gr.addColorStop(1, "#7c8ba1");
+  c.fillStyle = gr; c.fill(); c.strokeStyle = "#475569"; c.lineWidth = 2; c.stroke();
+  text(c, "10 kg", x, y - 21, 13, { a: "center", w: 700, c: "#0f172a" });
+}
+function sceneLift(c) {
+  const G = 556, u = 90, topY = 62, M = MODES.lift;
+  ground(c, G, 100);
+  c.fillStyle = "#a16207"; for (const x of [22, 724]) { c.fillRect(x, topY - 14, 14, G - topY + 14); }
+  rr(c, 8, topY - 22, 744, 16, 3, "#b45309", "#78350f", 1.5);
+  // ruler
+  const rx = 380; line(c, [[rx, G], [rx, G - 4 * u]], "#64748b", 2);
+  for (let m = 0; m <= 4; m += .5) { const y = G - m * u, big = m % 1 === 0; line(c, [[rx - (big ? 9 : 5), y], [rx + (big ? 9 : 5), y]], "#64748b", 2); if (big && m) text(c, m + " m", rx, y - 13, 15, { a: "center", w: 600, halo: true }); }
+  c.setLineDash([7, 6]); line(c, [[215, G - 4 * u], [348, G - 4 * u]], "#16a34a", 2); line(c, [[412, G - 4 * u], [545, G - 4 * u]], "#16a34a", 2); c.setLineDash([]);
+  for (let i = 0; i < 2; i++) {
+    const r = S.lift.r[i]; c.save(); if (i) { c.translate(760, 0); c.scale(-1, 1); }
+    const px = 246, R = 24, py = topY + 32, rope = px - R, bx = px + R, by = G - r.s * u;
+    line(c, [[px, topY - 6], [px, py]], "#475569", 5);
+    c.strokeStyle = "#a8763e"; c.lineWidth = 3.5; c.beginPath(); c.moveTo(rope, G - 6); c.lineTo(rope, py); c.arc(px, py, R, Math.PI, 0); c.lineTo(bx, by - 66); c.stroke();
+    c.save(); c.translate(px, py); c.rotate(-r.s * u / R);
+    c.beginPath(); c.arc(0, 0, R - 2, 0, TAU); c.fillStyle = "#cbd5e1"; c.fill(); c.strokeStyle = "#475569"; c.lineWidth = 2.5; c.stroke();
+    for (let a = 0; a < 3; a++) { c.rotate(TAU / 3); line(c, [[0, 0], [0, -R + 5]], "#64748b", 3); } c.fillStyle = "#475569"; c.beginPath(); c.arc(0, 0, 4.5, 0, TAU); c.fill(); c.restore();
+    // rope piling up beside his feet
+    const loops = Math.ceil(r.s * 1.5); c.strokeStyle = "#a8763e"; c.lineWidth = 3.5;
+    for (let n = 0; n < Math.max(1, loops); n++) { c.beginPath(); c.ellipse(rope + 1, G - 4 - n * 3.4, 19 - (n % 2) * 3, 4.5, 0, 0, TAU); c.stroke(); }
+    c.save(); if (i) { c.translate(bx * 2, 0); c.scale(-1, 1); c.translate(0, 0); } bucket(c, bx, by); c.restore();
+    puller(c, 180, G, u, rope, r.s, M.names[i], COL[i]);
+    c.restore();
+    text(c, M.names[i], i ? 580 : 180, G + 22, 17, { a: "center", w: 700, c: "#0f172a" });
+  }
+}
+function sceneRamp(c) {
+  const M = MODES.ramp, u = 59, sl = Math.asin(.3), base = 10 * Math.cos(sl) * u;
+  for (let i = 0; i < 2; i++) {
+    const r = S.ramp.r[i], x0 = 46, y0 = i ? 578 : 282, top = y0 - 3 * u, xe = x0 + base;
+    line(c, [[8, y0], [752, y0]], "#475569", 3);
+    c.beginPath(); c.moveTo(x0, y0); c.lineTo(xe, top); c.lineTo(752, top); c.lineTo(752, y0); c.closePath(); c.fillStyle = "#cbd5e1"; c.fill();
+    line(c, [[x0, y0], [xe, top], [752, top]], "#475569", 3);
+    // height arrow and labels
+    const hx = xe + 26; line(c, [[hx, top + 9], [hx, y0 - 8]], "#475569", 2);
+    c.fillStyle = "#475569"; for (const [yy, s] of [[top + 4, 1], [y0 - 3, -1]]) { c.beginPath(); c.moveTo(hx, yy); c.lineTo(hx - 6, yy + 11 * s); c.lineTo(hx + 6, yy + 11 * s); c.fill(); }
+    rr(c, hx - 44, y0 - 1.5 * u - 13, 88, 26, 6, "#cbd5e1"); text(c, "h = 3 m", hx, y0 - 1.5 * u, 16, { a: "center", w: 600, c: "#0f172a" });
+    c.save(); c.translate(x0 + base * .56, y0 - 3 * u * .56); c.rotate(-sl); text(c, "10 m", 0, 18, 16, { a: "center", w: 600, c: "#0f172a" }); c.restore();
+    text(c, M.names[i], x0, y0 - 2.75 * u, 18, { w: 700, c: "#0f172a" });
+    c.fillStyle = COL[i]; c.beginPath(); c.arc(x0 - 14, y0 - 2.75 * u - 1, 7, 0, TAU); c.fill();
+    // finish flag line
+    line(c, [[xe, top], [xe, top - 12]], "#16a34a", 4);
+    const s = r.s, on = !r.done, px = on ? x0 + s * Math.cos(sl) * u : xe + r.extra * u, py = on ? y0 - s * .3 * u : top;
+    walker(c, px, py, u, on ? sl * clamp(s / .3, 0, 1) : 0, r.phase, r.done ? r.ve : r.v, M.names[i], COL[i]);
+  }
+}
+
+/* =====================================================================
+   Tab 3 — your power
+   ===================================================================== */
+const runs = []; let cur = null, watch0 = 0;
+$("oBulbs").innerHTML = bulbSVG.repeat(12);
+const num = id => { const v = parseFloat($(id).value); return v > 0 && isFinite(v) ? v : 0; };
+function calc() {
+  const steps = $("mHow").value === "steps"; $("hSteps").hidden = !steps; $("hTotal").hidden = steps;
+  const m = num("mMass") * +$("mUnit").value, h = steps ? num("mN") * num("mRise") / 100 : num("mH"), t = num("mT");
+  cur = m && h && t && !watch0 ? { h, t, W: m * g * h, P: m * g * h / t } : null;
+  $("save").disabled = !cur;
+  put($("oP"), cur ? `${fmt(cur.P)} <small>W</small>` : "—");
+  put($("oHp"), cur ? `${(cur.P / 745.7).toFixed(2)} horsepower` : "Enter a mass, a height and a time.");
+  setBulbs($("oBulbs"), cur ? cur.P / 100 : 0);
+  put($("oCap"), !cur ? "Each bulb = 100 W" : cur.P > 1200 ? `Enough for ${(cur.P / 100).toFixed(1)} bulbs of 100 W. That is a lot of power, so check your numbers.` : `Enough to light ${(cur.P / 100).toFixed(1)} bulbs (each bulb = 100 W)`);
+  put($("oEq"), cur ? `<i class="v">W</i> = <i class="v">mgh</i> = (${m.toFixed(1)} kg)(9.8 m/s²)(${h.toFixed(2)} m) = <b>${fmt(cur.W)} J</b><br><i class="v">P</i> = <i class="v">W</i> / <i class="v">t</i> = (${fmt(cur.W)} J) / (${t.toFixed(2)} s) = <b>${fmt(cur.P)} W</b>`
+    : `<i class="v">W</i> = <i class="v">mgh</i><br><i class="v">P</i> = <i class="v">W</i> / <i class="v">t</i>`);
+  if (tab === "mine") drawStairs(cur ? cur.h : 0);
+}
+function drawStairs(hm) {
+  const [c, w, h] = fit($("stairs")), k = Math.min(w / 560, h / 210); c.translate((w - 560 * k) / 2, h - 210 * k); c.scale(k, k);
+  const n = 7, dx = 46, dy = 16, x0 = 70, y0 = 200;
+  c.beginPath(); c.moveTo(x0, y0); for (let i = 0; i < n; i++) { c.lineTo(x0 + i * dx, y0 - (i + 1) * dy); c.lineTo(x0 + (i + 1) * dx, y0 - (i + 1) * dy); } c.lineTo(x0 + n * dx + 46, y0 - n * dy); c.lineTo(x0 + n * dx + 46, y0); c.closePath();
+  c.fillStyle = "#cbd5e1"; c.fill(); c.strokeStyle = "#475569"; c.lineWidth = 2.5; c.stroke(); line(c, [[20, y0], [540, y0]], "#475569", 2.5);
+  walker(c, x0 + 3.45 * dx, y0 - 4 * dy, 52, .33, .06, 1.3, "You", COL[0], false);
+  const hx = x0 + n * dx + 68, t = y0 - n * dy; line(c, [[hx, t + 8], [hx, y0 - 8]], "#475569", 2); c.fillStyle = "#475569";
+  for (const [yy, s] of [[t, 1], [y0 - 1, -1]]) { c.beginPath(); c.moveTo(hx, yy); c.lineTo(hx - 6, yy + 11 * s); c.lineTo(hx + 6, yy + 11 * s); c.fill(); }
+  text(c, hm ? `h = ${hm.toFixed(2)} m` : "h", hx + 11, (t + y0) / 2, 16, { w: 600, c: "#0f172a" });
+}
+function drawRuns() {
+  $("noRuns").hidden = runs.length > 0; $("tbl").hidden = !runs.length;
+  const mx = Math.max(1, ...runs.map(r => r.P)), b = $("rows"); b.textContent = "";
+  runs.forEach((r, i) => {
+    const tr = b.insertRow(); tr.insertCell().textContent = r.name;
+    for (const s of [fmt(r.W) + " J", r.t.toFixed(2) + " s", fmt(r.P) + " W"]) { const d = tr.insertCell(); d.className = "n"; d.textContent = s; }
+    const d = tr.insertCell(), x = document.createElement("button"); x.className = "x"; x.textContent = "×"; x.setAttribute("aria-label", "Remove " + r.name); x.onclick = () => { runs.splice(i, 1); drawRuns(); }; d.append(x);
+    const c = b.insertRow().insertCell(); c.colSpan = 5; c.className = "barcell"; const bar = document.createElement("i"); bar.style.width = r.P / mx * 100 + "%"; c.append(bar);
+  });
+}
+["mMass", "mUnit", "mHow", "mN", "mRise", "mH", "mT"].forEach(id => $(id).addEventListener("input", calc));
+let runNo = 0;
+$("save").onclick = () => { if (!cur) return; runNo++; runs.push({ name: $("mName").value.trim() || "Run " + runNo, ...cur }); $("mName").value = ""; $("mT").value = ""; calc(); drawRuns(); };
+function stopWatch() { if (!watch0) return; $("mT").value = ((performance.now() - watch0) / 1000).toFixed(2); watch0 = 0; $("watch").textContent = "Start stopwatch"; calc(); }
+$("watch").onclick = () => { if (watch0) return stopWatch(); watch0 = performance.now(); $("watch").textContent = "Stop"; calc(); };
+
+/* =====================================================================
+   Tabs, controls, main loop
+   ===================================================================== */
+const HELP = {
+  lift: `<h2>Lifting a Bucket</h2><p>Each man raises a 10 kg bucket 4 m. The work to raise it is <i class="v">W</i> = <i class="v">mgh</i> = (10 kg)(9.8 m/s²)(4 m) = 392 J at any speed.</p>
+    <p>Instantaneous power is <i class="v">P</i> = <i class="v">Fv</i> = <i class="v">mgv</i>. Average power is the total work divided by the time.</p>
+    <p><b>What is left out:</b> the bucket’s kinetic energy (never more than 5 J), friction in the pulley, and the mass of the rope. The bucket starts and ends at rest.</p>`,
+  ramp: `<h2>Walking Up a Ramp</h2><p>Each woman has a mass of 60 kg and climbs a ramp 10 m long and 3 m high. Her top speed is 3 m/s.</p>
+    <p>Her total work has two parts: <i class="v">W</i> = <i class="v">mgh</i> + ½<i class="v">mv</i>². The first part is always 1,764 J at the top. The second depends on how fast she is moving when she gets there.</p>
+    <p>Instantaneous power is <i class="v">P</i> = <i class="v">Fv</i>, where <i class="v">F</i> = <i class="v">mg</i> sin <i class="v">θ</i> + <i class="v">ma</i>. That is why her power jumps while she speeds up and dips while she slows down.</p>
+    <p><b>What is left out:</b> the energy her body uses just to move its arms and legs, and energy lost as heat. The clock stops at the top of the ramp, so slowing down on the landing is not counted.</p>`,
+  mine: `<h2>Your Power</h2><p>Time yourself climbing a flight of stairs. Your work against gravity is <i class="v">W</i> = <i class="v">mgh</i>, where <i class="v">h</i> is the vertical height of the stairs. Your average power is that work divided by the time.</p>
+    <p><b>What is left out:</b> your kinetic energy and the extra energy your body turns into heat.</p><p>Saved runs show work, time and power but not mass. They disappear when the page is closed or reset.</p>`
+};
+let tab = "lift", rate = 1, dirty = true, rem = 16;
+function goLabel() { const s = S[tab]; if (!s) return; $("go").textContent = s.run ? "Pause" : s.r.every(r => r.done) ? "Run again" : s.started ? "Resume" : "Start"; }
+function restart(defaults) { const s = S[tab]; s.r = s.r.map((r, i) => newRunner(defaults ? MODES[tab].start[i] : r.pct)); s.run = s.started = false; setupPanels(); }
+function toggle() { const s = S[tab]; if (!s) return; if (s.r.every(r => r.done)) restart(false); s.run = !s.run; s.started = true; dirty = true; goLabel(); }
+function show(t) {
+  if (S[tab]) S[tab].run = false;
+  tab = t; document.querySelectorAll(".tab").forEach(b => b.setAttribute("aria-selected", b.dataset.t === t));
+  $("race").hidden = t === "mine"; $("mine").hidden = t !== "mine";
+  if (t === "mine") calc(); else setupPanels();
+  goLabel(); dirty = true;
+}
+document.querySelectorAll(".tab").forEach(b => b.onclick = () => show(b.dataset.t));
+$("go").onclick = toggle;
+$("rates").onclick = e => { if (e.target.dataset.r) setRate(+e.target.dataset.r); };
+function setRate(r) { rate = r; [...$("rates").children].forEach(b => b.setAttribute("aria-pressed", +b.dataset.r === r)); }
+$("reset").onclick = () => {
+  if (tab === "mine") { watch0 = 0; $("watch").textContent = "Start stopwatch"; ["mName", "mMass", "mN", "mRise", "mH", "mT"].forEach(i => $(i).value = ""); runs.length = 0; runNo = 0; drawRuns(); calc(); }
+  else restart(true);
+  goLabel(); dirty = true;
+};
+$("info").onclick = () => { if (S[tab]) { S[tab].run = false; goLabel(); } $("dlgBody").innerHTML = HELP[tab]; $("dlg").showModal(); };
+$("dlgX").onclick = () => $("dlg").close();
+addEventListener("keydown", e => { if (e.code === "Space" && S[tab] && !$("dlg").open && !/BUTTON|SELECT/.test(e.target.tagName)) { e.preventDefault(); toggle(); } });
+
+function resize() {
+  const W = innerWidth, H = innerHeight, phone = W < 760 || (H < 480 && W < 1000);
+  document.body.classList.toggle("phone", phone);
+  rem = phone ? 15 : Math.max(10.5, 16 * Math.min(W / 1600, H / 850));
+  document.documentElement.style.fontSize = rem + "px";
+  dirty = true; if (tab === "mine") calc();
+}
+addEventListener("resize", resize);
+if (document.fonts) document.fonts.ready.then(resize);
+
+const DT = 1 / 240; let last = 0, acc = 0;
+function tick(dt) { const s = S[tab]; acc += dt; while (acc >= DT) { s.r.forEach(r => step(MODES[tab], r, DT)); acc -= DT; } 
+  if (s.r.every(r => r.done && r.ve <= 0)) s.run = false; }
+function frame(now) {
+  const dt = Math.min(.1, (now - last) / 1000); last = now;
+  if (watch0) $("mT").value = ((performance.now() - watch0) / 1000).toFixed(2);
+  if (S[tab]) { if (S[tab].run) { tick(dt * rate); dirty = true; goLabel(); }
+    if (dirty) { dirty = false; drawScene(); drawPanels(); message(); } }
+  requestAnimationFrame(frame);
+}
+window.powerApp = { S, MODES, advance(t) { S[tab].started = true; for (let x = 0; x < t; x += .05) tick(.05); goLabel(); dirty = true; } };   // used for testing
+setRate(1); resize(); show("lift"); requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
