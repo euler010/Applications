@@ -62,6 +62,8 @@
   .big .lab { font-weight: 600; color: #334155; }
   .big .val { font-size: 1.9rem; font-weight: 700; color: #0f172a; white-space: nowrap; }
   .big .val small { font-size: 1.1rem; font-weight: 600; }
+  .big .hp { font-size: 1rem; font-weight: 500; color: #334155; }
+  .final b small { display: block; font-size: .92rem; font-weight: 500; color: #334155; }
   .bulbs { display: flex; justify-content: space-between; height: 2.1rem; }
   .bulbs svg { height: 100%; flex: 1 1 0; min-width: 0; overflow: visible; }
   .bulbs .halo { fill: #fde047; opacity: calc(var(--on) * .45); }
@@ -111,6 +113,7 @@
   .runs th { text-align: left; font-size: .9rem; color: #475569; font-weight: 600; padding: .3rem .3rem; border-bottom: .1rem solid #94a3b8; }
   .runs td { padding: .5rem .3rem .15rem; }
   .runs .n { text-align: right; }
+  .runs td.n { white-space: nowrap; }
   .runs .barcell { padding: 0 .3rem .5rem; border-bottom: .06rem solid #e2e8f0; }
   .runs .barcell i { display: block; height: .7rem; background: #2a78d6; border-radius: 0 .25rem .25rem 0; }
   .runs .x { border: 0; background: none; padding: .1rem .5rem; color: #475569; font-size: 1.1rem; }
@@ -133,6 +136,7 @@
   body.phone .who { flex-direction: column; }
   body.phone .spd { flex-direction: column; }
   body.phone .big { flex-direction: column; gap: 0; }
+  body.phone .big .hp { display: block; }
   body.phone .split { flex-direction: column; min-height: 2.7em; }
   body.phone .bulbs { flex-wrap: wrap; height: auto; gap: .2rem 0; }
   body.phone .bulbs svg { flex: 0 0 12.5%; height: 1.6rem; }
@@ -207,6 +211,7 @@
 const $ = id => document.getElementById(id);
 const g = 9.8, TAU = Math.PI * 2;
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x)), lerp = (a, b, t) => a + (b - a) * t;
+const hp = P => P / 745.7, hpTxt = P => P < .5 ? "0 hp" : hp(P).toFixed(hp(P) < .1 ? 3 : 2) + " hp";   // 1 hp = 745.7 W
 const COL = ["#2a78d6", "#eb6834"];
 const fmt = (x, d = 0) => x.toFixed(d).replace(/\B(?=(\d{3})+(?!\d))/g, ",");
 
@@ -262,7 +267,7 @@ const panels = [$("pa"), $("pb")].map((el, i) => {
    <div class="who"><b data-e="name"></b><span data-e="mass"></span></div>
    <div><label class="spd" for="sl${i}"><span data-e="limit"></span><b data-e="pct"></b></label>
      <input type="range" id="sl${i}" min="10" max="100" step="1"><div class="ends" aria-hidden="true"><span>10%</span><span>100%</span></div></div>
-   <div><div class="big"><span class="lab">Instantaneous power</span><span class="val"><span data-e="P"></span> <small>W</small></span></div>
+   <div><div class="big"><span class="lab">Instantaneous power</span><span class="val"><span data-e="P"></span> <small>W</small> <span class="hp" data-e="hp"></span></span></div>
      <div class="bulbs" data-e="bulbs"></div><div class="cap" data-e="bcap"></div></div>
    <div><div class="big"><span class="lab">Total work done</span><span class="val"><span data-e="W"></span> <small>J</small></span></div>
      <div class="bar"><i data-e="bPE"></i><i class="ke" data-e="bKE"></i></div>
@@ -294,7 +299,7 @@ function drawPanels() {
   panels.forEach((e, i) => {
     const r = st.r[i];
     put(e.pct, `${r.pct}% = ${(M.vmax * r.pct / 100).toFixed(2)} m/s`);
-    put(e.P, fmt(r.P)); put(e.W, fmt(r.W));
+    put(e.P, fmt(r.P)); put(e.hp, `(${hpTxt(r.P)})`); put(e.W, fmt(r.W));
     setBulbs(e.bulbs, r.P / M.bulbW);
     put(e.bcap, `${(r.P / M.bulbW).toFixed(1)} bulbs lit (each bulb = ${M.bulbW} W)`);
     e.bPE.style.width = r.PE / M.wMax * 100 + "%"; e.bKE.style.width = r.KE / M.wMax * 100 + "%";
@@ -304,7 +309,7 @@ function drawPanels() {
       : `<span>Height gained: ${r.s.toFixed(2)} m of ${M.dist} m</span>`);
     e.final.classList.toggle("done", r.done);
     put(e.fW, r.done ? fmt(r.W) + " J" : "—"); put(e.fT, r.done ? r.t.toFixed(2) + " s" : "—");
-    put(e.fP, r.done ? fmt(r.W / r.t, r.W / r.t < 100 ? 1 : 0) + " W" : "—");
+    put(e.fP, r.done ? fmt(r.W / r.t, r.W / r.t < 100 ? 1 : 0) + ` W<small>(${hpTxt(r.W / r.t)})</small>` : "—<small>&nbsp;</small>");
     drawGraph(e, r, M, COL[i], M.names[i]);
   });
 }
@@ -385,7 +390,7 @@ function drawGraph(e, r, M, col, name) {
       const p0 = H[k - 1], p1 = H[k], P = lerp(p0[1], p1[1], (t - p0[0]) / (p1[0] - p0[0] || 1));
       line(c, [[X(t), top], [X(t), B]], "#64748b", 1);
       c.fillStyle = "#fff"; c.beginPath(); c.arc(X(t), Y(P), 6, 0, TAU); c.fill(); c.fillStyle = col; c.beginPath(); c.arc(X(t), Y(P), 4, 0, TAU); c.fill();
-      const s = `${P.toFixed(0)} W at ${t.toFixed(1)} s`; c.font = `600 ${f}px ${FONT}`; const tw = c.measureText(s).width + f, tx = clamp(X(t) - tw / 2, L, R - tw);
+      const s = `${P.toFixed(0)} W (${hpTxt(P)}) at ${t.toFixed(1)} s`; c.font = `600 ${f}px ${FONT}`; const tw = c.measureText(s).width + f, tx = clamp(X(t) - tw / 2, L, R - tw);
       rr(c, tx, top - f * .3, tw, f * 1.7, 4, "#1e293b"); text(c, s, tx + tw / 2, top + f * .58, f, { a: "center", w: 600, c: "#fff" });
     }
   }
@@ -544,11 +549,11 @@ function calc() {
   const m = num("mMass") * +$("mUnit").value, h = steps ? num("mN") * num("mRise") / 100 : num("mH"), t = num("mT");
   cur = m && h && t && !watch0 ? { h, t, W: m * g * h, P: m * g * h / t } : null;
   $("save").disabled = !cur;
-  put($("oP"), cur ? `${fmt(cur.P)} <small>W</small>` : "—");
-  put($("oHp"), cur ? `${(cur.P / 745.7).toFixed(2)} horsepower` : "Enter a mass, a height and a time.");
+  put($("oP"), cur ? `${fmt(cur.P)} <small>W (${hpTxt(cur.P)})</small>` : "—");
+  put($("oHp"), cur ? "" : "Enter a mass, a height and a time.");
   setBulbs($("oBulbs"), cur ? cur.P / 100 : 0);
   put($("oCap"), !cur ? "Each bulb = 100 W" : cur.P > 1200 ? `Enough for ${(cur.P / 100).toFixed(1)} bulbs of 100 W. That is a lot of power, so check your numbers.` : `Enough to light ${(cur.P / 100).toFixed(1)} bulbs (each bulb = 100 W)`);
-  put($("oEq"), cur ? `<i class="v">W</i> = <i class="v">mgh</i> = (${m.toFixed(1)} kg)(9.8 m/s²)(${h.toFixed(2)} m) = <b>${fmt(cur.W)} J</b><br><i class="v">P</i> = <i class="v">W</i> / <i class="v">t</i> = (${fmt(cur.W)} J) / (${t.toFixed(2)} s) = <b>${fmt(cur.P)} W</b>`
+  put($("oEq"), cur ? `<i class="v">W</i> = <i class="v">mgh</i> = (${m.toFixed(1)} kg)(9.8 m/s²)(${h.toFixed(2)} m) = <b>${fmt(cur.W)} J</b><br><i class="v">P</i> = <i class="v">W</i> / <i class="v">t</i> = (${fmt(cur.W)} J) / (${t.toFixed(2)} s) = <b>${fmt(cur.P)} W</b> (${hpTxt(cur.P)})`
     : `<i class="v">W</i> = <i class="v">mgh</i><br><i class="v">P</i> = <i class="v">W</i> / <i class="v">t</i>`);
   if (tab === "mine") drawStairs(cur ? cur.h : 0);
 }
@@ -567,7 +572,7 @@ function drawRuns() {
   const mx = Math.max(1, ...runs.map(r => r.P)), b = $("rows"); b.textContent = "";
   runs.forEach((r, i) => {
     const tr = b.insertRow(); tr.insertCell().textContent = r.name;
-    for (const s of [fmt(r.W) + " J", r.t.toFixed(2) + " s", fmt(r.P) + " W"]) { const d = tr.insertCell(); d.className = "n"; d.textContent = s; }
+    for (const s of [fmt(r.W) + " J", r.t.toFixed(2) + " s", `${fmt(r.P)} W (${hpTxt(r.P)})`]) { const d = tr.insertCell(); d.className = "n"; d.textContent = s; }
     const d = tr.insertCell(), x = document.createElement("button"); x.className = "x"; x.textContent = "×"; x.setAttribute("aria-label", "Remove " + r.name); x.onclick = () => { runs.splice(i, 1); drawRuns(); }; d.append(x);
     const c = b.insertRow().insertCell(); c.colSpan = 5; c.className = "barcell"; const bar = document.createElement("i"); bar.style.width = r.P / mx * 100 + "%"; c.append(bar);
   });
@@ -612,7 +617,7 @@ $("reset").onclick = () => {
   else restart(true);
   goLabel(); dirty = true;
 };
-$("info").onclick = () => { if (S[tab]) { S[tab].run = false; goLabel(); } $("dlgBody").innerHTML = HELP[tab]; $("dlg").showModal(); };
+$("info").onclick = () => { if (S[tab]) { S[tab].run = false; goLabel(); } $("dlgBody").innerHTML = HELP[tab] + "<p>One horsepower (hp) is about 746 W.</p>"; $("dlg").showModal(); };
 $("dlgX").onclick = () => $("dlg").close();
 addEventListener("keydown", e => { if (e.code === "Space" && S[tab] && !$("dlg").open && !/BUTTON|SELECT/.test(e.target.tagName)) { e.preventDefault(); toggle(); } });
 
