@@ -531,7 +531,7 @@
             
             // Reset Vector Status
             vectorStatus.textContent = "ON";
-            vectorStatus.className = "text-blue-600 font-bold";
+            vectorStatus.className = "text-blue-600";
             
             updateTelemetryUI();
             computeTheoreticalPhysics();
@@ -581,7 +581,7 @@
         toggleVectors.addEventListener('click', () => {
             state.showVectors = !state.showVectors;
             vectorStatus.textContent = state.showVectors ? "ON" : "OFF";
-            vectorStatus.className = state.showVectors ? "text-blue-600 font-bold" : "text-slate-400 font-bold";
+            vectorStatus.className = state.showVectors ? "text-blue-600" : "text-slate-400";
             drawScene();
         });
 
@@ -612,6 +612,9 @@
         equationsModal.addEventListener('click', (e) => {
             if (e.target === equationsModal) closeModal();
         });
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape' && !equationsModal.classList.contains('hidden')) closeModal();
+        });
 
         // --- Drag Mechanics ---
         canvas.addEventListener('mousedown', handlePointerDown);
@@ -621,6 +624,7 @@
         canvas.addEventListener('touchstart', (e) => { e.preventDefault(); handlePointerDown(e.touches[0]); }, { passive: false });
         canvas.addEventListener('touchmove', (e) => { e.preventDefault(); handlePointerMove(e.touches[0]); }, { passive: false });
         canvas.addEventListener('touchend', handlePointerUp);
+        canvas.addEventListener('touchcancel', handlePointerUp);   // e.g. palm rejection or a system gesture
 
         function handlePointerDown(e) {
             state.isTransitioning = false;
@@ -655,6 +659,8 @@
                 draggingMass = 1;
                 state.paused = false;
                 state.v = 0;
+                state.elapsed = 0;   // dragging sets up a new run from rest
+                updateTelemetryUI();
                 simStatus.textContent = "Stopped";
                 simStatus.className = "text-sm font-bold text-rose-600";
                 computeTheoreticalPhysics();
@@ -664,6 +670,8 @@
                 draggingMass = 2;
                 state.paused = false;
                 state.v = 0;
+                state.elapsed = 0;   // dragging sets up a new run from rest
+                updateTelemetryUI();
                 simStatus.textContent = "Stopped";
                 simStatus.className = "text-sm font-bold text-rose-600";
                 computeTheoreticalPhysics();
@@ -836,7 +844,9 @@
 
         function simulationLoop(timestamp) {
             if (!state.lastTime) state.lastTime = timestamp;
-            const dt = (timestamp - state.lastTime) / 1000;
+            // Cap the step: after the tab was in the background, rAF resumes with a huge gap,
+            // which used to jump the clock and the masses straight to the end
+            const dt = Math.min(Math.max(0, (timestamp - state.lastTime) / 1000), 0.05);
             state.lastTime = timestamp;
 
             // Handle smooth force value transition after collision
@@ -1106,11 +1116,30 @@
             }
         }
 
+        // Longest an arrow may be: room below a mass resting on the floor (floor at 459, drawing ends at 580)
+        // and above a mass at the top of its travel. All arrows share one scale, so they stay comparable.
+        const MAX_ARROW = 110;
+        function vectorScales() {
+            // Every force shown (tension, weight, normal) is at most the heavier mass's weight
+            const maxForce = Math.max(state.m1, state.m2) * state.g;
+            const pixelsPerNewton = maxForce > 0 ? Math.min(0.5, MAX_ARROW / maxForce) : 0.5;
+            // Top speed this setup can reach: from rest across the whole travel at the current acceleration
+            const L = getDynamicStringLength();
+            const h1 = state.m1 * 2.88, h2 = state.m2 * 2.88;
+            const minY = Math.max((h2 + cy + L * scale - floorY) / scale, (pulleyRadius + 8) / scale);
+            const maxY = Math.min((floorY - cy - h1) / scale, L - (pulleyRadius + 8) / scale);
+            const denom = state.m1 + state.m2 + state.mp / 2;
+            const aMag = denom > 0 ? Math.abs((state.m1 - state.m2) / denom * state.g) : 0;
+            const vTop = Math.sqrt(2 * aMag * Math.max(0, maxY - minY));
+            const pixelsPerMs = vTop > 0 ? Math.min(40, MAX_ARROW / vTop) : 40;
+            return { pixelsPerNewton, pixelsPerMs };
+        }
+
         function drawForceVectors(w, h, mass, dirMultiplier, labelSide, appliedTension, appliedNormal) {
             const weightForce = mass * state.g;
             
-            // Scaled dynamically by magnitudes
-            const pixelsPerNewton = 0.50; 
+            // 0.5 px per newton, shrunk only when the heaviest weight would run off the drawing
+            const pixelsPerNewton = vectorScales().pixelsPerNewton;
             
             const tLen = appliedTension * pixelsPerNewton;
             const wLen = weightForce * pixelsPerNewton;
@@ -1147,8 +1176,8 @@
         function drawVelocityVector(w, h, v, align, forceVectorsVisible) {
             if (Math.abs(v) < 0.01) return;
             
-            // Doubled length: 40 pixels per m/s
-            const pixelsPerMs = 40; 
+            // 40 px per m/s, shrunk only when the top speed of this setup would run off the drawing
+            const pixelsPerMs = vectorScales().pixelsPerMs;
             const vLen = Math.abs(v) * pixelsPerMs;
             const dir = v > 0 ? 1 : -1;
             
