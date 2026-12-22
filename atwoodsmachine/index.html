@@ -74,6 +74,7 @@
         html.scaled, html.scaled body { overflow: hidden; }
         html.scaled #fit-page { flex: none; }   /* height is set to exactly one screen (window height / scale) */
         #p-readouts, .p-toggle { display: none; }
+        #controlPanel > * { flex-shrink: 0; }   /* in a scrolling panel, sections keep their height */
 
         /* ---- phones: shared ---- */
         html.phone header { flex-wrap: wrap; gap: 8px; padding: 8px 12px; }
@@ -304,6 +305,8 @@
                         <span class="text-rose-600 font-bold text-base">F<sub>N</sub> = F<sub>g</sub> - F<sub>T</sub></span>
                     </div>
                 </div>
+
+                <p class="text-sm">On landing, a cushioned floor pad stops the heavier block in about 0.1 s, so <span class="italic font-semibold">F<sub>N</sub></span> briefly spikes well above its final value. The string can only pull, so it goes slack while the lighter block coasts upward, then snaps taut and lifts the heavier block in a few shrinking bounces before everything settles.</p>
             </div>
             <div class="px-6 py-4 border-t border-slate-200 bg-slate-50 flex justify-end">
                 <button id="btnGotIt" class="bg-blue-600 hover:bg-blue-700 text-white font-semibold py-2 px-6 rounded-lg transition-colors shadow-sm">Got it</button>
@@ -382,13 +385,16 @@
         // Dynamic boundary tracking
         const floorY = 459; 
 
+        // When the heavier block lands, the lighter block is RISE_ROOM px below the pulley,
+        // so it has room to coast upward on a slack string
+        const RISE_ROOM = 48;
+
         // Dynamic String Length calculation to ensure perfect bounds
         function getDynamicStringLength() {
             const h1 = state.m1 * 2.88;
             const h2 = state.m2 * 2.88;
             const maxH = Math.max(h1, h2);
-            // Perfectly bridges the gap from the floor to the pulley hook
-            return (floorY - cy - maxH) / scale + (pulleyRadius + 8) / scale;
+            return (floorY - cy - maxH) / scale + (pulleyRadius + 8) / scale + RISE_ROOM / scale;
         }
 
         let state = {
@@ -413,7 +419,8 @@
             startTension1: 0, startTension2: 0,
             startNormal1: 0, startNormal2: 0,
             targetTension1: 0, targetTension2: 0,
-            targetNormal1: 0, targetNormal2: 0
+            targetNormal1: 0, targetNormal2: 0,
+            live: null   // the running simulation (see stepLive); null when stopped
         };
 
         let draggingMass = null;
@@ -440,9 +447,146 @@
             requestAnimationFrame(simulationLoop);
         }
 
+        // ===================== Live physics (while a run is in progress) =====================
+        // Two blocks, a string that can pull but never push, a pulley (uniform cylinder,
+        // effective mass M/2 at the rim) and a cushioned floor pad. Solved every 1 ms.
+        //   y1, y2: top of each block, metres below the pulley centre (down is +)
+        //   v1, v2: block velocities (down is +);  s, u: pulley rim position and speed
+        //   String: left side taut when y1 = s, right side taut when y2 = L - s.
+        // When the heavier block lands, the pad stops it in about 0.1 s (normal force spikes),
+        // the light block coasts up on a slack string, falls back, and the string snaps taut
+        // (an inelastic jerk) - a few shrinking bounces, then everything settles.
+        const PAD_K = 15000;   // pad stiffness, N/m
+        const PAD_C = 1200;    // pad damping, N·s/m (about critical for the heaviest block: little rebound)
+        const SUBSTEP = 0.001; // s
+        const MIN_MASS = 0.01; // a block lighter than this is treated as absent
+
+        function startLive() {
+            const L = getDynamicStringLength();
+            state.live = { y1: state.y, y2: L - state.y, s: state.y, v1: 0, v2: 0, u: 0,
+                           settle: 0, speed: 0, accel: 0 };
+            // forces for the first frame: the taut-string result
+            const m1 = state.m1, m2 = state.m2, g = state.g;
+            const denom = m1 + m2 + state.mp / 2;
+            state.a = denom > 0 ? (m1 - m2) / denom * g : 0;
+            state.tension1 = m1 * (g - state.a);
+            state.tension2 = m2 * (g + state.a);
+            state.normal1 = state.normal2 = 0;
+            state.live.accel = Math.abs(state.a);
+        }
+
+        // End a run: keep the left block where it is and pull the string taut
+        function endLive() {
+            if (state.live) state.y = state.live.y1;
+            state.live = null;
+            state.v = 0;
+        }
+
+        // String tensions as impulses (lam1 left, lam2 right), each >= 0 and only while that side is taut
+        function solveStrings(i1, i2, iM, r1, r2, use1, use2) {
+            // r1, r2: how fast each side would stretch past its length this step (> 0 means it must pull).
+            // Exactly one of these cases is physical (each side either pulls, or is slack and doesn't):
+            if (r1 <= 0 && r2 <= 0) return [0, 0];                                   // neither pulls
+            if (use1) { const l1 = r1 / (i1 + iM); if (l1 >= 0 && (!use2 || r2 + iM * l1 <= 1e-12)) return [l1, 0]; } // left only
+            if (use2) { const l2 = r2 / (i2 + iM); if (l2 >= 0 && (!use1 || r1 + iM * l2 <= 1e-12)) return [0, l2]; } // right only
+            if (use1 && use2) {                                                        // both pull
+                const a = i1 + iM, b = -iM, d = i2 + iM, det = a * d - b * b;
+                const l1 = (d * r1 - b * r2) / det, l2 = (a * r2 - b * r1) / det;
+                if (l1 >= 0 && l2 >= 0) return [l1, l2];
+            }
+            return [0, 0];
+        }
+
+        function stepLive(frameDt) {
+            const P = state.live, g = state.g;
+            const m1 = state.m1, m2 = state.m2;
+            const has1 = m1 >= MIN_MASS, has2 = m2 >= MIN_MASS;
+            const i1 = has1 ? 1 / m1 : 0, i2 = has2 ? 1 / m2 : 0;
+            const iM = state.mp > 0 ? 2 / state.mp : null;            // rim inverse mass, 1 / (M/2)
+            const L = getDynamicStringLength();
+            const F = (floorY - cy) / scale;                          // floor level
+            const TOP = (pulleyRadius + 8) / scale;                   // highest a block top can go
+            const h1 = m1 * 2.88 / scale, h2 = m2 * 2.88 / scale;
+            const n = Math.max(1, Math.round(frameDt / SUBSTEP)), h = frameDt / n;
+            let sN1 = 0, sN2 = 0, sT1 = 0, sT2 = 0;
+            const v1s = P.v1, v2s = P.v2;
+
+            for (let k = 0; k < n; k++) {
+                // cushioned pad: spring + damper, pushes only. The damping is applied implicitly
+                // (to the end-of-step velocity) so it stays stable for light blocks too.
+                const pad = (y, v, hb, inv) => {
+                    const p = y + hb - F;
+                    if (p <= 0) return [v + g * h, 0];
+                    const vNew = (v + (g - PAD_K * p * inv) * h) / (1 + PAD_C * inv * h);
+                    const N = PAD_K * p + PAD_C * vNew;
+                    return N > 0 ? [vNew, N] : [v + g * h, 0];
+                };
+                let N1 = 0, N2 = 0;
+                if (has1) [P.v1, N1] = pad(P.y1, P.v1, h1, i1);
+                if (has2) [P.v2, N2] = pad(P.y2, P.v2, h2, i2);
+
+                // string: each side pulls only when it would otherwise stretch
+                const gap1 = P.s - P.y1, gap2 = (L - P.s) - P.y2;    // > 0 means slack
+                const b1 = gap1 > 0 ? gap1 / h : 0.2 * gap1 / h;
+                const b2 = gap2 > 0 ? gap2 / h : 0.2 * gap2 / h;
+                let lam1 = 0, lam2 = 0;
+                if (iM === null) {
+                    // massless pulley: only the total length matters
+                    if (has1 && has2) {
+                        const r = (P.v1 + P.v2) - (b1 + b2);
+                        if (r > 0) lam1 = lam2 = r / (i1 + i2);
+                    }
+                } else {
+                    [lam1, lam2] = solveStrings(i1, i2, iM, P.v1 - P.u - b1, P.v2 + P.u - b2, has1, has2);
+                }
+                P.v1 -= lam1 * i1; P.v2 -= lam2 * i2;
+                if (iM !== null) P.u += (lam1 - lam2) * iM;
+
+                P.y1 += P.v1 * h; P.y2 += P.v2 * h;
+                if (iM !== null) P.s += P.u * h;
+                else { P.u = has1 ? P.v1 : (has2 ? -P.v2 : P.u); P.s = has1 ? P.y1 : L - P.y2; }
+
+                // an absent block just hangs on its side of the string
+                if (!has1) { P.y1 = P.s; P.v1 = P.u; }
+                if (!has2) { P.y2 = L - P.s; P.v2 = -P.u; }
+                // blocks cannot rise into the pulley: hard stop
+                if (P.y1 < TOP) { P.y1 = TOP; if (P.v1 < 0) P.v1 = 0; }
+                if (P.y2 < TOP) { P.y2 = TOP; if (P.v2 < 0) P.v2 = 0; }
+
+                sN1 += N1 * h; sN2 += N2 * h; sT1 += lam1; sT2 += lam2;
+            }
+
+            // what the arrows and readouts show: averages over this frame
+            state.normal1 = sN1 / frameDt; state.normal2 = sN2 / frameDt;
+            state.tension1 = sT1 / frameDt; state.tension2 = sT2 / frameDt;
+            const a1 = (P.v1 - v1s) / frameDt, a2 = (P.v2 - v2s) / frameDt;
+            const faster2 = Math.abs(P.v2) > Math.abs(P.v1);
+            P.speed = Math.max(Math.abs(P.v1), Math.abs(P.v2));
+            P.accel = Math.abs(faster2 ? a2 : a1);
+            state.a = faster2 ? -a2 : a1;
+            state.y = P.y1; state.v = P.v1;
+
+            // settled: resting on the pad (or jammed against the pulley), string taut, nothing moving, for 0.3 s
+            const resting = (has1 && (P.y1 + h1 > F || P.y1 <= TOP + 1e-9)) || (has2 && (P.y2 + h2 > F || P.y2 <= TOP + 1e-9));
+            const still = Math.abs(P.v1) < 0.003 && Math.abs(P.v2) < 0.003 && Math.abs(P.u) < 0.003;
+            const taut = (P.s - P.y1) < 0.002 && ((L - P.s) - P.y2) < 0.002;
+            P.settle = resting && still && taut ? P.settle + frameDt : 0;
+            return P.settle >= 0.3;
+        }
+
+        // A mass change while paused ends the run (the string length depends on the block sizes)
+        function stopLiveForEdit() {
+            if (!state.live) return;
+            endLive();
+            state.paused = false;
+            simStatus.textContent = "Stopped";
+            simStatus.className = "text-sm font-bold text-rose-600";
+        }
+
         // --- Event Listeners ---
         m1Slider.addEventListener('input', (e) => {
             state.isTransitioning = false;
+            stopLiveForEdit();
             state.m1 = parseFloat(e.target.value);
             m1Value.textContent = state.m1.toFixed(1);
             clampPosition();
@@ -452,6 +596,7 @@
 
         m2Slider.addEventListener('input', (e) => {
             state.isTransitioning = false;
+            stopLiveForEdit();
             state.m2 = parseFloat(e.target.value);
             m2Value.textContent = state.m2.toFixed(1);
             clampPosition();
@@ -461,6 +606,7 @@
 
         mpSlider.addEventListener('input', (e) => {
             state.isTransitioning = false;
+            stopLiveForEdit();
             state.mp = parseFloat(e.target.value);
             mpValue.textContent = state.mp.toFixed(1);
             computeTheoreticalPhysics();
@@ -488,6 +634,7 @@
                 }
                 state.running = true;
                 setSlidersFrozen(true);
+                if (!state.live) startLive();   // a fresh run (a paused run just carries on)
                 state.paused = false;
                 state.lastTime = performance.now();
                 btnStart.innerHTML = `<i class="fa-solid fa-pause"></i> <span id="startText">Pause</span>`;
@@ -553,6 +700,7 @@
 
         function adjustMass(isLeftMass, delta) {
             state.isTransitioning = false;
+            stopLiveForEdit();
             const slider = isLeftMass ? m1Slider : m2Slider;
             const valueSpan = isLeftMass ? m1Value : m2Value;
             let currentVal = parseFloat(slider.value);
@@ -581,6 +729,7 @@
 
         function adjustPulleyMass(delta) {
             state.isTransitioning = false;
+            stopLiveForEdit();
             const newVal = Math.max(0, Math.min(100, parseFloat(mpSlider.value) + delta));
             mpSlider.value = String(newVal);
             state.mp = newVal;
@@ -642,6 +791,7 @@
         function handlePointerDown(e) {
             state.isTransitioning = false;
             if (state.running) return;
+            const wasLive = state.live;
 
             const textSpan = document.getElementById('startText');
             if (textSpan && textSpan.textContent === 'Replay') {
@@ -670,6 +820,7 @@
 
             if (x >= m1Left && x <= m1Left + w1 && y >= y1Px && y <= y1Px + h1) {
                 draggingMass = 1;
+                if (wasLive) { endLive(); clampPosition(); }
                 state.paused = false;
                 state.v = 0;
                 state.elapsed = 0;   // dragging sets up a new run from rest
@@ -681,6 +832,7 @@
                 canvas.style.cursor = 'grabbing';
             } else if (x >= m2Left && x <= m2Left + w2 && y >= y2Px && y <= y2Px + h2) {
                 draggingMass = 2;
+                if (wasLive) { endLive(); clampPosition(); }
                 state.paused = false;
                 state.v = 0;
                 state.elapsed = 0;   // dragging sets up a new run from rest
@@ -750,6 +902,7 @@
         function haltSimulation(isReset = false, isCollision = false) {
             state.running = false;
             setSlidersFrozen(false);
+            if (isReset || isCollision) endLive();   // a pause keeps the run, to carry on later
             if (isReset || isCollision) {
                 state.v = 0;
                 state.paused = false;
@@ -829,6 +982,8 @@
                     state.normal2 = 0;
                 }
                 state.a = 0;
+            } else if (state.live) {
+                // a run in progress (or paused): forces come from the live physics in stepLive
             } else {
                 // Dynamic motion (or true pause during motion)
                 // Pulley is a uniform cylinder: I = ½·M·R², so I/R² = M/2 adds to the inertia.
@@ -843,8 +998,9 @@
         }
 
         function updateTelemetryUI() {
-            accelReadout.textContent = Math.abs(state.a).toFixed(2);
-            speedReadout.textContent = Math.abs(state.v).toFixed(2);
+            const P = state.live;
+            accelReadout.textContent = (P ? P.accel : Math.abs(state.a)).toFixed(2);
+            speedReadout.textContent = (P ? P.speed : Math.abs(state.v)).toFixed(2);
             timeReadout.textContent = state.elapsed.toFixed(2);
             
             let theoA = 0;
@@ -877,62 +1033,10 @@
                 state.normal2 = state.startNormal2 + (state.targetNormal2 - state.startNormal2) * t;
             }
 
-            if (state.running) {
+            if (state.running && state.live) {
                 state.elapsed += dt;
-                
-                const L = getDynamicStringLength();
-                const newV = state.v + state.a * dt;
-                let newY = state.y + state.v * dt + 0.5 * state.a * dt * dt;
-                
-                const h1 = state.m1 * 2.88;
-                const h2 = state.m2 * 2.88;
-                
-                const floorMinY = (h2 + cy + L * scale - floorY) / scale;
-                const floorMaxY = (floorY - cy - h1) / scale;
-                const pulleyMinY = (pulleyRadius + 8) / scale;
-                const pulleyMaxY = L - (pulleyRadius + 8) / scale;
-
-                const currentMinY = Math.max(floorMinY, pulleyMinY);
-                const currentMaxY = Math.min(floorMaxY, pulleyMaxY);
-
-                let collision = false;
-                if (newY >= currentMaxY) {
-                    newY = currentMaxY;
-                    if (state.v > 0 || state.a > 0) collision = true;
-                } else if (newY <= currentMinY) {
-                    newY = currentMinY;
-                    if (state.v < 0 || state.a < 0) collision = true;
-                }
-
-                state.y = newY;
-                state.v = newV;
-
-                computeTheoreticalPhysics(); // Recalculate forces for vectors
-
-                if (collision) {
-                    // Capture dynamic values right before static jump
-                    state.startTension1 = state.tension1;
-                    state.startTension2 = state.tension2;
-                    state.startNormal1 = state.normal1;
-                    state.startNormal2 = state.normal2;
-
-                    haltSimulation(false, true);
-                    
-                    // After haltSimulation, computeTheoreticalPhysics has set the static targets
-                    state.targetTension1 = state.tension1;
-                    state.targetTension2 = state.tension2;
-                    state.targetNormal1 = state.normal1;
-                    state.targetNormal2 = state.normal2;
-
-                    state.isTransitioning = true;
-                    state.transitionTime = 0;
-
-                    // Reset to start to begin interpolation visually
-                    state.tension1 = state.startTension1;
-                    state.tension2 = state.startTension2;
-                    state.normal1 = state.startNormal1;
-                    state.normal2 = state.startNormal2;
-                }
+                const settled = dt > 0 && stepLive(dt);
+                if (settled) haltSimulation(false, true);   // everything has come to rest: Replay
                 updateTelemetryUI();
             }
 
@@ -953,8 +1057,11 @@
             const m1Center = cx - pulleyRadius;
             const m2Center = cx + pulleyRadius;
             
-            const y1Px = cy + state.y * scale;
-            const y2Px = cy + (L - state.y) * scale;
+            // During a run each block has its own position (the string can go slack).
+            // A block pressing into the cushioned pad is drawn resting on the floor line.
+            const P = state.live;
+            const y1Px = Math.min(cy + (P ? P.y1 : state.y) * scale, floorY - h1);
+            const y2Px = Math.min(cy + (P ? P.y2 : L - state.y) * scale, floorY - h2);
 
             // Draw Ceiling Support (Moved up to y=6)
             ctx.beginPath();
@@ -972,12 +1079,18 @@
             ctx.lineWidth = 24;
             ctx.stroke();
 
-            // Strings
+            // Strings (a slack side sags outward, more the slacker it is)
+            const slack1 = P ? Math.max(0, P.s - P.y1) * scale : 0;
+            const slack2 = P ? Math.max(0, (L - P.s) - P.y2) * scale : 0;
+            const strand = (x, yEnd, slackPx, outward) => {
+                ctx.moveTo(x, cy);
+                if (slackPx < 0.5) { ctx.lineTo(x, yEnd); return; }
+                const sag = Math.min(28, 2.2 * Math.sqrt(slackPx * Math.max(1, yEnd - cy)) / 3);
+                ctx.quadraticCurveTo(x + outward * sag * 2, (cy + yEnd) / 2, x, yEnd);
+            };
             ctx.beginPath();
-            ctx.moveTo(m1Center, cy);
-            ctx.lineTo(m1Center, y1Px);
-            ctx.moveTo(m2Center, cy);
-            ctx.lineTo(m2Center, y2Px);
+            strand(m1Center, y1Px, slack1, -1);
+            strand(m2Center, y2Px, slack2, 1);
             ctx.strokeStyle = '#64748b';
             ctx.lineWidth = 3;
             ctx.stroke();
@@ -994,7 +1107,7 @@
             // Pulley Spokes
             ctx.save();
             ctx.translate(cx, cy);
-            const rotationAngle = -state.y / (pulleyRadius / scale);
+            const rotationAngle = -(P ? P.s : state.y) / (pulleyRadius / scale);
             ctx.rotate(rotationAngle);
             
             ctx.strokeStyle = '#475569';
@@ -1049,9 +1162,9 @@
                 drawBox('#3b82f6', 'm1', w1, h1);
                 drawMassLabel(state.m1, -20, h1/2, 'left');
                 if (state.showVectors) {
-                    drawForceVectors(w1, h1, state.m1, 1, 'left', state.tension1, state.normal1);
+                    drawForceVectors(w1, h1, state.m1, 1, 'left', state.tension1, state.normal1, y1Px);
                 }
-                drawVelocityVector(w1, h1, state.v, 'left', state.showVectors);
+                drawVelocityVector(w1, h1, P ? P.v1 : state.v, 'left', state.showVectors);
             }
             ctx.restore();
 
@@ -1062,9 +1175,9 @@
                 drawBox('#16a34a', 'm2', w2, h2); 
                 drawMassLabel(state.m2, w2 + 20, h2/2, 'right');
                 if (state.showVectors) {
-                    drawForceVectors(w2, h2, state.m2, -1, 'right', state.tension2, state.normal2);
+                    drawForceVectors(w2, h2, state.m2, -1, 'right', state.tension2, state.normal2, y2Px);
                 }
-                drawVelocityVector(w2, h2, -state.v, 'right', state.showVectors);
+                drawVelocityVector(w2, h2, P ? P.v2 : -state.v, 'right', state.showVectors);
             }
             ctx.restore();
         }
@@ -1149,7 +1262,7 @@
             return { pixelsPerNewton, pixelsPerMs };
         }
 
-        function drawForceVectors(w, h, mass, dirMultiplier, labelSide, appliedTension, appliedNormal) {
+        function drawForceVectors(w, h, mass, dirMultiplier, labelSide, appliedTension, appliedNormal, topPx = 300) {
             const weightForce = mass * state.g;
             
             // 0.5 px per newton, shrunk only when the heaviest weight would run off the drawing
@@ -1157,7 +1270,9 @@
             
             const tLen = appliedTension * pixelsPerNewton;
             const wLen = weightForce * pixelsPerNewton;
-            const nLen = appliedNormal * pixelsPerNewton;
+            // the landing spike can be far bigger than any weight: its arrow stops short of the top
+            // of the drawing (the label still gives the true value)
+            const nLen = Math.min(appliedNormal * pixelsPerNewton, topPx - 14, 200);
 
             const tColor = '#2563eb'; // Blue
             const wColor = '#d97706'; // Orange
@@ -1183,7 +1298,8 @@
                 const nOffset = isLeft ? w - Math.min(10, w/2) : Math.min(10, w/2);
                 const insideTextSide = isLeft ? 'right' : 'left';
                 // Render from y=0 straight up
-                drawVectorArrow(nOffset, 0, nOffset, -nLen, nColor, `F_N = ${appliedNormal.toFixed(1)} N`, insideTextSide, true);
+                // label beside the middle of the arrow (clear of the other block's arrows during the spike)
+                drawVectorArrow(nOffset, 0, nOffset, -nLen, nColor, `F_N = ${appliedNormal.toFixed(1)} N`, insideTextSide, true, -Math.max(nLen * 0.5, 6));
             }
         } 
 
