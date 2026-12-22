@@ -55,9 +55,68 @@
         #mpSlider::-webkit-slider-thumb:hover {
             box-shadow: 0 0 0 6px rgba(71, 85, 105, 0.3), 0 2px 4px rgba(0,0,0,0.1);
         }
+
+        /* ================= Fit any screen (layout and sizing only) =================
+           Fixed-layout page. Laptops and ordinary desktops (up to about 1600x900): unchanged.
+           Larger screens (SmartBoard, 4K): the whole page is scaled up in proportion,
+           growing smoothly from 1600x900 until it fills the screen - see fitScreen().
+           Phones (under 760px wide, or short landscape): the page is rearranged (html.phone). */
+        html { scrollbar-color: #64748b #1e293b; }
+        ::-webkit-scrollbar { width: 10px; height: 10px; }
+        ::-webkit-scrollbar-track { background: #1e293b; }
+        ::-webkit-scrollbar-thumb { background: #64748b; border-radius: 5px; border: 2px solid #1e293b; }
+
+        #fit-page { display: flex; flex-direction: column; flex: 1 0 auto; min-height: 100vh; }
+        html.scaled, html.scaled body { overflow: hidden; }
+        html.scaled #fit-page { flex: none; }   /* height is set to exactly one screen (window height / scale) */
+        #p-readouts, .p-toggle { display: none; }
+
+        /* ---- phones: shared ---- */
+        html.phone header { flex-wrap: wrap; gap: 8px; padding: 8px 12px; }
+        html.phone header h1 { font-size: 18px; line-height: 1.3; }
+        html.phone header > div:last-child { flex: 1 1 100%; }
+        html.phone header > div:last-child > button { flex: 1 1 0; justify-content: center; min-height: 44px; }
+        html.phone main { display: flex; flex-direction: column; gap: 10px; padding: 8px; max-width: none; }
+        html.phone #controlPanel { gap: 8px; min-width: 0; }
+        html.phone #p-readouts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+        html.phone #p-readouts > div { position: static; min-width: 0; }
+        html.phone #controlPanel button { min-height: 44px; }
+        html.phone #controlPanel > .grid > button { padding-left: 8px; padding-right: 8px; }
+        html.phone #controlsCard { padding: 12px 16px; }
+        html.phone #controlsCard .mt-6 { margin-top: 12px; }
+        html.phone #controlsCard .mb-4 { margin-bottom: 4px; }
+        html.phone #m1Minus, html.phone #m1Plus, html.phone #m2Minus, html.phone #m2Plus,
+        html.phone #mpMinus, html.phone #mpPlus { width: 44px; height: 44px; }
+        html.phone .styled-slider { height: 44px; border-radius: 0; background: linear-gradient(#e2e8f0, #e2e8f0) center / 100% 6px no-repeat; }
+        html.phone .styled-slider::-webkit-slider-thumb { width: 28px; height: 28px; }
+        html.phone #gSelect { min-height: 44px; }
+        html.phone #controlsCard .mt-6.flex { flex-wrap: wrap; gap: 8px; }
+        html.phone .p-toggle { display: flex; align-items: center; justify-content: space-between; width: 100%; min-height: 44px;
+            margin-top: 10px; padding: 0 12px; border: 1px solid #e2e8f0; border-radius: 12px; background: #f8fafc;
+            font: 600 14px 'Inter', sans-serif; color: #334155; cursor: pointer; }
+        html.phone .p-toggle::after { content: ''; width: 8px; height: 8px; border-right: 2px solid #64748b; border-bottom: 2px solid #64748b;
+            transform: rotate(45deg); margin-top: -4px; transition: transform 0.2s; }
+        html.phone .p-toggle[aria-expanded="true"]::after { transform: rotate(-135deg); margin-top: 4px; }
+        html.phone #moreControls[hidden] { display: none; }
+        html.phone #equationsCard { max-height: calc(100vh - 32px); max-height: calc(100dvh - 32px); overflow-y: auto; }
+        @media (prefers-reduced-motion: reduce) { .p-toggle::after { transition: none; } }
+
+        /* ---- portrait phone: animation on top at full width, controls below ---- */
+        html.phone:not(.phone-land) #scenePanel { height: auto !important; aspect-ratio: 800 / 580; }
+
+        /* ---- short landscape phone: animation on the left at full height, controls scroll on the right ---- */
+        html.phone-land, html.phone-land body { height: 100%; overflow: hidden; }
+        html.phone-land #fit-page { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+            grid-template-rows: auto minmax(0, 1fr); grid-template-areas: "stage head" "stage panel";
+            height: 100vh; height: 100dvh; min-height: 0; gap: 6px 10px; padding: 6px 8px; box-sizing: border-box; }
+        html.phone-land header { grid-area: head; border: 1px solid #e2e8f0; border-radius: 16px; }
+        html.phone-land main { display: contents; }
+        html.phone-land #scenePanel { grid-area: stage; height: auto !important; min-height: 0; }
+        html.phone-land #controlPanel { grid-area: panel; min-height: 0; overflow-y: auto; padding-right: 4px; scrollbar-width: thin; }
     </style>
 </head>
 <body class="min-h-screen text-slate-800 flex flex-col">
+<div id="fit-page">
 
     <!-- Top Header Navigation -->
     <header class="bg-white border-b border-slate-200 px-6 py-4 flex justify-between items-center z-10 shadow-sm">
@@ -80,10 +139,10 @@
     <main class="flex-1 max-w-[1400px] w-full mx-auto p-6 grid grid-cols-1 lg:grid-cols-12 gap-8">
         
         <!-- Left Column: Canvas Area (Span 8) -->
-        <div class="lg:col-span-8 relative bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden flex justify-center items-end" style="height: 580px;">
+        <div id="scenePanel" class="lg:col-span-8 relative bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden flex justify-center items-end" style="height: 580px;">
             
             <!-- Top Left Telemetry Overlay -->
-            <div class="absolute top-6 left-6 bg-white/95 backdrop-blur shadow-sm border border-slate-200 rounded-xl px-3 py-2.5 min-w-[160px] z-10">
+            <div id="teleBox" class="absolute top-6 left-6 bg-white/95 backdrop-blur shadow-sm border border-slate-200 rounded-xl px-3 py-2.5 min-w-[160px] z-10">
                 <div class="flex justify-between items-center mb-1">
                     <span class="text-xs font-semibold text-slate-500">Status:</span>
                     <span id="simStatus" class="text-sm font-bold text-rose-600">Stopped</span>
@@ -99,7 +158,7 @@
             </div>
 
             <!-- Top Right Accel Overlay -->
-            <div class="absolute top-6 right-6 bg-white/95 backdrop-blur shadow-sm border border-slate-200 rounded-xl px-3 py-2.5 text-center z-10 min-w-[140px]">
+            <div id="accelBox" class="absolute top-6 right-6 bg-white/95 backdrop-blur shadow-sm border border-slate-200 rounded-xl px-3 py-2.5 text-center z-10 min-w-[140px]">
                 <div class="text-xs font-semibold text-slate-500 mb-1">System Acceleration</div>
                 <div class="mono text-xl font-bold text-blue-600"><span id="accelReadout">0.00</span> <span class="text-sm">m/s²</span></div>
                 <div class="mono text-sm text-slate-500 mt-1 font-medium" title="Theoretical acceleration">(<span id="theoAccelReadout">0.00</span> <span class="text-xs">m/s²</span>)</div>
@@ -110,8 +169,10 @@
         </div>
 
         <!-- Right Column: Control Panel (Span 4) -->
-        <div class="lg:col-span-4 flex flex-col gap-3">
-            
+        <div id="controlPanel" class="lg:col-span-4 flex flex-col gap-3">
+            <!-- Phones only: the two readout boxes move here, out of the animation's way -->
+            <div id="p-readouts"></div>
+
             <!-- Action Buttons Row -->
             <div class="grid grid-cols-3 gap-3 w-full">
                 <button id="btnStart" class="bg-blue-600 hover:bg-blue-700 text-white font-semibold py-2.5 px-5 rounded-xl transition-colors shadow-sm flex items-center justify-center gap-2">
@@ -126,7 +187,7 @@
             </div>
 
             <!-- Controls Card: M1, M2, pulley mass, gravity -->
-            <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5">
+            <div id="controlsCard" class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5">
                 <div class="flex justify-between items-center mb-4">
                     <div class="flex items-center gap-2">
                         <div class="w-3 h-3 rounded-full bg-blue-600"></div>
@@ -161,35 +222,39 @@
                         <span>25 kg</span>
                     </div>
                 </div>
-                <div class="mt-6">
-                    <div class="flex justify-between items-center mb-4">
-                        <div class="flex items-center gap-2">
-                            <div class="w-3 h-3 rounded-full bg-slate-600"></div>
-                            <span class="text-sm font-bold text-slate-600">Pulley Mass (M)</span>
+                <!-- Phones only: pulley mass and gravity fold away under "More controls" -->
+                <button type="button" id="moreToggle" class="p-toggle" aria-expanded="false" aria-controls="moreControls">More controls</button>
+                <div id="moreControls">
+                    <div class="mt-6">
+                        <div class="flex justify-between items-center mb-4">
+                            <div class="flex items-center gap-2">
+                                <div class="w-3 h-3 rounded-full bg-slate-600"></div>
+                                <span class="text-sm font-bold text-slate-600">Pulley Mass (M)</span>
+                            </div>
+                            <div class="text-xl font-bold mono text-slate-700"><span id="mpValue">0.0</span> <span class="text-sm text-slate-500">kg</span></div>
                         </div>
-                        <div class="text-xl font-bold mono text-slate-700"><span id="mpValue">0.0</span> <span class="text-sm text-slate-500">kg</span></div>
+                        <div class="flex items-center gap-3 mb-2">
+                            <button id="mpMinus" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center font-bold flex-shrink-0 transition-colors"><i class="fa-solid fa-minus"></i></button>
+                            <input type="range" id="mpSlider" min="0" max="100" step="1" value="0" class="styled-slider flex-1">
+                            <button id="mpPlus" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center font-bold flex-shrink-0 transition-colors"><i class="fa-solid fa-plus"></i></button>
+                        </div>
+                        <div class="flex justify-between text-xs text-slate-400 font-medium px-1">
+                            <span>0 kg</span>
+                            <span>100 kg</span>
+                        </div>
                     </div>
-                    <div class="flex items-center gap-3 mb-2">
-                        <button id="mpMinus" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center font-bold flex-shrink-0 transition-colors"><i class="fa-solid fa-minus"></i></button>
-                        <input type="range" id="mpSlider" min="0" max="100" step="1" value="0" class="styled-slider flex-1">
-                        <button id="mpPlus" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center font-bold flex-shrink-0 transition-colors"><i class="fa-solid fa-plus"></i></button>
+                    <div class="mt-6 flex justify-between items-center">
+                        <div class="flex items-center gap-2 text-sm font-medium text-slate-700">
+                            <i class="fa-solid fa-earth-americas text-blue-500"></i>
+                            Acceleration due to gravity
+                        </div>
+                        <select id="gSelect" class="bg-slate-50 border border-slate-200 text-slate-700 text-sm rounded-lg focus:ring-blue-500 focus:border-blue-500 block p-2 outline-none cursor-pointer font-medium">
+                            <option value="9.8">Earth (9.80 m/s²)</option>
+                            <option value="1.62">Moon (1.62 m/s²)</option>
+                            <option value="3.72">Mars (3.72 m/s²)</option>
+                            <option value="24.79">Jupiter (24.79 m/s²)</option>
+                        </select>
                     </div>
-                    <div class="flex justify-between text-xs text-slate-400 font-medium px-1">
-                        <span>0 kg</span>
-                        <span>100 kg</span>
-                    </div>
-                </div>
-                <div class="mt-6 flex justify-between items-center">
-                    <div class="flex items-center gap-2 text-sm font-medium text-slate-700">
-                        <i class="fa-solid fa-earth-americas text-blue-500"></i>
-                        Acceleration due to gravity
-                    </div>
-                    <select id="gSelect" class="bg-slate-50 border border-slate-200 text-slate-700 text-sm rounded-lg focus:ring-blue-500 focus:border-blue-500 block p-2 outline-none cursor-pointer font-medium">
-                        <option value="9.8">Earth (9.80 m/s²)</option>
-                        <option value="1.62">Moon (1.62 m/s²)</option>
-                        <option value="3.72">Mars (3.72 m/s²)</option>
-                        <option value="24.79">Jupiter (24.79 m/s²)</option>
-                    </select>
                 </div>
             </div>
 
@@ -242,15 +307,37 @@
         </div>
     </div>
 
+</div><!-- /fit-page -->
+
     <script>
         const canvas = document.getElementById('simCanvas');
         const ctx = canvas.getContext('2d');
         
-        // High-DPI (Retina) Canvas scaling for crisp text
-        const dpr = window.devicePixelRatio || 1;
-        canvas.width = 800 * dpr;
-        canvas.height = 580 * dpr;
-        ctx.scale(dpr, dpr);
+        // The drawing is always 800 x 580 logical units, shown centred inside the canvas
+        // element (object-fit: contain). These two helpers keep it sharp and keep clicks accurate.
+
+        // Where the drawing actually sits on screen (includes any page scaling)
+        function drawingRect() {
+            const r = canvas.getBoundingClientRect();
+            const w = Math.min(r.width, r.height * 800 / 580);
+            const h = w * 580 / 800;
+            return { left: r.left + (r.width - w) / 2, top: r.top + (r.height - h) / 2, width: w, height: h };
+        }
+
+        // Sharp on any screen: one backing pixel per device pixel, never fewer than before (800 x dpr)
+        let canvasK = 0;
+        function resizeCanvasBacking() {
+            const d = drawingRect();
+            if (!d.width) return;
+            const dpr = window.devicePixelRatio || 1;
+            const k = Math.min(dpr * Math.max(1, d.width / 800), 8);
+            if (Math.abs(k - canvasK) < 0.01) return;
+            canvasK = k;
+            canvas.width = Math.round(800 * k);
+            canvas.height = Math.round(580 * k);
+            ctx.setTransform(k, 0, 0, k, 0, 0);
+            if (typeof drawScene === 'function' && typeof state !== 'undefined') drawScene();
+        }
 
         // UI Elements
         const m1Slider = document.getElementById('m1Slider');
@@ -547,12 +634,11 @@
             }
 
             const L = getDynamicStringLength();
-            const rect = canvas.getBoundingClientRect();
-            // Scale mouse coords to logical canvas resolution (800x580)
-            const scaleX = 800 / rect.width;
-            const scaleY = 580 / rect.height;
-            const x = (e.clientX - rect.left) * scaleX;
-            const y = (e.clientY - rect.top) * scaleY;
+            // Pointer position in drawing units (800x580), allowing for the drawing's
+            // centring inside the canvas element and any page scaling
+            const d = drawingRect();
+            const x = (e.clientX - d.left) * 800 / d.width;
+            const y = (e.clientY - d.top) * 580 / d.height;
 
             const w1 = state.m1 * 2.88;
             const h1 = state.m1 * 2.88;
@@ -589,12 +675,11 @@
         function handlePointerMove(e) {
             if (state.running) return;
             const L = getDynamicStringLength();
-            const rect = canvas.getBoundingClientRect();
-            // Scale mouse coords to logical canvas resolution (800x580)
-            const scaleX = 800 / rect.width;
-            const scaleY = 580 / rect.height;
-            const x = (e.clientX - rect.left) * scaleX;
-            const y = (e.clientY - rect.top) * scaleY;
+            // Pointer position in drawing units (800x580), allowing for the drawing's
+            // centring inside the canvas element and any page scaling
+            const d = drawingRect();
+            const x = (e.clientX - d.left) * 800 / d.width;
+            const y = (e.clientY - d.top) * 580 / d.height;
 
             const w1 = state.m1 * 2.88;
             const h1 = state.m1 * 2.88;
@@ -1152,6 +1237,76 @@
 
         // Kick off
         init();
+    </script>
+    <script>
+    /* ===== Fit any screen: layout and sizing only (content and behaviour unchanged) ===== */
+    (function () {
+        const DESIGN_W = 1400, DESIGN_H = 699;   // today's page: content up to 1400 wide, 71 + 24 + 580 + 24 tall
+        const LAPTOP_FIT = Math.min(1600 / DESIGN_W, 900 / DESIGN_H);  // how much room a 1600x900 window has
+        const FULL_FIT = 1.6;                    // from here on the page simply fills the screen
+        const root = document.documentElement, page = document.getElementById('fit-page');
+        const byId = id => document.getElementById(id);
+        const scene = byId('scenePanel'), canvasEl = byId('simCanvas');
+        const readouts = byId('p-readouts'), tele = byId('teleBox'), accel = byId('accelBox');
+        const more = byId('moreControls'), moreBtn = byId('moreToggle');
+
+        moreBtn.addEventListener('click', () => {
+            const open = more.hidden;
+            more.hidden = !open;
+            moreBtn.setAttribute('aria-expanded', open);
+            moreBtn.textContent = open ? 'Fewer controls' : 'More controls';
+        });
+
+        let mode = '';
+        function setMode(m) {
+            if (m === mode) return;
+            mode = m;
+            root.classList.toggle('phone', m !== 'desk');
+            root.classList.toggle('phone-land', m === 'land');
+            if (m === 'desk') {
+                // readouts back on top of the animation; everything visible
+                scene.insertBefore(tele, canvasEl); scene.insertBefore(accel, canvasEl);
+                more.hidden = false;
+            } else {
+                // readouts move under the animation; pulley mass and gravity fold away
+                readouts.appendChild(tele); readouts.appendChild(accel);
+                more.hidden = moreBtn.getAttribute('aria-expanded') !== 'true';
+            }
+        }
+
+        // Page scale: 1 up to about 1600x900 (laptops unchanged), then grows smoothly and fills very large screens
+        function pageScale(W, H) {
+            const fit = Math.min(W / DESIGN_W, H / DESIGN_H);
+            if (fit <= LAPTOP_FIT) return 1;
+            if (fit >= FULL_FIT) return fit;
+            return 1 + (fit - LAPTOP_FIT) * (FULL_FIT - 1) / (FULL_FIT - LAPTOP_FIT);
+        }
+
+        function fitScreen() {
+            const W = window.innerWidth, H = window.innerHeight;
+            setMode(H < 500 && W > H ? 'land' : W < 760 ? 'port' : 'desk');
+            const s = mode === 'desk' ? pageScale(W, H) : 1;
+            window.__fitScale = s;
+            const st = page.style;
+            root.classList.toggle('scaled', s > 1.001);
+            if (s > 1.001) {
+                st.width = (W / s) + 'px'; st.height = st.minHeight = (H / s) + 'px';
+                st.transformOrigin = '0 0'; st.transform = 'scale(' + s + ')';
+            } else {
+                st.width = st.height = st.minHeight = st.transform = st.transformOrigin = '';
+            }
+            resizeCanvasBacking();
+        }
+
+        let raf = 0;
+        const later = () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(fitScreen); };
+        window.addEventListener('resize', later);
+        window.addEventListener('orientationchange', later);
+        if (window.visualViewport) visualViewport.addEventListener('resize', later);
+        if (window.ResizeObserver) new ResizeObserver(() => resizeCanvasBacking()).observe(canvasEl);
+        fitScreen();
+        window.addEventListener('load', fitScreen);
+    })();
     </script>
 </body>
 </html>
