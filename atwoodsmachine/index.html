@@ -306,7 +306,7 @@
                     </div>
                 </div>
 
-                <p class="text-sm">On landing, a cushioned floor pad stops the blocks in about 0.1 s, so <span class="italic font-semibold">F<sub>N</sub></span> briefly spikes well above its final value before settling. (For simplicity the string stays taut, so the blocks stop together and don't bounce.)</p>
+                <p class="text-sm">On landing, a soft, cushioned floor stops the blocks in about 0.1 s, so <span class="italic font-semibold">F<sub>N</sub></span> briefly spikes well above its final value before settling. (For simplicity the string stays taut, so the blocks stop together and don't bounce.)</p>
             </div>
             <div class="px-6 py-4 border-t border-slate-200 bg-slate-50 flex justify-end">
                 <button id="btnGotIt" class="bg-blue-600 hover:bg-blue-700 text-white font-semibold py-2 px-6 rounded-lg transition-colors shadow-sm">Got it</button>
@@ -384,6 +384,8 @@
         
         // Dynamic boundary tracking
         const floorY = 459; 
+        // Blocks rest on the top edge of the 4 px floor line (drawn centred on floorY), never overlapping it
+        const floorSurface = floorY - 2;
 
         // When the heavier block lands, the lighter block is RISE_ROOM px below the pulley:
         // room for the few pixels it rises while the heavier block presses into the floor pad
@@ -394,7 +396,7 @@
             const h1 = state.m1 * 2.88;
             const h2 = state.m2 * 2.88;
             const maxH = Math.max(h1, h2);
-            return (floorY - cy - maxH) / scale + (pulleyRadius + 8) / scale + RISE_ROOM / scale;
+            return (floorSurface - cy - maxH) / scale + (pulleyRadius + 8) / scale + RISE_ROOM / scale;
         }
 
         let state = {
@@ -429,8 +431,8 @@
             const L = getDynamicStringLength();
             const h1 = state.m1 * 2.88;
             const h2 = state.m2 * 2.88;
-            const floorMinY = (h2 + cy + L * scale - floorY) / scale;
-            const floorMaxY = (floorY - cy - h1) / scale;
+            const floorMinY = (h2 + cy + L * scale - floorSurface) / scale;
+            const floorMaxY = (floorSurface - cy - h1) / scale;
             const pulleyMinY = (pulleyRadius + 8) / scale;
             const pulleyMaxY = L - (pulleyRadius + 8) / scale;
             
@@ -457,7 +459,7 @@
         // pad's force relaxes smoothly to its resting value, like squeezed foam.
         // Simplifications (by design, so nothing bounces): the string stays taut, and the pad does
         // not spring back.
-        const PAD_K = 15000;    // pad stiffness, N/m
+        const PAD_K = 4000;     // pad stiffness, N/m (a soft surface: a gentler, smaller spike)
         const PAD_ZETA = 0.3;   // pad damping ratio for the moving mass while it is pressing in
         const RELAX_TIME = 0.03;// s: time constant of the pad force relaxing to its resting value
         const SUBSTEP = 0.001;  // s
@@ -498,7 +500,7 @@
             const i1 = has1 ? 1 / m1 : 0, i2 = has2 ? 1 / m2 : 0;
             const iM = state.mp > 0 ? 2 / state.mp : null;            // rim inverse mass, 1 / (M/2)
             const L = getDynamicStringLength();
-            const F = (floorY - cy) / scale;                          // floor level
+            const F = (floorSurface - cy) / scale;                          // floor level
             const TOP = (pulleyRadius + 8) / scale;                   // highest a block top can go
             const h1 = m1 * 2.88 / scale, h2 = m2 * 2.88 / scale;
 
@@ -558,8 +560,12 @@
                 else { P.u = has1 ? P.v1 : (has2 ? -P.v2 : P.u); P.s = has1 ? P.y1 : L - P.y2; }
                 if (!has1) { P.y1 = P.s; P.v1 = P.u; }
                 if (!has2) { P.y2 = L - P.s; P.v2 = -P.u; }
-                if (P.y1 < TOP) { P.y1 = TOP; if (P.v1 < 0) P.v1 = 0; }
-                if (P.y2 < TOP) { P.y2 = TOP; if (P.v2 < 0) P.v2 = 0; }
+                // blocks stop against the pulley - except while the other one is pressing into the soft
+                // floor, when the lighter block may rise a few px further (drawn at the pulley)
+                if (N1 === 0 && N2 === 0) {
+                    if (P.y1 < TOP) { P.y1 = TOP; if (P.v1 < 0) P.v1 = 0; }
+                    if (P.y2 < TOP) { P.y2 = TOP; if (P.v2 < 0) P.v2 = 0; }
+                }
 
                 sN1 += N1 * h; sN2 += N2 * h; sT1 += lam1; sT2 += lam2; tUsed += h;
 
@@ -870,8 +876,8 @@
             const h2 = state.m2 * 2.88;
 
             // Compute separate boundaries for floor and pulley
-            const floorMinY = (h2 + cy + L * scale - floorY) / scale;
-            const floorMaxY = (floorY - cy - h1) / scale;
+            const floorMinY = (h2 + cy + L * scale - floorSurface) / scale;
+            const floorMaxY = (floorSurface - cy - h1) / scale;
             const pulleyMinY = (pulleyRadius + 8) / scale; 
             const pulleyMaxY = L - (pulleyRadius + 8) / scale;
 
@@ -948,8 +954,8 @@
             const h1 = m1 * 2.88;
             const h2 = m2 * 2.88;
             
-            const floorMinY = (h2 + cy + L * scale - floorY) / scale;
-            const floorMaxY = (floorY - cy - h1) / scale;
+            const floorMinY = (h2 + cy + L * scale - floorSurface) / scale;
+            const floorMaxY = (floorSurface - cy - h1) / scale;
             const pulleyMinY = (pulleyRadius + 8) / scale;
             const pulleyMaxY = L - (pulleyRadius + 8) / scale;
 
@@ -1070,8 +1076,9 @@
             // During a run each block has its own position (the string can go slack).
             // A block pressing into the cushioned pad is drawn resting on the floor line.
             const P = state.live;
-            const y1Px = Math.min(cy + (P ? P.y1 : state.y) * scale, floorY - h1);
-            const y2Px = Math.min(cy + (P ? P.y2 : L - state.y) * scale, floorY - h2);
+            const topPx = cy + pulleyRadius + 8;   // highest a block is drawn: just under the pulley
+            const y1Px = Math.max(topPx, Math.min(cy + (P ? P.y1 : state.y) * scale, floorSurface - h1));
+            const y2Px = Math.max(topPx, Math.min(cy + (P ? P.y2 : L - state.y) * scale, floorSurface - h2));
 
             // Draw Ceiling Support (Moved up to y=6)
             ctx.beginPath();
@@ -1263,8 +1270,8 @@
             // Top speed this setup can reach: from rest across the whole travel at the current acceleration
             const L = getDynamicStringLength();
             const h1 = state.m1 * 2.88, h2 = state.m2 * 2.88;
-            const minY = Math.max((h2 + cy + L * scale - floorY) / scale, (pulleyRadius + 8) / scale);
-            const maxY = Math.min((floorY - cy - h1) / scale, L - (pulleyRadius + 8) / scale);
+            const minY = Math.max((h2 + cy + L * scale - floorSurface) / scale, (pulleyRadius + 8) / scale);
+            const maxY = Math.min((floorSurface - cy - h1) / scale, L - (pulleyRadius + 8) / scale);
             const denom = state.m1 + state.m2 + state.mp / 2;
             const aMag = denom > 0 ? Math.abs((state.m1 - state.m2) / denom * state.g) : 0;
             const vTop = Math.sqrt(2 * aMag * Math.max(0, maxY - minY));
