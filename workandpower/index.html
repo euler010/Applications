@@ -220,9 +220,9 @@ const fmt = (x, d = 0) => x.toFixed(d).replace(/\B(?=(\d{3})+(?!\d))/g, ",");
    ===================================================================== */
 const MODES = {
   lift: { names: ["Marcus", "Dave"], m: 10, mLabel: "10 kg bucket", dist: 4, sin: 1, vmax: 1.0, acc: 2, ke: false,
-          start: [50, 100], bulbW: 10, bulbs: 10, pMax: 120, wMax: 392, limit: "max" },
+          start: [30, 40], bulbW: 10, bulbs: 10, pMax: 120, wMax: 392, limit: "max" },
   ramp: { names: ["Elena", "Priya"], m: 60, mLabel: "60 kg", dist: 10, sin: 0.3, vmax: 3.0, acc: 1.5, ke: true,
-          start: [10, 10], bulbW: 50, bulbs: 16, pMax: 900, wMax: 2034, limit: "max" }
+          start: [20, 30], bulbW: 50, bulbs: 16, pMax: 900, wMax: 2034, limit: "max" }
 };
 const newRunner = pct => ({ pct, s: 0, v: 0, t: 0, P: 0, PE: 0, KE: 0, W: 0, done: false, hist: [[0, 0]], phase: 0, extra: 0, ve: 0, tailPhase: 0 });
 const S = {};
