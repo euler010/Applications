@@ -177,15 +177,15 @@
             <!-- Phones only: the two readout boxes move here, out of the animation's way -->
             <div id="p-readouts"></div>
 
-            <!-- Action Buttons Row -->
-            <div class="grid grid-cols-3 gap-3 w-full">
-                <button id="btnStart" class="bg-blue-600 hover:bg-blue-700 text-white font-semibold py-2.5 px-5 rounded-xl transition-colors shadow-sm flex items-center justify-center gap-2">
+            <!-- Action Buttons Row: three joined buttons, same width as the card below -->
+            <div id="actionRow" class="grid grid-cols-3 w-full rounded-xl overflow-hidden shadow-sm">
+                <button id="btnStart" class="bg-blue-600 hover:bg-blue-700 text-white font-semibold py-2.5 px-5 transition-colors flex items-center justify-center gap-2">
                     <i class="fa-solid fa-play"></i> <span id="startText">Start</span>
                 </button>
-                <button id="btnReset" class="bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 font-medium py-2.5 px-5 rounded-xl transition-colors shadow-sm flex items-center justify-center gap-2">
+                <button id="btnReset" class="bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 font-medium py-2.5 px-5 transition-colors flex items-center justify-center gap-2">
                     <i class="fa-solid fa-rotate-left text-slate-400"></i> Reset
                 </button>
-                <button id="btnDefault" class="bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 font-medium py-2.5 px-5 rounded-xl transition-colors shadow-sm flex items-center justify-center gap-2">
+                <button id="btnDefault" class="bg-white border border-slate-200 border-l-0 hover:bg-slate-50 text-slate-700 font-medium py-2.5 px-5 rounded-r-xl transition-colors flex items-center justify-center gap-2">
                     <i class="fa-solid fa-sliders text-slate-400"></i> Default
                 </button>
             </div>
