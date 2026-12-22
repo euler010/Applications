@@ -1104,14 +1104,15 @@
         scene.add(this.mesh);
       }
 
-      addPoint(pos, force = false) {
+      addPoint(pos, force = false, rebuild = true) {
         if (!force && this.points.length > 0) {
           const last = this.points[this.points.length - 1];
-          if (last.distanceTo(pos) < 60) return;
+          if (last.distanceTo(pos) < 60) return false;
         }
         this.points.push(pos.clone());
-        if (this.points.length < 2) return;
-        this.rebuildGeometry();
+        if (this.points.length < 2) return true;
+        if (rebuild) this.rebuildGeometry();
+        return true;
       }
 
       rebuildGeometry() {
@@ -1198,6 +1199,22 @@
         this.prevX = 0;
         this.prevY = R_LAUNCH;
 
+        // Show Foci mode, bound orbit (including 0 km/s): follow the exact Kepler ellipse.
+        // Step-by-step integration breaks down when the path passes within metres of Earth's
+        // centre (very low launch speeds), and the exact ellipse is what the foci describe.
+        this.kepler = null;
+        const energy = 0.5 * v0KmS * v0KmS - GM / R_LAUNCH;
+        if (passThroughEarth && energy < 0) {
+          const a = -GM / (2 * energy);                // semi-major axis
+          // Slower than circular: the launch point is the far end of the ellipse (apoapsis).
+          // Faster than circular: it is the near end (periapsis).
+          const launchAtApo = R_LAUNCH >= a;
+          const e = Math.min(1, Math.abs(R_LAUNCH / a - 1));
+          const E0 = launchAtApo ? Math.PI : 0;     // eccentric anomaly at launch
+          this.kepler = { a, e, b: a * Math.sqrt(1 - e * e), n: Math.sqrt(GM / (a * a * a)), t: 0,
+                          side: launchAtApo ? 1 : -1, E0, E: E0 };
+        }
+
         // Projectile core sphere mesh (rendered in front of mountain and globe)
         const ballGeo = new THREE.SphereGeometry(140, 24, 24);
         const ballMat = new THREE.MeshBasicMaterial({
@@ -1229,6 +1246,12 @@
       update(dtSec, realDtSec = 0.016) {
         if (!this.active) {
           this.updateParticles(realDtSec);
+          return;
+        }
+
+        // 0. Show Foci mode, bound orbit: exact ellipse (see constructor)
+        if (this.kepler) {
+          this.updateKepler(dtSec);
           return;
         }
 
@@ -1296,6 +1319,7 @@
         }
 
         // 2. Adaptive High-Precision RK4 Numerical Integration (v0 > 0 km/s)
+        const xAtFrameStart = this.x;
         let timeLeft = dtSec;
         const eps2 = 0.01;
 
@@ -1339,9 +1363,9 @@
           const a3y = -GM * y3 / (r3Sq * r3);
           const a3z = -GM * z3 / (r3Sq * r3);
 
-          const x4 = this.x + subDt * (this.vx + subDt * a2x);
-          const y4 = this.y + subDt * (this.vy + subDt * a2y);
-          const z4 = this.z + subDt * (this.vz + subDt * a2z);
+          const x4 = this.x + subDt * (this.vx + 0.5 * subDt * a2x);
+          const y4 = this.y + subDt * (this.vy + 0.5 * subDt * a2y);
+          const z4 = this.z + subDt * (this.vz + 0.5 * subDt * a2z);
           const r4Sq = x4 * x4 + y4 * y4 + z4 * z4 + eps2;
           const r4 = Math.sqrt(r4Sq);
           const a4x = -GM * x4 / (r4Sq * r4);
@@ -1384,20 +1408,23 @@
           }
         }
 
-        // Outer space escape limit
+        // Outer space escape limit: stop and remove the ball (its trail stays)
         if (distFromCenter > R_EARTH * 14) {
           this.active = false;
           this.escaped = true;
+          this.ballMesh.visible = false;
         }
 
         this.ballMesh.position.set(this.x, this.y, this.z);
 
-        // Detect full orbital revolution and seamlessly close the trajectory loop
-        if (this.passThroughEarth) {
+        // Detect a full orbital revolution and close the trajectory loop. A closed orbit repeats
+        // exactly, so the trail stops growing here (otherwise it would grow without limit and slow
+        // the app down the longer an orbit runs).
+        if (this.active) {
           if (this.y < 0) {
             this.hasPassedHalfway = true;
           }
-          if (this.hasPassedHalfway && !this.orbitCompleted && this.prevX < 0 && this.x >= 0 && this.y > 0) {
+          if (this.hasPassedHalfway && !this.orbitCompleted && xAtFrameStart < 0 && this.x >= 0 && this.y > 0) {
             this.ribbon.addPoint(new THREE.Vector3(0, R_LAUNCH, 0), true);
             this.orbitCompleted = true;
           }
@@ -1406,6 +1433,52 @@
         if (!this.orbitCompleted) {
           this.ribbon.addPoint(this.ballMesh.position);
         }
+      }
+
+      keplerPosition(E) {
+        // Ellipse with Earth's centre at a focus and the launch point (0, R_LAUNCH) at one end,
+        // travelling clockwise like the launch (+x at the top)
+        const k = this.kepler;
+        return new THREE.Vector3(-k.side * k.b * Math.sin(E), -k.side * k.a * (Math.cos(E) - k.e), 0);
+      }
+
+      updateKepler(dtSec) {
+        const k = this.kepler;
+        k.t += dtSec;
+        // Mean anomaly (starts at the launch point) -> eccentric anomaly via Kepler's equation
+        const M = k.E0 + k.n * k.t;
+        const turns = Math.floor(M / (2 * Math.PI));
+        const Mm = M - 2 * Math.PI * turns;
+        let lo = 0, hi = 2 * Math.PI;        // E - e sin E is increasing, so bisection always converges
+        for (let i = 0; i < 60; i++) {
+          const mid = 0.5 * (lo + hi);
+          if (mid - k.e * Math.sin(mid) < Mm) lo = mid; else hi = mid;
+        }
+        const Enew = 0.5 * (lo + hi) + 2 * Math.PI * turns;
+
+        // Trail: fill in the path covered this frame in small steps so the tight end of a thin
+        // ellipse is drawn smoothly; stop after one full revolution (the path repeats)
+        if (!this.orbitCompleted) {
+          const Eclose = k.E0 + 2 * Math.PI;
+          const Eend = Math.min(Enew, Eclose);
+          const step = Math.PI / 180;
+          let added = false;
+          for (let E = k.E + step; E < Eend; E += step) {
+            added = this.ribbon.addPoint(this.keplerPosition(E), false, false) || added;
+          }
+          added = this.ribbon.addPoint(this.keplerPosition(Eend), Eend >= Eclose, false) || added;
+          if (added) this.ribbon.rebuildGeometry();
+          if (Enew >= Eclose) this.orbitCompleted = true;
+        }
+        k.E = Enew;
+
+        const pos = this.keplerPosition(Enew);
+        this.prevX = this.x;
+        this.prevY = this.y;
+        this.x = pos.x;
+        this.y = pos.y;
+        this.z = 0;
+        this.ballMesh.position.set(this.x, this.y, this.z);
       }
 
       createImpactBurst(primaryHex, secondaryHex) {
@@ -1676,15 +1749,35 @@
         actionFn(e);
       };
 
+      // On phones the controls sit in a panel that scrolls, so a finger fires on release (a tap),
+      // and a finger that starts scrolling the panel fires nothing
+      let pendingTouch = null;
+      const isPhoneLayout = () => document.documentElement.classList.contains('phone');
+
       // 1. Instant trigger on pointer press (mouse down, touch start, SmartBoard pen)
       button.addEventListener('pointerdown', (e) => {
         // Accept only primary button (left mouse click) or touch/pen contact
         if (e.button !== undefined && e.button !== 0) return;
+        if (e.pointerType === 'touch' && isPhoneLayout()) {
+          pendingTouch = { id: e.pointerId, x: e.clientX, y: e.clientY };
+          return;
+        }
         if (!isPressed) {
           isPressed = true;
           triggerFire(e);
         }
       });
+      button.addEventListener('pointermove', (e) => {
+        if (pendingTouch && e.pointerId === pendingTouch.id &&
+            Math.hypot(e.clientX - pendingTouch.x, e.clientY - pendingTouch.y) > 12) pendingTouch = null;
+      });
+      button.addEventListener('pointerup', (e) => {
+        if (pendingTouch && e.pointerId === pendingTouch.id) {
+          pendingTouch = null;
+          triggerFire(e);
+        }
+      });
+      button.addEventListener('pointercancel', () => { pendingTouch = null; });
 
       // 2. Reset pressed state when pointer is released anywhere on screen
       const handleRelease = () => {
