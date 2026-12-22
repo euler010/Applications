@@ -56,6 +56,10 @@
             box-shadow: 0 0 0 6px rgba(71, 85, 105, 0.3), 0 2px 4px rgba(0,0,0,0.1);
         }
 
+        /* Mass sliders and +/- buttons are frozen (disabled) while the masses are moving */
+        .styled-slider:disabled, #controlsCard button:disabled { opacity: 0.45; cursor: not-allowed; }
+        .styled-slider:disabled::-webkit-slider-thumb { cursor: not-allowed; }
+
         /* ================= Fit any screen (layout and sizing only) =================
            Fixed-layout page. Laptops and ordinary desktops (up to about 1600x900): unchanged.
            Larger screens (SmartBoard, 4K): the whole page is scaled up in proportion,
@@ -483,6 +487,7 @@
                     updateTelemetryUI();
                 }
                 state.running = true;
+                setSlidersFrozen(true);
                 state.paused = false;
                 state.lastTime = performance.now();
                 btnStart.innerHTML = `<i class="fa-solid fa-pause"></i> <span id="startText">Pause</span>`;
@@ -537,6 +542,14 @@
             computeTheoreticalPhysics();
             drawScene();
         });
+
+        // The three mass sliders and their +/- buttons are frozen while the masses are moving
+        // (changing a mass mid-run changes the string length and made the other mass jump)
+        const sliderControls = ['m1Slider', 'm1Minus', 'm1Plus', 'm2Slider', 'm2Minus', 'm2Plus', 'mpSlider', 'mpMinus', 'mpPlus']
+            .map(id => document.getElementById(id));
+        function setSlidersFrozen(frozen) {
+            sliderControls.forEach(el => { el.disabled = frozen; });
+        }
 
         function adjustMass(isLeftMass, delta) {
             state.isTransitioning = false;
@@ -736,6 +749,7 @@
         // --- Physics & Flow ---
         function haltSimulation(isReset = false, isCollision = false) {
             state.running = false;
+            setSlidersFrozen(false);
             if (isReset || isCollision) {
                 state.v = 0;
                 state.paused = false;
