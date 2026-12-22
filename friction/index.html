@@ -345,6 +345,70 @@
     h2.text-sm, h3.text-xs { font-size: 16px; line-height: 1.5rem; }
     sub.text-\[10px\] { font-size: 75%; line-height: 0; }
     .leading-relaxed { line-height: 1.625; }
+
+    /* ================= Responsive layout (layout and sizing only) =================
+       Large screens: header and page scale together by --page-scale
+         = max(1, min(width / 1600, height / 900)), set by script; exactly 1 on laptops.
+       Phones (< 760 px wide, or short landscape): html.phone rearranges the page. */
+    body > header, body > main { zoom: var(--page-scale, 1); }
+
+    /* Scroll bars (only the page itself ever scrolls) */
+    html { scrollbar-color: #475569 #e2e8f0; }
+    ::-webkit-scrollbar { width: 12px; height: 12px; }
+    ::-webkit-scrollbar-track { background: #e2e8f0; }
+    ::-webkit-scrollbar-thumb { background: #475569; border-radius: 6px; border: 3px solid #e2e8f0; }
+
+    /* Collapsible sections exist only on phones */
+    .phone-toggle { display: none; }
+    .phone-slot { display: none; }
+
+    html.phone body > header { position: static; padding: 0.5rem 0.75rem; row-gap: 0.5rem; }
+    html.phone body > header > div:last-child { width: 100%; }
+    html.phone body > header > div:last-child > button { flex: 1 1 auto; justify-content: center; white-space: nowrap; }
+    html.phone-land body > header { flex-wrap: nowrap; }
+    html.phone-land body > header > div:last-child { width: auto; flex-wrap: nowrap; }
+    html.phone main { padding: 0.5rem; gap: 0.75rem; }
+    html.phone #sim-panel { padding: 0.75rem; }
+    html.phone .panel-head { flex-wrap: wrap; row-gap: 0.375rem; column-gap: 0.75rem; min-height: 50px; }
+    html.phone .panel-head > div:last-child { min-height: 50px; display: flex; align-items: center; } /* both control rows match */
+    html.phone .macro-column { order: -1; }                 /* block animation first */
+    html.phone .top-row-split, html.phone #sim-panel > .grid:first-child { gap: 0.75rem; }
+    html.phone .phone-slot { display: flex; flex-direction: column; gap: 0.75rem; }
+    html.phone #bottom-row { grid-template-columns: minmax(0, 1fr); gap: 0.75rem; }
+
+    /* Short landscape phone: both animations side by side, sized to fit the screen height */
+    html.phone-land #sim-panel > .grid:first-child { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+    html.phone-land .macro-column { order: 0; }
+    html.phone-land .hint-center { top: 30%; }   /* between the regime badge and the block in the shorter view */
+    html.phone-land .panel-head > div:first-child { flex-basis: 100%; }        /* title row, then controls row */
+    html.phone-land #sim-panel > .grid:first-child > div {                     /* animations line up at the bottom */
+      display: flex; flex-direction: column; justify-content: flex-end;
+    }
+    html.phone-land .graph-box,
+    html.phone-land .macro-fill {
+      aspect-ratio: auto; min-height: 150px;
+      /* screen height minus the page header and the panel's own (two-row) header,
+         so both animations and the header buttons are all on the first screen */
+      height: calc(100vh - 197px); height: calc(100dvh - 197px);
+    }
+
+    /* Finger-sized targets (>= 44 px) */
+    html.phone button { min-height: 44px; }
+    html.phone .seg-ctl button { min-height: 44px; padding-left: 0.875rem; padding-right: 0.875rem; }
+    html.phone input[type=range] {
+      height: 44px; background-color: transparent !important;
+      background: linear-gradient(#e2e8f0, #e2e8f0) center / 100% 8px no-repeat;
+    }
+    html.phone .phone-toggle {
+      display: flex; align-items: center; justify-content: space-between; width: 100%;
+      min-height: 44px; padding: 0.5rem 1rem; border-radius: 0.75rem;
+      background: #ffffff; border: 1px solid #e2e8f0; box-shadow: 0 1px 2px 0 rgb(0 0 0 / 0.05);
+      font-size: 14px; font-weight: 600; color: #334155; text-align: left;
+    }
+    html.phone #sim-panel .phone-toggle { margin-top: 0.75rem; background: #f8fafc; }
+    html.phone .phone-toggle .chev { transition: transform 150ms; color: #64748b; }
+    html.phone .phone-toggle[aria-expanded="true"] .chev { transform: rotate(180deg); }
+    html.phone .phone-collapsible:not(.is-open) { display: none; }
   </style>
   <!-- Must run before Tone.js loads: suppresses Tone's "%c * Tone.js v14.8.49 *" console banner. -->
   <script>window.TONE_SILENCE_LOGGING = true;</script>
@@ -393,7 +457,7 @@
   <main class="flex-1 max-w-7xl w-full mx-auto p-3 md:p-6 flex flex-col gap-5">
     
     <!-- TOP: one combined simulation panel, full app width -->
-    <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm">
+    <div id="sim-panel" class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm">
       <div class="grid grid-cols-1 lg:grid-cols-2 top-row-split gap-5 items-stretch">
 
         <!-- Left (wider): force vs. time graph / atomic-scale view -->
@@ -455,7 +519,7 @@
       </div>
 
       <!-- Telemetry: all seven values, evenly spaced across the panel -->
-      <div class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2 mt-3 text-xs">
+      <div id="telemetry" class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2 mt-3 text-xs">
           <div class="bg-slate-50 p-2.5 rounded-xl border border-slate-200">
             <div class="text-slate-500 text-[11px]">Mass</div>
             <div id="metric-mass" class="text-cyan-700 font-mono font-bold text-base mt-0.5">10.0 kg</div>
@@ -487,8 +551,11 @@
       </div>
     </div>
 
+    <!-- Phone only: essential controls are moved here, right under the simulation -->
+    <div id="phone-slot" class="phone-slot"></div>
+
     <!-- MIDDLE ROW: Microscopic Zoom View (Interface Roughness / Asperities) -->
-    <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm text-plus-1pt">
+    <div id="micro-section" class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm text-plus-1pt">
       <!-- Header & Magnification Badge (the animation itself now lives in the top-right panel) -->
       <div class="flex items-center justify-between mb-2">
         <div class="flex items-center gap-2">
@@ -528,10 +595,10 @@
     </div>
 
     <!-- BOTTOM ROW: Controls and Physical Parameters -->
-    <div class="grid grid-cols-1 md:grid-cols-3 gap-5 text-plus-1pt">
+    <div id="bottom-row" class="grid grid-cols-1 md:grid-cols-3 gap-5 text-plus-1pt">
       
       <!-- Physics Reference Card -->
-      <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm flex flex-col justify-between">
+      <div id="card-laws" class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm flex flex-col justify-between">
         <div>
           <h3 class="text-xs font-bold text-slate-500 mb-2.5 flex items-center justify-between">
             <span>Governing Laws</span>
@@ -555,7 +622,7 @@
       </div>
 
       <!-- Manual Force Control Card -->
-      <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm flex flex-col justify-between">
+      <div id="card-force" class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm flex flex-col justify-between">
         <div>
           <h3 class="text-xs font-bold text-slate-500 mb-3 flex items-center justify-between">
             <span>Force Application</span>
@@ -585,7 +652,7 @@
       </div>
 
       <!-- Physical Parameters Sliders Card -->
-      <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm flex flex-col justify-between">
+      <div id="card-material" class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm flex flex-col justify-between">
         <div>
           <h3 class="text-xs font-bold text-slate-500 mb-3 flex items-center justify-between">
             <span>Material and Mass Variables</span>
@@ -895,6 +962,66 @@
       [elCanvasMacro, elCanvasMicro, elCanvasGraph].forEach(c => canvasObserver.observe(c));
     }
 
+    // ================= Responsive layout =================
+    // pageScale: how much the page is enlarged on big screens (1 on laptops, never below 1).
+    // Canvases draw at (device pixel ratio x pageScale) so they stay sharp when enlarged.
+    let pageScale = 1;
+    const ZOOM_OK = typeof CSS !== 'undefined' && CSS.supports && CSS.supports('zoom', '2');
+    const rootEl = document.documentElement;
+
+    // Phone-only collapsible sections: a toggle button placed just before each section.
+    function makePhoneToggle(target, label, startOpen) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'phone-toggle';
+      btn.setAttribute('aria-controls', target.id);
+      btn.innerHTML = `<span>${label}</span><span class="chev" aria-hidden="true">▾</span>`;
+      target.classList.add('phone-collapsible');
+      const set = open => {
+        target.classList.toggle('is-open', open);
+        btn.setAttribute('aria-expanded', String(open));
+      };
+      set(!!startOpen);
+      btn.addEventListener('click', () => {
+        set(!target.classList.contains('is-open'));
+        resizeCanvases();
+      });
+      target.before(btn);
+      return btn;
+    }
+    const cardLaws = document.getElementById('card-laws');
+    const cardForce = document.getElementById('card-force');
+    const cardMaterial = document.getElementById('card-material');
+    const phoneSlot = document.getElementById('phone-slot');
+    makePhoneToggle(document.getElementById('telemetry'), 'Show values', false);
+    const materialToggle = makePhoneToggle(cardMaterial, 'More controls', false);
+    makePhoneToggle(document.getElementById('micro-section'), 'Show details: Microscopic Zoom View', false);
+    makePhoneToggle(cardLaws, 'Show details: Governing Laws', false);
+
+    // On phones, the pull-force controls (essential) and "More controls" move directly
+    // under the simulation; elsewhere they return to the bottom row in their usual order.
+    function placeControls(phone) {
+      if (phone && cardForce.parentElement !== phoneSlot) {
+        phoneSlot.append(cardForce, materialToggle, cardMaterial);
+      } else if (!phone && cardForce.parentElement === phoneSlot) {
+        cardLaws.after(cardForce, materialToggle, cardMaterial);
+      }
+    }
+
+    function applyResponsiveLayout() {
+      const W = window.innerWidth, H = window.innerHeight;   // the iframe's size when embedded
+      const phone = W < 760 || (H < 500 && W > H);
+      rootEl.classList.toggle('phone', phone);
+      rootEl.classList.toggle('phone-land', phone && W > H);
+      pageScale = (phone || !ZOOM_OK) ? 1 : Math.max(1, Math.min(W / 1600, H / 900));
+      rootEl.style.setProperty('--page-scale', String(pageScale));
+      placeControls(phone);
+      resizeCanvases();
+    }
+    applyResponsiveLayout();
+    window.addEventListener('resize', applyResponsiveLayout);
+    window.addEventListener('orientationchange', () => setTimeout(applyResponsiveLayout, 150));
+
     const microTerrainBlock = [];
     const microTerrainFloor = [];
     const NUM_ASPERITIES = 260;
@@ -1019,7 +1146,7 @@
     }
 
     function drawMacroView() {
-      const dpr = window.devicePixelRatio || 1;
+      const dpr = (window.devicePixelRatio || 1) * pageScale;
       const w = elCanvasMacro.width / dpr;
       const h = elCanvasMacro.height / dpr;
 
@@ -1275,7 +1402,7 @@
     }
 
     function drawMicroView() {
-      const dpr = window.devicePixelRatio || 1;
+      const dpr = (window.devicePixelRatio || 1) * pageScale;
       const w = elCanvasMicro.width / dpr;
       const h = elCanvasMicro.height / dpr;
 
@@ -1502,7 +1629,7 @@
     }
 
     function drawGraphView() {
-      const dpr = window.devicePixelRatio || 1;
+      const dpr = (window.devicePixelRatio || 1) * pageScale;
       const w = elCanvasGraph.width / dpr;
       const h = elCanvasGraph.height / dpr;
 
@@ -1777,7 +1904,7 @@
 
     function onDragMove(clientX) {
       if (!state.isDraggingBlock) return;
-      const deltaX = clientX - state.dragStartX;
+      const deltaX = (clientX - state.dragStartX) / pageScale; // screen px -> page px
       const newForce = state.dragStartForce + deltaX * 0.55;
       setAppliedForce(newForce);
     }
