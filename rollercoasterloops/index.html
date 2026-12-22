@@ -328,7 +328,7 @@
                     True Clothoid Blend (Euler Spiral): <span id="valClothoidPct" class="text-emerald-900 font-extrabold">100%</span>
                 </label>
                 <div class="mono fs-14 font-semibold text-slate-600 flex items-center gap-2">
-                    <span class="text-emerald-800 font-bold" id="lblRmin">Apex R: 7.4m</span>
+                    <span class="text-emerald-800 font-bold" id="lblRmin">Apex R: 13.3m</span>
                     <span class="text-slate-400 font-normal">(1% – 100%)</span>
                 </div>
             </div>
@@ -546,7 +546,7 @@
             circR: 20.0,
 
             // Clothoid loop dynamic radius (Updated via builder)
-            clothRmin: 7.4, 
+            clothRmin: 13.3, 
 
             // Track objects
             circularTrack: null,
@@ -824,13 +824,14 @@
             const span = p1.s - p0.s;
             const t = span > 1e-6 ? (s - p0.s) / span : 0;
 
+            const kappa = p0.kappa + t * (p1.kappa - p0.kappa);
             return {
                 s,
                 x: p0.x + t * (p1.x - p0.x),
                 y: p0.y + t * (p1.y - p0.y),
                 theta: p0.theta + t * Math.atan2(Math.sin(p1.theta - p0.theta), Math.cos(p1.theta - p0.theta)),
-                kappa: p1.zone === 'ramp' || p1.zone === 'runout' ? (p0.kappa + t * (p1.kappa - p0.kappa)) : p1.kappa,
-                radius: p1.zone === 'ramp' || p1.zone === 'runout' ? p0.radius : p1.radius,
+                kappa,
+                radius: Math.abs(kappa) > 1e-6 ? 1 / Math.abs(kappa) : Infinity,
                 zone: p1.zone
             };
         }
@@ -852,7 +853,8 @@
             const lblRmin = document.getElementById('lblRmin');
             if (lblRmin) lblRmin.textContent = `Apex R: ${state.clothRmin.toFixed(1)}m`;
 
-            if (!state.running) resetCars(false);
+            // The track has changed shape, so a run in progress can't continue on it: start over.
+            resetCars(false);
         }
 
         // ============================================================================
@@ -909,10 +911,6 @@
                 const effectiveV = Math.max(1.8, phys.v);
                 car.v = phys.v;
                 car.s += effectiveV * subDt;
-
-                if (phys.gFelt > car.peakG) {
-                    car.peakG = phys.gFelt;
-                }
 
                 if (car.s >= track.totalLength) {
                     car.s = track.totalLength;
@@ -1297,7 +1295,7 @@
 
             // 1. Circular Coaster Telemetry
             document.getElementById('telCircSpeed').textContent = `${physCirc.v.toFixed(1)} m/s`;
-            document.getElementById('telCircHeight').textContent = `${physCirc.sample.y.toFixed(1)} m`;
+            document.getElementById('telCircHeight').textContent = `${Math.max(0, physCirc.sample.y).toFixed(1)} m`;
             
             const elCircRadius = document.getElementById('telCircRadius');
             if (isFinite(physCirc.sample.radius)) {
@@ -1311,7 +1309,7 @@
 
             // 2. Clothoid Coaster Telemetry
             document.getElementById('telClothSpeed').textContent = `${physCloth.v.toFixed(1)} m/s`;
-            document.getElementById('telClothHeight').textContent = `${physCloth.sample.y.toFixed(1)} m`;
+            document.getElementById('telClothHeight').textContent = `${Math.max(0, physCloth.sample.y).toFixed(1)} m`;
             
             const elClothRadius = document.getElementById('telClothRadius');
             if (isFinite(physCloth.sample.radius)) {
