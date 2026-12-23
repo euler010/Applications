@@ -33,6 +33,10 @@
       --sky-600: #0284c7;
       --sky-700: #0369a1;
 
+      /* Sliders and the main button */
+      --control: #0A2472;
+      --control-hover: #1E3F99;
+
       /* Amber (acceleration / brake) */
       --amber-50: #fffbeb;
       --amber-100: #fef3c7;
@@ -435,7 +439,7 @@
       -webkit-appearance: none;
       appearance: none;
       cursor: pointer;
-      accent-color: var(--sky-600);
+      accent-color: var(--control);
     }
     .slider::-webkit-slider-thumb {
       -webkit-appearance: none;
@@ -443,7 +447,7 @@
       width: 20px;
       height: 20px;
       border-radius: 50%;
-      background: var(--sky-600);
+      background: var(--control);
       border: 3px solid var(--white);
       box-shadow: 0 2px 5px rgba(0, 0, 0, 0.25);
       cursor: pointer;
@@ -451,13 +455,13 @@
     }
     .slider::-webkit-slider-thumb:hover {
       transform: scale(1.15);
-      background: var(--sky-700);
+      background: var(--control-hover);
     }
     .slider::-moz-range-thumb {
       width: 14px;
       height: 14px;
       border-radius: 50%;
-      background: var(--sky-600);
+      background: var(--control);
       border: 3px solid var(--white);
       box-shadow: 0 2px 5px rgba(0, 0, 0, 0.25);
       cursor: pointer;
@@ -485,11 +489,11 @@
       align-items: center;
       justify-content: center;
       gap: 4px;
-      background: var(--sky-600);
+      background: var(--control);
       color: var(--white);
       box-shadow: var(--shadow-sm);
     }
-    .btn-primary:hover { background: var(--sky-500); }
+    .btn-primary:hover { background: var(--control-hover); }
     .btn-secondary {
       background: var(--slate-100);
       color: var(--slate-700);
