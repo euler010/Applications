@@ -58,11 +58,11 @@
         .layout { width: 1024px; margin: 0.75rem auto 1rem; display: grid;
                   grid-template-columns: minmax(0, 1fr) calc((100% - 11rem) * 5 / 12 + 4rem - 100px);
                   gap: 1rem; align-items: stretch; }
-        .sim-col { display: flex; flex-direction: column; }
+        .sim-col { display: flex; flex-direction: column; gap: 0.75rem; }
         /* the animation fills its column: as tall as the controls panel beside it */
         .card { background-color: #fff; border: 1px solid #e2e8f0; border-radius: 0.75rem;
                 box-shadow: 0 1px 3px 0 rgb(15 23 42 / 0.08); }
-        .canvas-wrap { position: relative; width: 100%; flex: 1; min-height: 0; overflow: hidden; padding: 0; }
+        .canvas-wrap { position: relative; width: 100%; flex: 1; min-height: 438px; overflow: hidden; padding: 0; }   /* at least the 600x380 shape */
         #simCanvas { position: absolute; }
         .controls { display: flex; flex-wrap: nowrap; align-items: center; justify-content: flex-end; gap: 0.5rem; }
         .panel { display: flex; flex-direction: column; gap: 0.875rem; padding: 1rem; }
@@ -126,12 +126,22 @@
         .c-amber { background-color: #d97706; }
         .c-purple { background-color: #9333ea; }
         .c-teal { background-color: #0d9488; }
+        .c-sky { background-color: #6fc0f2; }
 
         /* ---------- Telemetry ---------- */
         .telemetry { background-color: #f8fafc; border-radius: 0.75rem; padding: 0.75rem; border: 1px solid #e2e8f0; }
         .tele-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.5rem;
                      font-size: 0.875rem; line-height: 1.25rem; }
         .tele-label { color: #64748b; display: block; font-size: 0.75rem; line-height: 1rem; }
+        /* Telemetry in a row below the animation (computers) */
+        .sim-col .telemetry { background-color: #fff; padding: 0.625rem 1rem; box-shadow: 0 1px 3px 0 rgb(15 23 42 / 0.08); }
+        .sim-col .tele-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+
+        /* Maximum Range view: no panel or telemetry; the animation spans the content width */
+        html.range-mode .panel, html.range-mode #showDetails { display: none; }
+        html.range-mode .layout { grid-template-columns: minmax(0, 1fr); }
+        html.range-mode:not(.phone) .canvas-wrap { flex: none; height: 560px; min-height: 0; }
+
         .tele-value { font-family: 'Inter', ui-sans-serif, system-ui, sans-serif; font-variant-numeric: tabular-nums;
                       font-weight: 600; color: #1e293b; }
 
@@ -149,7 +159,7 @@
                          grid-template-columns: minmax(0, 1fr);
                          grid-template-rows: minmax(0, 1fr) auto auto; align-items: stretch; }
         .phone .sim-col { display: contents; }
-        .phone .canvas-wrap { grid-row: 1; grid-column: 1; min-height: 0; height: 100%; padding: 4px;
+        .phone .canvas-wrap { grid-row: 1; grid-column: 1; min-height: 0; height: 100%; padding: 4px; flex: none;
                               background: transparent; border-color: transparent; box-shadow: none; }   /* animation sits on the page */
         .phone .controls { grid-row: 2; grid-column: 1; display: grid; grid-template-columns: 1fr 1fr;
                            gap: 6px; padding: 6px; background-color: #fff; border: 1px solid #e2e8f0;
@@ -192,9 +202,9 @@
         </h1>
             <!-- Playback Controls (in the title bar on computers; below the animation on phones) -->
             <div class="controls" id="controls">
-                <button id="btnGrid" class="btn btn-secondary" aria-pressed="false">
-                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"></rect><path d="M3 9h18M3 15h18M9 3v18M15 3v18"></path></svg>
-                    <span id="gridText">Grid Lines: Off</span>
+                <button id="btnRange" class="btn btn-secondary" aria-pressed="false" title="Launch from 85° down to 5° and compare the ranges">
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 20C6 4 12 4 15 20"></path><path d="M3 20C8 8 16 8 21 20"></path><path d="M2 20h20"></path></svg>
+                    <span>Maximum Range</span>
                 </button>
                 <button id="btnSlowMo" class="btn btn-secondary">
                     <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
@@ -297,6 +307,12 @@
                         <span class="toggle-text"><span class="dot c-amber"></span>Horizontal Lines</span>
                         <input type="checkbox" id="toggleHorizontalLines">
                     </label>
+
+                    <!-- Grid Lines Toggle -->
+                    <label class="toggle">
+                        <span class="toggle-text"><span class="dot c-sky"></span>Grid Lines</span>
+                        <input type="checkbox" id="toggleGrid">
+                    </label>
                 </div>
                 </details>
             </div>
@@ -365,8 +381,9 @@
             const availW = Math.max(60, wrap.clientWidth - padL - parseFloat(cs.paddingRight));
             const availH = Math.max(40, wrap.clientHeight - padT - parseFloat(cs.paddingBottom));
             let cssWidth = availW, cssHeight = availH;
-            if (cssHeight < cssWidth * MIN_LOGICAL_H / logicalWidth) {
-                cssWidth = cssHeight * logicalWidth / MIN_LOGICAL_H;       // short space: keep the minimum shape
+            const minLogicalH = rangeMode ? 300 : MIN_LOGICAL_H;
+            if (cssHeight < cssWidth * minLogicalH / logicalWidth) {
+                cssWidth = cssHeight * logicalWidth / minLogicalH;         // short space: keep the minimum shape
             } else if (cssHeight > cssWidth * MAX_LOGICAL_H / logicalWidth) {
                 cssHeight = cssWidth * MAX_LOGICAL_H / logicalWidth;        // very tall space: at most square
             }
@@ -392,6 +409,8 @@
         const controlsEl = document.getElementById('controls');
         const layoutEl = document.querySelector('.layout');
         const panelEl = document.querySelector('.panel');
+        const simColEl = document.querySelector('.sim-col');
+        const teleDetailsEl = document.getElementById('showDetails');
 
         // Choose phone vs. computer arrangement and scale the page to the window/iframe
         function layout() {
@@ -406,6 +425,9 @@
                 // Computers: buttons in the title bar, every section shown.
                 if (phone) layoutEl.insertBefore(controlsEl, panelEl);
                 else topbarInnerEl.appendChild(controlsEl);
+                // Telemetry: below the animation on computers, under "Show details" on phones
+                if (phone) panelEl.appendChild(teleDetailsEl);
+                else simColEl.appendChild(teleDetailsEl);
                 collapsibles.forEach(d => { d.open = !phone; });
                 lastPhoneMode = phone;
             }
@@ -475,8 +497,8 @@
         const btnSlowMo = document.getElementById('btnSlowMo');
         const slowMoText = document.getElementById('slowMoText');
         const btnReset = document.getElementById('btnReset');
-        const btnGrid = document.getElementById('btnGrid');
-        const gridText = document.getElementById('gridText');
+        const btnRange = document.getElementById('btnRange');
+        const toggleGrid = document.getElementById('toggleGrid');
 
         const teleTime = document.getElementById('teleTime');
         const teleDist = document.getElementById('teleDist');
@@ -493,7 +515,6 @@
         let isRunning = false;  // Simulation running flag
         let isPaused = false;   // Pause flag
         let isSlowMo = false;   // Slow motion flag
-        let showGrid = false;   // Grid lines over the sky
 
         // Metres-to-pixels scale. 6.6 px/m is the normal view (about 81 m x 40 m); when a
         // launch would go beyond that, the view zooms out just enough to fit its whole path
@@ -520,6 +541,16 @@
         const ARROW_ROOM_PX = 547;   // the v_x arrow at landing must end inside the canvas
         const VECTOR_PX_PER_MS = 2.1;   // velocity arrows: pixels per m/s (3.5 * 0.6)
         function updateView() {
+            if (rangeMode) {
+                // Fit the widest path (45°) and the tallest (85°), with room for its label.
+                // Zooms in as well as out, so the paths fill the view at any speed.
+                const R = v0 * v0 / g;
+                const top = Math.pow(v0 * Math.sin(85 * Math.PI / 180), 2) / (2 * g);
+                pxPerM = Math.min(FIT_WIDTH_PX / R, (originY - FIT_TOP_MARGIN_PX - 14) / top);
+                xTickStep = niceStep((logicalWidth - 20 - originX) / pxPerM, 9);
+                yTickStep = niceStep((originY - 8) / pxPerM, 9);
+                return;
+            }
             const rad = angleDeg * Math.PI / 180;
             const vx = v0 * Math.cos(rad), vy = v0 * Math.sin(rad);
             const range = vx * getMaxTime();
@@ -833,16 +864,123 @@
         }
 
         function updateLaunchButtonState() {
-            if (!isRunning) {
+            const running = rangeMode ? rangeRunning : isRunning;
+            const paused = rangeMode ? rangePaused : isPaused;
+            if (!running) {
                 launchText.textContent = 'Launch';
                 launchIcon.innerHTML = '<polygon points="5 3 19 12 5 21 5 3"></polygon>';
-            } else if (isPaused) {
+            } else if (paused) {
                 launchText.textContent = 'Resume';
                 launchIcon.innerHTML = '<polygon points="5 3 19 12 5 21 5 3"></polygon>';
             } else {
                 launchText.textContent = 'Pause';
                 launchIcon.innerHTML = '<rect x="6" y="4" width="4" height="16"></rect><rect x="14" y="4" width="4" height="16"></rect>';
             }
+        }
+
+        // ---------- Maximum Range view ----------
+        // From 0 m height, one projectile every 1.0 s at 85°, 80°, ... 5° (same speed as the main
+        // view). Every path stays on screen, labelled with its angle; 45° is highlighted.
+        const RANGE_ANGLES = [];
+        for (let a = 85; a >= 5; a -= 5) RANGE_ANGLES.push(a);
+        const RANGE_INTERVAL = 1.0;          // seconds between launches
+        let rangeMode = false;
+        let rangeTime = 0, rangeRunning = false, rangePaused = false;
+
+        function rangeFlightTime(a) { return 2 * v0 * Math.sin(a * Math.PI / 180) / g; }
+        function rangeEndTime() {
+            return Math.max(...RANGE_ANGLES.map((a, i) => i * RANGE_INTERVAL + rangeFlightTime(a)));
+        }
+        function rangePos(a, tt) {
+            const r = a * Math.PI / 180;
+            return toCanvasCoords(v0 * Math.cos(r) * tt, Math.max(0, v0 * Math.sin(r) * tt - 0.5 * g * tt * tt));
+        }
+
+        function drawRangeDemo() {
+            const PATH = '#0A2472', BEST = '#e4572e';
+            const a0 = v0 * v0 / (2 * g), b0 = v0 * v0 / (4 * g);       // apex ellipse semi-axes (m)
+            const placed = [];
+            const balls = [];
+            let nextWaiting = false;
+
+            RANGE_ANGLES.forEach((a, i) => {
+                const tl = rangeTime - i * RANGE_INTERVAL;               // this projectile's own time
+                if (tl <= 0) { nextWaiting = true; return; }
+                const T = rangeFlightTime(a), te = Math.min(tl, T), best = a === 45;
+
+                // path so far
+                ctx.save();
+                ctx.strokeStyle = best ? BEST : PATH;
+                ctx.globalAlpha = best ? 1 : 0.7;
+                ctx.lineWidth = best ? 2.6 : 1.6;
+                ctx.lineJoin = 'round';
+                ctx.beginPath();
+                let p = rangePos(a, 0); ctx.moveTo(p.x, p.y);
+                for (let tt = 0.02; tt < te; tt += 0.02) { p = rangePos(a, tt); ctx.lineTo(p.x, p.y); }
+                p = rangePos(a, te); ctx.lineTo(p.x, p.y);
+                ctx.stroke();
+                ctx.restore();
+
+                if (tl < T) balls.push(p);
+                else {                                                   // landing mark
+                    ctx.beginPath(); ctx.arc(p.x, p.y, best ? 4 : 3, 0, Math.PI * 2);
+                    ctx.fillStyle = best ? BEST : PATH; ctx.fill();
+                }
+
+                // angle label, once the projectile has reached its highest point
+                if (tl >= T / 2) {
+                    const apex = rangePos(a, T / 2);
+                    const phi = 2 * a * Math.PI / 180;
+                    let nx = Math.sin(phi) / a0, ny = Math.cos(phi) / b0;   // outward from the apex ellipse (canvas y down)
+                    const nl = Math.hypot(nx, ny); nx /= nl; ny /= nl;
+                    ctx.font = best ? '700 14px Inter, ui-sans-serif, system-ui, sans-serif' : '600 12.33px Inter, ui-sans-serif, system-ui, sans-serif';
+                    const text = a + '°';
+                    const m = ctx.measureText(text);
+                    const w = m.width, h = m.actualBoundingBoxAscent + m.actualBoundingBoxDescent;
+                    const reach = 8 + (Math.abs(nx) * w + Math.abs(ny) * h) / 2;
+                    let cx = apex.x + nx * reach, cy = apex.y + ny * reach;
+                    if (cy + h / 2 > originY - 3) { nx = 0; ny = -1; cx = apex.x; cy = apex.y - 8 - h / 2; }   // keep above ground
+                    const rectAt = (x, y) => ({ l: x - w / 2 - 2, r: x + w / 2 + 2, t: y - h / 2 - 2, b: y + h / 2 + 2 });
+                    for (let k = 0; k < 15 && placed.some(r => rectsOverlap(r, rectAt(cx, cy))); k++) {
+                        cx += nx * 4; cy += ny * 4;                       // nudge outward until clear
+                    }
+                    cx = Math.min(logicalWidth - w / 2 - 3, Math.max(w / 2 + 3, cx));
+                    cy = Math.max(h / 2 + 3, cy);
+                    placed.push(rectAt(cx, cy));
+                    const x = cx - w / 2, y = cy + h / 2 - m.actualBoundingBoxDescent;
+                    haloStroke(3.5); ctx.strokeText(text, x, y); ctx.restore();
+                    ctx.fillStyle = best ? BEST : PATH;
+                    ctx.fillText(text, x, y);
+                }
+            });
+
+            // projectiles in flight, and the next one waiting at the launch point
+            if (nextWaiting || rangeTime === 0) balls.push(toCanvasCoords(0, 0));
+            for (const b of balls) {
+                ctx.beginPath(); ctx.arc(b.x, b.y, 5, 0, 2 * Math.PI);
+                ctx.fillStyle = SCENE.ball; ctx.fill();
+                ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.5; ctx.stroke();
+            }
+        }
+
+        function resetRange() {
+            rangeTime = 0; rangeRunning = false; rangePaused = false;
+            updateLaunchButtonState();
+            drawScene();
+        }
+
+        function setRangeMode(on) {
+            if (on === rangeMode) return;
+            if (on) { isRunning = false; isPaused = false; }             // stop any main-view flight
+            rangeMode = on;
+            rangeTime = 0; rangeRunning = false; rangePaused = false;
+            document.documentElement.classList.toggle('range-mode', on);
+            btnRange.classList.toggle('is-active', on);
+            btnRange.setAttribute('aria-pressed', String(on));
+            updateView();
+            if (!on) resetSimulation();
+            layout();
+            updateLaunchButtonState();
         }
 
         function resetSimulation() {
@@ -868,7 +1006,7 @@
             ctx.fillRect(0, originY, logicalWidth, logicalHeight - originY);
 
             // Optional grid over the sky: a line at every distance and height label
-            if (showGrid) {
+            if (toggleGrid.checked) {
                 ctx.save();
                 ctx.strokeStyle = SCENE.gridLines;
                 ctx.lineWidth = 1;
@@ -932,6 +1070,9 @@
 
                 }
             }
+
+            // Maximum Range view: launched from the ground, drawn by its own routine
+            if (rangeMode) { drawRangeDemo(); return; }
 
             // Draw launcher pedestal if initial height > 0
             if (y0 > 0) {
@@ -1132,6 +1273,17 @@
             const dt = Math.min(0.05, Math.max(0, (timestamp - lastTimestamp) / 1000));
             lastTimestamp = timestamp;
 
+            if (rangeMode) {
+                if (rangeRunning && !rangePaused) {
+                    rangeTime += dt * (isSlowMo ? 0.25 : 1.0);
+                    const end = rangeEndTime();
+                    if (rangeTime >= end) { rangeTime = end; rangeRunning = false; updateLaunchButtonState(); }
+                }
+                drawScene();
+                requestAnimationFrame(animate);
+                return;
+            }
+
             if (isRunning && !isPaused) {
                 const timeFactor = isSlowMo ? 0.25 : 1.0;
                 t += dt * timeFactor;
@@ -1219,6 +1371,12 @@
         });
 
         btnLaunch.addEventListener('click', () => {
+            if (rangeMode) {
+                if (!rangeRunning) { rangeTime = 0; rangeRunning = true; rangePaused = false; }
+                else rangePaused = !rangePaused;
+                updateLaunchButtonState();
+                return;
+            }
             if (!isRunning) {
                 resetSimulation();
                 isRunning = true;
@@ -1230,6 +1388,7 @@
         });
 
         btnReplay.addEventListener('click', () => {
+            if (rangeMode) { rangeTime = 0; rangeRunning = true; rangePaused = false; updateLaunchButtonState(); return; }
             resetSimulation();
             isRunning = true;
             isPaused = false;
@@ -1242,17 +1401,16 @@
             btnSlowMo.classList.toggle('is-active', isSlowMo);
         });
 
-        btnGrid.addEventListener('click', () => {
-            showGrid = !showGrid;
-            gridText.textContent = showGrid ? 'Grid Lines: On' : 'Grid Lines: Off';
-            btnGrid.classList.toggle('is-active', showGrid);
-            btnGrid.setAttribute('aria-pressed', String(showGrid));
+        toggleGrid.addEventListener('change', () => {
             drawScene();
         });
 
         btnReset.addEventListener('click', () => {
+            if (rangeMode) { resetRange(); return; }
             resetSimulation();
         });
+
+        btnRange.addEventListener('click', () => setRangeMode(!rangeMode));
 
         // Initialize display and adapt to window/iframe resizing and phone rotation
         updateView();
