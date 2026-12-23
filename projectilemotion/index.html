@@ -867,9 +867,10 @@
                 const cur = labelState[arrow.label];
                 const cx = ballPos.x + cur.ox, cy = ballPos.y + cur.oy;
 
-                // Also fade a label out smoothly as its vector shrinks to zero (e.g. v_y at the apex)
+                // A label fades out if its vector shrinks to zero, except v_y: it is zero only for
+                // an instant at the peak and always comes back, so its label stays visible
                 ctx.save();
-                ctx.globalAlpha = cur.vis * Math.max(0, Math.min(1, (len - 1) / 5));
+                ctx.globalAlpha = cur.vis * (arrow.label === 'vy' ? 1 : Math.max(0, Math.min(1, (len - 1) / 5)));
                 drawVectorLabel(ctx, arrow.label, arrow.color, cx - w / 2 - box.l, cy - h / 2 - box.t);
                 ctx.restore();
             }
