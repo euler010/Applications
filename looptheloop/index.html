@@ -122,6 +122,7 @@
     .bg-blue-50 { background-color: #eff6ff; }
     .bg-blue-100 { background-color: #dbeafe; }
     .bg-blue-600 { background-color: #2563eb; }
+    .bg-navy { background-color: #0A2472; }
     .bg-amber-50 { background-color: #fffbeb; }
     .bg-amber-500 { background-color: #f59e0b; }
     .bg-emerald-50 { background-color: #ecfdf5; }
@@ -173,6 +174,7 @@
     .text-slate-800 { color: #1e293b; }
     .text-slate-900 { color: #0f172a; }
     .text-blue-600 { color: #2563eb; }
+    .text-navy { color: #0A2472; }
     .text-blue-700 { color: #1d4ed8; }
     .text-blue-800 { color: #1e40af; }
     .text-purple-600 { color: #9333ea; }
@@ -188,6 +190,7 @@
     /* ---------- Effects ---------- */
     .shadow-sm { box-shadow: 0 1px 2px 0 rgb(0 0 0 / 0.05); }
     .shadow-md { box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1); }
+    .shadow-md.shadow-navy\/20 { box-shadow: 0 4px 6px -1px rgb(10 36 114 / 0.2), 0 2px 4px -2px rgb(10 36 114 / 0.2); }
     .shadow-md.shadow-blue-500\/20 { box-shadow: 0 4px 6px -1px rgb(59 130 246 / 0.2), 0 2px 4px -2px rgb(59 130 246 / 0.2); }
     .outline-none { outline: 2px solid transparent; outline-offset: 2px; }
     .backdrop-blur-md { -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); }
@@ -215,6 +218,7 @@
     .hover\:bg-slate-100:hover { background-color: #f1f5f9; }
     .hover\:bg-slate-200:hover { background-color: #e2e8f0; }
     .hover\:bg-blue-700:hover { background-color: #1d4ed8; }
+    .hover\:bg-navy-dark:hover { background-color: #071A52; }
     .hover\:bg-amber-100:hover { background-color: #fef3c7; }
     .hover\:bg-emerald-100:hover { background-color: #d1fae5; }
     .hover\:border-slate-300:hover { border-color: #cbd5e1; }
@@ -252,11 +256,11 @@
     @supports not selector(::-webkit-scrollbar) { * { scrollbar-color: #475569 #1e293b; } }
     
     input[type=range] {
-      -webkit-appearance: none; width: 100%; background: transparent;
+      -webkit-appearance: none; width: 100%; background: transparent; accent-color: #0A2472;
     }
     input[type=range]::-webkit-slider-thumb {
       -webkit-appearance: none; height: 16px; width: 16px;
-      border-radius: 50%; background: #2563eb; cursor: pointer;
+      border-radius: 50%; background: #0A2472; cursor: pointer;
       margin-top: -6px; box-shadow: 0 1px 3px rgba(0,0,0,0.3);
     }
     input[type=range]::-webkit-slider-runnable-track {
@@ -416,7 +420,7 @@
     <div id="rightCol" class="flex flex-col gap-4 w-full">
       <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm flex flex-col gap-3">
         <div id="mainButtons" class="grid grid-cols-3 gap-2">
-          <button id="btnPlayPause" class="py-2.5 px-1 rounded-xl font-semibold text-sm bg-blue-600 hover:bg-blue-700 text-white shadow-md shadow-blue-500/20 flex items-center justify-center gap-1.5 transition active:scale-[0.98]">
+          <button id="btnPlayPause" class="py-2.5 px-1 rounded-xl font-semibold text-sm bg-navy hover:bg-navy-dark text-white shadow-md shadow-navy/20 flex items-center justify-center gap-1.5 transition active:scale-[0.98]">
             <span id="iconPlay" class="icon"><svg viewBox="0 0 24 24" fill="currentColor" stroke="none" aria-hidden="true"><path d="M7 4.5v15l12.5-7.5z" stroke-linejoin="round"/></svg></span> <span id="labelPlay">Start</span>
           </button>
           <button id="btnReset" class="py-2.5 px-1 rounded-xl font-semibold text-sm bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 flex items-center justify-center gap-1 transition active:scale-[0.98]">
@@ -474,8 +478,8 @@
           <div class="p-2.5 bg-slate-50 border border-slate-200 rounded-xl flex flex-col justify-between items-center">
             <span class="text-slate-700 font-bold text-base">Impact Audio</span>
             <button id="btnSoundToggle" class="mt-1 w-full py-1 rounded border border-slate-300 bg-white text-slate-500 hover:bg-slate-100 transition flex justify-center items-center gap-1.5">
-              <span id="soundIcon" class="icon text-blue-600"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9.5h3.5L11.5 5v14l-5-4.5H3z" fill="currentColor"/><path d="M15.5 9a4 4 0 0 1 0 6"/><path d="M18.5 6a8 8 0 0 1 0 12"/></svg></span>
-              <span id="soundLabel" class="font-bold text-blue-600 text-sm">On</span>
+              <span id="soundIcon" class="icon text-navy"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9.5h3.5L11.5 5v14l-5-4.5H3z" fill="currentColor"/><path d="M15.5 9a4 4 0 0 1 0 6"/><path d="M18.5 6a8 8 0 0 1 0 12"/></svg></span>
+              <span id="soundLabel" class="font-bold text-navy text-sm">On</span>
             </button>
           </div>
         </div>
@@ -606,8 +610,8 @@
       audioEnabled = !audioEnabled;
       if (audioEnabled) {
         initAudio();
-        setIcon(soundIcon, 'volumeOn', 'text-blue-600');
-        soundLabel.className = 'font-bold text-blue-600 text-sm';
+        setIcon(soundIcon, 'volumeOn', 'text-navy');
+        soundLabel.className = 'font-bold text-navy text-sm';
         soundLabel.textContent = 'On';
       } else {
         setIcon(soundIcon, 'volumeOff', 'text-slate-500');
@@ -822,8 +826,8 @@
       if (!audioEnabled) {
         audioEnabled = true;
         initAudio();
-        setIcon(soundIcon, 'volumeOn', 'text-blue-600');
-        soundLabel.className = 'font-bold text-blue-600 text-sm';
+        setIcon(soundIcon, 'volumeOn', 'text-navy');
+        soundLabel.className = 'font-bold text-navy text-sm';
         soundLabel.textContent = 'On';
       }
       
