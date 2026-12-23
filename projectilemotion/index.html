@@ -33,8 +33,8 @@
             display: block;
             width: 100%;
             height: auto;
-            border-radius: 0.5rem;
-            /* no inner border/shadow: the surrounding card provides the single frame */
+            border-radius: 0.7rem;
+            /* fills its card edge to edge; the card provides the single frame */
         }
         input[type=range] { accent-color: #0A2472; }   /* sliders in the apps' navy */
 
@@ -42,25 +42,29 @@
            The page is a fixed 1056px-wide design (exactly the laptop layout) that is
            scaled as a whole to fit the window or iframe (see layout() in the script).
            Phones get their own arrangement under .phone (further below). */
-        body.page { background-color: #fff; overflow-x: hidden; }
+        body.page { background-color: #eef3f8; overflow-x: hidden; }   /* soft blue-grey page */
         #viewport { position: relative; }
-        #stage { position: absolute; left: 0; top: 0; width: 1056px; padding: 1rem;
-                 transform-origin: 0 0; background-color: #fff; }
-        .page-header { width: 100%; margin-bottom: 0.5rem; text-align: center; }
-        .page-title { font-size: 1.25rem; line-height: 1.75rem; font-weight: 700;
-                      letter-spacing: -0.025em; color: #1e293b; }
+        /* The stage spans the whole window (its width is set in layout()); the title bar runs
+           edge to edge and the 1024px content sits centred below it */
+        #stage { position: absolute; left: 0; top: 0; width: 1056px; padding: 0;
+                 transform-origin: 0 0; background-color: #eef3f8; }
+        .page-header { width: 100%; background-color: #fff; border-bottom: 1px solid #e2e8f0;
+                       box-shadow: 0 1px 3px 0 rgb(15 23 42 / 0.08); padding: 0.625rem 1rem; }   /* full-width white title bar */
+        .topbar-inner { display: flex; align-items: center;   /* title at the far left, buttons at the far right */
+                        justify-content: space-between; gap: 1rem; }
+        .page-title { font-size: 1.125rem; line-height: 1.75rem; font-weight: 700;   /* 18px */
+                      letter-spacing: -0.025em; color: #0A2472; white-space: nowrap; }
         /* Panel = former 5/12 width minus 100px; simulation column takes the extra 100px */
-        .layout { width: 100%; display: grid;
+        .layout { width: 1024px; margin: 0.75rem auto 1rem; display: grid;
                   grid-template-columns: minmax(0, 1fr) calc((100% - 11rem) * 5 / 12 + 4rem - 100px);
-                  gap: 1rem; align-items: start; }
-        .sim-col { display: flex; flex-direction: column; gap: 0.625rem; }
+                  gap: 1rem; align-items: stretch; }
+        .sim-col { display: flex; flex-direction: column; }
+        /* the animation fills its column: as tall as the controls panel beside it */
         .card { background-color: #fff; border: 1px solid #e2e8f0; border-radius: 0.75rem;
-                box-shadow: 0 1px 2px 0 rgb(0 0 0 / 0.05); }
-        .canvas-wrap { position: relative; width: 100%; overflow: hidden; padding: 0.375rem;
-                       display: flex; align-items: center; justify-content: center; }
-        #simCanvas { width: 100%; min-width: 0; }
-        .controls { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end;
-                    gap: 0.75rem; padding: 0.75rem; }
+                box-shadow: 0 1px 3px 0 rgb(15 23 42 / 0.08); }
+        .canvas-wrap { position: relative; width: 100%; flex: 1; min-height: 0; overflow: hidden; padding: 0; }
+        #simCanvas { position: absolute; }
+        .controls { display: flex; flex-wrap: nowrap; align-items: center; justify-content: flex-end; gap: 0.5rem; }
         .panel { display: flex; flex-direction: column; gap: 0.875rem; padding: 1rem; }
 
         /* Collapsible sections: always open (and headings hidden) on computers */
@@ -77,7 +81,7 @@
         button, input, label, summary { touch-action: manipulation; }
 
         /* ---------- Buttons ---------- */
-        .btn { padding: 0.5rem 1rem; font-weight: 600; border-radius: 0.5rem; display: flex;
+        .btn { padding: 0.5rem 0.875rem; font-weight: 600; border-radius: 0.5rem; display: flex;
                align-items: center; gap: 0.375rem; cursor: pointer; font-size: 0.875rem;
                line-height: 1.25rem; transition: all 150ms cubic-bezier(0.4, 0, 0.2, 1); }
         .btn:active { transform: scale(0.95); }
@@ -139,16 +143,19 @@
         .phone #viewport { position: fixed; inset: 0; }
         .phone #stage { position: absolute; inset: 0; width: auto; padding: 6px; transform: none;
                         display: flex; flex-direction: column; gap: 6px; }
-        .phone .page-header { margin: 0; flex: none; }
-        .phone .page-title { font-size: 1rem; line-height: 1.4rem; }
-        .phone .layout { flex: 1; min-height: 0; gap: 6px;
+        .phone .page-header { margin: 0; flex: none; padding: 0.3rem 0.75rem; border: 1px solid #e2e8f0; border-radius: 0.5rem; }
+        .phone .page-title { font-size: 1.125rem; line-height: 1.5rem; }   /* 18px */
+        .phone .layout { flex: 1; min-height: 0; gap: 6px; width: auto; margin: 0;
                          grid-template-columns: minmax(0, 1fr);
                          grid-template-rows: minmax(0, 1fr) auto auto; align-items: stretch; }
         .phone .sim-col { display: contents; }
-        .phone .canvas-wrap { grid-row: 1; grid-column: 1; min-height: 0; height: 100%; padding: 4px; }
+        .phone .canvas-wrap { grid-row: 1; grid-column: 1; min-height: 0; height: 100%; padding: 4px;
+                              background: transparent; border-color: transparent; box-shadow: none; }   /* animation sits on the page */
         .phone .controls { grid-row: 2; grid-column: 1; display: grid; grid-template-columns: 1fr 1fr;
-                           gap: 6px; padding: 6px; }
+                           gap: 6px; padding: 6px; background-color: #fff; border: 1px solid #e2e8f0;
+                           border-radius: 0.75rem; box-shadow: 0 1px 3px 0 rgb(15 23 42 / 0.08); }
         .phone .btn { min-height: 44px; justify-content: center; padding: 0 0.375rem; white-space: nowrap; }
+        .phone #btnLaunch { grid-column: 1 / -1; }
         .phone .panel { grid-row: 3; grid-column: 1; max-height: calc(var(--app-h, 100vh) * 0.44);
                         overflow-y: auto; overscroll-behavior: contain; padding: 0.625rem 0.75rem;
                         gap: 0.5rem; scrollbar-width: thin; }
@@ -178,18 +185,17 @@
 <body class="page">
 <div id="viewport">
 <div id="stage">
-    <header class="page-header">
+    <header class="page-header" id="topbar">
+      <div class="topbar-inner" id="topbarInner">
         <h1 class="page-title">
             Projectile Motion Vector Analysis
         </h1>
-    </header>
-
-    <main class="layout">
-
-        <!-- Simulation Display Column (Scaled to fit Smart Boards without scrolling) -->
-        <div class="sim-col">
-            <!-- Playback Controls -->
-            <div class="card controls">
+            <!-- Playback Controls (in the title bar on computers; below the animation on phones) -->
+            <div class="controls" id="controls">
+                <button id="btnGrid" class="btn btn-secondary" aria-pressed="false">
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"></rect><path d="M3 9h18M3 15h18M9 3v18M15 3v18"></path></svg>
+                    <span id="gridText">Grid Lines: Off</span>
+                </button>
                 <button id="btnSlowMo" class="btn btn-secondary">
                     <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
                     <span id="slowMoText">Slow Motion: Off</span>
@@ -207,6 +213,13 @@
                     <span id="launchText">Launch</span>
                 </button>
             </div>
+      </div>
+    </header>
+
+    <main class="layout">
+
+        <!-- Simulation Display Column (Scaled to fit Smart Boards without scrolling) -->
+        <div class="sim-col">
 
             <div class="card canvas-wrap">
                 <canvas id="simCanvas"></canvas>
@@ -325,7 +338,12 @@
 
         // Logical canvas dimensions
         const logicalWidth = 600;
-        const logicalHeight = 380; // 330 + 50 of extra room below the ground for downward vectors
+        // The drawing is always 600 units wide; its height follows the shape of the space it fills
+        // (at least 380, the original shape; at most square). The ground stays 95 units above the
+        // bottom, so taller windows show more sky.
+        let logicalHeight = 380;
+        const GROUND_FROM_BOTTOM = 95;
+        const MIN_LOGICAL_H = 380, MAX_LOGICAL_H = 600;
 
         // ---------- Responsive layout ----------
         const DESIGN_WIDTH = 1056;   // the laptop layout, in CSS px (design size)
@@ -336,32 +354,44 @@
         let isPhone = false;
         let lastPhoneMode = null;
 
-        // Size the canvas (keeping its 600x380 shape) and render it at full device
-        // resolution: devicePixelRatio x the page's own scaling, so it stays sharp.
+        // Size the canvas to fill its area (the column beside the controls panel on computers, the
+        // free space on phones), and render it at full device resolution: devicePixelRatio x the
+        // page's own scaling, so it stays sharp.
         function setupHiDPI() {
             const dpr = window.devicePixelRatio || 1;
-            let cssWidth;
-            if (isPhone) {
-                // Fit inside the area the controls don't use, centered
-                const wrap = canvas.parentElement;
-                const cs = getComputedStyle(wrap);
-                const availW = wrap.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
-                const availH = wrap.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
-                cssWidth = Math.max(60, Math.floor(Math.min(availW, availH * logicalWidth / logicalHeight)));
-                canvas.style.width = `${cssWidth}px`;
-            } else {
-                canvas.style.width = '';
-                cssWidth = canvas.clientWidth || logicalWidth;
+            const wrap = canvas.parentElement;
+            const cs = getComputedStyle(wrap);
+            const padL = parseFloat(cs.paddingLeft), padT = parseFloat(cs.paddingTop);
+            const availW = Math.max(60, wrap.clientWidth - padL - parseFloat(cs.paddingRight));
+            const availH = Math.max(40, wrap.clientHeight - padT - parseFloat(cs.paddingBottom));
+            let cssWidth = availW, cssHeight = availH;
+            if (cssHeight < cssWidth * MIN_LOGICAL_H / logicalWidth) {
+                cssWidth = cssHeight * logicalWidth / MIN_LOGICAL_H;       // short space: keep the minimum shape
+            } else if (cssHeight > cssWidth * MAX_LOGICAL_H / logicalWidth) {
+                cssHeight = cssWidth * MAX_LOGICAL_H / logicalWidth;        // very tall space: at most square
             }
-            const viewScale = cssWidth / logicalWidth;
-            const cssHeight = logicalHeight * viewScale;
+            cssWidth = Math.floor(cssWidth); cssHeight = Math.floor(cssHeight);
+            canvas.style.width = `${cssWidth}px`;
             canvas.style.height = `${cssHeight}px`;
+            canvas.style.left = `${padL + (availW - cssWidth) / 2}px`;
+            canvas.style.top = `${padT + (availH - cssHeight) / 2}px`;
+
+            const viewScale = cssWidth / logicalWidth;
+            logicalHeight = cssHeight / viewScale;
+            originY = logicalHeight - GROUND_FROM_BOTTOM;
+            if (typeof angleDeg !== 'undefined') updateView();   // fit depends on the sky's height
+
             const k = dpr * stageScale;
             canvas.width = Math.round(cssWidth * k);
             canvas.height = Math.round(cssHeight * k);
             ctx.setTransform(1, 0, 0, 1, 0, 0);
             ctx.scale(k * viewScale, k * viewScale);
         }
+
+        const topbarInnerEl = document.getElementById('topbarInner');
+        const controlsEl = document.getElementById('controls');
+        const layoutEl = document.querySelector('.layout');
+        const panelEl = document.querySelector('.panel');
 
         // Choose phone vs. computer arrangement and scale the page to the window/iframe
         function layout() {
@@ -372,7 +402,10 @@
             root.classList.toggle('landscape', phone && W > H);
             root.style.setProperty('--app-h', `${H}px`);
             if (phone !== lastPhoneMode) {
-                // Phones start with the extra sections collapsed; computers always show them
+                // Phones: buttons below the animation, extra sections collapsed.
+                // Computers: buttons in the title bar, every section shown.
+                if (phone) layoutEl.insertBefore(controlsEl, panelEl);
+                else topbarInnerEl.appendChild(controlsEl);
                 collapsibles.forEach(d => { d.open = !phone; });
                 lastPhoneMode = phone;
             }
@@ -381,24 +414,44 @@
             if (phone) {
                 stageScale = 1;
                 stageEl.style.transform = '';
+                stageEl.style.width = '';
                 viewportEl.removeAttribute('style');
             } else {
                 stageScale = 1;
                 stageEl.style.transform = '';
-                setupHiDPI();                              // lay out at design size first
-                const designH = stageEl.offsetHeight;
+                stageEl.style.width = `${Math.max(DESIGN_WIDTH, W)}px`;
+                const designH = stageEl.offsetHeight;          // title bar + content, at design size
                 const fit = Math.min(W / DESIGN_WIDTH, H / designH);
                 // Never smaller than the current design on laptop-width screens
                 stageScale = W >= DESIGN_WIDTH ? Math.max(1, fit) : fit;
+                stageEl.style.width = `${root.clientWidth / stageScale}px`;   // title bar spans the window
                 stageEl.style.transform = `scale(${stageScale})`;
-                const sw = DESIGN_WIDTH * stageScale, sh = designH * stageScale;
-                viewportEl.style.width = `${sw}px`;
-                viewportEl.style.height = `${sh}px`;
-                viewportEl.style.marginLeft = `${Math.max(0, (root.clientWidth - sw) / 2)}px`;
-                viewportEl.style.marginTop = `${Math.max(0, (H - sh) / 2)}px`;
+                viewportEl.style.width = `${root.clientWidth}px`;
+                viewportEl.style.height = `${designH * stageScale}px`;
+                viewportEl.style.marginLeft = '0px';
+                viewportEl.style.marginTop = '0px';
             }
             setupHiDPI();
             drawScene();
+        }
+
+        // Scene colours ("clean & flat", with the sunny-field gradient sky): sky fades from
+        // blue at the top to pale at the horizon; flat ground; navy ball and trace
+        const SCENE = {
+            sky: ['#6fc0f2', '#d9f0ff'], ground: '#9fd08a', groundLine: '#7bb866',
+            axisTick: '#64748b', yLabel: '#334155',
+            xTick: '#3f6d2c', xLabel: '#1f3d14', platform: ['#64748b', '#475569'],
+            trail: '#0A2472', ball: '#0A2472',
+            gridLines: 'rgba(255, 255, 255, 0.85)'
+        };
+
+        // Thin white outline under vectors and their labels, so they read over sky and ground
+        function haloStroke(width) {
+            ctx.save();
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.95)';
+            ctx.lineWidth = width;
+            ctx.lineJoin = 'round';
+            ctx.lineCap = 'round';
         }
 
         // UI Element References
@@ -422,6 +475,8 @@
         const btnSlowMo = document.getElementById('btnSlowMo');
         const slowMoText = document.getElementById('slowMoText');
         const btnReset = document.getElementById('btnReset');
+        const btnGrid = document.getElementById('btnGrid');
+        const gridText = document.getElementById('gridText');
 
         const teleTime = document.getElementById('teleTime');
         const teleDist = document.getElementById('teleDist');
@@ -438,6 +493,7 @@
         let isRunning = false;  // Simulation running flag
         let isPaused = false;   // Pause flag
         let isSlowMo = false;   // Slow motion flag
+        let showGrid = false;   // Grid lines over the sky
 
         // Metres-to-pixels scale. 6.6 px/m is the normal view (about 81 m x 40 m); when a
         // launch would go beyond that, the view zooms out just enough to fit its whole path
@@ -448,7 +504,7 @@
         let yTickStep = 5;      // metres between height labels
         const originX = 45;    // Launcher offset from left (ball centered on the platform)
         const axisX = 42;      // Height axis position (unchanged)
-        const originY = 285;   // Ground line from top
+        let originY = logicalHeight - GROUND_FROM_BOTTOM;   // Ground line from top
 
         // Smallest "nice" spacing that gives at most maxTicks labels across a span
         function niceStep(spanMeters, maxTicks) {
@@ -460,7 +516,7 @@
 
         // Fit the view to the current launch: whole path (range and highest point) visible
         const FIT_WIDTH_PX = 530;    // usable width right of the launch point
-        const FIT_HEIGHT_PX = 265;   // usable height above the ground
+        const FIT_TOP_MARGIN_PX = 20;   // keep the highest point this far below the top
         const ARROW_ROOM_PX = 547;   // the v_x arrow at landing must end inside the canvas
         const VECTOR_PX_PER_MS = 2.1;   // velocity arrows: pixels per m/s (3.5 * 0.6)
         function updateView() {
@@ -471,7 +527,7 @@
             pxPerM = Math.min(BASE_PX_PER_M,
                               range > 0 ? FIT_WIDTH_PX / range : Infinity,
                               range > 0 ? (ARROW_ROOM_PX - vx * VECTOR_PX_PER_MS) / range : Infinity,
-                              top > 0 ? FIT_HEIGHT_PX / top : Infinity);
+                              top > 0 ? (originY - FIT_TOP_MARGIN_PX) / top : Infinity);
             xTickStep = niceStep((logicalWidth - 20 - originX) / pxPerM, 9);
             yTickStep = niceStep((originY - 8) / pxPerM, 9);
         }
@@ -536,6 +592,14 @@
             ctx.lineCap = 'butt';
             ctx.lineJoin = 'miter';
 
+            // White outline first
+            haloStroke(lineWidth + 3);
+            ctx.beginPath(); ctx.moveTo(fromX, fromY); ctx.lineTo(head.stemEnd.x, head.stemEnd.y); ctx.stroke();
+            ctx.lineWidth = 3;
+            ctx.beginPath(); ctx.moveTo(head.tip.x, head.tip.y); ctx.lineTo(head.left.x, head.left.y);
+            ctx.lineTo(head.notch.x, head.notch.y); ctx.lineTo(head.right.x, head.right.y); ctx.closePath(); ctx.stroke();
+            ctx.restore();
+
             // Line stem (ends inside the head, so nothing pokes past the point)
             ctx.beginPath();
             ctx.moveTo(fromX, fromY);
@@ -559,12 +623,15 @@
             ctx.fillStyle = color;
             if (label.startsWith('v') && label.length > 1) {
                 ctx.font = 'bold 17.33px Inter, ui-sans-serif, system-ui, sans-serif'; // 16px + 1pt
+                haloStroke(3.5); ctx.strokeText('v', x, y); ctx.restore();
                 ctx.fillText('v', x, y);
                 const baseWidth = ctx.measureText('v').width;
                 ctx.font = 'bold 12.33px Inter, ui-sans-serif, system-ui, sans-serif'; // 11px + 1pt
+                haloStroke(3); ctx.strokeText(label.slice(1), x + baseWidth - 1.5, y + 3); ctx.restore();
                 ctx.fillText(label.slice(1), x + baseWidth - 1.5, y + 3);
             } else {
                 ctx.font = 'bold 17.33px Inter, ui-sans-serif, system-ui, sans-serif';
+                haloStroke(3.5); ctx.strokeText(label, x, y); ctx.restore();
                 ctx.fillText(label, x, y);
             }
         }
@@ -791,21 +858,50 @@
         function drawScene() {
             ctx.clearRect(0, 0, logicalWidth, logicalHeight);
 
+            // Sky and ground
+            const skyGrad = ctx.createLinearGradient(0, 0, 0, originY);
+            skyGrad.addColorStop(0, SCENE.sky[0]);
+            skyGrad.addColorStop(1, SCENE.sky[1]);
+            ctx.fillStyle = skyGrad;
+            ctx.fillRect(0, 0, logicalWidth, originY);
+            ctx.fillStyle = SCENE.ground;
+            ctx.fillRect(0, originY, logicalWidth, logicalHeight - originY);
+
+            // Optional grid over the sky: a line at every distance and height label
+            if (showGrid) {
+                ctx.save();
+                ctx.strokeStyle = SCENE.gridLines;
+                ctx.lineWidth = 1;
+                ctx.beginPath();
+                for (let m = 0; toCanvasCoords(m, 0).x < logicalWidth - 20; m += xTickStep) {
+                    const x = Math.round(toCanvasCoords(m, 0).x) + 0.5;
+                    ctx.moveTo(x, 0); ctx.lineTo(x, originY);
+                }
+                for (let m = yTickStep; toCanvasCoords(0, m).y >= 0; m += yTickStep) {
+                    const y = Math.round(toCanvasCoords(0, m).y) + 0.5;
+                    ctx.moveTo(axisX, y); ctx.lineTo(logicalWidth, y);
+                }
+                ctx.stroke();
+                ctx.restore();
+            }
+
             // Draw background grid lines and ground
             ctx.strokeStyle = '#e2e8f0';
             ctx.lineWidth = 1;
 
             // Ground line (2px; everything else on the axes stays 1px)
             ctx.lineWidth = 2;
+            ctx.strokeStyle = SCENE.groundLine;
             ctx.beginPath();
             ctx.moveTo(30, originY);
             ctx.lineTo(logicalWidth - 20, originY);
             ctx.stroke();
             ctx.lineWidth = 1;
+            ctx.strokeStyle = SCENE.xTick;
 
             // Ground ticks (every xTickStep metres; 10 m in the normal view)
-            ctx.fillStyle = '#64748b';
-            ctx.font = '12.33px Inter, ui-sans-serif, system-ui, sans-serif'; // 11px + 1pt
+            ctx.fillStyle = SCENE.xLabel;
+            ctx.font = '600 12.33px Inter, ui-sans-serif, system-ui, sans-serif'; // 11px + 1pt
             for (let m = 0; toCanvasCoords(m, 0).x < logicalWidth - 20; m += xTickStep) {
                 const pt = toCanvasCoords(m, 0);
                 if (pt.x < logicalWidth - 20) {
@@ -823,6 +919,9 @@
             for (let m = yTickStep; toCanvasCoords(0, m).y >= 8; m += yTickStep) {
                 const pt = toCanvasCoords(0, m);
                 if (pt.y >= 8) {
+                    ctx.strokeStyle = SCENE.axisTick;
+                    ctx.fillStyle = SCENE.yLabel;
+                    ctx.font = '12.33px Inter, ui-sans-serif, system-ui, sans-serif';
                     ctx.beginPath();
                     ctx.moveTo(axisX - 5, pt.y);
                     ctx.lineTo(axisX, pt.y);
@@ -830,23 +929,17 @@
                     ctx.textAlign = 'right';
                     ctx.fillText(m + 'm', axisX - 8, pt.y + 4);
                     ctx.textAlign = 'left';
-                    
-                    // Light dashed grid line
-                    ctx.save();
-                    ctx.setLineDash([2, 5]);
-                    ctx.strokeStyle = '#f1f5f9';
-                    ctx.beginPath();
-                    ctx.moveTo(axisX, pt.y);
-                    ctx.lineTo(logicalWidth - 20, pt.y);
-                    ctx.stroke();
-                    ctx.restore();
+
                 }
             }
 
             // Draw launcher pedestal if initial height > 0
             if (y0 > 0) {
                 const topPedestal = toCanvasCoords(0, y0);
-                ctx.fillStyle = '#cbd5e1';
+                const pg = ctx.createLinearGradient(originX - 6, 0, originX + 6, 0);
+                pg.addColorStop(0, SCENE.platform[0]);
+                pg.addColorStop(1, SCENE.platform[1]);
+                ctx.fillStyle = pg;
                 ctx.fillRect(originX - 6, topPedestal.y, 12, originY - topPedestal.y);
             }
 
@@ -858,7 +951,7 @@
                 const trVy = v0 * Math.sin(trRad);
                 const posAt = (tt) => toCanvasCoords(trVx * tt, Math.max(0, y0 + trVy * tt - 0.5 * g * tt * tt));
                 ctx.save();
-                ctx.strokeStyle = '#0284c7';
+                ctx.strokeStyle = SCENE.trail;
                 ctx.lineWidth = 2;
                 ctx.setLineDash([3, 3]);
                 ctx.beginPath();
@@ -1010,8 +1103,8 @@
             // Draw the Projectile Ball
             ctx.beginPath();
             ctx.arc(ballPos.x, ballPos.y, 6, 0, 2 * Math.PI);
-            ctx.fillStyle = '#3b82f6';
-            ctx.shadowColor = 'rgba(59, 130, 246, 0.3)';
+            ctx.fillStyle = SCENE.ball;
+            ctx.shadowColor = 'rgba(10, 36, 114, 0.3)';
             ctx.shadowBlur = 6;
             ctx.fill();
             ctx.shadowBlur = 0;
@@ -1066,14 +1159,16 @@
             requestAnimationFrame(animate);
         }
 
+        const MIN_GROUND_ANGLE = 5;   // degrees: smallest launch angle allowed from 0 m height
+
         // Event Listeners for UI controls.
         // Moving a slider always ends any flight and resets to the new launch, so the
         // picture and the telemetry always match the slider values.
-        // A launch can't start into the ground: at 0 m height the angle stops at 1°,
-        // and at angles of 0° or below the height stops at 0.5 m.
+        // A launch from the ground (0 m) must aim at least 5° upward: at 0 m height the angle
+        // stops at 5°, and lowering the height to 0 m raises a smaller angle to 5°.
         angleRange.addEventListener('input', (e) => {
             let a = parseFloat(e.target.value);
-            if (y0 === 0 && a < 1) { a = 1; e.target.value = a; }
+            if (y0 === 0 && a < MIN_GROUND_ANGLE) { a = MIN_GROUND_ANGLE; e.target.value = a; }
             angleDeg = a;
             angleVal.textContent = angleDeg + '°';
             updateView();
@@ -1088,10 +1183,13 @@
         });
 
         heightRange.addEventListener('input', (e) => {
-            let h = parseFloat(e.target.value);
-            if (angleDeg <= 0 && h < 0.5) { h = 0.5; e.target.value = h; }
-            y0 = h;
+            y0 = parseFloat(e.target.value);
             heightVal.textContent = y0.toFixed(1) + ' m';
+            if (y0 === 0 && angleDeg < MIN_GROUND_ANGLE) {
+                angleDeg = MIN_GROUND_ANGLE;
+                angleRange.value = angleDeg;
+                angleVal.textContent = angleDeg + '°';
+            }
             updateView();
             resetSimulation();
         });
@@ -1144,6 +1242,14 @@
             btnSlowMo.classList.toggle('is-active', isSlowMo);
         });
 
+        btnGrid.addEventListener('click', () => {
+            showGrid = !showGrid;
+            gridText.textContent = showGrid ? 'Grid Lines: On' : 'Grid Lines: Off';
+            btnGrid.classList.toggle('is-active', showGrid);
+            btnGrid.setAttribute('aria-pressed', String(showGrid));
+            drawScene();
+        });
+
         btnReset.addEventListener('click', () => {
             resetSimulation();
         });
@@ -1175,7 +1281,7 @@
             requestAnimationFrame(() => {
                 fitPending = false;
                 const wrap = canvas.parentElement;
-                const key = [isPhone, wrap.clientWidth, isPhone ? wrap.clientHeight : 0, stageScale, window.devicePixelRatio].join('|');
+                const key = [isPhone, wrap.clientWidth, wrap.clientHeight, stageScale, window.devicePixelRatio].join('|');
                 if (key === lastFitKey) return;
                 lastFitKey = key;
                 setupHiDPI();
