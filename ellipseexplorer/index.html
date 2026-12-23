@@ -131,7 +131,10 @@ body {
 
 .canvas-wrap { position: relative; height: clamp(454px, calc(62vh + 94px), 714px); }
 /* the canvas is laid over its box, so its pixel size can never push the layout around */
-canvas { display: block; position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; }
+canvas { display: block; position: absolute; inset: 0; width: 100%; height: 100%; touch-action: pan-y; }
+canvas:focus { outline: none; }
+.canvas-wrap:has(canvas:focus-visible) { outline: 3px solid var(--vertex); outline-offset: -3px; }
+.sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
 .overlay {
   position: absolute; top: 12px; left: 12px; z-index: 1;
   display: flex; flex-direction: column; align-items: flex-start; gap: 8px;
@@ -332,7 +335,8 @@ html, .side, .info { scrollbar-color: var(--sb-thumb) var(--sb-track); }
           <button class="btn primary" id="animateBtn" type="button" disabled title="Turn on String property first">Trace</button>
         </div>
         <div class="ecc-out" id="eccOut" hidden><i>e</i><span>=</span><span class="vfrac"><i>c</i><i>a</i></span><span>=</span><span id="eccVal">0.78</span></div>
-        <canvas id="cv" role="img" aria-label="Ellipse on a coordinate grid with draggable foci, vertices and co-vertices"></canvas>
+        <canvas id="cv" tabindex="0" role="application" aria-roledescription="interactive graph" aria-label="Ellipse on a coordinate grid. Press Enter or Space to choose a vertex, co-vertex, focus or point P, then use the arrow keys to move it. Hold Shift for bigger steps." aria-describedby="kbdStatus"></canvas>
+        <p class="sr-only" id="kbdStatus" aria-live="polite"></p>
       </div>
     </section>
 
@@ -464,14 +468,23 @@ html, .side, .info { scrollbar-color: var(--sb-thumb) var(--sb-track); }
 
   function hitTest(px, py, touch) {
     const R = touch ? 26 : 16;
-    let best = null, bestD = Infinity;
+    const near = [];
     handles().forEach((h, i) => {
       const [hx, hy] = toPx(h.x, h.y);
       // tiny priority bias: point P, then foci, win exact ties
       const d = Math.hypot(px - hx, py - hy) + i * 0.01;
-      if (d < R && d < bestD) { best = h; bestD = d; }
+      if (d < R) near.push({ h, d, hx, hy });
     });
-    return best;
+    if (!near.length) return null;
+    near.sort((p, q) => p.d - q.d);
+    // When the ellipse is very flat a focus sits almost on top of a vertex. Then pressing
+    // on the outer side of the focus grabs the vertex, and the inner side grabs the focus.
+    const f = near.find(n => n.h.kind === 'f'), v = near.find(n => n.h.role === 'v');
+    if (f && v && Math.hypot(f.hx - v.hx, f.hy - v.hy) < 12) {
+      const [ox, oy] = toPx(0, 0);
+      return Math.hypot(px - ox, py - oy) >= Math.hypot(f.hx - ox, f.hy - oy) ? v.h : f.h;
+    }
+    return near[0].h;
   }
 
   // ----- sizing -----
@@ -591,12 +604,57 @@ html, .side, .info { scrollbar-color: var(--sb-thumb) var(--sb-track); }
   }
 
   // ----- drawing -----
-  function label(text, x, y, color, align = 'center', base = 'middle', size = 14, weight = 600) {
-    ctx.font = `${weight} ${size}px ${colors.body}`;
-    ctx.textAlign = align; ctx.textBaseline = base;
-    ctx.lineWidth = 4; ctx.strokeStyle = colors.surface; ctx.lineJoin = 'round';
-    ctx.strokeText(text, x, y);
-    ctx.fillStyle = color; ctx.fillText(text, x, y);
+  // Text on the graph is queued while the picture is drawn, then placed last (placeLabels) so
+  // that no label sits on another label or on a point. Options:
+  //   prio      lower numbers are placed first and keep their spot (0 = most important)
+  //   nudge     [dx, dy] direction to slide the label if its spot is taken
+  //   optional  skip the label rather than let it overlap (used for axis numbers)
+  //   font, halo  as for an axis number: another font, and no outline
+  let labelQueue = [];
+  function label(text, x, y, color, align = 'center', base = 'middle', size = 14, weight = 600, opts = {}) {
+    labelQueue.push({ text, x, y, color, align, base, size, weight,
+      font: opts.font || colors.body, halo: opts.halo !== false, prio: opts.prio ?? 1,
+      nudge: opts.nudge || null, optional: !!opts.optional, n: labelQueue.length });
+  }
+
+  function labelBox(L, dx, dy) {
+    ctx.font = `${L.weight} ${L.size}px ${L.font}`;
+    const w = ctx.measureText(L.text).width, h = L.size * 1.05, x = L.x + dx, y = L.y + dy;
+    const x0 = L.align === 'left' ? x : L.align === 'right' ? x - w : x - w / 2;
+    const y0 = L.base === 'top' ? y : L.base === 'middle' ? y - h / 2 : y - h;
+    return [x0 - 2, y0 - 1, x0 + w + 2, y0 + h + 1];
+  }
+  const overlaps = (a, b) => a[0] < b[2] && b[0] < a[2] && a[1] < b[3] && b[1] < a[3];
+
+  function placeLabels() {
+    const taken = handles().map(h => { const [px, py] = toPx(h.x, h.y); return [px - 10, py - 10, px + 10, py + 10]; });
+    const queue = labelQueue.sort((p, q) => p.prio - q.prio || p.n - q.n);
+    labelQueue = [];
+    for (const L of queue) {
+      const tries = [[0, 0]];
+      if (L.nudge) {
+        // nearest free spot: slide along the preferred direction first, then sideways, then back
+        const m = Math.hypot(...L.nudge) || 1, ux = L.nudge[0] / m, uy = L.nudge[1] / m;
+        const dirs = [[ux, uy], [-uy, ux], [uy, -ux], [-ux, -uy]];
+        for (let k = 1; k <= 14; k++) for (const [vx, vy] of dirs) tries.push([vx * 5 * k, vy * 5 * k]);
+      } else if (!L.optional) {
+        for (let k = 1; k <= 6; k++) tries.push([0, -6 * k], [0, 6 * k]);
+      }
+      let spot = null;
+      for (const [dx, dy] of tries) {
+        const box = labelBox(L, dx, dy);
+        if (!taken.some(t => overlaps(t, box))) { spot = [dx, dy, box]; break; }
+      }
+      if (!spot) { if (L.optional) continue; spot = [0, 0, labelBox(L, 0, 0)]; }
+      taken.push(spot[2]);
+      ctx.font = `${L.weight} ${L.size}px ${L.font}`;
+      ctx.textAlign = L.align; ctx.textBaseline = L.base;
+      if (L.halo) {
+        ctx.lineWidth = 4; ctx.strokeStyle = colors.surface; ctx.lineJoin = 'round';
+        ctx.strokeText(L.text, L.x + spot[0], L.y + spot[1]);
+      }
+      ctx.fillStyle = L.color; ctx.fillText(L.text, L.x + spot[0], L.y + spot[1]);
+    }
   }
 
   function drawGrid() {
@@ -640,24 +698,22 @@ html, .side, .info { scrollbar-color: var(--sb-thumb) var(--sb-track); }
     ctx.beginPath(); ctx.moveTo(Math.round(cx) + 0.5, 0); ctx.lineTo(Math.round(cx) + 0.5, H); ctx.stroke();
     // tick numbers
     const fmt = v => String(+(v).toFixed(1)).replace('-', '−');
-    ctx.font = `400 11.83px ${colors.mono}`;   // 10.5px + 1pt
-    ctx.fillStyle = colors.muted;
-    ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+    const tick = { font: colors.mono, halo: false, prio: 3, optional: true };   // 11.83px = 10.5px + 1pt
     for (let i = -nx; i <= nx; i++) {
       if (i === 0) continue;
       const x = cx + i * tickPx;
       if (x < 12 || x > W - 26) continue;
-      ctx.fillText(fmt(i * step), x, cy + 4);
+      label(fmt(i * step), x, cy + 4, colors.muted, 'center', 'top', 11.83, 400, tick);
     }
-    ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
     for (let j = -ny; j <= ny; j++) {
       if (j === 0) continue;
       const y = cy - j * tickPx;
       if (y < 22 || y > H - 8) continue;
-      ctx.fillText(fmt(j * step), cx - 5, y);
+      label(fmt(j * step), cx - 5, y, colors.muted, 'right', 'middle', 11.83, 400, tick);
     }
-    ctx.textAlign = 'right'; ctx.textBaseline = 'top';
     ctx.font = `italic 13px ${colors.body}`;
+    ctx.fillStyle = colors.muted;
+    ctx.textAlign = 'right'; ctx.textBaseline = 'top';
     ctx.fillText('x', W - 8, cy + 4);
     ctx.textAlign = 'left';
     ctx.fillText('y', cx + 6, 6);
@@ -720,12 +776,12 @@ html, .side, .info { scrollbar-color: var(--sb-thumb) var(--sb-track); }
     const a = semiMajor(), b = semiMinor();
     if (c > 0.3) {
       const mOF = mid(O, F);
-      label(`c = ${c.toFixed(2)}`, mOF[0] + (hx ? 0 : 10), mOF[1] + (hx ? 14 : 0), colors.focus, hx ? 'center' : 'left', 'middle', 13);
+      label(`c = ${c.toFixed(2)}`, mOF[0] + (hx ? 0 : 10), mOF[1] + (hx ? 14 : 0), colors.focus, hx ? 'center' : 'left', 'middle', 13, 600, { prio: 2, nudge: hx ? [0, 1] : [1, 0] });
     }
     const mOB = mid(O, B);
-    label(`b = ${b.toFixed(2)}`, mOB[0] + (hx ? -8 : 0), mOB[1] + (hx ? 0 : -12), colors.covertex, hx ? 'right' : 'center', 'middle', 13);
+    label(`b = ${b.toFixed(2)}`, mOB[0] + (hx ? -8 : 0), mOB[1] + (hx ? 0 : -12), colors.covertex, hx ? 'right' : 'center', 'middle', 13, 600, { prio: 2, nudge: hx ? [-1, 0] : [0, -1] });
     const mFB = mid(F, B);
-    label(`a = ${a.toFixed(2)}`, mFB[0] + 10, mFB[1] - 10, colors.vertex, 'left', 'middle', 13);
+    label(`a = ${a.toFixed(2)}`, mFB[0] + 10, mFB[1] - 10, colors.vertex, 'left', 'middle', 13, 600, { prio: 2, nudge: [1, -1] });
   }
 
   function drawEcc() {
@@ -746,11 +802,11 @@ html, .side, .info { scrollbar-color: var(--sb-thumb) var(--sb-track); }
     };
     seg(O, V, aOff, colors.vertex);
     const am = [(O[0] + V[0]) / 2 + aLab[0], (O[1] + V[1]) / 2 + aLab[1]];
-    label('a', am[0], am[1], colors.vertex, hx ? 'center' : 'right', 'middle', 17, 700);
+    label('a', am[0], am[1], colors.vertex, hx ? 'center' : 'right', 'middle', 17, 700, { prio: 1, nudge: hx ? [0, -1] : [-1, 0] });
     if (c > 0.02) {
       seg(O, F, cOff, colors.focus);
       const cm = [(O[0] + F[0]) / 2 + cLab[0], (O[1] + F[1]) / 2 + cLab[1]];
-      label('c', cm[0], cm[1], colors.focus, hx ? 'center' : 'left', 'middle', 17, 700);
+      label('c', cm[0], cm[1], colors.focus, hx ? 'center' : 'left', 'middle', 17, 700, { prio: 1, nudge: hx ? [0, 1] : [1, 0] });
     }
   }
 
@@ -777,7 +833,7 @@ html, .side, .info { scrollbar-color: var(--sb-thumb) var(--sb-track); }
       const w = ctx.measureText(txt).width, h = 14;
       // distance needed so the text box clears the line, plus a small gap
       const dist = 6 + Math.abs(nx) * w / 2 + Math.abs(ny) * h / 2;
-      label(txt, mx + nx * dist, my + ny * dist, col, 'center', 'middle', 13);
+      label(txt, mx + nx * dist, my + ny * dist, col, 'center', 'middle', 13, 600, { prio: 1, nudge: [nx, ny] });
     };
     tag(p1, pP, d1.toFixed(2), colors.d1, 1);
     tag(p2, pP, d2.toFixed(2), colors.d2, -1);
@@ -806,7 +862,7 @@ html, .side, .info { scrollbar-color: var(--sb-thumb) var(--sb-track); }
     if (S.string) {
       const P = pointP(); const pp = toPx(...P);
       const L = Math.hypot(P[0], P[1]) || 1;
-      label('P', pp[0] + (P[0] / L) * 18, pp[1] - (P[1] / L) * 18, colors.ink, 'center', 'middle', 15, 700);
+      label('P', pp[0] + (P[0] / L) * 18, pp[1] - (P[1] / L) * 18, colors.ink, 'center', 'middle', 15, 700, { prio: 0, nudge: [P[0] / L, -P[1] / L] });
     }
   }
 
@@ -819,6 +875,7 @@ html, .side, .info { scrollbar-color: var(--sb-thumb) var(--sb-track); }
     drawString();
     handles().slice().reverse().forEach(drawHandle);
     drawLabels();
+    placeLabels();
   }
 
   // ----- readout -----
@@ -867,6 +924,15 @@ html, .side, .info { scrollbar-color: var(--sb-thumb) var(--sb-track); }
     const r = cv.getBoundingClientRect();
     return [(e.clientX - r.left) * S.W / r.width, (e.clientY - r.top) * S.H / r.height];
   }
+
+  // The canvas lets the page scroll vertically (touch-action: pan-y). A touch that starts on a
+  // point cancels that here, so the point is dragged instead and the page stays still.
+  cv.addEventListener('touchstart', e => {
+    if (e.touches.length !== 1) return;
+    const r = cv.getBoundingClientRect(), t = e.touches[0];
+    const px = (t.clientX - r.left) * S.W / r.width, py = (t.clientY - r.top) * S.H / r.height;
+    if (hitTest(px, py, true)) e.preventDefault();
+  }, { passive: false });
 
   cv.addEventListener('pointerdown', e => {
     const [px, py] = local(e);
@@ -932,6 +998,49 @@ html, .side, .info { scrollbar-color: var(--sb-thumb) var(--sb-track); }
   cv.addEventListener('pointercancel', endDrag);
   cv.addEventListener('pointerleave', () => { if (!S.drag && S.hover) { S.hover = null; dirty = true; } });
 
+  // ----- keyboard -----
+  // Enter or Space chooses the next point; arrow keys move it (Shift for bigger steps).
+  const KB_POINTS = [['hx+', 'Point on the x-axis'], ['hy+', 'Point on the y-axis'], ['f2', 'Focus'], ['p', 'Point P']];
+  let kbIndex = 0;
+  const kbList = () => KB_POINTS.filter(([id]) => id !== 'p' || S.string);
+  function kbHandle() {
+    const list = kbList(); kbIndex %= list.length;
+    return handles().find(h => h.id === list[kbIndex][0]);
+  }
+  function kbAnnounce() {
+    const h = kbHandle(); if (!h) return;
+    const name = h.kind === 'f' ? 'Focus' : h.kind === 'p' ? 'Point P' : h.role === 'v' ? 'Vertex' : 'Co-vertex';
+    $('kbdStatus').textContent = `${name} at (${f2(h.x)}, ${f2(h.y)}). a = ${f2(semiMajor())}, b = ${f2(semiMinor())}, c = ${f2(focalC())}.`;
+  }
+  cv.addEventListener('focus', () => { S.hover = kbHandle(); dirty = true; kbAnnounce(); });
+  cv.addEventListener('blur', () => { S.hover = null; dirty = true; });
+  cv.addEventListener('keydown', e => {
+    const keys = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] };
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault(); kbIndex = (kbIndex + 1) % kbList().length;
+    } else if (keys[e.key]) {
+      e.preventDefault();
+      const [dx, dy] = keys[e.key], step = e.shiftKey ? 1 : 0.1, h = kbHandle();
+      if (h.kind === 'hx') S.rx = clamp(+(S.rx + dx * step).toFixed(2), MIN, MAXR);
+      else if (h.kind === 'hy') S.ry = clamp(+(S.ry + dy * step).toFixed(2), MIN, MAXR);
+      else if (h.kind === 'f') {
+        // from a circle, the arrow's direction picks the axis the foci move along
+        const alongX = S.rx === S.ry ? dx !== 0 : horiz();
+        const d = alongX ? dx : dy;
+        if (d) {
+          const a = semiMajor();
+          const c = clamp(+(focalC() + d * step).toFixed(2), 0, Math.sqrt(a * a - MIN * MIN));
+          if (alongX) { S.rx = a; S.ry = Math.sqrt(a * a - c * c); } else { S.ry = a; S.rx = Math.sqrt(a * a - c * c); }
+        }
+      } else if (h.kind === 'p') {
+        if (S.anim) stopAnim();
+        S.t += (dx || dy) * (e.shiftKey ? Math.PI / 18 : Math.PI / 90);
+      }
+      if (h.kind !== 'p') S.trace = [];
+    } else return;
+    S.hover = kbHandle(); dirty = true; kbAnnounce();
+  });
+
   // ----- controls -----
   const animBtn = $('animateBtn');
   function stopAnim() { S.anim = false; animBtn.textContent = 'Trace'; }
@@ -965,6 +1074,11 @@ html, .side, .info { scrollbar-color: var(--sb-thumb) var(--sb-track); }
   $('gridToggle').addEventListener('change', e => { S.grid = e.target.checked; dirty = true; });
   $('resetBtn').addEventListener('click', () => {
     S.rx = DEFAULTS.rx; S.ry = DEFAULTS.ry; S.t = DEFAULTS.t;
+    // switch everything off again, as when the page opens
+    for (const id of ['stringToggle', 'eccToggle', 'gridToggle', 'triToggle']) {
+      const box = $(id);
+      if (box.checked) { box.checked = false; box.dispatchEvent(new Event('change')); }
+    }
     S.trace = []; stopAnim(); setHint(null); dirty = true;
   });
 
