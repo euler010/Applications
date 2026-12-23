@@ -247,6 +247,7 @@
           <button class="exItem" data-ex="parallel">Parallel 1</button>
           <button class="exItem" data-ex="parallel2">Parallel 2</button>
           <button class="exItem" data-ex="combo">Combination</button>
+          <button class="exItem" data-ex="capbulb">Capacitor and bulb</button>
           <div class="exSep"></div>
           <button class="exItem danger" id="btnClear">Start over</button>
           <div id="myBox">
@@ -273,11 +274,11 @@ const BASE_SPEED = 0.171661376953125; // grid cells per second per amp at the de
 const MAX_SPEED = 10;
 const SPACING = 0.5;        // spacing of charge markers, in cells
 const TUBE_OUT = 0.34, TUBE_IN = 0.22;       // tube widths (× cell)
-const SYMW = {resistor: 1.0, bulb: 0.48, switch: 0.9, fuse: 1.08, ammeter: 0.72, battery: 0.24, voltmeter: 0.72};
+const SYMW = {resistor: 1.0, bulb: 0.48, switch: 0.9, fuse: 1.08, ammeter: 0.72, battery: 0.24, voltmeter: 0.72, capacitor: 0.24};
 const COL = {ink: '#1d2433', res: '#3a5373', conv: '#d66f82', elec: '#1f7ae0', accent: '#2563eb',
              hot: '#dc2626', grid: '#c3cad7', vm: '#7c3aed', am: '#0f766e', tube: '#1e293b', tubeIn: '#ffffff'};
 const NAMES = {wire: 'Wire', battery: 'Battery', resistor: 'Resistor', bulb: 'Lightbulb', switch: 'Switch', fuse: 'Fuse',
-               ammeter: 'Ammeter', voltmeter: 'Voltmeter'};
+               ammeter: 'Ammeter', voltmeter: 'Voltmeter', capacitor: 'Capacitor'};
 const FONT = 'Inter,system-ui,sans-serif';
 
 // ---------- state ----------
@@ -321,6 +322,7 @@ function makeEl(type, x1, y1, x2, y2, props = {}) {
   if (type === 'resistor' || type === 'bulb') e.R = 10;
   if (type === 'switch') e.closed = false;
   if (type === 'fuse') { e.rating = 2; e.blown = false; }
+  if (type === 'capacitor') { e.C = 1; e.Vc = 0; }      // farads; Vc = stored voltage, end 1 minus end 2
   return Object.assign(e, props);
 }
 
@@ -387,8 +389,12 @@ function mergeWires(exclude) {
 // ---------- circuit solver (nodal analysis) ----------
 // zero-resistance parts: their two ends are the same node electrically
 const isLink = e => e.type === 'wire' || e.type === 'ammeter' || (e.type === 'switch' && e.closed) || (e.type === 'fuse' && !e.blown);
+// Capacitors change with time: each step of length capH they act like a conductance C/h in series with their
+// stored voltage (backward Euler), which is exact as the steps get short and never goes unstable
+let capH = 1 / 60;
 function cond(e) {           // conductance of the parts that are not ideal links
   if (e.type === 'resistor' || e.type === 'bulb') return 1 / Math.max(e.R, 1e-3);
+  if (e.type === 'capacitor') return Math.max(e.C, 1e-6) / capH;
   if (e.type === 'battery') return 1 / Math.max(e.rint, R_BATT_MIN);
   return 0;                  // open switch, blown fuse, ideal voltmeter
 }
@@ -435,6 +441,7 @@ function solveOnce() {
     const g = cond(e), p = sn[e.n1], q = sn[e.n2];
     if (g > 0 && p !== q) { A[p][p] += g; A[q][q] += g; A[p][q] -= g; A[q][p] -= g; }
     if (e.type === 'battery') { const Is = e.emf * g; b[q] += Is; b[p] -= Is; }   // + terminal is end 2
+    if (e.type === 'capacitor' && p !== q) { const Is = g * e.Vc; b[p] += Is; b[q] -= Is; }   // keeps its stored voltage
   }
   const v = gauss(A, b, M);
   const inj = new Float64Array(N);      // current delivered into each node by non-link parts
@@ -442,6 +449,7 @@ function solveOnce() {
     if (isLink(e)) continue;
     const g = cond(e), dv = v[sn[e.n1]] - v[sn[e.n2]];
     if (e.type === 'battery') { e.I = e.emf * g + dv * g; e.V = -dv; }   // I: − to + inside the battery
+    else if (e.type === 'capacitor') { e.I = sn[e.n1] === sn[e.n2] ? 0 : g * (dv - e.Vc); e.V = dv; }   // charging current, end 1 → end 2 (a shorted one empties at once)
     else { e.I = dv * g; e.V = dv; }                                   // I: end 1 → end 2
     inj[e.n1] -= e.I; inj[e.n2] += e.I;
   }
@@ -462,7 +470,13 @@ function solveOnce() {
   }
   for (const e of els) if (Math.abs(e.I) < 1e-7) e.I = 0;
 }
-function solve() {
+// advance the circuit in time (only matters when it has capacitors): solve one step, then store the new voltages
+function stepCircuit(dt) {
+  if (appMode !== 'build' || !els.some(e => e.type === 'capacitor') || dt <= 0) return;
+  capH = dt; solve(true); capH = 1 / 60;
+  for (const e of els) if (e.type === 'capacitor') e.Vc = e.V;
+}
+function solve(timeStep) {
   for (const e of els) { e.I = 0; e.V = 0; }
   if (appMode === 'build') for (let iter = 0; iter < 60; iter++) {
     solveOnce();
@@ -485,7 +499,7 @@ function solve() {
     delete e.autoSign;
     if (meterVal(e) < -1e-6) { [e.x1, e.y1, e.x2, e.y2] = [e.x2, e.y2, e.x1, e.y1]; e.V = -e.V; }
   }
-  buildChains();
+  buildChains(timeStep);
   updateReadings();
 }
 
@@ -547,7 +561,7 @@ function tubeSegs(e, a, b, s) {
   const dx = b.x - a.x, dy = b.y - a.y, L = Math.hypot(dx, dy);
   if (L < 1) return [];
   const w = Math.min(SYMW[e.type] * s, L * 0.92), ux = dx / L, uy = dy / L, m = L / 2;
-  if (e.type === 'battery') {     // leads run straight into the plates: square ends, sides parallel to the terminal
+  if (e.type === 'battery' || e.type === 'capacitor') {     // leads run straight into the plates: square ends, sides parallel to the terminal
     const g = s * 0.12, A = [a.x, a.y, a.x + ux * (m - g), a.y + uy * (m - g)], B = [a.x + ux * (m + g), a.y + uy * (m + g), b.x, b.y];
     A.plateEnd = 1; B.plateEnd = 0;   // which end meets the battery plate (0 = start, 1 = end); 'flat' would clash with Array.prototype.flat
     return [A, B];
@@ -670,6 +684,20 @@ function drawSymbol(c, e, a, b, s) {
       uprightText(c, '−', m - g - s * 0.3, -s * 0.42, ang, signF, COL.ink);
       break;
     }
+    case 'capacitor': {          // two equal plates; + and − show up on them as it charges (end 1 is + when Vc > 0)
+      const g = s * 0.12, h = s * 0.46;
+      c.lineCap = 'butt'; c.strokeStyle = COL.ink; c.lineWidth = s * 0.07;
+      line(c, m - g, -h, m - g, h); line(c, m + g, -h, m + g, h);
+      const q = els.includes(e) ? e.Vc : 0, k = Math.min(1, Math.abs(q) / 2);
+      if (k > 0.02) {
+        c.globalAlpha = k;
+        const pos = q > 0 ? -1 : 1;                          // side of the + plate
+        uprightText(c, '+', m + pos * (g + s * 0.28), -s * 0.36, ang, signF, COL.hot);
+        uprightText(c, '−', m - pos * (g + s * 0.28), -s * 0.36, ang, signF, COL.ink);
+        c.globalAlpha = 1;
+      }
+      break;
+    }
     case 'switch': {
       // color-coded lever: red = open (OFF), green = closed (ON)
       const x0 = m - w / 2, x1 = m + w / 2, t = e.closed ? 0 : -0.55;
@@ -753,13 +781,14 @@ function nameLabel(e) {
   switch (e.type) {
     case 'battery': return num(e.emf) + ' V' + (e.rint > 0 ? `  (r = ${num(e.rint)} Ω)` : '');
     case 'resistor': case 'bulb': return num(e.R) + ' Ω';
+    case 'capacitor': return num(e.C) + ' F';
     case 'fuse': return e.blown ? 'BLOWN' : num(e.rating) + ' A fuse';
   }
   return '';
 }
 function readingLabel(e) {
   switch (e.type) {
-    case 'resistor': return [fmtA(e.I), fmtV(e.V)];      // stacked, one value per line
+    case 'resistor': case 'capacitor': return [fmtA(e.I), fmtV(e.V)];      // stacked, one value per line
     case 'bulb': return fmtA(e.I) + ',  ' + sig(e.I * e.I * e.R) + ' W';
     case 'battery': case 'fuse': return fmtA(e.I);
     case 'switch': return e.closed ? fmtA(e.I) : 'ΔV = ' + fmtV(e.V);
@@ -839,13 +868,13 @@ function labelItems(c, e) {
     return out;
   }
   if (nm) {
-    const off = e.type === 'battery' ? s * 0.72 : s * 0.5;
+    const off = e.type === 'battery' || e.type === 'capacitor' ? s * 0.72 : s * 0.5;
     add(textItem(c, nm, mx + nx * off, my + ny * off, nx, ny, s * 0.36, e.type === 'fuse' && e.blown ? COL.hot : COL.ink, true), {x: nx, y: ny}, 2);
   }
   if (showVals || e === sel) {
     const rd = readingLabel(e), lines = Array.isArray(rd) ? rd : rd ? [rd] : [];
     if (lines.length) {
-      const off = e.type === 'battery' ? s * 0.66 : s * 0.46, sp = s * 0.36;
+      const off = e.type === 'battery' || e.type === 'capacitor' ? s * 0.66 : s * 0.46, sp = s * 0.36;
       add(group(lines.map((t, i) => Math.abs(ny) > 0.5 || lines.length === 1
         ? (k => textItem(c, t, mx - nx * (off + k * sp), my - ny * (off + k * sp), -nx, -ny, s * 0.32, '#475569', false))(ny > 0.5 ? lines.length - 1 - i : i)   // stacked away from the wire, first line on top
         : textItem(c, t, mx - nx * off, my + (i - (lines.length - 1) / 2) * sp, -nx, 0, s * 0.32, '#475569', false))),   // beside a vertical part, centred on it
@@ -862,7 +891,7 @@ function labelObstacles() {
     const a = P(e, 1), b = P(e, 2), mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
     const L = Math.hypot(b.x - a.x, b.y - a.y) || 1, ux = (b.x - a.x) / L, uy = (b.y - a.y) / L;
     if (e.type !== 'voltmeter') rect(e, Math.min(a.x, b.x) - T, Math.min(a.y, b.y) - T, Math.max(a.x, b.x) + T, Math.max(a.y, b.y) + T);
-    const across = {resistor: 0.3, fuse: 0.26, switch: e.closed ? 0.2 : 0.55, battery: 0.62}[e.type];
+    const across = {resistor: 0.3, fuse: 0.26, switch: e.closed ? 0.2 : 0.55, battery: 0.62, capacitor: 0.55}[e.type];
     if (across) {
       const half = Math.min(SYMW[e.type] * s, L * 0.92) / 2, ac = across * s;
       rect(e, mx - ux * half - uy * ac, my - uy * half + ux * ac, mx + ux * half + uy * ac, my + uy * half - ux * ac);
@@ -925,17 +954,27 @@ function drawAllLabels(c) {
 // interleave; markers nudge apart a little to keep the spacing even.
 let chains = [], particles = [], flowScale = 1;
 const routeCredit = new Map();      // per (node, mode): how far behind its share each branch is
-function buildChains() {
+let chainSig = '';
+function buildChains(timeStep) {
+  // currents too small to show (e.g. the tiny leftover from a battery's ~0 internal resistance in a branch that is really at 0 A) get no markers
+  let Imax = 0; for (const e of els) if (e.type !== 'voltmeter') Imax = Math.max(Imax, Math.abs(e.I));
+  const Imin = Math.max(5e-4, Imax * 1e-3);
+  const live = els.filter(e => e.type !== 'voltmeter' && Math.abs(e.I) > Imin && lenCells(e) > 0);
+  // a time step (capacitor charging) that only changed the sizes of the currents keeps the chains and markers as they are
+  const sig = live.map(e => `${e.id}:${e.x1},${e.y1},${e.x2},${e.y2}${e.I > 0 ? '+' : '-'}`).join('|');
+  if (timeStep && sig === chainSig) {
+    for (const ch of chains) ch.I = Math.abs(ch.els[0].I);
+    let hi = 0; for (const ch of chains) hi = Math.max(hi, ch.I);
+    flowScale = hi > 0 ? Math.min(1, MAX_SPEED / (BASE_SPEED * hi * 3)) : 1;
+    return;
+  }
+  chainSig = sig;
   // remember where each marker is, by element, before the chains are rebuilt
   for (const p of particles) {
     const ch = p.ch; let el = null;
     for (const e of ch.els) if (p.d >= e.s0 - 1e-9 && p.d <= e.s0 + lenCells(e) + 1e-9) { el = e; break; }
     p.el = el; p.de = el ? p.d - el.s0 : 0; p.sg = el ? el.fdir : 0;
   }
-  // currents too small to show (e.g. the tiny leftover from a battery's ~0 internal resistance in a branch that is really at 0 A) get no markers
-  let Imax = 0; for (const e of els) if (e.type !== 'voltmeter') Imax = Math.max(Imax, Math.abs(e.I));
-  const Imin = Math.max(5e-4, Imax * 1e-3);
-  const live = els.filter(e => e.type !== 'voltmeter' && Math.abs(e.I) > Imin && lenCells(e) > 0);
   const tail = e => e.I > 0 ? pk(e.x1, e.y1) : pk(e.x2, e.y2), head = e => e.I > 0 ? pk(e.x2, e.y2) : pk(e.x1, e.y1);
   const ins = new Map(), outs = new Map();
   for (const e of live) { const t = tail(e), h = head(e); (outs.get(t) || outs.set(t, []).get(t)).push(e); (ins.get(h) || ins.set(h, []).get(h)).push(e); }
@@ -1148,7 +1187,7 @@ function drawNodes(c) {
 
 // ---------- render loop ----------
 let last = performance.now();
-function frame(t) { const dt = Math.min(0.05, (t - last) / 1000); last = t; render(dt); requestAnimationFrame(frame); }
+function frame(t) { const dt = Math.min(0.05, (t - last) / 1000); last = t; stepCircuit(dt); render(dt); requestAnimationFrame(frame); }
 
 function render(dt) {
   stepView(dt);
@@ -1860,7 +1899,7 @@ window.addEventListener('keydown', ev => {
 });
 
 // ---------- palette ----------
-const PAL = ['bulb', 'resistor', 'battery', 'switch', 'ammeter', 'voltmeter', 'fuse'];
+const PAL = ['bulb', 'resistor', 'battery', 'switch', 'ammeter', 'voltmeter', 'fuse', 'capacitor'];
 const palette = $('palette');
 for (const t of PAL) {
   const d = document.createElement('div');
@@ -1979,7 +2018,8 @@ const POP = {
   resistor: {prop: 'R', label: 'Resistance', min: 1, max: 100, step: 1, unit: 'Ω'},
   bulb: {prop: 'R', label: 'Resistance', min: 1, max: 100, step: 1, unit: 'Ω'},
   battery: {prop: 'emf', label: 'EMF', min: 0.5, max: 120, step: 0.5, unit: 'V'},
-  fuse: {prop: 'rating', label: 'Fuse rating', min: 0.5, max: 10, step: 0.5, unit: 'A'}
+  fuse: {prop: 'rating', label: 'Fuse rating', min: 0.5, max: 10, step: 0.5, unit: 'A'},
+  capacitor: {prop: 'C', label: 'Capacitance', min: 0.1, max: 10, step: 0.1, unit: 'F'}
 };
 const pop = $('pop');
 let popEl = null;
@@ -2030,6 +2070,7 @@ function popReading(e) {
   if (e.type === 'resistor') return `Current <b>${fmtA(e.I)}</b> · Voltage <b>${fmtV(e.V)}</b>`;
   if (e.type === 'bulb') return `Current <b>${fmtA(e.I)}</b> · Power <b>${sig(e.I * e.I * e.R)} W</b>`;
   if (e.type === 'battery') return `Current <b>${fmtA(e.I)}</b> · Terminal <b>${fmtV(e.V)}</b>`;
+  if (e.type === 'capacitor') return `Current <b>${fmtA(e.I)}</b> · Voltage <b>${fmtV(e.V)}</b><br>Charge <b>${sig(Math.abs(e.C * e.V))} C</b>`;
   return `Current <b>${fmtA(e.I)}</b> · ${e.blown ? '<b style="color:#dc2626">Tap the fuse to replace</b>' : 'OK'}`;
 }
 function showPop(e) {
@@ -2039,9 +2080,10 @@ function showPop(e) {
   pop.innerHTML = `<div class="ph"><b>${NAMES[e.type]} — ${cfg.label}</b><button class="x" aria-label="Close">×</button></div>
     <div class="pr">${stepBtn(cfg.prop, -1, cfg.min, cfg.max, cfg.step)}<input type="range" data-prop="${cfg.prop}" min="${cfg.min}" max="${cfg.max}" step="${cfg.step}" value="${e[cfg.prop]}">${stepBtn(cfg.prop, 1, cfg.min, cfg.max, cfg.step)}</div>
     <div class="pr"><input type="number" data-prop="${cfg.prop}" min="0" step="${cfg.step}" value="${e[cfg.prop]}"><span class="pu">${cfg.unit}</span></div>
-    <div class="pread" id="popRead">${popReading(e)}</div>${e.type === 'battery' ? '<button class="b" id="popFlip" style="margin-top:.55rem">Flip terminals</button>' : ''}`;
+    <div class="pread" id="popRead">${popReading(e)}</div>${e.type === 'battery' ? '<button class="b" id="popFlip" style="margin-top:.55rem">Flip terminals</button>' : ''}${e.type === 'capacitor' && !locked ? '<button class="b" id="popDis" style="margin-top:.55rem">Discharge</button>' : ''}`;
   pop.querySelector('.x').onclick = hidePop;
   const pf = pop.querySelector('#popFlip'); if (pf) pf.onclick = () => { reverse(e); updateReadings(); };
+  const pd = pop.querySelector('#popDis'); if (pd) pd.onclick = () => { pushUndo(); e.Vc = 0; solve(); };   // empty the capacitor
   pop.querySelectorAll('input').forEach(inp => bindValueInput(inp, () => setProp(e, cfg.prop, inp.value, inp)));
   bindSteppers(pop, e);
   pop.style.display = 'block';
@@ -2197,6 +2239,15 @@ const EX = {   // meters: end 2 is the + terminal
            ['battery', 10, 11, 8, 11, {emf: 12}], ['wire', 10, 11, 13, 11]);
     return L;
   })(),
+  capbulb: [       // close S1 to charge the capacitor through the resistor, open it, then close S2 to light the bulb
+    ['wire', 1, 2, 2, 2], ['switch', 2, 2, 4, 2, {closed: false}], ['resistor', 4, 2, 6, 2, {R: 10}], ['wire', 6, 2, 7, 2],
+    ['wire', 7, 2, 9, 2], ['switch', 9, 2, 11, 2, {closed: false}], ['wire', 11, 2, 12, 2],
+    ['wire', 1, 2, 1, 4], ['battery', 1, 6, 1, 4, {emf: 12}], ['wire', 1, 6, 1, 8],
+    ['wire', 7, 2, 7, 4], ['capacitor', 7, 4, 7, 6, {C: 0.5}], ['wire', 7, 6, 7, 8],
+    ['wire', 12, 2, 12, 4], ['bulb', 12, 4, 12, 6, {R: 10}], ['wire', 12, 6, 12, 8],
+    ['wire', 1, 8, 7, 8], ['wire', 7, 8, 12, 8],
+    ['voltmeter', 7, 6, 7, 4]
+  ],
   combo: [
     ['wire', 1, 4, 2, 4], ['resistor', 2, 4, 4, 4, {R: 2}], ['ammeter', 4, 4, 6, 4], ['wire', 6, 4, 7, 4],
     ['wire', 7, 4, 7, 2], ['resistor', 7, 2, 9, 2, {R: 6}], ['ammeter', 9, 2, 11, 2], ['wire', 11, 2, 11, 4],
