@@ -213,6 +213,11 @@
     button.ctrl { display: flex; align-items: center; gap: 0.25rem; }
     #resyncBtn:active { transform: scale(0.95); }
 
+    /* 12/24-Hour button keeps one fixed width whichever label shows */
+    .format-label-stack { display: inline-grid; justify-items: center; }
+    .format-label-stack > span { grid-area: 1 / 1; }
+    .format-label-sizer { visibility: hidden; }
+
     select.ctrl { cursor: pointer; max-width: 180px; }
     select.ctrl:focus { outline: 2px solid transparent; outline-offset: 2px; box-shadow: 0 0 0 2px var(--gulliver-blue); }
 
@@ -511,7 +516,12 @@
         <div class="controls">
           <!-- 12/24 Hr Toggle -->
           <button id="formatToggleBtn" type="button" class="ctrl" aria-label="Toggle 12 or 24 hour format">
-            <span id="formatLabel">12-Hour</span>
+            <!-- Both labels share one grid cell so the button is always as wide as the wider one -->
+            <span class="format-label-stack">
+              <span id="formatLabel">12-Hour</span>
+              <span class="format-label-sizer" aria-hidden="true">12-Hour</span>
+              <span class="format-label-sizer" aria-hidden="true">24-Hour</span>
+            </span>
           </button>
 
           <!-- Time Zone Selector -->
