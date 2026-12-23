@@ -20,10 +20,14 @@
   .card{background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden}
   canvas{display:block;width:100%;background:#fbfaf7}
   .canvaswrap{position:relative;min-width:0}
-  .infobtn{position:absolute;right:120px;top:8px;width:24px;height:24px;padding:0;border-radius:50%;
+  .infobtn{position:absolute;right:120px;top:8px;width:24px;height:24px;padding:0;border:none;border-radius:50%;background:none;
+    display:flex;align-items:center;justify-content:center}
+  .infobtn:hover{background:none}
+  @media (hover:hover){.infobtn:hover>span{background:var(--accent);border-color:var(--accent);color:#fff}}
+  .infobtn>span{width:24px;height:24px;border-radius:50%;flex:none;
     border:1.5px solid #4b5563;background:#fff;color:#374151;font:700 14px/1 "Inter",system-ui,sans-serif;
     display:flex;align-items:center;justify-content:center;box-shadow:0 1px 2px rgba(0,0,0,.12)}
-  .infobtn:hover,.infobtn[aria-expanded="true"]{background:var(--accent);border-color:var(--accent);color:#fff}
+  .infobtn[aria-expanded="true"]>span{background:var(--accent);border-color:var(--accent);color:#fff}
   .infopop{position:absolute;right:14px;top:42px;width:min(420px,calc(100% - 28px));z-index:5;background:#fff;
     border:1px solid var(--line);border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.14);padding:12px 16px;font-size:.9rem;line-height:1.45}
   .infopop p{margin:0 0 8px}
@@ -81,9 +85,43 @@
   .fr>span+span{border-top:1px solid currentColor}
   .hidden-val{color:#a3a9b4}
   .kbd{font-size:.8rem;color:var(--muted);margin-top:auto}
+
+  /* ===== Fit any screen (layout and sizing only) ===== */
+  #moreBody{display:contents}
+  .phone-only{display:none}
+  .tablewrap,.controls{scrollbar-color:#475569 #1e293b}
+  .tablewrap::-webkit-scrollbar,.controls::-webkit-scrollbar{width:10px;height:10px;background:#1e293b}
+  .tablewrap::-webkit-scrollbar-thumb,.controls::-webkit-scrollbar-thumb{background:#475569;border-radius:5px;border:2px solid #1e293b}
+  .tablewrap::-webkit-scrollbar-corner,.controls::-webkit-scrollbar-corner{background:#1e293b}
+  html.phone .wrap{padding:8px}
+  html.phone button{-webkit-tap-highlight-color:transparent}
+  html.phone table{min-width:1150px}
+  html.phone header h1{margin-bottom:8px}
+  html.phone .phone-only{display:block;width:100%;min-height:44px}
+  html.phone #moreBody{display:none}
+  html.phone #moreBody.open{display:flex;flex-direction:column;gap:14px}
+  html.phone #moreBody .kbd{margin-top:0}
+  html.phone #tableCard{display:none}
+  html.phone #tableCard.open{display:block}
+  html.phone .grid{margin-top:8px;gap:8px}
+  html.phone button,html.phone .toggle{min-height:44px}
+  html.phone .seg button{min-height:44px}
+  html.phone input[type=range]{height:44px;margin:0}
+  html.phone .infobtn{width:44px;height:44px}
+  html.phone .infobtn>span{width:28px;height:28px;font-size:15px}
+  html.phone .infopop{top:52px}
+  .lanekey{display:none}
+  html.phone:not(.phone-land) .lanekey{display:flex;flex-wrap:wrap;gap:4px 14px;padding:2px 12px 10px;font-size:.8rem;font-weight:700;background:#fbfaf7}
+  .lanekey span{display:inline-flex;align-items:center;gap:6px}
+  .lanekey i{width:11px;height:11px;border-radius:50%;display:inline-block}
+  html.phone-land header h1{margin-bottom:6px}
+  html.phone-land .stage{grid-template-columns:minmax(0,1fr) 232px}
+  html.phone-land .controls{border-left:1px solid var(--line);border-top:none;overflow-y:auto;padding:10px 12px;gap:10px}
+  html.phone-land #moreBody.open{gap:10px}
 </style>
 </head>
 <body>
+<div id="fitPage">
 <div class="wrap">
   <header>
     <h1>Rolling Race: How Moment of Inertia Sets the Pace</h1>
@@ -92,7 +130,8 @@
   <div class="card stage">
     <div class="canvaswrap">
       <canvas id="cv" aria-label="Animation of five objects racing down identical ramps"></canvas>
-      <button id="infoBtn" class="infobtn" aria-label="About this simulation" aria-expanded="false">i</button>
+      <div id="laneKey" class="lanekey" aria-hidden="true"></div>
+      <button id="infoBtn" class="infobtn" aria-label="About this simulation" aria-expanded="false"><span>i</span></button>
       <div id="infoPop" class="infopop" role="dialog" hidden>
         <p>A <b>block</b> slides down a frictionless track. A <b>solid disk</b>, <b>hollow cylinder</b>, <b>solid sphere</b> and <b>hollow sphere</b> roll without slipping. Static friction makes them spin, but it does no work, so no mechanical energy is lost.</p>
         <p>All five have the same mass (1.0 kg) and travel the same distance. The four round objects all have the same radius (0.10 m), and the block is 0.20 m across.</p>
@@ -104,6 +143,8 @@
         <button id="play" class="primary">▶ Play</button>
         <button id="reset">↺ Reset</button>
       </div>
+      <button id="moreBtn" class="phone-only" aria-expanded="false" aria-controls="moreBody">More controls</button>
+      <div id="moreBody">
       <div class="ctl">
         <div class="ctl-head"><span>Ramp angle</span><span class="val" id="angleVal">15°</span></div>
         <input id="angle" type="range" min="5" max="25" step="1" value="15" aria-label="Ramp angle">
@@ -123,11 +164,13 @@
         </button>
       </div>
       <span class="kbd">Space: Play / Pause<br>R: Reset</span>
+      </div>
     </aside>
   </div>
 
   <div class="grid">
-    <div class="card">
+    <button id="detailsBtn" class="phone-only" aria-expanded="false" aria-controls="tableCard">Show details</button>
+    <div class="card" id="tableCard">
       <div class="tablewrap">
         <table>
           <colgroup>
@@ -148,6 +191,7 @@
     </div>
 
   </div>
+</div>
 </div>
 
 <script>
@@ -194,12 +238,24 @@
   function rgba(h,a){ const [r,g2,b]=hexToRgb(h); return `rgba(${r},${g2},${b},${a})`; }
 
   // ---------- sizing ----------
+  let mode = 'desk', pageS = 1;      // screen mode ('desk' | 'port' | 'land') and page scale, set by fitScreen()
+  const controlsEl = document.querySelector('.controls'), headerEl = document.querySelector('header');
   function resize(){
-    const dpr = window.devicePixelRatio || 1;
+    // render at the device pixel ratio times any page scale, so the drawing stays sharp
+    const dpr = (window.devicePixelRatio || 1) * pageS;
     cw = cv.clientWidth;
     // size the canvas so the steepest ramp (25°) just fits, with no empty band on top
     const L = layoutBase(cw, 25);
-    ch = Math.round(Math.max(260, L.topPx + L.botPx + L.spanY * (L.availW / L.spanX)));
+    const fitH = L.topPx + L.botPx + L.spanY * (L.availW / L.spanX);
+    if(mode === 'land'){
+      // short landscape phone: the animation takes all the height under the title
+      const used = 8 + headerEl.offsetHeight + 6 + 2 + 8;
+      ch = Math.round(Math.max(180, window.innerHeight - used));
+      controlsEl.style.maxHeight = ch + 'px';
+    } else {
+      ch = Math.round(Math.max(mode === 'port' ? 190 : 260, fitH));
+      controlsEl.style.maxHeight = '';
+    }
     cv.style.height = ch + 'px';
     cv.width = Math.round(cw*dpr); cv.height = Math.round(ch*dpr);
     ctx.setTransform(dpr,0,0,dpr,0,0);
@@ -333,8 +389,9 @@
     const th = deg*Math.PI/180, c = Math.cos(th), s = Math.sin(th);
     const uEnd = U0 + TRACK + 0.75*D;
     const Xe = uEnd*c, He = uEnd*s;
-    const labelPx = Math.min(190, Math.max(130, W*0.15));
-    const leftPx = 16, rightPx = 10, topPx = 6, botPx = 4;
+    const phone = mode !== 'desk';
+    const labelPx = mode === 'port' ? 26 : phone ? 118 : Math.min(190, Math.max(130, W*0.15));
+    const leftPx = phone ? 6 : 16, rightPx = phone ? 6 : 10, topPx = phone ? 44 : 6, botPx = 4;   // phones keep the top two text lines clear
     // highest point: either the far top corner of the ramp or the top of the back-lane object at the start
     const objTop = He - U0*s + R*c + R + 4.5*LW*K*SA;
     const Ymax = Math.max(He + WD*K*SA, objTop) + 0.02, Ymin = -0.35*K*SA;   // include the front edge of the floor
@@ -354,7 +411,8 @@
     const {labelPx, leftPx, rightPx, topPx, botPx, spanX, spanY, Ymax} = Lb;
     const sc = Math.min(Lb.availW/spanX, (H-topPx-botPx)/spanY);
     const ox = leftPx + (Lb.availW - spanX*sc)/2;
-    const oy = H - botPx - spanY*sc;            // sit the ramp at the bottom of the canvas
+    // computers: sit the ramp at the bottom of the canvas; phones: center it in the canvas
+    const oy = mode === 'desk' ? H - botPx - spanY*sc : topPx + ((H-topPx-botPx) - spanY*sc)/2;
     const P3 = (x,y,z) => [ox + (x + z*K*CA)*sc, oy + (Ymax - (y + z*K*SA))*sc];
     const Ps = (u,z) => P3(u*c, He - u*s, z);
     const allDone = t >= tMax - 1e-9;
@@ -463,7 +521,7 @@
       const o = objs[j];
       const [lx, ly] = P3(Xe + 0.04, 0, (j+0.5)*LW);
       const fin = t >= o.tf - 1e-9;
-      const br = fs(9,12,100);
+      const br = mode === 'port' ? 7.5 : fs(9,12,100);
       const bx = lx + br + 4, by = ly + 2;
       circle(bx, by, br);
       if(fin){
@@ -472,6 +530,7 @@
         ctx.fillStyle='#111827'; ctx.textAlign='center'; ctx.textBaseline='middle';
         ctx.font = `800 ${Math.round(br*1.1)}px Inter, system-ui, sans-serif`; ctx.fillText(o.place, bx, by+0.5);
       } else { ctx.fillStyle = o.color; ctx.fill(); }
+      if(mode === 'port') continue;   // portrait phones list the names under the animation instead
       ctx.textAlign='left'; ctx.textBaseline='middle';
       ctx.fillStyle = shade(o.color,-0.3); ctx.font = `700 ${fs(11,14,80)}px Inter, system-ui, sans-serif`;
       ctx.fillText(o.name, bx + br + 6, by);
@@ -489,7 +548,8 @@
     ctx.fillText(`t = ${t.toFixed(2)} s`, W - 14, 10);
     const tfs = fs(14,20,50);
     const tw = Math.ceil(ctx.measureText('t = 0.00 s').width);   // keep the i button just left of the timer
-    const right = (14 + tw + 10) + 'px', top = Math.round(10 + tfs*0.55 - 12) + 'px';
+    const bs = infoBtn.offsetWidth || 24, pad = (bs - (infoBtn.firstElementChild.offsetWidth || 24)) / 2;
+    const right = Math.round(14 + tw + 10 - pad) + 'px', top = Math.round(10 + tfs*0.55 - bs/2) + 'px';
     if(infoBtn.style.right !== right) infoBtn.style.right = right;
     if(infoBtn.style.top !== top) infoBtn.style.top = top;
   }
@@ -561,10 +621,61 @@
   });
   window.addEventListener('keydown', e => {
     if(e.target.tagName === 'INPUT' && e.target.type !== 'checkbox' && e.target.type !== 'range') return;
+    if(e.ctrlKey || e.metaKey || e.altKey) return;              // leave browser shortcuts (e.g. Ctrl+R) alone
+    if(e.repeat){ if(e.code === 'Space') e.preventDefault(); return; }   // holding a key shouldn't flicker play/pause
     if(e.code === 'Space'){ e.preventDefault(); togglePlay(); }
     else if(e.key === 'r' || e.key === 'R'){ reset(); }
   });
-  window.addEventListener('resize', resize);
+  // ===== Fit any screen: layout and sizing only (content and behaviour unchanged) =====
+  const DESIGN_W = 1232, DESIGN_H = 864;    // today's page (1200 px wide content plus its margins)
+  const LAPTOP_FIT = Math.min(1600 / DESIGN_W, 900 / DESIGN_H);  // how much room a 1600 x 900 window has
+  const FULL_FIT = 1.6;                                           // from here on the page simply fills the screen
+  const root = document.documentElement, fitPage = document.getElementById('fitPage');
+  const moreBtn = document.getElementById('moreBtn'), moreBody = document.getElementById('moreBody');
+  const detailsBtn = document.getElementById('detailsBtn'), tableCard = document.getElementById('tableCard');
+  function setOpen(btn, body, open, onText, offText){
+    body.classList.toggle('open', open); btn.setAttribute('aria-expanded', String(open));
+    btn.textContent = open ? onText : offText;
+  }
+  document.getElementById('laneKey').innerHTML = objs.map(o =>
+    `<span style="color:${shade(o.color,-0.3)}"><i style="background:${o.color}"></i>${o.name}</span>`).join('');
+  moreBtn.addEventListener('click', () => setOpen(moreBtn, moreBody, !moreBody.classList.contains('open'), 'Fewer controls', 'More controls'));
+  detailsBtn.addEventListener('click', () => setOpen(detailsBtn, tableCard, !tableCard.classList.contains('open'), 'Hide details', 'Show details'));
+  // Page scale: 1 up to about a 1600 x 900 window (laptops unchanged), then grows smoothly and fills very large screens
+  function pageScale(W, H){
+    const fit = Math.min(W / DESIGN_W, H / DESIGN_H);
+    if(fit <= LAPTOP_FIT) return 1;
+    if(fit >= FULL_FIT) return fit;
+    return 1 + (fit - LAPTOP_FIT) * (FULL_FIT - 1) / (FULL_FIT - LAPTOP_FIT);
+  }
+  function fitScreen(){
+    const W = window.innerWidth, H = window.innerHeight;
+    const m = (H < 500 && W > H) ? 'land' : (W < 760 ? 'port' : 'desk');
+    if(m !== mode){
+      mode = m;
+      root.classList.toggle('phone', m !== 'desk'); root.classList.toggle('phone-land', m === 'land');
+      setOpen(moreBtn, moreBody, false, 'Fewer controls', 'More controls');
+      setOpen(detailsBtn, tableCard, false, 'Hide details', 'Show details');
+    }
+    pageS = mode === 'desk' ? pageScale(W, H) : 1;
+    const st = fitPage.style;
+    if(pageS > 1.001){
+      st.width = (W / pageS) + 'px'; st.transformOrigin = '0 0';
+      st.transform = 'scale(' + pageS + ')';
+    } else {
+      pageS = 1; st.width = st.transform = st.transformOrigin = '';
+    }
+    resize();
+    if(pageS > 1){   // center the scaled page vertically
+      const top = Math.max(0, (H - fitPage.offsetHeight * pageS) / 2);
+      st.transform = 'translate(0px,' + top + 'px) scale(' + pageS + ')';
+    }
+  }
+  let fitRaf = 0; const fitLater = () => { cancelAnimationFrame(fitRaf); fitRaf = requestAnimationFrame(fitScreen); };
+  window.addEventListener('resize', fitLater);
+  window.addEventListener('orientationchange', fitLater);
+  if(window.visualViewport) visualViewport.addEventListener('resize', fitLater);
+  if(document.fonts && document.fonts.ready) document.fonts.ready.then(fitScreen);
   const infoPop = document.getElementById('infoPop');
   function setInfo(open){ infoPop.hidden = !open; infoBtn.setAttribute('aria-expanded', String(open)); }
   infoBtn.addEventListener('click', e => { e.stopPropagation(); setInfo(infoPop.hidden); });
@@ -576,7 +687,7 @@
   let last = null;
   function frame(ts){
     if(last === null) last = ts;
-    const dt = Math.min((ts - last)/1000, 0.05); last = ts;
+    const dt = Math.min((ts - last)/1000, 0.25); last = ts;   // keeps 1× real time on slow screens; caps jumps after a hidden tab
     if(playing){
       t += dt*speed;
       if(t >= tMax){ t = tMax; playing = false; setPlayLabel(); }
@@ -585,7 +696,7 @@
     requestAnimationFrame(frame);
   }
 
-  recompute(); resize(); setPlayLabel();
+  recompute(); fitScreen(); setPlayLabel();
   requestAnimationFrame(frame);
 })();
 </script>
