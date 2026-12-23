@@ -42,12 +42,18 @@
            The page is a fixed 1056px-wide design (exactly the laptop layout) that is
            scaled as a whole to fit the window or iframe (see layout() in the script).
            Phones get their own arrangement under .phone (further below). */
-        body.page { background-color: #eef3f8; overflow-x: hidden; }   /* soft blue-grey page */
-        #viewport { position: relative; }
-        /* The stage spans the whole window (its width is set in layout()); the title bar runs
-           edge to edge and the 1024px content sits centred below it */
-        #stage { position: absolute; left: 0; top: 0; width: 1056px; padding: 0;
-                 transform-origin: 0 0; background-color: #eef3f8; }
+        html, body { height: 100%; overflow: hidden; }
+        body.page { background-color: #eef3f8; }   /* soft blue-grey page */
+        /* Computers: the title bar is pinned at the top and spans the window; the 1024px content
+           sits centred below it in its own scrolling area. Both are scaled by the same factor
+           (set in layout()), so the title bar never changes size between views. */
+        #viewport { position: fixed; inset: 0; }
+        #stage { position: absolute; inset: 0; padding: 0; background-color: #eef3f8; }
+        #topbar { position: absolute; left: 0; top: 0; z-index: 2; transform-origin: 0 0; }
+        #scroller { position: absolute; left: 0; right: 0; bottom: 0; top: 0;
+                    overflow-x: hidden; overflow-y: auto; }
+        #scrollSizer { position: relative; width: 100%; overflow: hidden; }
+        #content { position: absolute; left: 0; top: 0; transform-origin: 0 0; display: flow-root; }
         .page-header { width: 100%; background-color: #fff; border-bottom: 1px solid #e2e8f0;
                        box-shadow: 0 1px 3px 0 rgb(15 23 42 / 0.08); padding: 0.5rem 1rem; }   /* full-width white title bar */
         .topbar-inner { display: flex; align-items: center;   /* title at the far left, buttons at the far right */
@@ -71,11 +77,11 @@
         html:not(.phone) .collapsible > summary { display: none; }
 
         /* Dark-themed scroll bars wherever something scrolls */
-        html, .panel { scrollbar-color: #475569 #1e293b; }
+        #scroller, .panel { scrollbar-color: #cbd5e1 #f1f5f9; }   /* light scroll bars */
         ::-webkit-scrollbar { width: 12px; height: 12px; }
-        ::-webkit-scrollbar-track { background: #1e293b; }
-        ::-webkit-scrollbar-thumb { background: #475569; border-radius: 6px; border: 2px solid #1e293b; }
-        ::-webkit-scrollbar-thumb:hover { background: #64748b; }
+        ::-webkit-scrollbar-track { background: #f1f5f9; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 6px; border: 2px solid #f1f5f9; }
+        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
 
         /* Touch: no double-tap zoom delay on controls */
         button, input, label, summary { touch-action: manipulation; }
@@ -153,13 +159,13 @@
            Animation on top (portrait) or left (landscape), centered in the space the
            controls don't use. Buttons and sliders always visible; display options and
            telemetry in collapsible sections. Every control at least 44px tall. */
-        html.phone, html.phone body { height: 100%; overflow: hidden; }
-        .phone #viewport { position: fixed; inset: 0; }
-        .phone #stage { position: absolute; inset: 0; width: auto; padding: 6px; transform: none;
-                        display: flex; flex-direction: column; gap: 6px; }
+        .phone #stage { padding: 6px; display: flex; flex-direction: column; gap: 6px; }
+        .phone #topbar { position: static; transform: none; }
+        .phone #scroller { position: static; flex: 1; min-height: 0; overflow: hidden; }
+        .phone #scrollSizer, .phone #content { position: static; width: auto; height: 100%; transform: none; }
         .phone .page-header { margin: 0; flex: none; padding: 0.3rem 0.75rem; border: 1px solid #e2e8f0; border-radius: 0.5rem; }
         .phone .page-title { font-size: 1.125rem; line-height: 1.5rem; }   /* 18px */
-        .phone .layout { flex: 1; min-height: 0; gap: 6px; width: auto; margin: 0;
+        .phone .layout { height: 100%; min-height: 0; gap: 6px; width: auto; margin: 0;
                          grid-template-columns: minmax(0, 1fr);
                          grid-template-rows: minmax(0, 1fr) auto auto; align-items: stretch; }
         .phone .sim-col { display: contents; }
@@ -230,6 +236,9 @@
       </div>
     </header>
 
+    <!-- Everything below the title bar scrolls in its own area (when it needs to), so a
+         scroll bar never runs alongside the title bar -->
+    <div id="scroller"><div id="scrollSizer"><div id="content">
     <main class="layout">
 
         <!-- Simulation Display Column (Scaled to fit Smart Boards without scrolling) -->
@@ -349,6 +358,7 @@
         </div>
 
     </main>
+    </div></div></div>
 </div>
 </div>
 
@@ -370,6 +380,10 @@
         const DESIGN_WIDTH = 1056;   // the laptop layout, in CSS px (design size)
         const viewportEl = document.getElementById('viewport');
         const stageEl = document.getElementById('stage');
+        const topbarEl = document.getElementById('topbar');
+        const scrollerEl = document.getElementById('scroller');
+        const scrollSizerEl = document.getElementById('scrollSizer');
+        const contentEl = document.getElementById('content');
         const collapsibles = document.querySelectorAll('details.collapsible');
         let stageScale = 1;          // how much the whole page is scaled on computers
         let isPhone = false;
@@ -438,25 +452,30 @@
             }
             isPhone = phone;
 
+            for (const el of [topbarEl, scrollerEl, scrollSizerEl, contentEl]) el.removeAttribute('style');
             if (phone) {
                 stageScale = 1;
-                stageEl.style.transform = '';
-                stageEl.style.width = '';
-                viewportEl.removeAttribute('style');
             } else {
+                // Measure at design size. The scale comes from the MAIN view's height in both
+                // views, so the title bar and buttons stay the same size when switching views.
                 stageScale = 1;
-                stageEl.style.transform = '';
-                stageEl.style.width = `${Math.max(DESIGN_WIDTH, W)}px`;
-                const designH = stageEl.offsetHeight;          // title bar + content, at design size
-                const fit = Math.min(W / DESIGN_WIDTH, H / designH);
+                contentEl.style.width = `${Math.max(DESIGN_WIDTH, W)}px`;
+                const headerH = topbarEl.offsetHeight;
+                const inRange = root.classList.contains('range-mode');
+                if (inRange) root.classList.remove('range-mode');
+                const mainH = contentEl.offsetHeight;
+                if (inRange) root.classList.add('range-mode');
+                const contentH = contentEl.offsetHeight;
+                const fit = Math.min(W / DESIGN_WIDTH, H / (headerH + mainH));
                 // Never smaller than the current design on laptop-width screens
                 stageScale = W >= DESIGN_WIDTH ? Math.max(1, fit) : fit;
-                stageEl.style.width = `${root.clientWidth / stageScale}px`;   // title bar spans the window
-                stageEl.style.transform = `scale(${stageScale})`;
-                viewportEl.style.width = `${root.clientWidth}px`;
-                viewportEl.style.height = `${designH * stageScale}px`;
-                viewportEl.style.marginLeft = '0px';
-                viewportEl.style.marginTop = '0px';
+
+                topbarEl.style.width = `${W / stageScale}px`;            // title bar spans the window
+                topbarEl.style.transform = `scale(${stageScale})`;
+                scrollerEl.style.top = `${headerH * stageScale}px`;      // scrolling starts below the title bar
+                scrollSizerEl.style.height = `${contentH * stageScale}px`;
+                contentEl.style.width = `${scrollerEl.clientWidth / stageScale}px`;
+                contentEl.style.transform = `scale(${stageScale})`;
             }
             setupHiDPI();
             drawScene();
@@ -915,7 +934,7 @@
             RANGE_ANGLES.forEach((a, i) => {
                 const tl = rangeTime - i * RANGE_INTERVAL;               // this projectile's own time
                 if (tl <= 0) { nextWaiting = true; return; }
-                const T = rangeFlightTime(a), te = Math.min(tl, T), best = a === 45;
+                const T = rangeFlightTime(a), te = Math.min(tl, T);
 
                 // path so far (thin white edge underneath so each colour stands out on the sky)
                 const pts = [];
@@ -936,13 +955,13 @@
                     ctx.fillStyle = colourOf(a); ctx.fill();
                 }
 
-                // angle label, once the projectile has reached its highest point
-                if (tl >= T / 2) {
+                // angle label, shown from the moment of launch (placed beside where its peak will be)
+                {
                     const apex = rangePos(a, T / 2);
                     const phi = 2 * a * Math.PI / 180;
                     let nx = Math.sin(phi) / a0, ny = Math.cos(phi) / b0;   // outward from the apex ellipse (canvas y down)
                     const nl = Math.hypot(nx, ny); nx /= nl; ny /= nl;
-                    ctx.font = best ? '700 14px Inter, ui-sans-serif, system-ui, sans-serif' : '600 12.33px Inter, ui-sans-serif, system-ui, sans-serif';
+                    ctx.font = '600 12.33px Inter, ui-sans-serif, system-ui, sans-serif';   // same size for every angle
                     const text = a + '°';
                     const m = ctx.measureText(text);
                     const w = m.width, h = m.actualBoundingBoxAscent + m.actualBoundingBoxDescent;
