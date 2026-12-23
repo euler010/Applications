@@ -255,6 +255,17 @@
       cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24'%3E%3Cpath fill='%230369a1' stroke='%230f172a' stroke-width='2' stroke-linejoin='round' d='M5.5 3.21V20.8c0 .45.54.67.85.35l4.86-4.86a.5.5 0 0 1 .35-.15h6.87a.5.5 0 0 0 .35-.85L6.35 2.85a.5.5 0 0 0-.85.36z'/%3E%3C/svg%3E") 4 2, grabbing;
     }
   </style>
+  <!-- Accent colour for buttons and sliders: #0A2472 -->
+  <style id="accent-css">
+    .bg-navy { background-color: #0A2472; }
+    .bg-navy-50 { background-color: #eef1f9; }
+    .text-navy { color: #0A2472; }
+    .border-navy { border-color: #0A2472; }
+    .border-navy-200 { border-color: #c3cce6; }
+    .hover\:bg-navy-600:hover { background-color: #1B3A8C; }
+    .hover\:bg-navy-50:hover { background-color: #eef1f9; }
+    #sliderSpeed, #sliderDt { accent-color: #0A2472; }
+  </style>
   <!-- Fit any screen: layout and sizing only (content, colours and behaviour unchanged) -->
   <style id="fit-css">
     /* Fixed-layout page. Laptops and ordinary desktops (up to about 1600x900): unchanged.
@@ -294,8 +305,8 @@
     html.phone #overlayGroup > button { flex: 1 1 auto; justify-content: center; min-height: 44px; }
     html.phone .p-toggle { display: flex; align-items: center; justify-content: space-between; width: 100%; min-height: 44px;
       padding: 0 12px; border: 1px solid #e2e8f0; border-radius: 12px; background: #f8fafc;
-      font: 600 14px 'Inter', sans-serif; color: #334155; cursor: pointer; }
-    html.phone .p-toggle::after { content: ''; width: 8px; height: 8px; border-right: 2px solid #64748b; border-bottom: 2px solid #64748b;
+      font: 600 14px 'Inter', sans-serif; color: #0A2472; cursor: pointer; }
+    html.phone .p-toggle::after { content: ''; width: 8px; height: 8px; border-right: 2px solid #0A2472; border-bottom: 2px solid #0A2472;
       transform: rotate(45deg); margin-top: -4px; transition: transform 0.2s; }
     html.phone .p-toggle[aria-expanded="true"]::after { transform: rotate(-135deg); margin-top: 4px; }
     html.phone #detailsToggle { background: #fff; border-color: #e0f2fe; }
@@ -330,15 +341,15 @@
 
     <!-- Quick Playback & View Controls -->
     <div class="flex items-center gap-2">
-      <button id="btnPlayPause" class="px-4 py-2 bg-sky-600 hover:bg-sky-500 active:scale-95 text-white font-semibold text-base rounded-lg shadow-sm transition flex items-center gap-2">
+      <button id="btnPlayPause" class="px-4 py-2 bg-navy hover:bg-navy-600 active:scale-95 text-white font-semibold text-base rounded-lg shadow-sm transition flex items-center gap-2">
         <i class="fa-solid fa-pause" id="playIcon"></i>
         <span id="playText">Pause</span>
       </button>
-      <button id="btnStep" class="px-3 py-2 bg-white hover:bg-sky-50 active:scale-95 text-slate-700 text-base font-semibold rounded-lg border border-slate-300 transition flex items-center gap-1.5 shadow-sm" title="Step forward a tiny fraction">
-        <i class="fa-solid fa-forward-step text-sky-600"></i> Step
+      <button id="btnStep" class="px-3 py-2 bg-white hover:bg-navy-50 active:scale-95 text-navy text-base font-semibold rounded-lg border border-navy-200 transition flex items-center gap-1.5 shadow-sm" title="Step forward a tiny fraction">
+        <i class="fa-solid fa-forward-step text-navy"></i> Step
       </button>
-      <button id="btnReset" class="px-3 py-2 bg-white hover:bg-sky-50 active:scale-95 text-slate-700 text-base font-semibold rounded-lg border border-slate-300 transition flex items-center gap-1.5 shadow-sm" title="Reset all settings to default">
-        <i class="fa-solid fa-rotate-left text-sky-600"></i> Reset
+      <button id="btnReset" class="px-3 py-2 bg-white hover:bg-navy-50 active:scale-95 text-navy text-base font-semibold rounded-lg border border-navy-200 transition flex items-center gap-1.5 shadow-sm" title="Reset all settings to default">
+        <i class="fa-solid fa-rotate-left text-navy"></i> Reset
       </button>
     </div>
   </header>
@@ -355,35 +366,35 @@
           <div id="overlayGroup" class="flex items-center gap-2">
             <!-- 1. Toggle Button: Past Arc -->
             <button id="btnToggleGhost" type="button" aria-pressed="true"
-              class="px-2.5 py-1.5 rounded-lg border border-amber-300 bg-amber-50 text-amber-800 font-medium text-base flex items-center gap-1.5 transition active:scale-95 shadow-xs">
+              class="px-2.5 py-1.5 rounded-lg border border-navy bg-navy text-white font-medium text-base flex items-center gap-1.5 transition active:scale-95 shadow-xs">
               <i class="fa-solid fa-check text-xs"></i>
               <span>Past arc</span>
             </button>
 
             <!-- 2. Toggle Button: Show Δv at midpoint -->
             <button id="btnToggleCarDeltaV" type="button" aria-pressed="false"
-              class="px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 font-medium text-base flex items-center gap-1.5 transition active:scale-95 shadow-xs">
+              class="px-2.5 py-1.5 rounded-lg border border-navy-200 bg-white text-navy hover:bg-navy-50 font-medium text-base flex items-center gap-1.5 transition active:scale-95 shadow-xs">
               <i class="fa-solid fa-check text-xs hidden"></i>
               <span>Δ<span class="vec-symbol"><svg class="vec-arrow" viewBox="0 0 12 6" fill="currentColor"><path d="M0 2.5h9.5v-2l2.5 2.5-2.5 2.5v-2H0z"/></svg><span>v</span></span> at midpoint</span>
             </button>
 
             <!-- 3. Toggle Button: Show a at midpoint -->
             <button id="btnToggleCarAcc" type="button" aria-pressed="false"
-              class="px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 font-medium text-base flex items-center gap-1.5 transition active:scale-95 shadow-xs">
+              class="px-2.5 py-1.5 rounded-lg border border-navy-200 bg-white text-navy hover:bg-navy-50 font-medium text-base flex items-center gap-1.5 transition active:scale-95 shadow-xs">
               <i class="fa-solid fa-check text-xs hidden"></i>
               <span><span class="vec-symbol"><svg class="vec-arrow" viewBox="0 0 12 6" fill="currentColor"><path d="M0 2.5h9.5v-2l2.5 2.5-2.5 2.5v-2H0z"/></svg><span>a</span></span> at midpoint</span>
             </button>
 
             <!-- 4. Toggle Button: Show Vector Diagram -->
             <button id="btnToggleVectorDiag" type="button" aria-pressed="false"
-              class="px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 font-medium text-base flex items-center gap-1.5 transition active:scale-95 shadow-xs">
+              class="px-2.5 py-1.5 rounded-lg border border-navy-200 bg-white text-navy hover:bg-navy-50 font-medium text-base flex items-center gap-1.5 transition active:scale-95 shadow-xs">
               <i class="fa-solid fa-check text-xs hidden"></i>
               <span>Vector diagram</span>
             </button>
 
             <!-- 5. Toggle Button: Rotate Diagram -->
             <button id="btnToggleRotate" type="button" aria-pressed="false"
-              class="px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 font-medium text-base flex items-center gap-1.5 transition active:scale-95 shadow-xs">
+              class="px-2.5 py-1.5 rounded-lg border border-navy-200 bg-white text-navy hover:bg-navy-50 font-medium text-base flex items-center gap-1.5 transition active:scale-95 shadow-xs">
               <i class="fa-solid fa-check text-xs hidden"></i>
               <span>Rotate diagram</span>
             </button>
@@ -420,9 +431,9 @@
             <span class="text-sky-700 font-mono font-bold text-base" id="lblSpeed">1.00 rad/s</span>
           </div>
           <div class="flex items-center gap-2">
-            <button id="btnSpeedMinus" class="w-8 h-8 flex items-center justify-center rounded-lg border border-slate-300 bg-white hover:bg-sky-50 text-slate-700 font-bold text-base shadow-xs transition active:scale-95" aria-label="Decrease speed">−</button>
+            <button id="btnSpeedMinus" class="w-8 h-8 flex items-center justify-center rounded-lg border border-navy-200 bg-white hover:bg-navy-50 text-navy font-bold text-base shadow-xs transition active:scale-95" aria-label="Decrease speed">−</button>
             <input type="range" id="sliderSpeed" min="0.2" max="3.0" step="0.05" value="1.0" class="flex-1 h-2 bg-slate-200 rounded-lg cursor-pointer">
-            <button id="btnSpeedPlus" class="w-8 h-8 flex items-center justify-center rounded-lg border border-slate-300 bg-white hover:bg-sky-50 text-slate-700 font-bold text-base shadow-xs transition active:scale-95" aria-label="Increase speed">+</button>
+            <button id="btnSpeedPlus" class="w-8 h-8 flex items-center justify-center rounded-lg border border-navy-200 bg-white hover:bg-navy-50 text-navy font-bold text-base shadow-xs transition active:scale-95" aria-label="Increase speed">+</button>
           </div>
         </div>
 
@@ -433,9 +444,9 @@
             <span class="text-amber-700 font-mono font-bold text-base" id="lblDt">0.60 s</span>
           </div>
           <div class="flex items-center gap-2">
-            <button id="btnDtMinus" class="w-8 h-8 flex items-center justify-center rounded-lg border border-slate-300 bg-white hover:bg-amber-50 text-slate-700 font-bold text-base shadow-xs transition active:scale-95" aria-label="Decrease delta t">−</button>
+            <button id="btnDtMinus" class="w-8 h-8 flex items-center justify-center rounded-lg border border-navy-200 bg-white hover:bg-navy-50 text-navy font-bold text-base shadow-xs transition active:scale-95" aria-label="Decrease delta t">−</button>
             <input type="range" id="sliderDt" min="0.00" max="1.50" step="0.05" value="0.60" class="flex-1 h-2 bg-slate-200 rounded-lg cursor-pointer">
-            <button id="btnDtPlus" class="w-8 h-8 flex items-center justify-center rounded-lg border border-slate-300 bg-white hover:bg-amber-50 text-slate-700 font-bold text-base shadow-xs transition active:scale-95" aria-label="Increase delta t">+</button>
+            <button id="btnDtPlus" class="w-8 h-8 flex items-center justify-center rounded-lg border border-navy-200 bg-white hover:bg-navy-50 text-navy font-bold text-base shadow-xs transition active:scale-95" aria-label="Increase delta t">+</button>
           </div>
           <p class="text-sm text-slate-500 mt-1 leading-snug">
             Shrink <span class="text-amber-600 font-mono font-bold">Δt</span> to watch <span class="text-indigo-600 font-mono font-bold">a</span> converge to the exact inward instantaneous centripetal acceleration vector!
@@ -1356,40 +1367,40 @@
     const syncGhostToggle = setupToggleButton(
       btnToggleGhost,
       state.showGhostTrail,
-      'border border-amber-300 bg-amber-50 text-amber-800 shadow-amber-100',
-      'border border-slate-200 bg-white text-slate-600 hover:bg-slate-50',
+      'border border-navy bg-navy text-white',
+      'border border-navy-200 bg-white text-navy hover:bg-navy-50',
       (val) => { state.showGhostTrail = val; }
     );
 
     const syncRotateToggle = setupToggleButton(
       btnToggleRotate,
       state.rotateDiagramWithCar,
-      'border border-sky-300 bg-sky-50 text-sky-800 shadow-sky-100',
-      'border border-slate-200 bg-white text-slate-600 hover:bg-slate-50',
+      'border border-navy bg-navy text-white',
+      'border border-navy-200 bg-white text-navy hover:bg-navy-50',
       (val) => { state.rotateDiagramWithCar = val; }
     );
 
     const syncCarDeltaVToggle = setupToggleButton(
       btnToggleCarDeltaV,
       state.showCarDeltaV,
-      'border border-rose-300 bg-rose-50 text-rose-800 shadow-rose-100',
-      'border border-slate-200 bg-white text-slate-600 hover:bg-slate-50',
+      'border border-navy bg-navy text-white',
+      'border border-navy-200 bg-white text-navy hover:bg-navy-50',
       (val) => { state.showCarDeltaV = val; }
     );
 
     const syncCarAccToggle = setupToggleButton(
       btnToggleCarAcc,
       state.showCarAcc,
-      'border border-indigo-300 bg-indigo-50 text-indigo-800 shadow-indigo-100',
-      'border border-slate-200 bg-white text-slate-600 hover:bg-slate-50',
+      'border border-navy bg-navy text-white',
+      'border border-navy-200 bg-white text-navy hover:bg-navy-50',
       (val) => { state.showCarAcc = val; }
     );
 
     const syncVectorDiagToggle = setupToggleButton(
       btnToggleVectorDiag,
       state.showVectorDiagram,
-      'border border-teal-300 bg-teal-50 text-teal-800 shadow-teal-100',
-      'border border-slate-200 bg-white text-slate-600 hover:bg-slate-50',
+      'border border-navy bg-navy text-white',
+      'border border-navy-200 bg-white text-navy hover:bg-navy-50',
       (val) => { state.showVectorDiagram = val; }
     );
 
