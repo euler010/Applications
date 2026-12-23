@@ -13,18 +13,20 @@
     --accent:#0A2472; --conv:#a63d58; --elec:#1f7ae0; --danger:#dc2626; --ok:#16a34a;
   }
   *{box-sizing:border-box}
-  html{font-size:clamp(14px,1.9vh,30px)}
+  /* Interface size: as before on laptops (1.9% of the height, 14–30 px); on big screens it keeps growing in proportion to
+     the window, taking 1600 × 900 as the reference (17.1 px there), so a SmartBoard or 4K screen gets the same layout, larger */
+  html{font-size:clamp(14px,1.9vh,30px);font-size:max(clamp(14px,1.9vh,30px),min(1.06875vw,1.9vh))}
   html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--ink);
     font-family:"Inter",system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;font-variant-numeric:tabular-nums}
   button,input{font-family:inherit}
-  #app{display:flex;flex-direction:row-reverse;height:100vh;width:100vw}
+  #app{display:flex;flex-direction:row-reverse;height:100vh;height:100dvh;width:100vw}
   #side{width:clamp(20rem,24vw,34rem);flex:none;background:var(--panel);border-left:1px solid #c4d7ee;
     display:flex;flex-direction:column;overflow-y:auto;transition:background .15s}
-  #side{scrollbar-width:auto;scrollbar-color:#ffffff #c9def5}
+  #side{scrollbar-width:auto;scrollbar-color:#475569 #c9def5}
   #side::-webkit-scrollbar{width:18px}
   #side::-webkit-scrollbar-track{background:#dcebfb;border-left:1px solid #c4d7ee}
-  #side::-webkit-scrollbar-thumb{background:#ffffff;border:3px solid #64748b;border-radius:10px;background-clip:padding-box;min-height:48px}
-  #side::-webkit-scrollbar-thumb:hover{border-color:#334155}
+  #side::-webkit-scrollbar-thumb{background:#475569;border:3px solid #dcebfb;border-radius:10px;background-clip:padding-box;min-height:48px}
+  #side::-webkit-scrollbar-thumb:hover{background:#334155}
   #side.trash{background:#fff1f1}
   #side.trash::after{content:"Drop here to delete";position:sticky;bottom:0;display:block;text-align:center;
     padding:.8rem;background:var(--danger);color:#fff;font-weight:600}
@@ -140,6 +142,46 @@
   #pop .pu{font-weight:600;min-width:1.2rem}
   #pop .pread{margin-top:.45rem;color:var(--muted);font-size:1rem}
   #pop .pread b{color:var(--ink)}
+  /* ---------- phones: narrow screens, or short landscape screens ---------- */
+  #moreSec > summary{display:none}
+  @media (max-width: 759px), (max-height: 500px) and (orientation: landscape){
+    #side .sec:first-child{display:none}                      /* title: the page already says what this is */
+    .sec:has(#palette.disabled){display:none}                 /* parts can't be used until the circuit is created: save the space */
+    .sec{padding:.5rem .7rem}
+    #moreSec > summary{display:flex;align-items:center;min-height:44px;font-weight:600;cursor:pointer;list-style:none}
+    #moreSec > summary::-webkit-details-marker{display:none}
+    #moreSec > summary::before{content:"▸";margin-right:.5rem;transition:transform .15s}
+    #moreSec[open] > summary::before{transform:rotate(90deg)}
+    h2{margin:0 0 .35rem}
+    #palNote{margin:.1rem 0 .3rem}
+    /* finger-sized controls */
+    button.b, .seg button, .exItem, #btnEx, #selBtn{min-height:44px}
+    .stepB, #zoomCtl button{width:44px;height:44px}
+    .row{min-height:44px;margin-top:.2rem}
+    .row input[type=checkbox]{width:26px;height:26px}
+    input[type=range]{height:44px}
+    #pop input[type=number], input[type=number]{min-height:44px}
+    #pop .x{min-width:44px;min-height:44px}
+    .pal{min-height:44px;padding:.2rem .2rem .25rem}
+    .pal canvas{height:2rem}
+    .pal span{font-size:.85rem}
+    #topRight{top:.5rem;right:.5rem}
+  }
+  /* phone held upright: the circuit on top, the controls below it */
+  @media (max-width: 759px) and (orientation: portrait), (max-width: 759px) and (min-height: 501px){
+    #app{flex-direction:column-reverse}
+    #side{width:100%;max-height:44%;border-left:0;border-top:1px solid #c4d7ee}
+    #topBtns{grid-template-columns:repeat(4,1fr);gap:.3rem;margin-bottom:.4rem}
+    #topBtns .b{padding:.3rem .2rem;font-size:.9rem}
+    #topBtns svg{display:block;margin:0 auto .1rem}
+    #palette{grid-template-columns:repeat(4,1fr);gap:.3rem}
+  }
+  /* phone on its side: a narrow panel on the right, the circuit beside it */
+  @media (max-height: 500px) and (orientation: landscape){
+    #side{width:min(17rem,38vw)}
+    #palette{grid-template-columns:repeat(3,1fr);gap:.3rem}
+    h2 .dnd{display:none}
+  }
 </style>
 </head>
 <body>
@@ -170,12 +212,13 @@
     </div>
 
     <div class="sec" style="border-bottom:0;padding-top:.5rem;padding-bottom:.4rem">
-      <h2>Components <span style="font-weight:500;color:#8a93a6">(Drag and drop)</span></h2>
+      <h2>Components <span class="dnd" style="font-weight:500;color:#8a93a6">(Drag and drop)</span></h2>
       <div class="note" id="palNote">Available after you create the circuit.</div>
       <div id="palette" class="disabled"></div>
     </div>
 
-    <div class="sec">
+    <details class="sec" id="moreSec" open>
+      <summary>More controls</summary>
       <label class="row" style="margin-top:0"><input type="checkbox" id="chkVals"> Show values on parts</label>
       <label class="row" for="spd">Current speed</label>
       <div class="row"><input type="range" id="spd" min="0.2" max="5" step="0.05" value="1"></div>
@@ -183,7 +226,7 @@
         <button data-mode="conventional" class="on">Conventional current</button>
         <button data-mode="electron">Electron flow</button>
       </div>
-    </div>
+    </details>
 
 
 
@@ -2203,6 +2246,11 @@ $('btnClear').addEventListener('click', clearAll);
 $('btnClearAll').addEventListener('click', () => { if (!locked) clearAll(); });
 
 // ---------- start: empty board, step 1 ----------
+// "More controls" folds away on phones (starting closed) and is always open on larger screens
+const phoneMQ = matchMedia('(max-width: 759px), (max-height: 500px) and (orientation: landscape)');
+function applyPhoneLayout() { $('moreSec').open = !phoneMQ.matches; }
+phoneMQ.addEventListener('change', applyPhoneLayout); applyPhoneLayout();
+$('moreSec').addEventListener('toggle', () => { if (!phoneMQ.matches && !$('moreSec').open) $('moreSec').open = true; });
 resize();
 setMode('draw');
 requestAnimationFrame(frame);

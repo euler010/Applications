@@ -1,0 +1,2215 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DC Circuit Builder</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#ffffff; --panel:#dcebfb; --ink:#1d2433; --muted:#5b6478; --line:#dde2ec;
+    --accent:#0A2472; --conv:#a63d58; --elec:#1f7ae0; --danger:#dc2626; --ok:#16a34a;
+  }
+  *{box-sizing:border-box}
+  html{font-size:clamp(14px,1.9vh,30px)}
+  html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--ink);
+    font-family:"Inter",system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;font-variant-numeric:tabular-nums}
+  button,input{font-family:inherit}
+  #app{display:flex;flex-direction:row-reverse;height:100vh;width:100vw}
+  #side{width:clamp(20rem,24vw,34rem);flex:none;background:var(--panel);border-left:1px solid #c4d7ee;
+    display:flex;flex-direction:column;overflow-y:auto;transition:background .15s}
+  #side{scrollbar-width:auto;scrollbar-color:#ffffff #c9def5}
+  #side::-webkit-scrollbar{width:18px}
+  #side::-webkit-scrollbar-track{background:#dcebfb;border-left:1px solid #c4d7ee}
+  #side::-webkit-scrollbar-thumb{background:#ffffff;border:3px solid #64748b;border-radius:10px;background-clip:padding-box;min-height:48px}
+  #side::-webkit-scrollbar-thumb:hover{border-color:#334155}
+  #side.trash{background:#fff1f1}
+  #side.trash::after{content:"Drop here to delete";position:sticky;bottom:0;display:block;text-align:center;
+    padding:.8rem;background:var(--danger);color:#fff;font-weight:600}
+  .sec{padding:.85rem 1rem;border-bottom:1px solid var(--line)}
+  h1{font-size:1.6rem;margin:0}
+  .sub{color:var(--muted);font-size:1rem;margin-top:.2rem}
+  h2{font-size:1.1rem;font-weight:700;color:var(--ink);margin:0 0 .6rem}
+  .note{font-size:.95rem;color:var(--muted);line-height:1.45;margin:.1rem 0 .6rem}
+
+  /* steps */
+  .steps{display:flex;gap:.4rem;margin-bottom:.75rem}
+  .step{flex:1;display:flex;align-items:center;gap:.45rem;padding:.45rem .55rem;border-radius:.6rem;
+    border:1px solid var(--line);font-size:.95rem;font-weight:600;color:var(--muted);background:#fafbfd}
+  .step i{font-style:normal;display:inline-grid;place-items:center;width:1.5rem;height:1.5rem;border-radius:50%;
+    background:#e5e9f1;color:var(--muted);font-size:.85rem;flex:none}
+  .step.on{border-color:var(--accent);color:var(--ink);background:#eef4ff}
+  .step.on i{background:var(--accent);color:#fff}
+  .step.done i{background:var(--ok);color:#fff}
+
+  #palette{display:grid;grid-template-columns:1fr 1fr;gap:.5rem;transition:opacity .2s}
+  #palette.disabled{opacity:.4;pointer-events:none}
+  .pal{border:1px solid var(--line);border-radius:.6rem;padding:.35rem .3rem .4rem;text-align:center;cursor:grab;
+    user-select:none;touch-action:none;background:#ffffff;transition:border-color .15s,box-shadow .15s}
+  .pal:hover{border-color:var(--accent);box-shadow:0 0 0 3px rgba(37,99,235,.12)}
+  .pal canvas{width:100%;height:2.8rem;display:block;pointer-events:none}
+  .pal span{font-size:1rem;font-weight:600;pointer-events:none}
+  .seg{display:flex;border:1px solid var(--line);border-radius:.6rem;overflow:hidden}
+  .seg button{flex:1;border:0;background:#fff;padding:.55rem .3rem;font:inherit;font-size:1rem;cursor:pointer;color:var(--ink)}
+  .seg button+button{border-left:1px solid var(--line)}
+  .seg button.on{background:var(--ink);color:#fff;font-weight:600}
+  .seg button.on[data-mode=conventional]{background:var(--accent)}
+  .seg button.on[data-mode=electron]{background:var(--accent)}
+  .row{display:flex;align-items:center;gap:.5rem;margin-top:.6rem;font-size:1.05rem}
+  .row input[type=range]{flex:1;min-width:0}
+  input[type=range]{accent-color:var(--accent)}    /* every slider in the app's navy */
+  .row input[type=checkbox]{width:1.25rem;height:1.25rem}
+  input[type=number]{width:5.2rem;font:inherit;font-size:1.05rem;padding:.2rem .3rem;border:1px solid var(--line);border-radius:.35rem}
+  .btns{display:flex;flex-wrap:wrap;gap:.4rem;margin-top:.7rem}
+  button.b{font:inherit;font-size:1rem;padding:.5rem .8rem;border-radius:.5rem;border:1px solid var(--line);background:#fff;cursor:pointer;color:var(--ink)}
+  button.b:hover{border-color:var(--accent)}
+  button.b.danger{color:var(--danger)}
+  button.b.primary{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
+  button.b.big{width:100%;font-size:1.1rem;padding:.7rem .8rem;margin-top:.7rem}
+  button.b:disabled{opacity:.45;cursor:not-allowed}
+  #selPanel .title{font-weight:700;font-size:1.25rem}
+  .readings{margin-top:.6rem;background:#f6f8fb;border-radius:.5rem;padding:.55rem .75rem;font-size:1.05rem;line-height:1.6}
+  .help{font-size:.95rem;color:var(--muted);line-height:1.55}
+  .help b{color:var(--ink)}
+  #main{flex:1;position:relative;min-width:0}
+  #cv{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block;cursor:crosshair}
+  #legend{position:absolute;left:50%;top:25%;transform:translateX(-50%);transition:opacity .2s ease;text-align:center;background:rgba(255,255,255,.94);border:1px solid var(--line);border-radius:.6rem;
+    padding:.55rem .9rem;font-size:1.05rem;display:flex;align-items:center;gap:.55rem;pointer-events:none;max-width:min(70%,48rem)}
+  #legend svg{flex:none}
+  #emptyHint{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);text-align:center;pointer-events:none;
+    color:var(--muted);font-size:1.4rem;line-height:1.5;display:none}
+  #emptyHint b{display:block;color:var(--ink);font-size:1.8rem;margin-bottom:.3rem}
+  #banner{position:absolute;left:50%;top:1rem;transform:translateX(-50%);background:var(--danger);color:#fff;font-weight:700;
+    padding:.6rem 1.2rem;font-size:1.15rem;border-radius:.6rem;display:none;box-shadow:0 6px 20px rgba(220,38,38,.35);pointer-events:none;
+    animation:pulse 1s infinite}
+  @keyframes pulse{50%{opacity:.75}}
+  #topBtns .b{white-space:nowrap}
+  #btnLock.on{background:var(--ink);border-color:var(--ink);color:#fff}
+  #topBtns{display:grid;grid-template-columns:1fr 1fr;gap:.4rem;margin:0 0 .7rem}
+  #topBtns svg{width:1em;height:1em;vertical-align:-.12em;margin-right:.4em}
+  #side{user-select:none;-webkit-user-select:none}
+  #side input{user-select:text;-webkit-user-select:text}
+  #myBox{display:none;margin-top:.75rem;background:#eef4ff;border:1px solid #c7d7fe;border-radius:.6rem;padding:.6rem .75rem}
+  #myBox p{margin:0 0 .5rem;font-size:.95rem;color:var(--ink);line-height:1.4}
+  #myBox button{width:100%}
+  #topRight{position:absolute;top:1rem;right:1rem;z-index:6;display:flex;gap:.5rem;align-items:flex-start}
+  #modeSeg{display:none;background:#fff;margin-top:.8rem}
+  #exWrap{position:relative}
+  #selWrap{position:relative;opacity:0;visibility:hidden;transition:opacity .2s,visibility 0s linear .2s}
+  #selWrap.show{opacity:1;visibility:visible;transition:opacity .2s,visibility 0s}
+  #selBtn{background:#fff;box-shadow:0 4px 14px rgba(15,23,42,.10)}
+  #selMenu{display:none;position:absolute;right:0;top:calc(100% + .35rem);width:18rem;background:#fff;border:1px solid var(--line);border-radius:.7rem;
+    box-shadow:0 10px 30px rgba(15,23,42,.14);padding:.8rem .9rem}
+  #selWrap.open #selMenu{display:block}
+  #selMenu .title{font-weight:600;font-size:1.1rem;margin-bottom:.3rem}
+  #selMenu .help{color:#475569;line-height:1.4}
+  #selMenu .readings{margin:.5rem 0 .2rem;line-height:1.5}
+  #selMenu .btns{margin-top:.6rem}
+  #btnEx{box-shadow:0 4px 14px rgba(15,23,42,.10);padding:.55rem 1rem;white-space:nowrap}
+  #exMenu{position:absolute;right:0;top:calc(100% + .35rem);min-width:15rem;background:#fff;border:1px solid var(--line);border-radius:.7rem;
+    box-shadow:0 10px 30px rgba(15,23,42,.18);padding:.35rem;display:none}
+  #exWrap.open #exMenu{display:block}
+  #exWrap.open::after{content:"";position:absolute;left:0;right:0;top:100%;height:.5rem}
+  .exItem{display:block;width:100%;text-align:left;border:0;background:none;font:inherit;font-size:1rem;padding:.6rem .8rem;border-radius:.45rem;cursor:pointer;color:var(--ink)}
+  .exItem:hover:not(:disabled){background:#eef4ff}
+  .exItem.danger{color:var(--danger)}
+  .exItem:disabled{opacity:.4;cursor:not-allowed}
+  .exSep{height:1px;background:var(--line);margin:.3rem .4rem}
+  #exMenu #myBox{margin:.35rem .2rem .2rem}
+  #modeSeg button{white-space:nowrap;padding:.55rem .5rem;flex:1 1 auto}   /* grow from the text width, so both get the same side padding */
+  #zoomCtl{position:absolute;right:1rem;bottom:1rem;display:none;flex-direction:column;gap:.45rem;z-index:4}
+  #zoomCtl button{width:3.2rem;height:3.2rem;border-radius:.7rem;border:1px solid var(--line);background:#fff;
+    font:600 1.9rem/1 Inter,system-ui,sans-serif;color:var(--ink);cursor:pointer;box-shadow:0 4px 14px rgba(15,23,42,.12)}
+  #zoomCtl button:hover:not(:disabled){border-color:var(--accent)}
+  #zoomCtl button:disabled{opacity:.35;cursor:not-allowed}
+  #pop{position:absolute;z-index:5;background:#fff;border:1px solid var(--line);border-radius:.8rem;padding:.7rem .9rem .8rem;
+    box-shadow:0 10px 30px rgba(15,23,42,.18);display:none;width:min(22rem,90%);font-size:1.1rem}
+  #pop .ph{display:flex;align-items:center;justify-content:space-between;margin-bottom:.35rem}
+  #pop .ph b{font-size:1.15rem}
+  #pop .x{border:0;background:none;font-size:1.6rem;line-height:1;cursor:pointer;color:var(--muted);padding:0 .2rem}
+  #pop .pr{display:flex;align-items:center;gap:.6rem}
+  #pop .pr + .pr{margin-top:.35rem}
+  .stepB{flex:none;width:2.1rem;height:2.1rem;border:1px solid var(--line);border-radius:.5rem;background:#fff;color:var(--ink);
+    font:600 1.35rem/1 Inter,system-ui,sans-serif;cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0;touch-action:none}
+  .stepB:hover{border-color:var(--accent)} .stepB:active{background:#eef4ff}
+  .row input[type=range]{flex:1;min-width:0}
+  #pop input[type=range]{flex:1;min-width:0;height:2rem;accent-color:var(--accent)}
+  #pop input[type=number]{width:5.4rem;font-size:1.15rem;padding:.3rem .4rem}
+  #pop .pu{font-weight:600;min-width:1.2rem}
+  #pop .pread{margin-top:.45rem;color:var(--muted);font-size:1rem}
+  #pop .pread b{color:var(--ink)}
+</style>
+</head>
+<body>
+<div id="app">
+  <aside id="side">
+    <div class="sec" style="border-bottom:0;padding-bottom:.35rem">
+      <h1>DC Circuit Builder</h1>
+    </div>
+
+    <div class="sec" style="border-bottom:0;padding-top:.35rem;padding-bottom:.2rem">
+      <div id="topBtns">
+        <button class="b" id="btnEdit" style="display:none"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20l1-4.5L15.5 5a2.1 2.1 0 0 1 3 3L8 18.5z"/><path d="M13.5 7l3 3"/></svg>Edit wires</button>
+        <button class="b" id="btnLock" style="display:none"></button>
+        <button class="b" id="btnUndo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg>Undo</button>
+        <button class="b" id="btnClearAll"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16"/><path d="M10 11v6M14 11v6"/><path d="M6 7l1 13h10l1-13"/><path d="M9 7V4h6v3"/></svg>Clear</button>
+      </div>
+      <div id="drawTools">
+        <div class="seg" id="toolSeg">
+          <button data-tool="free" class="on">Freehand</button>
+          <button data-tool="pen">Grid</button>
+          <button data-tool="eraser">Eraser</button>
+        </div>
+        <div class="btns">
+          <button class="b danger" id="btnClearWires">Clear wires</button>
+        </div>
+        <button class="b big" id="btnCreate" style="font-weight:600">Create circuit →</button>
+      </div>
+    </div>
+
+    <div class="sec" style="border-bottom:0;padding-top:.5rem;padding-bottom:.4rem">
+      <h2>Components <span style="font-weight:500;color:#8a93a6">(Drag and drop)</span></h2>
+      <div class="note" id="palNote">Available after you create the circuit.</div>
+      <div id="palette" class="disabled"></div>
+    </div>
+
+    <div class="sec">
+      <label class="row" style="margin-top:0"><input type="checkbox" id="chkVals"> Show values on parts</label>
+      <label class="row" for="spd">Current speed</label>
+      <div class="row"><input type="range" id="spd" min="0.2" max="5" step="0.05" value="1"></div>
+      <div class="seg" id="modeSeg">
+        <button data-mode="conventional" class="on">Conventional current</button>
+        <button data-mode="electron">Electron flow</button>
+      </div>
+    </div>
+
+
+
+
+  </aside>
+  <main id="main">
+    <canvas id="cv"></canvas>
+    <div id="legend"></div>
+    <div id="topRight">
+      <div id="selWrap">                <!-- appears while a battery or voltmeter is selected -->
+        <button class="b" id="selBtn" aria-haspopup="true" aria-expanded="false"></button>
+        <div id="selMenu"><div id="selPanel"></div></div>
+      </div>
+      <div id="exWrap">
+        <button class="b" id="btnEx" aria-haspopup="true" aria-expanded="false">Examples ▾</button>
+        <div id="exMenu" role="menu">
+          <button class="exItem" data-ex="series">Series</button>
+          <button class="exItem" data-ex="parallel">Parallel 1</button>
+          <button class="exItem" data-ex="parallel2">Parallel 2</button>
+          <button class="exItem" data-ex="combo">Combination</button>
+          <div class="exSep"></div>
+          <button class="exItem danger" id="btnClear">Start over</button>
+          <div id="myBox">
+            <p>Your own circuit is saved while you look at the examples.</p>
+            <button class="b primary" id="btnMine">↩ Back to my circuit</button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div id="zoomCtl"><button id="zOut" aria-label="Zoom out" title="Zoom out">−</button><button id="zIn" aria-label="Zoom in" title="Zoom in">+</button></div>
+    <div id="pop"></div>
+    <div id="banner">⚠ Short circuit! The current is extremely large.</div>
+  </main>
+</div>
+
+<script>
+(() => {
+"use strict";
+
+// ---------- constants ----------
+const R_BATT_MIN = 1e-4;    // smallest internal resistance used (so a shorted ideal battery gives a huge but finite current)
+const LEAK = 1e-9;          // tiny conductance from every node to ground (handles floating parts)
+const BASE_SPEED = 0.171661376953125; // grid cells per second per amp at the default speed (the whole slider range scales with it)
+const MAX_SPEED = 10;
+const SPACING = 0.5;        // spacing of charge markers, in cells
+const TUBE_OUT = 0.34, TUBE_IN = 0.22;       // tube widths (× cell)
+const SYMW = {resistor: 1.0, bulb: 0.48, switch: 0.9, fuse: 1.08, ammeter: 0.72, battery: 0.24, voltmeter: 0.72};
+const COL = {ink: '#1d2433', res: '#3a5373', conv: '#d66f82', elec: '#1f7ae0', accent: '#2563eb',
+             hot: '#dc2626', grid: '#c3cad7', vm: '#7c3aed', am: '#0f766e', tube: '#1e293b', tubeIn: '#ffffff'};
+const NAMES = {wire: 'Wire', battery: 'Battery', resistor: 'Resistor', bulb: 'Lightbulb', switch: 'Switch', fuse: 'Fuse',
+               ammeter: 'Ammeter', voltmeter: 'Voltmeter'};
+const FONT = 'Inter,system-ui,sans-serif';
+
+// ---------- state ----------
+let appMode = 'draw';          // 'draw' (step 1) or 'build' (step 2)
+let tool = 'free';
+let strokes = [];             // freehand strokes (points in grid units)
+let morph = null;             // sketch → circuit animation
+let edges = new Set();         // unit wire segments drawn in step 1: "x,y|x,y"
+let undoStack = [];
+let els = [];                  // circuit elements in step 2
+let nextId = 1;
+let sel = null;
+let mode = 'conventional';
+let showFlow = true, showVals = false, speedMul = 1;
+let shortCircuit = false;
+let cell = 50, W = 0, H = 0, cols = 0, rows = 0, dpr = 1;
+let baseCell = 50, zoom = 1, ox = 0, oy = 0;   // view: zoom and pan (pixels)
+let viewTarget = null;
+let editingWires = false;
+let endHint = null;
+let locked = false;
+let holdFuses = false;                           // true mid-drag: fuses only blow once the change is finished                             // Lock: circuit is view-only                             // where a dragged meter end will connect                      // step 1 reopened via Edit wires: show snap dots                          // smooth glide to a new view
+let drag = null, ghost = null, pops = [], spliceHint = null, hover = null;
+
+const $ = id => document.getElementById(id);
+const cv = $('cv'), ctx = cv.getContext('2d'), side = $('side'), main = $('main');
+
+// dark custom cursors (OS defaults can be white and hard to see on the light board)
+const svgCur = (svg, x, y, fb) => `url("data:image/svg+xml,${encodeURIComponent(svg)}") ${x} ${y}, ${fb}`;
+const CUR = {
+  cross: svgCur(`<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32"><g stroke-linecap="round"><path d="M16 3v10M16 19v10M3 16h10M19 16h10" stroke="#fff" stroke-width="5"/><path d="M16 3v10M16 19v10M3 16h10M19 16h10" stroke="#111827" stroke-width="2.6"/></g><circle cx="16" cy="16" r="2.2" fill="#111827" stroke="#fff" stroke-width="1.2"/></svg>`, 16, 16, 'crosshair'),
+  move: svgCur(`<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32"><path d="M16 2l5 6h-3.2v6.2H24V11l6 5-6 5v-3.2h-6.2V24H21l-5 6-5-6h3.2v-6.2H8V21l-6-5 6-5v3.2h6.2V8H11z" fill="#111827" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/></svg>`, 16, 16, 'move'),
+  point: svgCur(`<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32"><path d="M5 3l18 11.5-7.8 1.6 4.6 9.2-3.6 1.8-4.6-9.2L6 23.5z" fill="#111827" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/></svg>`, 5, 3, 'default'),
+  grab: svgCur(`<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32"><path d="M10.5 15V7.2a1.9 1.9 0 0 1 3.8 0V14V5.6a1.9 1.9 0 0 1 3.8 0V14V6.6a1.9 1.9 0 0 1 3.8 0V14.5V9.6a1.9 1.9 0 0 1 3.8 0V19c0 5.2-3.6 9-8.6 9h-1.2c-3 0-5-1.4-6.7-3.8L4.6 18.6a1.9 1.9 0 0 1 3-2.4l2.9 3.2z" fill="#111827" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/></svg>`, 15, 15, 'grab'),
+  erase: svgCur(`<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32"><circle cx="16" cy="16" r="10" fill="rgba(220,38,38,.12)" stroke="#fff" stroke-width="5"/><circle cx="16" cy="16" r="10" fill="none" stroke="#111827" stroke-width="2.6"/></svg>`, 16, 16, 'cell')
+};
+
+function makeEl(type, x1, y1, x2, y2, props = {}) {
+  const e = {id: nextId++, type, x1, y1, x2, y2, I: 0, V: 0, phase: 0};
+  if (type === 'battery') { e.emf = 12; e.rint = 0; }
+  if (type === 'resistor' || type === 'bulb') e.R = 10;
+  if (type === 'switch') e.closed = false;
+  if (type === 'fuse') { e.rating = 2; e.blown = false; }
+  return Object.assign(e, props);
+}
+
+// ---------- edges (step 1 drawing) ----------
+const pk = (x, y) => x + ',' + y;
+const pp = k => k.split(',').map(Number);
+function ek(a, b) {           // a, b: "x,y" keys → normalized edge key
+  const [ax, ay] = pp(a), [bx, by] = pp(b);
+  return (ax < bx || (ax === bx && ay < by)) ? a + '|' + b : b + '|' + a;
+}
+function stepToward(p, q) {
+  const dx = q.x - p.x, dy = q.y - p.y;
+  return Math.abs(dx) >= Math.abs(dy) ? {x: p.x + Math.sign(dx), y: p.y} : {x: p.x, y: p.y + Math.sign(dy)};
+}
+function addPathEdges(set, x1, y1, x2, y2) {   // staircase of unit edges from one point to another
+  let p = {x: x1, y: y1};
+  const q = {x: x2, y: y2};
+  while (p.x !== q.x || p.y !== q.y) { const n = stepToward(p, q); set.add(ek(pk(p.x, p.y), pk(n.x, n.y))); p = n; }
+}
+function edgesToWires(edgeSet, breakPts) {
+  const adj = new Map();
+  const add = (a, b) => { if (!adj.has(a)) adj.set(a, []); adj.get(a).push(b); };
+  for (const k of edgeSet) { const [a, b] = k.split('|'); add(a, b); add(b, a); }
+  const isBreak = n => {
+    const nb = adj.get(n) || [];
+    if (nb.length !== 2 || breakPts.has(n)) return true;
+    const [x, y] = pp(n), [ax, ay] = pp(nb[0]), [bx, by] = pp(nb[1]);
+    return !(x - ax === bx - x && y - ay === by - y);
+  };
+  const visited = new Set(), out = [];
+  const ext = (from, to) => {
+    while (!isBreak(to)) {
+      const nb = adj.get(to), nxt = nb[0] === from ? nb[1] : nb[0], kk = ek(to, nxt);
+      if (visited.has(kk)) break;
+      visited.add(kk); from = to; to = nxt;
+    }
+    return to;
+  };
+  for (const k of edgeSet) {
+    if (visited.has(k)) continue;
+    visited.add(k);
+    const [a, b] = k.split('|');
+    const t = ext(a, b), s = ext(b, a);
+    const [x1, y1] = pp(s), [x2, y2] = pp(t);
+    out.push(makeEl('wire', x1, y1, x2, y2));
+  }
+  return out;
+}
+function partBreakPts(exclude) {
+  const s = new Set();
+  for (const e of els) if (e.type !== 'wire' && e !== exclude) { s.add(pk(e.x1, e.y1)); s.add(pk(e.x2, e.y2)); }
+  return s;
+}
+// re-merge all wires into the longest straight runs (keeps splitting at parts and junctions)
+function mergeWires(exclude) {
+  const set = new Set();
+  for (const e of els) if (e.type === 'wire') addPathEdges(set, e.x1, e.y1, e.x2, e.y2);
+  const parts = els.filter(e => e.type !== 'wire');
+  const wires = edgesToWires(set, partBreakPts(exclude));
+  if (sel && sel.type === 'wire') sel = null;
+  els = wires.concat(parts);
+}
+
+// ---------- circuit solver (nodal analysis) ----------
+// zero-resistance parts: their two ends are the same node electrically
+const isLink = e => e.type === 'wire' || e.type === 'ammeter' || (e.type === 'switch' && e.closed) || (e.type === 'fuse' && !e.blown);
+function cond(e) {           // conductance of the parts that are not ideal links
+  if (e.type === 'resistor' || e.type === 'bulb') return 1 / Math.max(e.R, 1e-3);
+  if (e.type === 'battery') return 1 / Math.max(e.rint, R_BATT_MIN);
+  return 0;                  // open switch, blown fuse, ideal voltmeter
+}
+function gauss(A, b, n) {
+  for (let c = 0; c < n; c++) {
+    let p = c, best = Math.abs(A[c][c]);
+    for (let r = c + 1; r < n; r++) { const v = Math.abs(A[r][c]); if (v > best) { best = v; p = r; } }
+    if (best < 1e-300) continue;
+    if (p !== c) { [A[p], A[c]] = [A[c], A[p]]; [b[p], b[c]] = [b[c], b[p]]; }
+    const piv = A[c][c];
+    for (let r = c + 1; r < n; r++) {
+      const f = A[r][c] / piv; if (f === 0) continue;
+      const Ar = A[r], Ac = A[c];
+      for (let k = c; k < n; k++) Ar[k] -= f * Ac[k];
+      b[r] -= f * b[c];
+    }
+  }
+  const x = new Float64Array(n);
+  for (let r = n - 1; r >= 0; r--) {
+    let s = b[r];
+    for (let k = r + 1; k < n; k++) s -= A[r][k] * x[k];
+    x[r] = Math.abs(A[r][r]) < 1e-300 ? 0 : s / A[r][r];
+  }
+  return x;
+}
+function solveOnce() {
+  const idx = new Map();
+  const nid = (x, y) => { const k = pk(x, y); if (!idx.has(k)) idx.set(k, idx.size); return idx.get(k); };
+  for (const e of els) { e.n1 = nid(e.x1, e.y1); e.n2 = nid(e.x2, e.y2); }
+  const N = idx.size;
+  if (!N) return;
+  // 1) merge everything joined by ideal (0 Ω) links into super-nodes
+  const par = Array.from({length: N}, (_, i) => i);
+  const find = x => { while (par[x] !== x) { par[x] = par[par[x]]; x = par[x]; } return x; };
+  for (const e of els) if (isLink(e)) par[find(e.n1)] = find(e.n2);
+  const sid = new Map(), sn = new Int32Array(N);
+  for (let i = 0; i < N; i++) { const r = find(i); if (!sid.has(r)) sid.set(r, sid.size); sn[i] = sid.get(r); }
+  // 2) nodal analysis on the super-nodes (resistors + batteries)
+  const M = sid.size;
+  const A = Array.from({length: M}, () => new Float64Array(M)), b = new Float64Array(M);
+  for (let i = 0; i < M; i++) A[i][i] += LEAK;
+  for (const e of els) {
+    if (isLink(e)) continue;
+    const g = cond(e), p = sn[e.n1], q = sn[e.n2];
+    if (g > 0 && p !== q) { A[p][p] += g; A[q][q] += g; A[p][q] -= g; A[q][p] -= g; }
+    if (e.type === 'battery') { const Is = e.emf * g; b[q] += Is; b[p] -= Is; }   // + terminal is end 2
+  }
+  const v = gauss(A, b, M);
+  const inj = new Float64Array(N);      // current delivered into each node by non-link parts
+  for (const e of els) {
+    if (isLink(e)) continue;
+    const g = cond(e), dv = v[sn[e.n1]] - v[sn[e.n2]];
+    if (e.type === 'battery') { e.I = e.emf * g + dv * g; e.V = -dv; }   // I: − to + inside the battery
+    else { e.I = dv * g; e.V = dv; }                                   // I: end 1 → end 2
+    inj[e.n1] -= e.I; inj[e.n2] += e.I;
+  }
+  // 3) share that current among the 0 Ω links (split like real wires: inversely to length)
+  const links = els.filter(isLink);
+  if (links.length) {
+    const B = Array.from({length: N}, () => new Float64Array(N));
+    for (const e of links) {
+      const g = 1 / Math.max(lenCells(e), 1e-3), p = e.n1, q = e.n2;
+      if (p !== q) { B[p][p] += g; B[q][q] += g; B[p][q] -= g; B[q][p] -= g; }
+    }
+    const rhs = Float64Array.from(inj);
+    for (let i = 0; i < N; i++) if (find(i) === i) {   // pin one reference node per connected group
+      B[i].fill(0); B[i][i] = 1; rhs[i] = 0;
+    }
+    const phi = gauss(B, rhs, N);
+    for (const e of links) { e.I = (phi[e.n1] - phi[e.n2]) / Math.max(lenCells(e), 1e-3); e.V = 0; }
+  }
+  for (const e of els) if (Math.abs(e.I) < 1e-7) e.I = 0;
+}
+function solve() {
+  for (const e of els) { e.I = 0; e.V = 0; }
+  if (appMode === 'build') for (let iter = 0; iter < 60; iter++) {
+    solveOnce();
+    let worst = null, ratio = 1;
+    for (const e of els) if (e.type === 'fuse' && !e.blown) {
+      const r = Math.abs(e.I) / e.rating;
+      if (r > ratio * (1 + 1e-9)) { ratio = r; worst = e; }
+    }
+    if (!worst || holdFuses) break;
+    worst.blown = true; worst.I = 0;
+    pops.push({x: (worst.x1 + worst.x2) / 2, y: (worst.y1 + worst.y2) / 2, t: performance.now()});
+  }
+  shortCircuit = false;
+  for (const e of els) {
+    if (e.type === 'battery' && Math.abs(e.I) > 1e-6 && Math.abs(e.V / e.I) < 0.01) shortCircuit = true;
+    if (Math.abs(e.I) > 500) shortCircuit = true;
+  }
+  $('banner').style.display = shortCircuit ? 'block' : 'none';
+  for (const e of els) if (e.autoSign) {         // a voltmeter just clipped onto a wire: put + on the higher-potential side
+    delete e.autoSign;
+    if (meterVal(e) < -1e-6) { [e.x1, e.y1, e.x2, e.y2] = [e.x2, e.y2, e.x1, e.y1]; e.V = -e.V; }
+  }
+  buildChains();
+  updateReadings();
+}
+
+// ---------- geometry & formatting ----------
+const P = (e, end) => ({x: e['x' + end] * cell, y: e['y' + end] * cell});
+const lenCells = e => Math.hypot(e.x2 - e.x1, e.y2 - e.y1);
+function segDist(p, a, b) {
+  const dx = b.x - a.x, dy = b.y - a.y, L2 = dx * dx + dy * dy;
+  let t = L2 ? ((p.x - a.x) * dx + (p.y - a.y) * dy) / L2 : 0;
+  t = Math.max(0, Math.min(1, t));
+  return Math.hypot(p.x - (a.x + t * dx), p.y - (a.y + t * dy));
+}
+function sig(x) { const a = Math.abs(x); return a >= 100 ? x.toFixed(0) : a >= 10 ? x.toFixed(1) : x.toFixed(2); }
+const num = x => String(Number(x.toPrecision(4)));
+function fmtA(I) { const a = Math.abs(I); if (a < 1e-6) return '0 A'; if (a > 1000) return '> 1000 A'; return sig(a) + ' A'; }
+function fmtV(V) { const a = Math.abs(V); return a < 1e-4 ? '0 V' : sig(a) + ' V'; }
+const meterVal = e => e.type === 'ammeter' ? -e.I : -e.V;     // meters: + terminal is end 2
+function meterText(e) {
+  if (e.type === 'voltmeter' && els.includes(e)) {      // a lead that touches nothing has nothing to measure
+    const on = end => els.some(o => o !== e && o.type !== 'voltmeter' && (isEndOf(o, e['x' + end], e['y' + end]) || onWire(o, e['x' + end], e['y' + end])));
+    if (!on(1) || !on(2)) return '— V';
+  }
+  let v = meterVal(e);
+  if (e.type === 'ammeter') { v = Math.abs(v); if (v < 1e-6) v = 0; if (v > 1000) return '> 1000 A'; }
+  else if (Math.abs(v) < 1e-4) v = 0;
+  return sig(v).replace('-', '−') + (e.type === 'ammeter' ? ' A' : ' V');
+}
+
+// ---------- drawing ----------
+function line(c, x1, y1, x2, y2) { c.beginPath(); c.moveTo(x1, y1); c.lineTo(x2, y2); c.stroke(); }
+function uprightText(c, txt, x, y, ang, font, color) {
+  c.save(); c.translate(x, y); c.rotate(-ang);
+  c.font = font; c.fillStyle = color; c.textAlign = 'center'; c.textBaseline = 'middle';
+  c.fillText(txt, 0, 0); c.restore();
+}
+const isHot = e => Math.abs(e.I) > 100;
+const BULB_FULL_W = 20;                         // power at which glass/halo colour is fully saturated
+const BULB_EXPO_W = 60;                         // above this, all bulbs scale down together (ratios kept)
+const bulbLevel = e => Math.min(1, (e.I * e.I * e.R) / BULB_FULL_W);
+const BULB_K = 0.8;                             // overall bulb size
+const BULB_UP = 0.77 * BULB_K, BULB_R = 0.53 * BULB_K;            // glass centre height above the socket, glass radius (× cell)
+// unit vector pointing from the wire to where the bulb stands (up, or left on vertical wires)
+function bulbDir(a, b) {
+  const L = Math.hypot(b.x - a.x, b.y - a.y) || 1;
+  let nx = (b.y - a.y) / L, ny = -(b.x - a.x) / L;
+  if (ny > 0.01 || (Math.abs(ny) <= 0.01 && nx > 0)) { nx = -nx; ny = -ny; }
+  return {nx, ny};
+}
+function bulbCenter(e) {
+  const a = P(e, 1), b = P(e, 2), {nx, ny} = bulbDir(a, b);
+  return {x: (a.x + b.x) / 2 + nx * BULB_UP * cell, y: (a.y + b.y) / 2 + ny * BULB_UP * cell};
+}
+
+// tube segments (wires and part leads), in pixels
+const RES_LW = 0.095;                           // resistor line weight (× cell)
+function tubeSegs(e, a, b, s) {
+  if (e.type === 'voltmeter') return [];
+  if (e.type === 'wire' || e.type === 'fuse' || e.type === 'ammeter' || e.type === 'bulb') return [[a.x, a.y, b.x, b.y]];   // the pipe runs straight behind a fuse, ammeter or bulb base
+  const dx = b.x - a.x, dy = b.y - a.y, L = Math.hypot(dx, dy);
+  if (L < 1) return [];
+  const w = Math.min(SYMW[e.type] * s, L * 0.92), ux = dx / L, uy = dy / L, m = L / 2;
+  if (e.type === 'battery') {     // leads run straight into the plates: square ends, sides parallel to the terminal
+    const g = s * 0.12, A = [a.x, a.y, a.x + ux * (m - g), a.y + uy * (m - g)], B = [a.x + ux * (m + g), a.y + uy * (m + g), b.x, b.y];
+    A.plateEnd = 1; B.plateEnd = 0;   // which end meets the battery plate (0 = start, 1 = end); 'flat' would clash with Array.prototype.flat
+    return [A, B];
+  }
+  if (e.type === 'resistor' || e.type === 'switch') {    // pipe ends square at the centre of the resistor's end collars / the switch's terminals
+    const k = e.type === 'switch' ? w / 2 : w / 2 - s * RES_LW / 2, A = [a.x, a.y, a.x + ux * (m - k), a.y + uy * (m - k)], B = [a.x + ux * (m + k), a.y + uy * (m + k), b.x, b.y];
+    A.plateEnd = 1; B.plateEnd = 0;
+    return [A, B];
+  }
+  const cap = s * TUBE_OUT / 2;
+  const h1 = Math.max(0, m - w / 2 - cap), h2 = Math.min(L, m + w / 2 + cap);
+  return [[a.x, a.y, a.x + ux * h1, a.y + uy * h1], [a.x + ux * h2, a.y + uy * h2, b.x, b.y]];
+}
+// glass-pipe wires: hairline edge, layered blue shading, white glint (light from the upper left)
+const PIPE = [[0.34, '#56708d', '#991b1b'], [0.318, '#a9c6e6', '#f6a9a9'], [0.257, '#cde0f4', '#fbcaca'], [0.179, '#eef6ff', '#fff1f1']];
+function drawTubes(c, list, s) {
+  if (!list.length) return;
+  const seg = (t, w) => {
+    const [x1, y1, x2, y2] = t.seg;
+    if (t.seg.plateEnd === undefined) { c.lineCap = 'round'; line(c, x1, y1, x2, y2); return; }
+    c.lineCap = 'butt'; line(c, x1, y1, x2, y2);                                   // square at the plate
+    const [jx, jy] = t.seg.plateEnd === 1 ? [x1, y1] : [x2, y2];                         // rounded at the wire joint
+    c.beginPath(); c.arc(jx, jy, w / 2, 0, Math.PI * 2); c.fillStyle = c.strokeStyle; c.fill();
+  };
+  c.save(); c.lineJoin = 'round';
+  PIPE.forEach(([w, col, hotCol], i) => {
+    c.lineWidth = s * w;
+    for (const t of list) {
+      c.strokeStyle = t.hot ? hotCol : col;
+      if (i === 0) { c.shadowColor = t.hot ? 'rgba(248,113,113,.9)' : 'transparent'; c.shadowBlur = t.hot ? s * 0.4 : 0; }
+      seg(t, s * w);
+    }
+    c.shadowBlur = 0;
+  });
+  c.lineWidth = s * 0.054; c.strokeStyle = 'rgba(255,255,255,.95)'; c.lineCap = 'round';
+  const gx = -0.031 * s, gy = -0.049 * s;
+  for (const t of list) {
+    let [x1, y1, x2, y2] = t.seg;
+    if (t.seg.plateEnd !== undefined) {           // keep the glint inside the square end
+      const L = Math.hypot(x2 - x1, y2 - y1) || 1, k = 0.07 * s / L;
+      if (t.seg.plateEnd === 1) { x2 -= (x2 - x1) * k; y2 -= (y2 - y1) * k; } else { x1 += (x2 - x1) * k; y1 += (y2 - y1) * k; }
+    }
+    line(c, x1 + gx, y1 + gy, x2 + gx, y2 + gy);
+  }
+  c.restore();
+}
+// a voltmeter lying along the circuit's own wires is drawn bowed out to the side (signed px, local +y)
+function vmOffset(e) {
+  if (e.type !== 'voltmeter' || !els.includes(e)) return 0;
+  const dx = e.x2 - e.x1, dy = e.y2 - e.y1;
+  if ((dx && dy) || (!dx && !dy)) return 0;
+  const horiz = dy === 0, lo = horiz ? Math.min(e.x1, e.x2) : Math.min(e.y1, e.y2), hi = horiz ? Math.max(e.x1, e.x2) : Math.max(e.y1, e.y2);
+  const overlaps = els.some(o => o !== e && o.type !== 'voltmeter' && (horiz
+    ? o.y1 === e.y1 && o.y2 === e.y1 && Math.max(Math.min(o.x1, o.x2), lo) < Math.min(Math.max(o.x1, o.x2), hi)
+    : o.x1 === e.x1 && o.x2 === e.x1 && Math.max(Math.min(o.y1, o.y2), lo) < Math.min(Math.max(o.y1, o.y2), hi)));
+  if (!overlaps) return 0;
+  let cx = 0, cy = 0, n = 0;
+  for (const o of els) if (o !== e) { cx += o.x1 + o.x2; cy += o.y1 + o.y2; n += 2; }
+  const L = Math.hypot(dx, dy), nx = -dy / L, ny = dx / L, mx = (e.x1 + e.x2) / 2, my = (e.y1 + e.y2) / 2;
+  const side = n && ((cx / n - mx) * nx + (cy / n - my) * ny) < 0 ? 1 : -1;   // away from the circuit
+  return side * 1.4 * cell;
+}
+function drawSymbol(c, e, a, b, s) {
+  const dx = b.x - a.x, dy = b.y - a.y, L = Math.hypot(dx, dy);
+  if (L < 1 || e.type === 'wire') return;
+  const ang = Math.atan2(dy, dx), m = L / 2, w = Math.min((SYMW[e.type] || 0) * s, L * 0.92);
+  c.save(); c.translate(a.x, a.y); c.rotate(ang);
+  c.lineCap = 'round'; c.lineJoin = 'round';
+  const signF = `700 ${Math.round(s * 0.34)}px ${FONT}`;
+  switch (e.type) {
+    case 'bulb': {               // household bulb standing on a screw socket
+      const k = els.includes(e) ? bulbLevel(e) : 0;
+      const dn = bulbDir(a, b), sgn = (dn.nx * -Math.sin(ang) + dn.ny * Math.cos(ang)) > 0 ? 1 : -1;  // local y toward the bulb
+      c.save(); c.translate(m, 0); c.scale(1, -sgn);      // in here, up (−y) points toward the bulb
+      const u = s / 47 * BULB_K;                                   // drawn on a 47-unit cell
+      const gl = k > 0.01 ? `rgb(255,${Math.round(255 - 30 * k)},${Math.round(255 - 170 * k)})` : '#fff';
+      c.lineJoin = 'round';
+      c.beginPath();
+      c.moveTo(-12 * u, -12 * u);
+      c.bezierCurveTo(-12 * u, -22 * u, -25 * u, -28 * u, -25 * u, -36 * u);
+      c.arc(0, -36 * u, 25 * u, Math.PI, 0);
+      c.bezierCurveTo(25 * u, -28 * u, 12 * u, -22 * u, 12 * u, -12 * u);
+      c.closePath(); c.fillStyle = gl; c.fill(); c.lineWidth = 3.5 * u; c.strokeStyle = COL.tube; c.stroke();
+      c.beginPath(); c.moveTo(-6 * u, -12 * u); c.lineTo(-6 * u, -32 * u); c.lineTo(-1 * u, -44 * u); c.lineTo(3 * u, -34 * u);
+      c.lineTo(7 * u, -46 * u); c.lineTo(7 * u, -12 * u);
+      c.strokeStyle = k > 0.01 ? (k > 0.6 ? '#fff7d6' : '#d97706') : '#475569'; c.lineWidth = (2.5 + 2 * k) * u; c.lineCap = 'round'; c.stroke();
+      if (e.fil && e.fil.length && showFlow) {     // charge running through the filament: glowing dots (warm for current, blue for electrons)
+        const r = s * 0.035, blue = mode === 'electron';
+        for (const q of e.fil) {
+          const g = c.createRadialGradient(q.x, q.y, 0, q.x, q.y, r * 2.4);
+          if (blue) { g.addColorStop(0, 'rgba(235,245,255,1)'); g.addColorStop(0.4, 'rgba(111,178,255,.95)'); g.addColorStop(1, 'rgba(31,122,224,0)'); }
+          else { g.addColorStop(0, 'rgba(255,214,90,1)'); g.addColorStop(0.45, 'rgba(251,170,30,.85)'); g.addColorStop(1, 'rgba(245,140,20,0)'); }
+          c.fillStyle = g; c.beginPath(); c.arc(q.x, q.y, r * 2.4, 0, Math.PI * 2); c.fill();
+          if (!blue) { c.fillStyle = '#ffd23f'; c.strokeStyle = '#c2410c'; c.lineWidth = r * 0.32; c.beginPath(); c.arc(q.x, q.y, r * 1.0, 0, Math.PI * 2); c.fill(); c.stroke(); }   // bright core with a dark rim: shows on a dim amber filament and on white-hot glass
+          c.fillStyle = '#fff'; c.beginPath(); c.arc(q.x, q.y, r * (blue ? 0.8 : 0.5), 0, Math.PI * 2); c.fill();
+        }
+      }
+      e.fil = null;
+      c.fillStyle = '#94a3b8'; c.strokeStyle = COL.tube; c.lineWidth = 3 * u;
+      c.beginPath(); c.roundRect(-14 * u, -12 * u, 28 * u, 23.5 * u, 3 * u); c.fill(); c.stroke();   // tall enough to hide the pipe running behind it
+      c.lineWidth = 2 * u; line(c, -13 * u, -4.2 * u, 13 * u, -4.2 * u); line(c, -13 * u, 3.7 * u, 13 * u, 3.7 * u);
+      c.restore();
+      break;
+    }
+    case 'resistor': {           // rounded zigzag between two pipe-height collars, all one line weight
+      const lw = s * RES_LW, a0 = m - w / 2 + lw / 2, b0 = m + w / 2 - lw / 2, n = 6, d = (b0 - a0) / n, amp = s * 0.19, ch = s * 0.34;
+      c.lineWidth = lw; c.strokeStyle = COL.res; c.lineCap = 'butt'; c.lineJoin = 'round';
+      c.beginPath(); c.moveTo(a0, 0);
+      for (let i = 0; i < n; i++) c.lineTo(a0 + d * (i + 0.5), i % 2 ? amp : -amp);
+      c.lineTo(b0, 0); c.stroke();
+      c.fillStyle = COL.res; c.fillRect(a0 - lw / 2, -ch / 2, lw, ch); c.fillRect(b0 - lw / 2, -ch / 2, lw, ch);
+      break;
+    }
+    case 'battery': {            // end 1 = negative, end 2 = positive
+      const g = s * 0.12;
+      c.lineCap = 'butt'; c.strokeStyle = COL.ink;
+      c.lineWidth = s * 0.17; line(c, m - g, -s * 0.26, m - g, s * 0.26);  // short thick plate (−)
+      c.lineWidth = s * 0.07; line(c, m + g, -s * 0.52, m + g, s * 0.52);  // long thin plate (+)
+      uprightText(c, '+', m + g + s * 0.3, -s * 0.42, ang, signF, COL.hot);
+      uprightText(c, '−', m - g - s * 0.3, -s * 0.42, ang, signF, COL.ink);
+      break;
+    }
+    case 'switch': {
+      // color-coded lever: red = open (OFF), green = closed (ON)
+      const x0 = m - w / 2, x1 = m + w / 2, t = e.closed ? 0 : -0.55;
+      c.strokeStyle = e.closed ? '#16a34a' : '#dc2626'; c.lineWidth = s * 0.24;
+      line(c, x0, 0, x0 + w * Math.cos(t), w * Math.sin(t));
+      c.lineWidth = s * 0.07; c.fillStyle = '#fff'; c.strokeStyle = COL.tube;
+      for (const x of [x0, x1]) { c.beginPath(); c.arc(x, 0, s * 0.15, 0, Math.PI * 2); c.fill(); c.stroke(); }
+      break;
+    }
+    case 'fuse': {
+      // opaque pill sitting over the pipe, which runs on behind it
+      const x0 = m - w / 2, h = s * 0.44, ins = s * 0.093;
+      c.lineWidth = s * 0.039;
+      c.fillStyle = e.blown ? '#fee2e2' : '#f8fafc'; c.strokeStyle = e.blown ? COL.hot : '#475569';
+      c.beginPath(); c.roundRect(x0, -h / 2, w, h, h * 0.35); c.fill(); c.stroke();
+      c.strokeStyle = '#64748b'; c.lineWidth = s * 0.034;
+      const fw = w - 2 * ins;
+      const curve = (from, to) => {
+        c.beginPath();
+        for (let i = 0; i <= 28; i++) {
+          const t = from + (to - from) * i / 28, x = x0 + ins + fw * t, y = Math.sin(t * Math.PI * 2) * h * 0.2;
+          i ? c.lineTo(x, y) : c.moveTo(x, y);
+        }
+        c.stroke();
+      };
+      if (!e.blown) curve(0, 1);
+      else { curve(0, 0.4); curve(0.6, 1); c.fillStyle = 'rgba(60,20,20,.55)'; c.beginPath(); c.arc(m, 0, h * 0.2, 0, Math.PI * 2); c.fill(); }
+      break;
+    }
+    case 'ammeter': case 'voltmeter': {
+      const isV = e.type === 'voltmeter', r = s * 0.38, col = isV ? COL.vm : COL.am;
+      const o = isV ? vmOffset(e) : 0;
+      if (isV) {                 // probe leads: thin dashed (− black, + red)
+        c.lineWidth = s * 0.06; c.setLineDash([s * 0.14, s * 0.09]);
+        c.strokeStyle = '#111827'; c.beginPath(); c.moveTo(0, 0); c.lineTo(0, o); c.lineTo(m - r, o); c.stroke();
+        c.strokeStyle = COL.hot;  c.beginPath(); c.moveTo(m + r, o); c.lineTo(L, o); c.lineTo(L, 0); c.stroke();
+        c.setLineDash([]);
+        c.fillStyle = '#111827'; c.beginPath(); c.arc(0, 0, s * 0.08, 0, Math.PI * 2); c.fill();
+        c.fillStyle = COL.hot;   c.beginPath(); c.arc(L, 0, s * 0.08, 0, Math.PI * 2); c.fill();
+      }
+      c.lineWidth = s * 0.08; c.fillStyle = '#fff'; c.strokeStyle = col;
+      c.beginPath(); c.arc(m, o, r, 0, Math.PI * 2); c.fill(); c.stroke();
+      uprightText(c, isV ? 'V' : 'A', m, o, ang, `700 ${Math.round(s * 0.42)}px ${FONT}`, col);
+      const f = `700 ${Math.round(s * 0.3)}px ${FONT}`, sy = o ? o + Math.sign(o) * s * 0.34 : -s * 0.34;
+      if (isV) {                 // ammeters show only the size of the current, so no +/− marks
+        uprightText(c, '+', m + r + s * 0.16, sy, ang, f, COL.hot);
+        uprightText(c, '−', m - r - s * 0.16, sy, ang, f, COL.ink);
+      }
+      break;
+    }
+  }
+  c.restore();
+}
+function drawFull(c, e, a, b, s) {          // one part on its own (palette, ghosts)
+  drawTubes(c, tubeSegs(e, a, b, s).map(seg => ({seg, hot: false})), s);
+  drawSymbol(c, e, a, b, s);
+}
+
+function labelSides(a, b) {
+  const L = Math.hypot(b.x - a.x, b.y - a.y) || 1;
+  let nx = -(b.y - a.y) / L, ny = (b.x - a.x) / L;
+  if (ny > 0.01 || (Math.abs(ny) <= 0.01 && nx > 0)) { nx = -nx; ny = -ny; }
+  return {nx, ny};
+}
+let measuring = null;               // when an array, label drawing records boxes (px) instead of painting
+// a text label as a layout item: its box (px) and how to paint it
+function textItem(c, txt, x, y, nx, ny, size, color, bold) {
+  const font = `${bold ? 700 : 600} ${Math.round(size)}px ${FONT}`;
+  c.font = font;
+  const align = nx < -0.5 ? 'right' : nx > 0.5 ? 'left' : 'center', base = ny < -0.5 ? 'bottom' : ny > 0.5 ? 'top' : 'middle';
+  const w = c.measureText(txt).width;
+  const x0 = align === 'left' ? x : align === 'right' ? x - w : x - w / 2;
+  const y0 = base === 'top' ? y : base === 'bottom' ? y - size : y - size / 2;
+  return {box: [x0, y0, x0 + w, y0 + size], paint: c => {
+    c.font = font; c.textAlign = align; c.textBaseline = base;
+    c.lineWidth = size * 0.28; c.strokeStyle = 'rgba(255,255,255,.95)'; c.lineJoin = 'round';
+    c.strokeText(txt, x, y); c.fillStyle = color; c.fillText(txt, x, y);
+  }};
+}
+function nameLabel(e) {
+  switch (e.type) {
+    case 'battery': return num(e.emf) + ' V' + (e.rint > 0 ? `  (r = ${num(e.rint)} Ω)` : '');
+    case 'resistor': case 'bulb': return num(e.R) + ' Ω';
+    case 'fuse': return e.blown ? 'BLOWN' : num(e.rating) + ' A fuse';
+  }
+  return '';
+}
+function readingLabel(e) {
+  switch (e.type) {
+    case 'resistor': return [fmtA(e.I), fmtV(e.V)];      // stacked, one value per line
+    case 'bulb': return fmtA(e.I) + ',  ' + sig(e.I * e.I * e.R) + ' W';
+    case 'battery': case 'fuse': return fmtA(e.I);
+    case 'switch': return e.closed ? fmtA(e.I) : 'ΔV = ' + fmtV(e.V);
+    case 'wire': return e === sel ? fmtA(e.I) : '';
+  }
+  return '';
+}
+// Labels of one element, as layout items: {el, box, paint, nrm (unit, from the wire toward the label),
+// tan (unit, along the element), mid (px), pri (placement order; lower goes first)}
+function labelItems(c, e) {
+  const a = P(e, 1), b = P(e, 2), mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2, s = cell;
+  const {nx, ny} = labelSides(a, b);
+  const Lp = Math.hypot(b.x - a.x, b.y - a.y) || 1, tan = {x: (b.x - a.x) / Lp, y: (b.y - a.y) / Lp};
+  const out = [], mid = {x: mx, y: my};
+  const add = (it, nrm, pri) => { if (it) out.push(Object.assign(it, {el: e, nrm, tan, mid, pri})); };
+  const group = items => {      // several lines that move together
+    const box = [Infinity, Infinity, -Infinity, -Infinity];
+    for (const it of items) { box[0] = Math.min(box[0], it.box[0]); box[1] = Math.min(box[1], it.box[1]); box[2] = Math.max(box[2], it.box[2]); box[3] = Math.max(box[3], it.box[3]); }
+    return items.length ? {box, paint: c => items.forEach(it => it.paint(c))} : null;
+  };
+  if (e.type === 'ammeter' || e.type === 'voltmeter') {      // digital display, always visible
+    const txt = meterText(e), font = `700 ${Math.round(s * 0.36)}px ${FONT}`;
+    c.font = font;
+    const w = c.measureText(txt).width + s * 0.32, h = s * 0.54, d = s * 0.58;
+    let dxn = -nx, dyn = -ny, cxp = mx, cyp = my;
+    const o = vmOffset(e);
+    if (o) {   // bowed voltmeter: put the display beyond the meter, away from the circuit
+      const ux = tan.x, uy = tan.y;
+      cxp = mx - uy * o; cyp = my + ux * o; dxn = -uy * Math.sign(o); dyn = ux * Math.sign(o);
+    }
+    const bx = cxp + dxn * d, by = cyp + dyn * d;
+    let x = bx - w / 2, y = by - h / 2;
+    if (dxn > 0.5) x = bx; if (dxn < -0.5) x = bx - w;
+    if (dyn > 0.5) y = by; if (dyn < -0.5) y = by - h;
+    const col = e.type === 'voltmeter' ? '#c4b5fd' : '#5eead4';
+    const ol = e.type === 'ammeter' ? s * 0.035 / 2 : 0;    // the ammeter box's outline sits half outside it
+    add({box: [x - ol, y - ol, x + w + ol, y + h + ol], paint: c => {
+      if (e.type === 'ammeter') {      // white, softly rounded box with a teal outline and teal digits
+        c.fillStyle = '#fff'; c.beginPath(); c.roundRect(x, y, w, h, h * 0.3); c.fill();
+        c.lineWidth = s * 0.035; c.strokeStyle = COL.am; c.stroke();
+        c.font = font; c.fillStyle = COL.am; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(txt, x + w / 2, y + h / 2 + 1);
+        return;
+      }
+      c.fillStyle = '#111827'; c.beginPath(); c.roundRect(x, y, w, h, h * 0.25); c.fill();
+      c.font = font; c.fillStyle = col; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(txt, x + w / 2, y + h / 2 + 1);
+    }}, {x: dxn, y: dyn}, 0);
+    if (o) { out[out.length - 1].mid = {x: cxp, y: cyp}; }
+    return out;
+  }
+  if (e.type === 'switch') {        // ON / OFF pill
+    const on = e.closed, off = s * 0.62, txt = on ? 'ON' : 'OFF', fs = s * 0.3, font = `700 ${Math.round(fs)}px ${FONT}`;
+    c.font = font;
+    const w = c.measureText(txt).width + s * 0.42, h = s * 0.46;
+    const px = mx + nx * off, py = my + ny * off;
+    let x = px - w / 2, y = py - h / 2;
+    if (nx < -0.5) x = px - w; if (nx > 0.5) x = px;
+    if (ny < -0.5) y = py - h; if (ny > 0.5) y = py;
+    add({box: [x, y, x + w, y + h], paint: c => {
+      c.fillStyle = on ? '#dcfce7' : '#fee2e2'; c.beginPath(); c.roundRect(x, y, w, h, h / 2); c.fill();
+      c.font = font; c.fillStyle = on ? '#166534' : '#991b1b'; c.textAlign = 'center'; c.textBaseline = 'middle';
+      c.fillText(txt, x + w / 2, y + h / 2 + 1);
+    }}, {x: nx, y: ny}, 1);
+  }
+  const nm = nameLabel(e);
+  if (e.type === 'bulb') {          // the bulb stands on the up/left side, so its labels go on the other side
+    const lines = [nm];
+    if (showVals || e === sel) lines.push(fmtA(e.I), sig(e.I * e.I * e.R) + ' W');   // one value per line
+    const sp = s * 0.36;
+    add(group(lines.map((t, i) => {
+      const font = i ? s * 0.32 : s * 0.36, col = i ? '#475569' : COL.ink;
+      if (Math.abs(ny) > 0.5) {       // horizontal wire: stacked below
+        const off = s * 0.46 + i * sp;
+        return textItem(c, t, mx - nx * off, my - ny * off, -nx, -ny, font, col, !i);
+      }                               // vertical wire: stacked beside the socket, centred on it
+      return textItem(c, t, mx - nx * s * 0.46, my + (i - (lines.length - 1) / 2) * sp, -nx, 0, font, col, !i);
+    })), {x: -nx, y: -ny}, 2);
+    return out;
+  }
+  if (nm) {
+    const off = e.type === 'battery' ? s * 0.72 : s * 0.5;
+    add(textItem(c, nm, mx + nx * off, my + ny * off, nx, ny, s * 0.36, e.type === 'fuse' && e.blown ? COL.hot : COL.ink, true), {x: nx, y: ny}, 2);
+  }
+  if (showVals || e === sel) {
+    const rd = readingLabel(e), lines = Array.isArray(rd) ? rd : rd ? [rd] : [];
+    if (lines.length) {
+      const off = e.type === 'battery' ? s * 0.66 : s * 0.46, sp = s * 0.36;
+      add(group(lines.map((t, i) => Math.abs(ny) > 0.5 || lines.length === 1
+        ? (k => textItem(c, t, mx - nx * (off + k * sp), my - ny * (off + k * sp), -nx, -ny, s * 0.32, '#475569', false))(ny > 0.5 ? lines.length - 1 - i : i)   // stacked away from the wire, first line on top
+        : textItem(c, t, mx - nx * off, my + (i - (lines.length - 1) / 2) * sp, -nx, 0, s * 0.32, '#475569', false))),   // beside a vertical part, centred on it
+        {x: -nx, y: -ny}, 3);
+    }
+  }
+  return out;
+}
+// Things labels should not cover (px boxes, each tagged with its element): tubes, part symbols, meter dials, bulb glass
+function labelObstacles() {
+  const s = cell, obs = [], T = s * 0.19;
+  const rect = (e, x0, y0, x1, y1) => obs.push({el: e, box: [Math.min(x0, x1), Math.min(y0, y1), Math.max(x0, x1), Math.max(y0, y1)]});
+  for (const e of els) {
+    const a = P(e, 1), b = P(e, 2), mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
+    const L = Math.hypot(b.x - a.x, b.y - a.y) || 1, ux = (b.x - a.x) / L, uy = (b.y - a.y) / L;
+    if (e.type !== 'voltmeter') rect(e, Math.min(a.x, b.x) - T, Math.min(a.y, b.y) - T, Math.max(a.x, b.x) + T, Math.max(a.y, b.y) + T);
+    const across = {resistor: 0.3, fuse: 0.26, switch: e.closed ? 0.2 : 0.55, battery: 0.62}[e.type];
+    if (across) {
+      const half = Math.min(SYMW[e.type] * s, L * 0.92) / 2, ac = across * s;
+      rect(e, mx - ux * half - uy * ac, my - uy * half + ux * ac, mx + ux * half + uy * ac, my + uy * half - ux * ac);
+    }
+    if (e.type === 'ammeter' || e.type === 'voltmeter') {
+      const o = vmOffset(e), cx = mx - uy * o, cy = my + ux * o, r = s * 0.38;
+      rect(e, cx - r, cy - r, cx + r, cy + r);
+      if (o) {                     // bowed voltmeter: its leads too
+        const ox2 = -uy * o, oy2 = ux * o, w = s * 0.07;
+        for (const [p, q] of [[a, {x: a.x + ox2, y: a.y + oy2}], [b, {x: b.x + ox2, y: b.y + oy2}], [{x: a.x + ox2, y: a.y + oy2}, {x: b.x + ox2, y: b.y + oy2}]])
+          rect(e, Math.min(p.x, q.x) - w, Math.min(p.y, q.y) - w, Math.max(p.x, q.x) + w, Math.max(p.y, q.y) + w);
+      }
+    }
+    if (e.type === 'bulb') { const g = bulbCenter(e), r = s * (BULB_R + 0.04); rect(e, g.x - r, g.y - r, g.x + r, g.y + r); }
+  }
+  return obs;
+}
+const ovl = (p, q) => Math.max(0, Math.min(p[2], q[2]) - Math.max(p[0], q[0])) * Math.max(0, Math.min(p[3], q[3]) - Math.max(p[1], q[1]));
+// Place every label: keep its usual spot when that is clear, otherwise try nearby spots (sliding along its
+// part, the other side of the wire, a little farther out) and take the first clear one, or the least crowded.
+function layoutLabels(c) {
+  const items = [];
+  for (const e of els) items.push(...labelItems(c, e));
+  items.sort((p, q) => p.pri - q.pri);
+  const obs = labelObstacles(), placed = [], s = cell, pad = s * 0.06;
+  const grow = bx => [bx[0] - pad, bx[1] - pad, bx[2] + pad, bx[3] + pad];
+  for (const it of items) {
+    const {nrm: n, tan: t, mid: m, box} = it;
+    const proj = [[box[0], box[1]], [box[2], box[1]], [box[0], box[3]], [box[2], box[3]]].map(([x, y]) => (x - m.x) * n.x + (y - m.y) * n.y);
+    const near = Math.min(...proj), far = Math.max(...proj), flip = -(near + far);
+    const cands = [[0, 0], [flip, 0]];                      // usual spot, then the other side of the wire
+    for (const k of [0.5, 1, 1.5, 2]) for (const sl of [k, -k]) cands.push([0, sl * s], [flip, sl * s]);   // then slide along
+    for (const nOff of [s * 0.5, flip - s * 0.5, s * 1.0, flip - s * 1.0])                 // then a little farther out
+      for (const sl of [0, 0.5, -0.5, 1, -1, 1.5, -1.5]) cands.push([nOff, sl * s]);
+    let best = null, bestScore = Infinity;
+    for (let i = 0; i < cands.length; i++) {
+      const [dn, dt] = cands[i], dx = n.x * dn + t.x * dt, dy = n.y * dn + t.y * dt;
+      const bx = [box[0] + dx, box[1] + dy, box[2] + dx, box[3] + dy], g = grow(bx);
+      let score = 0;
+      for (const p of placed) score += 4 * ovl(g, p);
+      for (const o of obs) if (i > 0 || o.el !== it.el) score += ovl(bx, o.box);
+      if (score < bestScore - 1e-6) { best = [dx, dy, bx]; bestScore = score; }
+      if (score <= 1e-6) break;
+    }
+    it.dx = best[0]; it.dy = best[1]; placed.push(best[2]);
+    it.placed = best[2];
+  }
+  return items;
+}
+function drawAllLabels(c) {
+  if (measuring) { for (const it of layoutLabels(c)) measuring.push(it.placed); return; }
+  for (const it of layoutLabels(c)) { c.save(); c.translate(it.dx, it.dy); it.paint(c); c.restore(); }
+}
+// ---- charge flow: elements carrying the same current one after another share one stream ("chain"),
+// running from junction to junction. Each marker is its own particle. Markers are evenly spaced
+// everywhere (a conductor's charge density doesn't change) and move at a speed proportional to the
+// current, so the number passing a point each second follows the current. At a junction each marker
+// takes exactly one branch, the branches taking turns in proportion to their currents, so the markers
+// into a junction always equal the markers out (Kirchhoff's current law). Where streams join they
+// interleave; markers nudge apart a little to keep the spacing even.
+let chains = [], particles = [], flowScale = 1;
+const routeCredit = new Map();      // per (node, mode): how far behind its share each branch is
+function buildChains() {
+  // remember where each marker is, by element, before the chains are rebuilt
+  for (const p of particles) {
+    const ch = p.ch; let el = null;
+    for (const e of ch.els) if (p.d >= e.s0 - 1e-9 && p.d <= e.s0 + lenCells(e) + 1e-9) { el = e; break; }
+    p.el = el; p.de = el ? p.d - el.s0 : 0; p.sg = el ? el.fdir : 0;
+  }
+  // currents too small to show (e.g. the tiny leftover from a battery's ~0 internal resistance in a branch that is really at 0 A) get no markers
+  let Imax = 0; for (const e of els) if (e.type !== 'voltmeter') Imax = Math.max(Imax, Math.abs(e.I));
+  const Imin = Math.max(5e-4, Imax * 1e-3);
+  const live = els.filter(e => e.type !== 'voltmeter' && Math.abs(e.I) > Imin && lenCells(e) > 0);
+  const tail = e => e.I > 0 ? pk(e.x1, e.y1) : pk(e.x2, e.y2), head = e => e.I > 0 ? pk(e.x2, e.y2) : pk(e.x1, e.y1);
+  const ins = new Map(), outs = new Map();
+  for (const e of live) { const t = tail(e), h = head(e); (outs.get(t) || outs.set(t, []).get(t)).push(e); (ins.get(h) || ins.set(h, []).get(h)).push(e); }
+  const pass = n => (ins.get(n) || []).length === 1 && (outs.get(n) || []).length === 1;   // simple pass-through node
+  const used = new Set(), newChains = [];
+  const walk = start => {
+    const list = []; let e = start, s0 = 0;
+    while (e && !used.has(e)) {
+      used.add(e); list.push(e); e.s0 = s0; s0 += lenCells(e);
+      const h = head(e); e = pass(h) ? outs.get(h)[0] : null;
+    }
+    const ch = {els: list, len: s0, I: Math.abs(start.I), tail: tail(list[0]), head: head(list[list.length - 1]), parts: []};
+    for (const x of list) { x.chain = ch; x.fdir = x.I > 0 ? 1 : -1; }
+    newChains.push(ch);
+  };
+  for (const e of live) if (!used.has(e) && !pass(tail(e))) walk(e);      // chains starting at junctions / sources
+  for (const e of live) if (!used.has(e)) walk(e);                          // closed loops with no junction
+  for (const e of els) if (!live.includes(e)) e.chain = null;
+  chains = newChains;
+  routeCredit.clear();                 // branch bookkeeping belongs to the old chains
+  chainsOut = new Map(); chainsIn = new Map();
+  for (const ch of chains) { (chainsOut.get(ch.tail) || chainsOut.set(ch.tail, []).get(ch.tail)).push(ch); (chainsIn.get(ch.head) || chainsIn.set(ch.head, []).get(ch.head)).push(ch); }
+  // carry the markers over to the new chains; markers on parts that no longer carry current go away
+  const kept = [];
+  for (const p of particles) {
+    const e = p.el;
+    if (!e || !e.chain || !els.includes(e)) continue;
+    const de = e.fdir === p.sg ? p.de : lenCells(e) - p.de;
+    p.ch = e.chain; p.d = e.s0 + de; p.ch.parts.push(p); kept.push(p);
+  }
+  particles = kept;
+  // a chain with no markers (new current) is filled evenly; empty stretches left by an edit are filled in,
+  // and markers squeezed too close together are thinned out, so spacing stays even after any change
+  const SP = SPACING;
+  for (const ch of chains) {
+    if (!ch.parts.length) {
+      const k = Math.max(1, Math.round(ch.len / SP));
+      for (let j = 0; j < k; j++) ch.parts.push({ch, d: (j + 0.5) * ch.len / k});
+    } else {
+      ch.parts.sort((p, q) => p.d - q.d);
+      const ds = [-SP / 2, ...ch.parts.map(p => p.d), ch.len + SP / 2], add = [];
+      for (let i = 1; i < ds.length; i++) {
+        const g = ds[i] - ds[i - 1], k = Math.round(g / SP) - 1;           // markers that fit in this gap
+        for (let j = 1; j <= k; j++) { const d = ds[i - 1] + g * j / (k + 1); if (d >= 0 && d <= ch.len) add.push({ch, d}); }
+      }
+      ch.parts.push(...add);
+    }
+    ch.parts.sort((p, q) => p.d - q.d);
+    const thin = [];
+    for (const p of ch.parts) if (!thin.length || p.d - thin[thin.length - 1].d > SP * 0.3) thin.push(p);
+    ch.parts = thin;
+  }
+  particles = chains.flatMap(ch => ch.parts);
+  // speeds: proportional to current; if the biggest would be too fast, all slow down together (ratios kept)
+  let hi = 0; for (const ch of chains) hi = Math.max(hi, ch.I);
+  flowScale = hi > 0 ? Math.min(1, MAX_SPEED / (BASE_SPEED * hi * 3)) : 1;
+}
+let chainsOut = new Map(), chainsIn = new Map();
+const markerSpacing = () => SPACING;
+// pick the branch that is furthest behind its share of the current at a node
+function routeTo(node, list, key) {
+  if (list.length === 1) return list[0];
+  const id = key + '|' + node;
+  let cr = routeCredit.get(id);
+  if (!cr || cr.size !== list.length || list.some(c => !cr.has(c))) { cr = new Map(list.map(c => [c, 0])); routeCredit.set(id, cr); }
+  let tot = 0; for (const c of list) tot += c.I;
+  let best = null, bv = -Infinity;
+  for (const c of list) { const v = cr.get(c) + c.I / tot; cr.set(c, v); if (v > bv) { bv = v; best = c; } }
+  cr.set(best, cr.get(best) - 1);
+  return best;
+}
+function stepChains(dt) {
+  dt = Math.min(dt, 0.05);
+  const SP = SPACING, el = mode === 'electron', dir = el ? -1 : 1;
+  const moved = [];
+  for (const ch of chains) {
+    const v = BASE_SPEED * speedMul * ch.I * flowScale, P = ch.parts, n = P.length;
+    for (let i = 0; i < n; i++) {        // nudge toward the middle of the gap between neighbours, so spacing evens out
+      const ahead = i < n - 1 ? P[i + 1].d - P[i].d : SP, behind = i > 0 ? P[i].d - P[i - 1].d : SP;
+      const lead = el ? behind : ahead, trail = el ? ahead : behind;     // "ahead" is in the direction of travel
+      const f = 1 + 0.7 * Math.max(-0.7, Math.min(0.7, (lead - trail) / SP));
+      P[i].nd = P[i].d + dir * v * f * dt;
+    }
+    for (const p of P) p.d = p.nd;
+  }
+  for (const ch of chains) {           // markers that ran off the end move on to the next chain
+    const keep = [];
+    for (const p of ch.parts) {
+      if (p.d > ch.len || p.d < 0) moved.push(p); else keep.push(p);
+    }
+    ch.parts = keep;
+  }
+  for (const p of moved) {
+    let hops = 0;
+    while ((p.d > p.ch.len || p.d < 0) && hops++ < 8) {
+      const from = p.ch, vFrom = Math.max(1e-9, from.I);
+      if (!el) {
+        const outs = chainsOut.get(from.head);
+        if (!outs || !outs.length) { p.dead = true; break; }
+        const to = outs.length === 1 && outs[0] === from ? from : routeTo(from.head, outs, 'c');
+        p.d = (p.d - from.len) * to.I / vFrom; p.ch = to;               // same time left over, at the new speed
+      } else {
+        const ins = chainsIn.get(from.tail);
+        if (!ins || !ins.length) { p.dead = true; break; }
+        const to = ins.length === 1 && ins[0] === from ? from : routeTo(from.tail, ins, 'e');
+        p.d = to.len + p.d * to.I / vFrom; p.ch = to;
+      }
+    }
+    if (p.dead) continue;
+    p.d = Math.max(0, Math.min(p.ch.len, p.d));
+    p.ch.parts.push(p);
+  }
+  if (moved.length) {
+    particles = particles.filter(p => !p.dead);
+    for (const ch of chains) ch.parts.sort((p, q) => p.d - q.d);
+  }
+}
+// Clip that cuts a hole over the body of every part markers pass into (between its two pipe ends),
+// so a marker is hidden exactly where it is inside a part, whichever stretch of wire it is drawn from
+function carrierClip(c) {
+  const s = cell, hw = s * 0.3;
+  c.beginPath(); c.rect(-1e5, -1e5, 2e5, 2e5);
+  for (const e of els) {
+    if (e.type === 'wire' || e.type === 'fuse' || e.type === 'ammeter' || e.type === 'voltmeter') continue;
+    const segs = tubeSegs(e, P(e, 1), P(e, 2), s);
+    if (segs.length !== 2) continue;
+    const [, , px0, py0] = segs[0], [qx0, qy0] = segs[1];
+    const L = Math.hypot(qx0 - px0, qy0 - py0); if (L < 1e-6) continue;
+    const vx = (qx0 - px0) / L, vy = (qy0 - py0) / L;
+    const e0 = segs[0].plateEnd === undefined ? s * TUBE_OUT / 2 : 0, e1 = segs[1].plateEnd === undefined ? s * TUBE_OUT / 2 : 0;   // round pipe ends reach a little farther
+    if (L - e0 - e1 <= 0) continue;
+    const px = px0 + vx * e0, py = py0 + vy * e0, qx = qx0 - vx * e1, qy = qy0 - vy * e1;
+    c.moveTo(px - vy * hw, py + vx * hw); c.lineTo(qx - vy * hw, qy + vx * hw); c.lineTo(qx + vy * hw, qy - vx * hw); c.lineTo(px + vy * hw, py - vx * hw); c.closePath();
+  }
+  c.clip('evenodd');
+}
+// The path through a bulb, in the bulb's own drawing units (u): up the left lead, along the filament, down the right lead
+const FIL_PATH = [[-6, 0], [-6, -12], [-6, -32], [-1, -44], [3, -34], [7, -46], [7, -12], [7, 0]];
+const FIL_LEN = FIL_PATH.slice(1).reduce((t, q, i) => t + Math.hypot(q[0] - FIL_PATH[i][0], q[1] - FIL_PATH[i][1]), 0);
+function filamentPoint(lx, s) {          // lx: distance from the bulb's middle along the wire (px); null outside the leads or under the base
+  const u = s / 47 * BULB_K, x0 = -6 * u, x1 = 7 * u;
+  if (lx < x0 || lx > x1) return null;
+  let t = (lx - x0) / (x1 - x0) * FIL_LEN;          // same time to cross, so it runs faster along the longer path
+  for (let i = 1; i < FIL_PATH.length; i++) {
+    const [ax, ay] = FIL_PATH[i - 1], [bx, by] = FIL_PATH[i], l = Math.hypot(bx - ax, by - ay);
+    if (t <= l || i === FIL_PATH.length - 1) {
+      const r = Math.min(1, t / l), y = ay + (by - ay) * r;
+      return y < -12 ? {x: (ax + (bx - ax) * r) * u, y: y * u} : null;   // below −12 it is hidden by the base
+    }
+    t -= l;
+  }
+  return null;
+}
+function drawCarriers(c, e) {
+  const ch = e.chain;
+  if (!ch) return;
+  const Lc = lenCells(e);
+  const fwd = e.I > 0;                                  // conventional flow goes end 1 → end 2
+  const a = fwd ? P(e, 1) : P(e, 2), b = fwd ? P(e, 2) : P(e, 1);
+  const ux = (b.x - a.x) / Lc, uy = (b.y - a.y) / Lc;
+  const ang = Math.atan2(b.y - a.y, b.x - a.x) + (mode === 'electron' ? Math.PI : 0);
+  const s = cell;
+  const hide = e.type === 'wire' || e.type === 'fuse' || e.type === 'ammeter' || e.type === 'bulb' ? -1 : Math.min(SYMW[e.type], Lc * 0.92) / 2 + 0.06;   // hidden inside the part's symbol (fuse: flows behind its pill)
+  const last = e === ch.els[ch.els.length - 1];
+  if (e.type === 'bulb') e.fil = [];
+  c.save();
+  for (const p of ch.parts) {
+    const d = p.d - e.s0;
+    if (d < 0 || (last ? d > Lc + 1e-9 : d >= Lc)) continue;
+    if (e.type === 'bulb') {        // while the marker passes under the base, a glowing dot runs up the lead, along the filament and back down
+      const lx = ((fwd ? d : Lc - d) - Lc / 2) * s, pt = filamentPoint(lx, s);
+      if (pt) e.fil.push(pt);
+    }
+    if (hide > 0 && Math.abs(d - Lc / 2) < hide - 0.3) continue;      // well inside the part: nothing would show
+    const x = a.x + ux * d, y = a.y + uy * d;
+    if (mode === 'conventional') {
+      const k = s * 0.1;
+      c.save(); c.translate(x, y); c.rotate(ang);
+      c.fillStyle = COL.conv;                       // tapered tail behind the arrowhead
+      c.beginPath(); c.moveTo(-k * 2.4, 0); c.lineTo(-k * 0.4, -s * 0.03); c.lineTo(-k * 0.4, s * 0.03); c.closePath(); c.fill();
+      c.beginPath(); c.moveTo(k, 0); c.lineTo(-k * 0.85, -k * 0.8); c.lineTo(-k * 0.4, 0); c.lineTo(-k * 0.85, k * 0.8); c.closePath();
+      c.fillStyle = COL.conv; c.fill(); c.restore();
+    } else {
+      const r = s * 0.116;                           // about 70% of the pipe's width
+      const g = c.createRadialGradient(x - r * 0.35, y - r * 0.4, r * 0.1, x, y, r);
+      g.addColorStop(0, '#6fb2ff'); g.addColorStop(0.55, '#1f7ae0'); g.addColorStop(1, '#1458a8');
+      c.beginPath(); c.arc(x, y, r, 0, Math.PI * 2); c.fillStyle = g; c.fill();
+      c.lineWidth = Math.max(1, s * 0.015); c.strokeStyle = 'rgba(10,40,90,.55)'; c.stroke();
+      c.strokeStyle = '#fff'; c.lineCap = 'round'; c.lineWidth = Math.max(1.8, r * 0.32); line(c, x - r * 0.5, y, x + r * 0.5, y);
+    }
+  }
+  c.restore();
+}
+function drawNodes(c) {
+  const map = new Map();
+  for (const e of els) for (const end of [1, 2]) {
+    if (e.type === 'voltmeter') continue;
+    const k = pk(e['x' + end], e['y' + end]);
+    map.set(k, (map.get(k) || 0) + 1);
+  }
+  const s = cell;
+  for (const [k, n] of map) {
+    const [gx, gy] = pp(k), x = gx * s, y = gy * s;
+    if (n === 1) {          // loose end
+      c.beginPath(); c.arc(x, y, s * 0.17, 0, Math.PI * 2);
+      c.fillStyle = '#eef6ff'; c.fill(); c.lineWidth = s * 0.05; c.strokeStyle = '#56708d'; c.stroke();
+    }                       // junctions: no marker — the tubes simply join
+  }
+}
+
+// ---------- render loop ----------
+let last = performance.now();
+function frame(t) { const dt = Math.min(0.05, (t - last) / 1000); last = t; render(dt); requestAnimationFrame(frame); }
+
+function render(dt) {
+  stepView(dt);
+  const c = ctx, s = cell;
+  c.setTransform(dpr, 0, 0, dpr, 0, 0);
+  c.clearRect(0, 0, W, H);
+  c.setTransform(dpr, 0, 0, dpr, dpr * ox, dpr * oy);
+  const showDots = appMode === 'draw' && (tool === 'pen' || editingWires);
+  if (showDots) {
+    c.fillStyle = COL.grid;
+    const gr = Math.max(1.4, s * (appMode === 'draw' ? 0.045 : 0.035));
+    const gx0 = Math.ceil((-ox + 4) / s), gx1 = Math.floor((W - ox - 4) / s), gy0 = Math.ceil((-oy + 4) / s), gy1 = Math.floor((H - oy - 4) / s);
+    for (let gx = gx0; gx <= gx1; gx++) for (let gy = gy0; gy <= gy1; gy++) { c.beginPath(); c.arc(gx * s, gy * s, gr, 0, Math.PI * 2); c.fill(); }
+  }
+  if (appMode === 'draw') renderDraw(c, s); else renderBuild(c, s, dt);
+}
+
+function renderDraw(c, s) {
+  // parts already placed (from an earlier step 2) are shown faintly
+  if (els.length) { c.save(); c.globalAlpha = 0.35; for (const e of els) drawFull(c, e, P(e, 1), P(e, 2), s); c.restore(); }
+  const deg = new Map();
+  c.save(); c.lineCap = 'round'; c.lineWidth = s * 0.1; c.strokeStyle = '#334155';
+  for (const k of edges) {
+    const [a, b] = k.split('|'), [ax, ay] = pp(a), [bx, by] = pp(b);
+    line(c, ax * s, ay * s, bx * s, by * s);
+    deg.set(a, (deg.get(a) || 0) + 1); deg.set(b, (deg.get(b) || 0) + 1);
+  }
+  c.restore();
+  for (const [k, n] of deg) {
+    const [x, y] = pp(k);
+    if (n === 1) { c.beginPath(); c.arc(x * s, y * s, s * 0.11, 0, Math.PI * 2); c.fillStyle = '#fff'; c.fill(); c.lineWidth = s * 0.05; c.strokeStyle = '#334155'; c.stroke(); }
+    else if (n >= 3) { c.beginPath(); c.arc(x * s, y * s, s * 0.12, 0, Math.PI * 2); c.fillStyle = '#334155'; c.fill(); }
+  }
+  // freehand strokes (or the sketch morphing into straight wires)
+  const smooth = pts => {
+    if (pts.length < 2) { c.beginPath(); c.arc(pts[0].x * s, pts[0].y * s, s * 0.05, 0, Math.PI * 2); c.fill(); return; }
+    c.beginPath(); c.moveTo(pts[0].x * s, pts[0].y * s);
+    for (let i = 1; i < pts.length - 1; i++) {
+      const mxp = (pts[i].x + pts[i + 1].x) / 2, myp = (pts[i].y + pts[i + 1].y) / 2;
+      c.quadraticCurveTo(pts[i].x * s, pts[i].y * s, mxp * s, myp * s);
+    }
+    const lp = pts[pts.length - 1]; c.lineTo(lp.x * s, lp.y * s); c.stroke();
+  };
+  c.save(); c.lineCap = 'round'; c.lineJoin = 'round'; c.lineWidth = s * 0.1; c.strokeStyle = '#334155'; c.fillStyle = '#334155';
+  if (morph) {
+    const raw = Math.min(1, (performance.now() - morph.t0) / 900), k = raw < 0.5 ? 2 * raw * raw : 1 - Math.pow(-2 * raw + 2, 2) / 2;
+    for (const it of morph.items) {
+      if (!it.to) { c.globalAlpha = 1 - k; smooth(it.from); c.globalAlpha = 1; continue; }
+      smooth(it.from.map((p, i) => ({x: p.x + (it.to[i].x - p.x) * k, y: p.y + (it.to[i].y - p.y) * k})));
+    }
+    c.globalAlpha = k;            // the finished wiring (incl. joined ends) fades in
+    c.beginPath();
+    for (const ke of morph.set) { const [a, b] = ke.split('|'), [ax, ay] = pp(a), [bx, by] = pp(b); c.moveTo(ax * s, ay * s); c.lineTo(bx * s, by * s); }
+    c.strokeStyle = '#94a3b8'; c.stroke();
+    c.restore();
+    if (raw >= 1) finishMorph();
+    return;
+  }
+  for (let i = 0; i < strokes.length; i++) {
+    c.strokeStyle = hover && hover.stroke === i ? 'rgba(220,38,38,.75)' : '#334155';
+    smooth(strokes[i]);
+  }
+  c.restore();
+  if (hover) {
+    if (tool === 'pen') {
+      c.beginPath(); c.arc(hover.x * s, hover.y * s, s * 0.2, 0, Math.PI * 2);
+      c.lineWidth = s * 0.05; c.strokeStyle = COL.accent; c.stroke();
+    } else if (tool === 'eraser' && hover.edge) {
+      const [a, b] = hover.edge.split('|'), [ax, ay] = pp(a), [bx, by] = pp(b);
+      c.save(); c.lineCap = 'round'; c.lineWidth = s * 0.3; c.strokeStyle = 'rgba(220,38,38,.35)'; line(c, ax * s, ay * s, bx * s, by * s); c.restore();
+    }
+  }
+}
+
+function renderBuild(c, s, dt) {
+  if (sel) {
+    const a = P(sel, 1), b = P(sel, 2);
+    c.save(); c.lineCap = 'round'; c.lineWidth = s * 0.75; c.strokeStyle = 'rgba(37,99,235,.15)'; line(c, a.x, a.y, b.x, b.y); c.restore();
+  }
+  const tubes = [];
+  for (const e of els) { const hot = isHot(e); for (const seg of tubeSegs(e, P(e, 1), P(e, 2), s)) tubes.push({seg, hot}); }
+  drawTubes(c, tubes, s);
+  const tt = performance.now() / 1000, pulse = 1 + 0.18 * Math.sin(tt * 3.2);
+  // ray length and halo radius ∝ power, no cap. If the brightest bulb passes ~60 W, every bulb is
+  // scaled down by the same factor so ratios stay exact (2× power always looks 2× as big).
+  let maxP = 0;
+  for (const e of els) if (e.type === 'bulb') maxP = Math.max(maxP, e.I * e.I * e.R);
+  const expo = maxP > BULB_EXPO_W ? BULB_EXPO_W / maxP : 1;
+  for (const e of els) if (e.type === 'bulb') {
+    const Pw = e.I * e.I * e.R, k = bulbLevel(e);
+    if (Pw < 0.05) continue;
+    const p = (Pw / 10) * expo;                       // 1 unit per 10 W
+    const {x, y} = bulbCenter(e), R = s * BULB_K * (0.53 + 0.3 * p) * (0.96 + 0.04 * Math.sin(tt * 3.2));
+    const a0 = Math.min(1, 0.35 + 0.65 * k);          // halo strength: bright yellow, full from ~20 W up
+    const g = c.createRadialGradient(x, y, 0, x, y, R);
+    g.addColorStop(0, `rgba(255,246,120,${0.95 * a0})`); g.addColorStop(0.45, `rgba(255,230,0,${0.6 * a0})`); g.addColorStop(1, 'rgba(255,230,0,0)');
+    c.fillStyle = g; c.beginPath(); c.arc(x, y, R, 0, Math.PI * 2); c.fill();
+    c.save(); c.lineCap = 'round'; c.strokeStyle = '#fac814'; c.globalAlpha = 0.8 * Math.min(1, 0.3 + k * 1.5);   // rays at most 80% opaque
+    c.lineWidth = s * BULB_K * (0.064 + 0.053 * Math.min(1, p / 2));
+    for (let i = 0; i < 8; i++) {
+      const an = i * Math.PI / 4 + Math.PI / 8 + tt * 0.25, r1 = s * (BULB_R + 0.17 * BULB_K);
+      const r2 = r1 + s * BULB_K * (0.02 + 0.255 * p * (i % 2 ? pulse : 2 - pulse));
+      line(c, x + r1 * Math.cos(an), y + r1 * Math.sin(an), x + r2 * Math.cos(an), y + r2 * Math.sin(an));
+    }
+    c.restore();
+  }
+  drawNodes(c);
+  if (showFlow) {
+    stepChains(dt);
+    c.save(); carrierClip(c);       // markers slide into parts and out again: each part's body hides them
+    for (const e of els) drawCarriers(c, e);
+    c.restore();
+  }
+  for (const e of els) drawSymbol(c, e, P(e, 1), P(e, 2), s);
+  drawAllLabels(c);
+
+  if (sel && sel.type !== 'wire' && !locked) for (const end of [1, 2]) {
+    const p = P(sel, end);
+    c.beginPath(); c.arc(p.x, p.y, s * 0.2, 0, Math.PI * 2);
+    c.fillStyle = 'rgba(37,99,235,.25)'; c.fill(); c.lineWidth = 2.5; c.strokeStyle = COL.accent; c.stroke();
+  }
+  const now = performance.now();
+  pops = pops.filter(p => now - p.t < 900);
+  for (const p of pops) {
+    const k = (now - p.t) / 900;
+    c.beginPath(); c.arc(p.x * s, p.y * s, s * (0.3 + k * 0.9), 0, Math.PI * 2);
+    c.lineWidth = s * 0.08 * (1 - k); c.strokeStyle = `rgba(245,158,11,${1 - k})`; c.stroke();
+    c.font = `800 ${Math.round(s * 0.45)}px ${FONT}`; c.textAlign = 'center'; c.textBaseline = 'middle';
+    c.fillStyle = `rgba(220,38,38,${1 - k})`; c.fillText('POP!', p.x * s, p.y * s - s * (0.6 + k * 0.4));
+  }
+  if (endHint) {
+    c.beginPath(); c.arc(endHint.x * s, endHint.y * s, s * 0.3, 0, Math.PI * 2);
+    c.lineWidth = s * 0.07; c.strokeStyle = '#16a34a'; c.stroke();
+    c.fillStyle = 'rgba(22,163,74,.18)'; c.fill();
+  }
+  // where a dragged part will be inserted
+  if (spliceHint) {
+    const h = spliceHint;
+    c.save(); c.lineCap = 'round'; c.lineWidth = s * 0.7; c.strokeStyle = 'rgba(22,163,74,.3)';
+    line(c, h.ax * s, h.ay * s, h.bx * s, h.by * s);
+    c.lineWidth = 2.5; c.setLineDash([s * 0.12, s * 0.1]); c.strokeStyle = '#16a34a';
+    line(c, h.ax * s, h.ay * s, h.bx * s, h.by * s); c.restore();
+    const src = drag && drag.kind === 'body' ? drag.el : ghost ? ghost.el : null;
+    if (src) { const ge = splicedCopy(src, h); c.save(); c.globalAlpha = 0.55; drawFull(c, ge, P(ge, 1), P(ge, 2), s); c.restore(); }
+  } else if (ghost && ghost.onCanvas) {
+    c.save(); c.globalAlpha = 0.55; drawFull(c, ghost.el, P(ghost.el, 1), P(ghost.el, 2), s); c.restore();
+  }
+}
+
+// ---------- layout ----------
+function resize() {
+  const r = main.getBoundingClientRect();
+  W = r.width; H = r.height; dpr = window.devicePixelRatio || 1;
+  cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+  const oldCell = cell;
+  baseCell = Math.max(28, H / 14);                // scales with screen size (SmartBoard friendly)
+  cell = baseCell * zoom;
+  ox *= cell / oldCell; oy *= cell / oldCell;
+  cols = Math.floor(W / cell); rows = Math.floor(H / cell);
+  if (typeof fitView === 'function') { if (appMode === 'build') fitView(true, false, true); else fitView(false); placePop(); }
+}
+// keep the whole circuit on screen with padding: re-center and shrink only when needed
+// bounds (grid units): core = wires, parts, bulb glass, meters; lab = label/readout boxes
+function visualBounds() {
+  const core = [[], []], lab = [[], []];
+  const add = (x, y) => { core[0].push(x); core[1].push(y); };
+  const T = TUBE_OUT / 2;
+  for (const e of els) {
+    add(e.x1 - T, e.y1 - T); add(e.x2 + T, e.y2 + T); add(e.x1 + T, e.y1 + T); add(e.x2 - T, e.y2 - T);
+    const mx = (e.x1 + e.x2) / 2, my = (e.y1 + e.y2) / 2, L = Math.hypot(e.x2 - e.x1, e.y2 - e.y1) || 1, nx = -(e.y2 - e.y1) / L, ny = (e.x2 - e.x1) / L;
+    if (e.type === 'ammeter' || e.type === 'voltmeter' || e.type === 'battery') {
+      const o = e.type === 'voltmeter' ? vmOffset(e) / cell : 0, cx = mx + nx * o, cy = my + ny * o, r = e.type === 'battery' ? 0.6 : 0.5;
+      add(cx - r, cy - r); add(cx + r, cy + r);
+    }
+    const ext = {resistor: 0.3, fuse: 0.26, switch: e.closed ? 0.2 : 0.55}[e.type];   // symbol sticks out past the tube
+    if (ext) { add(mx + nx * ext, my + ny * ext); add(mx - nx * ext, my - ny * ext); }
+    if (e.type === 'bulb') { const b = bulbCenter(e), r = BULB_R + 0.15; add(b.x / cell - r, b.y / cell - r); add(b.x / cell + r, b.y / cell + r); }
+  }
+  if (appMode === 'build') {
+    measuring = [];
+    drawAllLabels(ctx);
+    for (const [x0, y0, x1, y1] of measuring) { lab[0].push(x0 / cell, x1 / cell); lab[1].push(y0 / cell, y1 / cell); }
+    measuring = null;
+  }
+  for (const k of edges) for (const n of k.split('|')) { const [x, y] = pp(n); add(x, y); }
+  for (const st of strokes) for (const p of st) add(p.x, p.y);
+  if (!core[0].length) return null;
+  const box = ([xs, ys]) => xs.length ? {minx: Math.min(...xs), maxx: Math.max(...xs), miny: Math.min(...ys), maxy: Math.max(...ys)} : null;
+  return {core: box(core), lab: box(lab)};
+}
+// Centre the circuit with a margin of 10% of the board on every side. Light rays/halos and the
+// number captions may run into that margin, but captions are never allowed off the board.
+const MARGIN = 0.10, EDGE = 6;
+function fitView(force, animate, snug) {
+  const bb = visualBounds();
+  if (!bb) { if (force) { zoom = 1; cell = baseCell; ox = oy = 0; } return; }
+  const C = bb.core, Lb = bb.lab;
+  const topPx = 0;
+  const bh = H - topPx, mX = W * MARGIN, mY = bh * MARGIN;
+  const ms = document.getElementById('topRight'), segB = ms && ms.offsetHeight ? ms.getBoundingClientRect().bottom - main.getBoundingClientRect().top : 0;
+  const labTop = Math.max(topPx, segB) + EDGE;          // captions stay below the flow selector
+  const sx = (x, c, o) => x * c + o;
+  const fits = sx(C.minx, cell, ox) >= mX && sx(C.maxx, cell, ox) <= W - mX && sx(C.miny, cell, oy) >= topPx + mY && sx(C.maxy, cell, oy) <= H - mY &&
+               (!Lb || (sx(Lb.minx, cell, ox) >= EDGE && sx(Lb.maxx, cell, ox) <= W - EDGE && sx(Lb.miny, cell, oy) >= labTop && sx(Lb.maxy, cell, oy) <= H - EDGE));
+  if (fits && !force) return;
+  const cx = (C.minx + C.maxx) / 2, cy = (C.miny + C.maxy) / 2;          // centre of the circuit itself
+  let z = Math.min(snug ? 2 : 1, (W - 2 * mX) / ((C.maxx - C.minx) * baseCell), (bh - 2 * mY) / ((C.maxy - C.miny) * baseCell));
+  if (Lb) {                     // keep captions on the board: zoom out only as much as they need
+    const hw = W / 2 - EDGE, midY = topPx + bh / 2;
+    const lim = (d, room) => d > 1e-6 ? room / (d * baseCell) : Infinity;
+    z = Math.min(z, lim(cx - Lb.minx, hw), lim(Lb.maxx - cx, hw), lim(cy - Lb.miny, midY - labTop), lim(Lb.maxy - cy, H - EDGE - midY));
+  }
+  z = Math.max(MIN_ZOOM, z);
+  const c = baseCell * z;
+  const t = {zoom: z, ox: W / 2 - cx * c, oy: topPx + bh / 2 - cy * c};
+  if (animate) { viewTarget = t; return; }
+  viewTarget = null; zoom = t.zoom; ox = t.ox; oy = t.oy;
+  cell = baseCell * zoom; cols = Math.floor(W / cell); rows = Math.floor(H / cell);
+}
+// zoom buttons (step 1): zoom out to draw bigger; zoom back in only as far as where you started
+const MIN_ZOOM = 0.5;        // smallest view: about 2× the board each way; smaller gets hard to read
+let drawZoomMax = 1;
+function zoomBy(f) {
+  const nz = Math.max(MIN_ZOOM, Math.min(drawZoomMax, zoom * f));
+  if (Math.abs(nz - zoom) < 1e-6) return;
+  const cx = W / 2, cy = H / 2, gx = (cx - ox) / cell, gy = (cy - oy) / cell;
+  viewTarget = null; zoom = nz; cell = baseCell * zoom;
+  ox = cx - gx * cell; oy = cy - gy * cell;
+  cols = Math.floor(W / cell); rows = Math.floor(H / cell);
+  updateZoomBtns();
+}
+function updateZoomBtns() {
+  const z = document.getElementById('zoomCtl');
+  if (!z) return;
+  z.style.display = appMode === 'draw' ? 'flex' : 'none';
+  document.getElementById('zIn').disabled = zoom >= drawZoomMax - 1e-3 || !!morph;
+  document.getElementById('zOut').disabled = zoom <= MIN_ZOOM + 1e-3 || !!morph;
+}
+// after an edit: if anything now pokes past the margin, glide to a fit with the same margin all round
+function refit() { if (appMode === 'build') fitView(false, true, true); }
+function stepView(dt) {
+  if (!viewTarget) return;
+  const t = viewTarget, k = 1 - Math.exp(-dt * 9);
+  zoom += (t.zoom - zoom) * k; ox += (t.ox - ox) * k; oy += (t.oy - oy) * k;
+  if (Math.abs(t.zoom - zoom) < 0.002 && Math.abs(t.ox - ox) < 0.5 && Math.abs(t.oy - oy) < 0.5) { zoom = t.zoom; ox = t.ox; oy = t.oy; viewTarget = null; }
+  cell = baseCell * zoom; cols = Math.floor(W / cell); rows = Math.floor(H / cell);
+  placePop();
+}
+new ResizeObserver(resize).observe(main);
+
+function toGrid(ev) {
+  const r = cv.getBoundingClientRect(), px = ev.clientX - r.left - ox, py = ev.clientY - r.top - oy;
+  return {px, py, gx: px / cell, gy: py / cell};
+}
+const snap = g => ({x: Math.round(g.gx), y: Math.round(g.gy)});
+
+// ---------- step 1: drawing wires ----------
+function edgeNear(g) {
+  const cand = [];
+  const hy = Math.round(g.gy), hx = Math.floor(g.gx);
+  cand.push({k: ek(pk(hx, hy), pk(hx + 1, hy)), d: Math.abs(g.gy - hy)});
+  const vx = Math.round(g.gx), vy = Math.floor(g.gy);
+  cand.push({k: ek(pk(vx, vy), pk(vx, vy + 1)), d: Math.abs(g.gx - vx)});
+  cand.sort((a, b) => a.d - b.d);
+  for (const cnd of cand) if (cnd.d < 0.38 && edges.has(cnd.k)) return cnd.k;
+  return null;
+}
+// ---------- undo history (covers both steps) ----------
+const copyEl = e => Object.assign({}, e, {I: 0, V: 0, phase: 0});
+function pushUndo() {
+  undoStack.push({mode: appMode, els: els.map(copyEl), edges: [...edges], strokes: strokes.map(st => st.map(p => ({x: p.x, y: p.y}))),
+                  editingWires, viewingExample, savedMine});
+  if (undoStack.length > 150) undoStack.shift();
+  lastPropKey = null;
+  updateUndoBtn(); updateZoomBtns();
+}
+function updateUndoBtn() { const b = $('btnUndo'); if (b) b.disabled = !undoStack.length || !!morph || locked; }
+let lastPropKey = null, lastPropT = 0;           // groups one slider drag / typing burst into one undo step
+function drawDown(g) {
+  if (morph) return;
+  dismissLegend();
+  pushUndo();
+  if (tool === 'free') {
+    const pts = [{x: g.gx, y: g.gy}];
+    strokes.push(pts);
+    drag = {kind: 'free', pts, changed: false};
+  } else if (tool === 'pen') {
+    const p = snap(g);
+    drag = {kind: 'stroke', pts: [p], added: new Set(), changed: false};
+  } else {
+    drag = {kind: 'erase', changed: false};
+    eraseAt(g);
+  }
+}
+function strokeNear(g) {
+  for (let i = strokes.length - 1; i >= 0; i--) {
+    const st = strokes[i];
+    for (let j = 0; j < st.length; j++) {
+      const a = st[j], b = st[Math.min(j + 1, st.length - 1)];
+      if (segDist({x: g.gx, y: g.gy}, a, b) < 0.4) return i;
+    }
+  }
+  return -1;
+}
+function eraseAt(g) {
+  const i = strokeNear(g);
+  if (i >= 0) { strokes.splice(i, 1); drag.changed = true; updateUI(); return; }
+  const k = edgeNear(g); if (k) { edges.delete(k); drag.changed = true; updateUI(); }
+}
+function drawMove(g) {
+  if (tool === 'pen') hover = snap(g);
+  else if (tool === 'eraser') { const i = strokeNear(g); hover = i >= 0 ? {stroke: i} : {edge: edgeNear(g)}; }
+  else hover = null;
+  if (!drag) return;
+  if (drag.kind === 'erase') { eraseAt(g); return; }
+  if (drag.kind === 'free') {
+    const lastP = drag.pts[drag.pts.length - 1];
+    if (Math.hypot(g.gx - lastP.x, g.gy - lastP.y) > 0.06) { drag.pts.push({x: g.gx, y: g.gy}); drag.changed = true; }
+    updateUI(); return;
+  }
+  const q = snap(g), pts = drag.pts;
+  let guard = 0;
+  while ((pts[pts.length - 1].x !== q.x || pts[pts.length - 1].y !== q.y) && guard++ < 400) {
+    const lastP = pts[pts.length - 1], n = stepToward(lastP, q);
+    const prev = pts[pts.length - 2];
+    const k = ek(pk(lastP.x, lastP.y), pk(n.x, n.y));
+    if (prev && prev.x === n.x && prev.y === n.y) {     // backtracking: undo that segment
+      if (drag.added.has(k)) { edges.delete(k); drag.added.delete(k); }
+      pts.pop();
+    } else {
+      if (!edges.has(k)) { edges.add(k); drag.added.add(k); }
+      pts.push(n);
+    }
+    drag.changed = true;
+  }
+  updateUI();
+}
+function drawUp() {
+  if (drag && drag.kind === 'free' && strokeLen(drag.pts) < 0.3) { strokes.splice(strokes.indexOf(drag.pts), 1); drag.changed = false; }
+  if (drag && !drag.changed) undoStack.pop();
+  drag = null; updateUI();
+}
+
+// ---------- freehand → straight circuit ----------
+function strokeLen(pts) { let L = 0; for (let i = 1; i < pts.length; i++) L += Math.hypot(pts[i].x - pts[i - 1].x, pts[i].y - pts[i - 1].y); return L; }
+function rdp(pts, eps) {                 // Ramer–Douglas–Peucker simplification
+  if (pts.length < 3) return pts.slice();
+  const a = pts[0], b = pts[pts.length - 1];
+  let dmax = 0, idx = 0;
+  for (let i = 1; i < pts.length - 1; i++) { const d = segDist(pts[i], a, b); if (d > dmax) { dmax = d; idx = i; } }
+  if (dmax > eps) return rdp(pts.slice(0, idx + 1), eps).slice(0, -1).concat(rdp(pts.slice(idx), eps));
+  return [a, b];
+}
+function orthogonalize(v) {              // every piece becomes horizontal or vertical (diagonals → an L)
+  const out = [{x: v[0].x, y: v[0].y}];
+  for (let i = 1; i < v.length; i++) {
+    const p = out[out.length - 1], t = v[i];
+    const ang = Math.atan2(Math.abs(t.y - p.y), Math.abs(t.x - p.x));
+    if (ang < 0.55) out.push({x: t.x, y: p.y});
+    else if (ang > 1.02) out.push({x: p.x, y: t.y});
+    else { out.push({x: t.x, y: p.y}); out.push({x: t.x, y: t.y}); }
+  }
+  return out;
+}
+function clusterMap(values, anchors) {   // values that are meant to line up get the same grid line
+  const all = values.map(v => ({v, a: false})).concat(anchors.map(v => ({v, a: true}))).sort((p, q) => p.v - q.v);
+  const map = new Map();
+  let group = [];
+  const flush = () => {
+    if (!group.length) return;
+    const anc = group.find(g => g.a);
+    const val = anc ? anc.v : Math.round(group.reduce((s, g) => s + g.v, 0) / group.length);
+    for (const g of group) if (!g.a) map.set(g.v, val);
+    group = [];
+  };
+  for (const it of all) {
+    if (group.length && (it.v - group[group.length - 1].v > 0.5 || it.v - group[0].v > 0.9)) flush();
+    group.push(it);
+  }
+  flush();
+  return v => map.has(v) ? map.get(v) : Math.round(v);
+}
+function tidy() {
+  const set = new Set(edges);
+  // anchors: grid points already in use (existing wires, part terminals)
+  const anchorPts = [];
+  for (const k of edges) for (const n of k.split('|')) anchorPts.push(pp(n));
+  for (const e of els) if (e.type !== 'wire') { anchorPts.push([e.x1, e.y1]); anchorPts.push([e.x2, e.y2]); }
+  // 1) simplify and straighten each stroke
+  const polys = [];
+  for (const st of strokes) {
+    if (strokeLen(st) < 0.8) { polys.push(null); continue; }
+    let pts = st.map(p => ({x: p.x, y: p.y}));
+    const first = pts[0], lastP = pts[pts.length - 1];
+    if (strokeLen(pts) > 4 && Math.hypot(first.x - lastP.x, first.y - lastP.y) < 1.2) pts.push({x: first.x, y: first.y});  // closed loop
+    polys.push(orthogonalize(rdp(pts, 0.45)));
+  }
+  // 2) line up nearly-equal x's and y's, then snap to the grid
+  const xs = [], ys = [];
+  for (const pl of polys) if (pl) for (const p of pl) { xs.push(p.x); ys.push(p.y); }
+  const mx = clusterMap(xs, anchorPts.map(a => a[0])), my = clusterMap(ys, anchorPts.map(a => a[1]));
+  const finals = polys.map(pl => {
+    if (!pl) return null;
+    const out = [];
+    for (const p of pl) {
+      const q = {x: mx(p.x), y: my(p.y)}, l = out[out.length - 1];
+      if (!l || l.x !== q.x || l.y !== q.y) out.push(q);
+    }
+    return out.length > 1 ? out : null;
+  });
+  for (const f of finals) if (f) for (let i = 1; i < f.length; i++) addPathEdges(set, f[i - 1].x, f[i - 1].y, f[i].x, f[i].y);
+  // 3) join loose ends that stop just short of something
+  const extra = new Set(anchorPts.map(a => pk(a[0], a[1])));
+  const adjOf = () => { const adj = new Map(); for (const k of set) { const [a, b] = k.split('|'); (adj.get(a) || adj.set(a, []).get(a)).push(b); (adj.get(b) || adj.set(b, []).get(b)).push(a); } return adj; };
+  let adj = adjOf();
+  for (const [n, nb] of [...adj]) {
+    if (nb.length !== 1 || extra.has(n)) continue;
+    const near = new Set([n]); let frontier = [n];
+    for (let d = 0; d < 3; d++) { const nf = []; for (const f of frontier) for (const m of adj.get(f) || []) if (!near.has(m)) { near.add(m); nf.push(m); } frontier = nf; }
+    const [x, y] = pp(n);
+    let best = null, bd = 1.6;
+    for (const m of new Set([...adj.keys(), ...extra])) {
+      if (near.has(m)) continue;
+      const [mx2, my2] = pp(m), d = Math.hypot(mx2 - x, my2 - y);
+      if (d < bd) { bd = d; best = [mx2, my2]; }
+    }
+    if (best) { addPathEdges(set, x, y, best[0], best[1]); adj = adjOf(); }
+  }
+  // 4) trim tiny overshoots that poke past a junction
+  for (let pass = 0; pass < 3; pass++) {
+    adj = adjOf();
+    for (const [n, nb] of adj) if (nb.length === 1 && !extra.has(n) && (adj.get(nb[0]) || []).length >= 3) set.delete(ek(n, nb[0]));
+  }
+  return {set, finals};
+}
+// project a point onto a polyline (for the morph animation)
+function projectOnto(p, poly) {
+  let best = poly[0], bd = Infinity;
+  for (let i = 1; i < poly.length; i++) {
+    const a = poly[i - 1], b = poly[i], dx = b.x - a.x, dy = b.y - a.y, L2 = dx * dx + dy * dy;
+    let t = L2 ? ((p.x - a.x) * dx + (p.y - a.y) * dy) / L2 : 0; t = Math.max(0, Math.min(1, t));
+    const q = {x: a.x + t * dx, y: a.y + t * dy}, d = Math.hypot(p.x - q.x, p.y - q.y);
+    if (d < bd) { bd = d; best = q; }
+  }
+  return best;
+}
+function startCreate() {
+  if (morph) return;
+  pushUndo();
+  if (!strokes.length) { createCircuit(); return; }
+  const {set, finals} = tidy();
+  if (!set.size) { strokes = []; updateUI(); return; }
+  const items = strokes.map((st, i) => finals[i] ? {from: st, to: st.map(p => projectOnto(p, finals[i]))} : {from: st, to: null});
+  morph = {t0: performance.now(), items, set};
+  updateUI();
+}
+function finishMorph() {
+  edges = morph.set; strokes = []; morph = null;
+  createCircuit();
+}
+
+// ---------- step 2: inserting parts into wires ----------
+function gcd(a, b) { a = Math.abs(a); b = Math.abs(b); while (b) [a, b] = [b, a % b]; return a; }
+function findSplice(el, g) {
+  if (!el || el.type === 'wire' || el.type === 'voltmeter') return null;
+  let best = null, bestD = 0.55;
+  for (const w of els) {
+    if (w === el || w.type !== 'wire') continue;
+    const dx = w.x2 - w.x1, dy = w.y2 - w.y1, L2 = dx * dx + dy * dy;
+    if (!L2) continue;
+    const t = ((g.gx - w.x1) * dx + (g.gy - w.y1) * dy) / L2;
+    if (t < -0.05 || t > 1.05) continue;
+    const d = Math.hypot(g.gx - (w.x1 + t * dx), g.gy - (w.y1 + t * dy));
+    if (d >= bestD) continue;
+    const n = gcd(dx, dy), sx = dx / n, sy = dy / n, step = Math.hypot(sx, sy);
+    const k = Math.min(n, Math.max(1, Math.round(2 / step)));          // part spans ~2 cells
+    const t0 = Math.max(0, Math.min(n - k, Math.round(t * n - k / 2)));
+    best = {w, t0, k, n, ax: w.x1 + sx * t0, ay: w.y1 + sy * t0, bx: w.x1 + sx * (t0 + k), by: w.y1 + sy * (t0 + k)};
+    bestD = d;
+  }
+  return best;
+}
+const midG = el => ({gx: (el.x1 + el.x2) / 2, gy: (el.y1 + el.y2) / 2});
+// a part joins a wire if the pointer is near it OR the part itself lands on it (e.g. a bulb grabbed by its glass)
+const findSpliceFor = (el, g) => findSplice(el, g) || findSplice(el, midG(el));
+function splicedCopy(el, sp) {
+  const w = sp.w, dot = (el.x2 - el.x1) * (w.x2 - w.x1) + (el.y2 - el.y1) * (w.y2 - w.y1);
+  return Object.assign({}, el, dot >= 0 ? {x1: sp.ax, y1: sp.ay, x2: sp.bx, y2: sp.by}   // keeps battery/meter polarity
+                                        : {x1: sp.bx, y1: sp.by, x2: sp.ax, y2: sp.ay});
+}
+function applySplice(el, sp) {
+  const c = splicedCopy(el, sp);
+  Object.assign(el, {x1: c.x1, y1: c.y1, x2: c.x2, y2: c.y2});
+  const w = sp.w, pieces = [];
+  if (sp.t0 > 0) pieces.push(makeEl('wire', w.x1, w.y1, sp.ax, sp.ay));
+  if (sp.t0 + sp.k < sp.n) pieces.push(makeEl('wire', sp.bx, sp.by, w.x2, w.y2));
+  els.splice(els.indexOf(w), 1, ...pieces);
+  if (sel === w) sel = null;
+}
+// when a part sitting in-line in a wire is moved away or deleted, close the gap with wire
+function healGap(e) {
+  if (e.type === 'wire' || e.type === 'voltmeter') return;
+  const att = (x, y) => els.some(o => o !== e && o.type !== 'voltmeter' && ((o.x1 === x && o.y1 === y) || (o.x2 === x && o.y2 === y) || onWire(o, x, y)));
+  if (!att(e.x1, e.y1) || !att(e.x2, e.y2)) return;      // only when it was joined on both sides
+  if (e.x1 === e.x2 || e.y1 === e.y2) els.push(makeEl('wire', e.x1, e.y1, e.x2, e.y2));
+  else els.push(makeEl('wire', e.x1, e.y1, e.x2, e.y1), makeEl('wire', e.x2, e.y1, e.x2, e.y2));
+  mergeWires(e);
+}
+
+// ---------- connecting a dragged end to a wire ----------
+function onWire(w, x, y) {
+  if (w.type !== 'wire') return false;
+  if (w.x1 === w.x2) return x === w.x1 && y >= Math.min(w.y1, w.y2) && y <= Math.max(w.y1, w.y2);
+  if (w.y1 === w.y2) return y === w.y1 && x >= Math.min(w.x1, w.x2) && x <= Math.max(w.x1, w.x2);
+  return false;
+}
+const isEndOf = (w, x, y) => (w.x1 === x && w.y1 === y) || (w.x2 === x && w.y2 === y);
+function connectsAt(e, x, y) {
+  return els.some(o => o !== e && (isEndOf(o, x, y) || onWire(o, x, y)));
+}
+// A voltmeter dropped with its dial on the circuit, but not with both leads on it, turns to lie along the wire under
+// its dial and clips its leads onto the circuit there (sliding along a little if a lead would hang off a corner).
+// Its + lead goes on the higher-potential side, so it reads a positive voltage.
+function snapVoltmeter(e) {
+  if (e.type !== 'voltmeter') return false;
+  const on = (x, y) => els.some(o => o !== e && o.type !== 'voltmeter' && (isEndOf(o, x, y) || onWire(o, x, y)));
+  if (on(e.x1, e.y1) && on(e.x2, e.y2)) return false;            // already measuring something
+  const mx = (e.x1 + e.x2) / 2, my = (e.y1 + e.y2) / 2;             // the dial (may sit between grid points)
+  const len = Math.max(1, Math.round(Math.hypot(e.x2 - e.x1, e.y2 - e.y1)));
+  // the wire or part whose line passes closest under the dial (within half a grid square)
+  let w = null, best = 0.51;
+  for (const o of els) {
+    if (o === e || o.type === 'voltmeter') continue;
+    if (o.x1 === o.x2) { const d = Math.abs(mx - o.x1); if (d < best && my >= Math.min(o.y1, o.y2) - 0.5 && my <= Math.max(o.y1, o.y2) + 0.5) { best = d; w = o; } }
+    else if (o.y1 === o.y2) { const d = Math.abs(my - o.y1); if (d < best && mx >= Math.min(o.x1, o.x2) - 0.5 && mx <= Math.max(o.x1, o.x2) + 0.5) { best = d; w = o; } }
+  }
+  if (!w) return false;
+  const vert = w.x1 === w.x2, along = vert ? my : mx, start = Math.round(along - len / 2);
+  for (const sh of [0, 1, -1, 2, -2]) {          // slide a little if a lead would hang off a corner or sit inside a part
+    const a = start + sh, p1 = vert ? [w.x1, a] : [a, w.y1], p2 = vert ? [w.x1, a + len] : [a + len, w.y1];
+    if (on(...p1) && on(...p2)) { [e.x1, e.y1] = p1; [e.x2, e.y2] = p2; e.autoSign = true; return true; }
+  }
+  return false;
+}
+// A meter lead that lands inside a part's body (between its terminals) isn't connected to anything there,
+// so it moves to the part's nearer terminal
+function leadsToTerminals(e) {
+  if (e.type !== 'voltmeter') return;
+  let moved = null;
+  for (const end of [1, 2]) {
+    const x = e['x' + end], y = e['y' + end];
+    if (els.some(o => o !== e && o.type !== 'voltmeter' && (isEndOf(o, x, y) || onWire(o, x, y)))) continue;   // already on a node or a wire
+    const p = els.find(o => o !== e && o.type !== 'voltmeter' && o.type !== 'wire' &&
+      ((o.x1 === o.x2 && x === o.x1 && y > Math.min(o.y1, o.y2) && y < Math.max(o.y1, o.y2)) ||
+       (o.y1 === o.y2 && y === o.y1 && x > Math.min(o.x1, o.x2) && x < Math.max(o.x1, o.x2))));
+    if (!p) continue;
+    const d1 = Math.hypot(x - p.x1, y - p.y1), d2 = Math.hypot(x - p.x2, y - p.y2);
+    let near = d1 <= d2 ? 1 : 2;
+    const other = e['x' + (3 - end)] === p['x' + near] && e['y' + (3 - end)] === p['y' + near];
+    if (other) near = 3 - near;                       // don't land on the same point as the other lead
+    e['x' + end] = p['x' + near]; e['y' + end] = p['y' + near]; moved = p;
+  }
+}
+function attachEnds(e, byEnd) {
+  if (!byEnd) snapVoltmeter(e);          // not while the user is placing one lead by hand
+  leadsToTerminals(e);
+  if (e.type !== 'voltmeter' && e.type !== 'wire') {   // both ends on one wire → the part replaces that stretch (in series)
+    const w = els.find(o => o !== e && onWire(o, e.x1, e.y1) && onWire(o, e.x2, e.y2));
+    if (w) {
+      const L = Math.hypot(w.x2 - w.x1, w.y2 - w.y1);
+      const t = (x, y) => Math.hypot(x - w.x1, y - w.y1) / L;
+      const [a, b] = [[e.x1, e.y1], [e.x2, e.y2]].sort((p, q) => t(...p) - t(...q));
+      const pieces = [];
+      if (a[0] !== w.x1 || a[1] !== w.y1) pieces.push(makeEl('wire', w.x1, w.y1, a[0], a[1]));
+      if (b[0] !== w.x2 || b[1] !== w.y2) pieces.push(makeEl('wire', b[0], b[1], w.x2, w.y2));
+      els.splice(els.indexOf(w), 1, ...pieces);
+      return;
+    }
+  }
+  for (const end of [1, 2]) {           // an end landing mid-wire joins the wire there
+    const x = e['x' + end], y = e['y' + end];
+    const w = els.find(o => o !== e && onWire(o, x, y) && !isEndOf(o, x, y));
+    if (w) els.splice(els.indexOf(w), 1, makeEl('wire', w.x1, w.y1, x, y), makeEl('wire', x, y, w.x2, w.y2));
+  }
+}
+
+// ---------- hit testing (step 2) ----------
+function hitTest(p) {
+  const s = cell;
+  if (sel && sel.type !== 'wire') for (const end of [1, 2]) {
+    const q = P(sel, end);
+    if (Math.hypot(p.x - q.x, p.y - q.y) < s * 0.34) return {el: sel, end};
+  }
+  // meter ends can always be grabbed
+  for (let i = els.length - 1; i >= 0; i--) {
+    const e = els[i];
+    if (e.type !== 'ammeter' && e.type !== 'voltmeter') continue;
+    for (const end of [1, 2]) { const q = P(e, end); if (Math.hypot(p.x - q.x, p.y - q.y) < s * 0.34) return {el: e, end}; }
+  }
+  // parts first (they sit on top of wires), then wires
+  for (const wantWire of [false, true]) for (let i = els.length - 1; i >= 0; i--) {
+    const e = els[i];
+    if ((e.type === 'wire') !== wantWire) continue;
+    let a = P(e, 1), b = P(e, 2);
+    if (!wantWire && (Math.hypot(p.x - a.x, p.y - a.y) < s * 0.3 || Math.hypot(p.x - b.x, p.y - b.y) < s * 0.3)) continue;
+    if (e.type === 'bulb') { const bc = bulbCenter(e); if (Math.hypot(p.x - bc.x, p.y - bc.y) < s * (BULB_R + 0.1)) return {el: e, body: true}; }
+    const vo = vmOffset(e);
+    if (vo) { const Lp = Math.hypot(b.x - a.x, b.y - a.y), nxp = -(b.y - a.y) / Lp * vo, nyp = (b.x - a.x) / Lp * vo; a = {x: a.x + nxp, y: a.y + nyp}; b = {x: b.x + nxp, y: b.y + nyp}; }
+    if (segDist(p, a, b) < (wantWire ? s * 0.25 : s * 0.45)) return {el: e, body: true};
+  }
+  return null;
+}
+
+// ---------- canvas pointer events ----------
+cv.addEventListener('pointerdown', ev => {
+  cv.setPointerCapture(ev.pointerId);
+  const g = toGrid(ev), p = {x: g.px, y: g.py};
+  if (appMode === 'draw') { drawDown(g); return; }
+  const hit = hitTest(p);
+  if (locked) { drag = {kind: 'view', el: hit ? hit.el : null, down: p, moved: false}; return; }
+  if (hit && hit.end) drag = {kind: 'end', el: hit.el, end: hit.end, down: p, moved: false};
+  else if (hit && hit.body && hit.el.type === 'wire') drag = {kind: 'tapwire', el: hit.el, down: p, moved: false};
+  else if (hit && hit.body) {
+    const e = hit.el;
+    els.splice(els.indexOf(e), 1); els.push(e);
+    drag = {kind: 'body', el: e, down: p, moved: false, g0: g, orig: {x1: e.x1, y1: e.y1, x2: e.x2, y2: e.y2}};
+  } else drag = {kind: 'none', down: p, moved: false};
+});
+
+cv.addEventListener('pointermove', ev => {
+  const g = toGrid(ev), p = {x: g.px, y: g.py};
+  if (appMode === 'draw') { cv.style.cursor = tool === 'eraser' ? CUR.erase : CUR.cross; drawMove(g); return; }
+  if (!drag) { const h = locked ? null : hitTest(p); cv.style.cursor = h ? (h.el.type === 'wire' && !h.end ? CUR.point : CUR.move) : CUR.point; return; }
+  if (!drag.moved && Math.hypot(p.x - drag.down.x, p.y - drag.down.y) > 6) {
+    drag.moved = true;
+    hidePop();
+    if (drag.kind === 'body' || drag.kind === 'end') { pushUndo(); holdFuses = true; }
+    if (drag.kind === 'body') {      // lifting a part out of a wire closes the gap behind it
+      healGap(drag.el); solve();
+    }
+  }
+  if (!drag.moved) return;
+  if (drag.kind === 'end') {
+    const e = drag.el, q = snap(g), o = drag.end === 1 ? 2 : 1;
+    if (q.x === e['x' + o] && q.y === e['y' + o]) return;
+    if (q.x !== e['x' + drag.end] || q.y !== e['y' + drag.end]) { e['x' + drag.end] = q.x; e['y' + drag.end] = q.y; solve(); }
+    endHint = connectsAt(e, q.x, q.y) ? q : null;
+    cv.style.cursor = CUR.move;
+  } else if (drag.kind === 'body') {
+    const e = drag.el, o = drag.orig;
+    const dx = Math.round(g.gx - drag.g0.gx), dy = Math.round(g.gy - drag.g0.gy);
+    if (e.x1 !== o.x1 + dx || e.y1 !== o.y1 + dy) { e.x1 = o.x1 + dx; e.y1 = o.y1 + dy; e.x2 = o.x2 + dx; e.y2 = o.y2 + dy; solve(); }
+    cv.style.cursor = CUR.move;
+    spliceHint = findSpliceFor(e, g);
+    side.classList.toggle('trash', ev.clientX > side.getBoundingClientRect().left);
+  }
+});
+
+function endDrag(ev) {
+  if (appMode === 'draw') { drawUp(); return; }
+  if (!drag) return;
+  const d = drag; drag = null; spliceHint = null; endHint = null;
+  if (holdFuses) { holdFuses = false; setTimeout(solve, 0); }
+  if (d.kind === 'view') {                            // locked: circuit can't change, but switches still work
+    if (d.el && d.el.type === 'switch' && !d.moved) { pushUndo(); d.el.closed = !d.el.closed; solve(); }
+    select(d.el); return;
+  }
+  side.classList.remove('trash');
+  if (!d.moved) {
+    if (d.kind === 'body') {
+      const e = d.el;
+      if (e.type === 'switch') { pushUndo(); e.closed = !e.closed; solve(); }
+      else if (e.type === 'fuse' && e.blown) { pushUndo(); e.blown = false; solve(); }
+      select(e);
+      if (POP[e.type]) showPop(e); else hidePop();
+    } else if (d.kind === 'end' || d.kind === 'tapwire') { select(d.el); hidePop(); }
+    else { select(null); hidePop(); }
+    return;
+  }
+  if (d.kind === 'body') {
+    if (ev.clientX > side.getBoundingClientRect().left) { removeEl(d.el, false, false); return; }
+    const sp = findSpliceFor(d.el, toGrid(ev));
+    if (sp) applySplice(d.el, sp); else attachEnds(d.el);
+    solve(); select(d.el); refit();
+  } else if (d.kind === 'end') { attachEnds(d.el, true); solve(); select(d.el); refit(); }
+}
+cv.addEventListener('pointerup', endDrag);
+cv.addEventListener('pointercancel', endDrag);
+cv.addEventListener('pointerleave', () => { if (!drag) hover = null; });
+
+function removeEl(e, heal = true, record = true) {
+  if (record) pushUndo();
+  if (popEl === e) hidePop();
+  if (heal) healGap(e);
+  els = els.filter(x => x !== e);
+  if (sel === e) sel = null;
+  select(sel); solve();
+  if (appMode === 'build' && els.length) fitView(true, true, true);   // re-centre and rescale to what's left
+}
+function rotate(e) {
+  pushUndo();
+  const mx = Math.round((e.x1 + e.x2) / 2), my = Math.round((e.y1 + e.y2) / 2);
+  const r = (x, y) => [mx - (y - my), my + (x - mx)];
+  [e.x1, e.y1] = r(e.x1, e.y1); [e.x2, e.y2] = r(e.x2, e.y2);
+  attachEnds(e); solve(); placePop();
+}
+function reverse(e) { pushUndo(); [e.x1, e.y1, e.x2, e.y2] = [e.x2, e.y2, e.x1, e.y1]; solve(); placePop(); }
+
+window.addEventListener('keydown', ev => {
+  if (/INPUT|TEXTAREA/.test(document.activeElement.tagName)) return;
+  if ((ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === 'z') { ev.preventDefault(); undo(); return; }
+  if (appMode === 'draw' || locked) return;
+  if (!sel) return;
+  if (ev.key === 'Delete' || ev.key === 'Backspace') { ev.preventDefault(); removeEl(sel); }
+  else if ((ev.key === 'r' || ev.key === 'R') && sel.type !== 'wire') rotate(sel);
+  else if (ev.key === 'Escape') { select(null); hidePop(); }
+});
+
+// ---------- palette ----------
+const PAL = ['bulb', 'resistor', 'battery', 'switch', 'ammeter', 'voltmeter', 'fuse'];
+const palette = $('palette');
+for (const t of PAL) {
+  const d = document.createElement('div');
+  d.className = 'pal'; d.dataset.type = t;
+  d.innerHTML = `<canvas></canvas><span>${NAMES[t]}</span>`;
+  palette.appendChild(d);
+  d.addEventListener('pointerdown', ev => { ev.preventDefault(); if (appMode === 'build' && !locked) startPaletteDrag(ev, t); });
+}
+const isBattery = t => t === 'battery';
+function drawPalette() {
+  for (const d of palette.children) {
+    const c = d.querySelector('canvas'), r = c.getBoundingClientRect(), k = window.devicePixelRatio || 1;
+    if (!r.width) continue;
+    c.width = Math.round(r.width * k); c.height = Math.round(r.height * k);
+    const x = c.getContext('2d'); x.setTransform(k, 0, 0, k, 0, 0);
+    const isB = d.dataset.type === 'bulb', s = r.height * (isB ? 0.44 : 0.62), yy = r.height * (isB ? 0.8 : 0.58);
+    const el = makeEl(d.dataset.type, 0, 0, 0, 0); nextId--;
+    const pa = {x: r.width * 0.08, y: yy}, pb = {x: r.width * 0.92, y: yy};
+    if (isBattery(d.dataset.type)) drawFull(x, el, pb, pa, s); else drawFull(x, el, pa, pb, s);   // battery icon: + on the left
+  }
+}
+new ResizeObserver(drawPalette).observe(palette);
+if (document.fonts) document.fonts.ready.then(drawPalette);
+
+// dark hand over the component tiles and while a part is being dragged in
+{ const st = document.createElement('style');
+  st.textContent = `.pal{cursor:${CUR.grab}} body.palDrag, body.palDrag *{cursor:${CUR.move} !important}`;
+  document.head.appendChild(st); }
+function startPaletteDrag(ev, type) {
+  ev.preventDefault();
+  document.body.classList.add('palDrag');
+  const start = {x: ev.clientX, y: ev.clientY};
+  ghost = {el: makeEl(type, 0, 0, 2, 0), onCanvas: false, moved: false, g: null};
+  const place = e2 => {
+    const r = cv.getBoundingClientRect();
+    ghost.onCanvas = e2.clientX > r.left && e2.clientX < r.right && e2.clientY > r.top && e2.clientY < r.bottom;
+    const gx = (e2.clientX - r.left - ox) / cell, gy = (e2.clientY - r.top - oy) / cell;
+    const x1 = Math.round(gx - 1), y = Math.round(gy);
+    Object.assign(ghost.el, ghost.el.type === 'battery' ? {x1: x1 + 2, y1: y, x2: x1, y2: y} : {x1, y1: y, x2: x1 + 2, y2: y});   // battery: + on the left
+    ghost.g = {gx, gy};
+    spliceHint = ghost.onCanvas && ghost.moved ? findSpliceFor(ghost.el, ghost.g) : null;
+  };
+  const move = e2 => { if (Math.hypot(e2.clientX - start.x, e2.clientY - start.y) > 6) ghost.moved = true; place(e2); };
+  const up = e2 => {
+    window.removeEventListener('pointermove', move);
+    window.removeEventListener('pointerup', up);
+    window.removeEventListener('pointercancel', up);
+    document.body.classList.remove('palDrag');
+    if (!ghost) return;
+    place(e2);
+    let el = null, sp = null;
+    if (ghost.moved && ghost.onCanvas) { el = ghost.el; sp = findSpliceFor(el, ghost.g); }
+    else if (!ghost.moved) el = placeFree(ghost.el);
+    ghost = null; spliceHint = null;
+    if (el) { pushUndo(); els.push(el); if (sp) applySplice(el, sp); else attachEnds(el); select(el); solve(); refit(); }
+  };
+  window.addEventListener('pointermove', move);
+  window.addEventListener('pointerup', up);
+  window.addEventListener('pointercancel', up);
+}
+function placeFree(el) {
+  const used = new Set();
+  for (const e of els) { used.add(pk(e.x1, e.y1)); used.add(pk(e.x2, e.y2)); }
+  const vx0 = Math.ceil(-ox / cell) + 1, vx1 = Math.floor((W - ox) / cell) - 1;
+  const cx = Math.round((W / 2 - ox) / cell) - 1, cy = Math.floor((H - oy) / cell) - 2;
+  for (let dx = 0; dx < cols; dx += 3) for (const sgn of [1, -1]) {
+    const x = cx + sgn * dx;
+    if (x < vx0 || x + 2 > vx1) continue;
+    if (!used.has(pk(x, cy)) && !used.has(pk(x + 1, cy)) && !used.has(pk(x + 2, cy))) { Object.assign(el, el.type === 'battery' ? {x1: x + 2, y1: cy, x2: x, y2: cy} : {x1: x, y1: cy, x2: x + 2, y2: cy}); return el; }
+  }
+  Object.assign(el, el.type === 'battery' ? {x1: cx + 2, y1: cy, x2: cx, y2: cy} : {x1: cx, y1: cy, x2: cx + 2, y2: cy}); return el;
+}
+
+// ---------- selection panel ----------
+const selPanel = $('selPanel'), selWrap = $('selWrap'), selBtn = $('selBtn');
+// Only batteries and voltmeters get an info box: a button left of Examples that opens it (info + Flip)
+function select(e) {
+  sel = e;
+  if (!e || appMode !== 'build') sel = null;
+  const show = sel && (sel.type === 'battery' || sel.type === 'voltmeter');
+  selWrap.classList.toggle('show', !!show);
+  if (!show) { selWrap.classList.remove('open'); selBtn.setAttribute('aria-expanded', 'false'); return; }   // fades out with its last content
+  selBtn.textContent = NAMES[e.type] + ' ▾';
+  let h = `<div class="title">${NAMES[e.type]}</div>`;
+  if (e.type === 'battery') h += `<div class="help">Source of EMF. Current leaves its <b>+</b> terminal (the long plate). Click the battery to change its voltage.</div>`;
+  if (e.type === 'voltmeter') h += `<div class="help">Ideal voltmeter (≈ ∞ Ω). Drop its dial on a wire or part to clip it on there, or drag its two end circles onto either side of a part. Reads V(+) − V(−).</div>`;
+  h += `<div class="readings" id="rd"></div>`;
+  if (!locked) h += `<div class="btns"><button class="b" id="bRev">${e.type === 'battery' ? 'Flip terminals ⇄' : 'Flip leads ⇄'}</button></div>`;
+  selPanel.innerHTML = h;
+  const f = $('bRev'); if (f) f.onclick = () => { reverse(e); select(e); };
+  updateReadings();
+}
+selBtn.addEventListener('click', () => { const o = !selWrap.classList.contains('open'); selWrap.classList.toggle('open', o); selBtn.setAttribute('aria-expanded', String(o)); });
+document.addEventListener('pointerdown', ev => { if (!selWrap.contains(ev.target)) { selWrap.classList.remove('open'); selBtn.setAttribute('aria-expanded', 'false'); } });
+function updateReadings() {
+  if (popEl) { const r = $('popRead'); if (r) r.innerHTML = popReading(popEl); if (!els.includes(popEl)) hidePop(); }
+  if (!sel) return;
+  const e = sel, rd = $('rd');
+  if (!rd) return;
+  let h;
+  if (e.type === 'ammeter' || e.type === 'voltmeter') h = `Reading: <b>${meterText(e)}</b>`;
+  else {
+    h = `Current: <b>${fmtA(e.I)}</b>`;
+    if (e.type === 'battery') h += `<br>Terminal voltage: <b>${fmtV(e.V)}</b><br>Power delivered: <b>${sig(e.emf * Math.abs(e.I))} W</b>`;
+    else if (e.type === 'resistor' || e.type === 'bulb') h += `<br>Voltage across: <b>${fmtV(e.V)}</b><br>Power: <b>${sig(e.I * e.I * e.R)} W</b>`;
+    else if (e.type !== 'wire') h += `<br>Voltage across: <b>${fmtV(e.V)}</b>`;
+    if (e.type === 'fuse') h += `<br>Status: <b style="color:${e.blown ? COL.hot : '#15803d'}">${e.blown ? 'Blown' : 'OK'}</b>`;
+  }
+  rd.innerHTML = h;
+  const t = $('bTog'); if (t) t.textContent = e.closed ? 'Open switch' : 'Close switch';
+  const f = $('bFix'); if (f) f.style.display = e.blown ? '' : 'none';
+}
+
+// ---------- value pop-up (resistor / battery / fuse) ----------
+const POP = {
+  resistor: {prop: 'R', label: 'Resistance', min: 1, max: 100, step: 1, unit: 'Ω'},
+  bulb: {prop: 'R', label: 'Resistance', min: 1, max: 100, step: 1, unit: 'Ω'},
+  battery: {prop: 'emf', label: 'EMF', min: 0.5, max: 120, step: 0.5, unit: 'V'},
+  fuse: {prop: 'rating', label: 'Fuse rating', min: 0.5, max: 10, step: 0.5, unit: 'A'}
+};
+const pop = $('pop');
+let popEl = null;
+// sliders apply live; typed numbers apply after a short pause or on Enter / leaving the box
+function bindValueInput(inp, apply) {
+  if (inp.type !== 'number') { inp.addEventListener('input', apply); return; }
+  let t = null;
+  inp.addEventListener('input', () => { clearTimeout(t); t = setTimeout(apply, 650); });
+  inp.addEventListener('change', () => { clearTimeout(t); apply(); });
+  inp.addEventListener('keydown', ev => { if (ev.key === 'Enter') { clearTimeout(t); apply(); inp.blur(); } });
+}
+// − / + buttons beside a slider: one step each press; hold to keep stepping
+function stepBtn(prop, dir, min, max, step) {
+  return `<button type="button" class="stepB" data-step="${dir}" data-prop="${prop}" data-min="${min}" data-max="${max}" data-st="${step}" aria-label="${dir < 0 ? 'Decrease' : 'Increase'}">${dir < 0 ? '−' : '+'}</button>`;
+}
+function bindSteppers(root, e) {
+  root.querySelectorAll('.stepB').forEach(btn => {
+    const prop = btn.dataset.prop, dir = +btn.dataset.step, min = +btn.dataset.min, max = +btn.dataset.max, st = +btn.dataset.st;
+    let t = null;
+    const once = () => {
+      const cur = e[prop], v = Math.round((cur + dir * st) / st) * st;
+      const nv = +Math.min(max, Math.max(min, v)).toFixed(6);
+      if (nv !== cur) setProp(e, prop, nv, null);
+    };
+    const stop = () => { clearTimeout(t); t = null; };
+    btn.addEventListener('pointerdown', ev => {
+      ev.preventDefault(); once();
+      const rep = d => { t = setTimeout(() => { once(); rep(Math.max(45, d * 0.8)); }, d); };
+      rep(400);
+    });
+    btn.addEventListener('pointerup', stop); btn.addEventListener('pointerleave', stop); btn.addEventListener('pointercancel', stop);
+    btn.addEventListener('keydown', ev => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); once(); } });
+  });
+}
+function setProp(e, prop, raw, src) {
+  let v = parseFloat(raw);
+  if (!isFinite(v)) return;
+  v = Math.max(prop === 'rint' ? 0 : 0.01, Math.min(prop === 'R' ? 1e6 : 1000, v));
+  if (e[prop] === v) return;
+  const key = e.id + ':' + prop, now = performance.now();
+  if (key !== lastPropKey || now - lastPropT > 1500) pushUndo();
+  lastPropKey = key; lastPropT = now;
+  e[prop] = v;
+  document.querySelectorAll(`#selPanel input[data-prop="${prop}"], #pop input[data-prop="${prop}"]`).forEach(o => { if (o !== src) o.value = v; });
+  solve();
+}
+function popReading(e) {
+  if (e.type === 'resistor') return `Current <b>${fmtA(e.I)}</b> · Voltage <b>${fmtV(e.V)}</b>`;
+  if (e.type === 'bulb') return `Current <b>${fmtA(e.I)}</b> · Power <b>${sig(e.I * e.I * e.R)} W</b>`;
+  if (e.type === 'battery') return `Current <b>${fmtA(e.I)}</b> · Terminal <b>${fmtV(e.V)}</b>`;
+  return `Current <b>${fmtA(e.I)}</b> · ${e.blown ? '<b style="color:#dc2626">Blown — tap the fuse to replace</b>' : 'OK'}`;
+}
+function showPop(e) {
+  const cfg = POP[e.type];
+  if (!cfg) { hidePop(); return; }
+  popEl = e;
+  pop.innerHTML = `<div class="ph"><b>${NAMES[e.type]} — ${cfg.label}</b><button class="x" aria-label="Close">×</button></div>
+    <div class="pr">${stepBtn(cfg.prop, -1, cfg.min, cfg.max, cfg.step)}<input type="range" data-prop="${cfg.prop}" min="${cfg.min}" max="${cfg.max}" step="${cfg.step}" value="${e[cfg.prop]}">${stepBtn(cfg.prop, 1, cfg.min, cfg.max, cfg.step)}</div>
+    <div class="pr"><input type="number" data-prop="${cfg.prop}" min="0" step="${cfg.step}" value="${e[cfg.prop]}"><span class="pu">${cfg.unit}</span></div>
+    <div class="pread" id="popRead">${popReading(e)}</div>${e.type === 'battery' ? '<button class="b" id="popFlip" style="margin-top:.55rem">Flip terminals</button>' : ''}`;
+  pop.querySelector('.x').onclick = hidePop;
+  const pf = pop.querySelector('#popFlip'); if (pf) pf.onclick = () => { reverse(e); updateReadings(); };
+  pop.querySelectorAll('input').forEach(inp => bindValueInput(inp, () => setProp(e, cfg.prop, inp.value, inp)));
+  bindSteppers(pop, e);
+  pop.style.display = 'block';
+  placePop();
+}
+function placePop() {
+  if (!popEl) return;
+  const e = popEl, a = P(e, 1), b = P(e, 2), mx = (a.x + b.x) / 2 + ox, my = (a.y + b.y) / 2 + oy;
+  const w = pop.offsetWidth, h = pop.offsetHeight, gap = cell * 1.0;
+  const horiz = Math.abs(b.x - a.x) >= Math.abs(b.y - a.y);
+  let x, y;
+  if (horiz) { x = mx - w / 2; y = my - gap - h; if (y < 70) y = my + gap; }
+  else { y = my - h / 2; x = mx + gap; if (x + w > W - 8) x = mx - gap - w; }
+  pop.style.left = Math.max(8, Math.min(W - w - 8, x)) + 'px';
+  pop.style.top = Math.max(8, Math.min(H - h - 8, y)) + 'px';
+}
+function hidePop() { popEl = null; pop.style.display = 'none'; }
+pop.addEventListener('pointerdown', ev => ev.stopPropagation());
+
+// ---------- steps ----------
+function createCircuit() {
+  if (!edges.size) return;
+  const wires = edgesToWires(edges, partBreakPts(null));
+  els = wires.concat(els.filter(e => e.type !== 'wire'));
+  edges = new Set(); editingWires = false;
+  setMode('build');
+  fitView(true, true, true);
+}
+function editWires() {
+  pushUndo();
+  edges = new Set();
+  for (const e of els) if (e.type === 'wire') addPathEdges(edges, e.x1, e.y1, e.x2, e.y2);
+  els = els.filter(e => e.type !== 'wire');
+  editingWires = true;
+  setMode('draw');
+}
+function undo() {
+  if (!undoStack.length || morph || drag || locked) return;
+  const u = undoStack.pop();
+  hidePop(); sel = null;
+  els = u.els.map(copyEl); edges = new Set(u.edges); strokes = u.strokes.map(st => st.map(p => ({x: p.x, y: p.y})));
+  editingWires = u.editingWires; viewingExample = u.viewingExample; savedMine = u.savedMine;
+  lastPropKey = null;
+  setMode(u.mode); fitView(u.mode === 'build', true, u.mode === 'build'); updateMyBox();
+}
+function setMode(m) {
+  appMode = m; drag = null; hover = null; spliceHint = null; hidePop();
+  if (m === 'draw') { viewTarget = null; drawZoomMax = zoom; legendGone = false; }
+  select(null);
+  for (const e of els) { e.I = 0; e.phase = 0; }
+  solve(); updateUI(); updateLegend();
+  cv.style.cursor = m === 'draw' ? (tool === 'eraser' ? CUR.erase : CUR.cross) : CUR.point;
+}
+function updateUI() {
+  const d = appMode === 'draw';
+  $('drawTools').style.display = d ? '' : 'none';
+  if (d) locked = false;
+  $('btnEdit').style.display = d ? 'none' : '';
+  $('btnLock').style.display = d ? 'none' : '';
+  $('modeSeg').style.display = d ? 'none' : 'flex';
+  $('btnEdit').disabled = locked;
+  const padlock = open => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="${open ? 'M8 11V7a4 4 0 0 1 7.5-2' : 'M8 11V7a4 4 0 0 1 8 0v4'}"/></svg>`;
+  $('btnLock').innerHTML = locked ? padlock(false) + 'Unlock' : padlock(true) + 'Lock';
+  $('btnLock').classList.toggle('on', locked);
+  document.querySelectorAll('#btnClear, #btnClearAll').forEach(b => { b.disabled = locked; });   // examples stay usable while locked; only clearing is blocked
+  palette.classList.toggle('disabled', d || locked);
+  $('palNote').style.display = d ? '' : 'none';
+  $('btnCreate').disabled = (!edges.size && !strokes.length) || !!morph;
+  updateUndoBtn(); updateZoomBtns();
+  if (d) $('banner').style.display = 'none';
+}
+document.querySelectorAll('#toolSeg button').forEach(b => b.addEventListener('click', () => {
+  tool = b.dataset.tool;
+  document.querySelectorAll('#toolSeg button').forEach(x => x.classList.toggle('on', x === b));
+  cv.style.cursor = tool === 'eraser' ? CUR.erase : CUR.cross;
+  hover = null;
+}));
+$('btnUndo').onclick = undo;
+$('btnLock').onclick = () => { locked = !locked; hidePop(); drag = null; select(sel); updateUI(); };
+$('zOut').onclick = () => zoomBy(0.8);
+$('zIn').onclick = () => zoomBy(1.25);
+$('btnClearWires').onclick = () => { if ((edges.size || strokes.length) && !morph) { pushUndo(); edges.clear(); strokes = []; updateUI(); } };
+$('btnCreate').onclick = startCreate;
+$('btnEdit').onclick = editWires;
+
+// ---------- display options ----------
+const legend = $('legend');
+// the instructions box fades out (0.2 s) as soon as the user starts drawing
+let legendGone = false;
+function dismissLegend() {
+  if (legendGone) return;
+  legendGone = true; legend.style.opacity = '0';
+  setTimeout(() => { if (legendGone) legend.style.display = 'none'; }, 200);
+}
+function updateLegend() {
+  if (appMode === 'draw') {
+    if (legendGone) { legend.style.display = 'none'; return; }
+    legend.style.display = 'flex'; legend.style.opacity = '1';
+    legend.innerHTML = `<span><b>Draw wires.</b> Sketch your circuit freehand.<br>When it's done, press <b>Create circuit</b> to straighten it.</span>`;
+    return;
+  }
+  legend.style.display = 'none';      // once the circuit is created the board needs no banner
+  return;
+  legend.innerHTML = mode === 'conventional'
+    ? `<svg width="24" height="24" viewBox="-12 -12 24 24"><path d="M8 0 L-6 -6 L-3 0 L-6 6Z" fill="${COL.conv}"/></svg>
+       <span><b>Conventional current</b> — flows out of the <b>+</b> terminal, around the circuit, into the <b>−</b> terminal.</span>`
+    : `<svg width="24" height="24" viewBox="-12 -12 24 24"><circle r="8" fill="${COL.elec}"/><line x1="-4" x2="4" stroke="#fff" stroke-width="2.4"/></svg>
+       <span><b>Electron flow</b> — electrons leave the <b>−</b> terminal and return to the <b>+</b> terminal (opposite to conventional current).</span>`;
+}
+document.querySelectorAll('#modeSeg button').forEach(b => b.addEventListener('click', () => {
+  mode = b.dataset.mode;
+  document.querySelectorAll('#modeSeg button').forEach(x => x.classList.toggle('on', x === b));
+  updateLegend();
+}));
+$('chkVals').addEventListener('change', ev => { showVals = ev.target.checked; });
+$('spd').addEventListener('input', ev => { speedMul = parseFloat(ev.target.value); });
+
+// ---------- examples menu (top right of the board) ----------
+const exWrap = $('exWrap');
+let exTimer = null, exBy = null;               // how the menu was opened: 'hover' or 'click'
+function openEx(by) { if ($('btnEx').disabled) return; exBy = by; clearTimeout(exTimer); exWrap.classList.add('open'); $('btnEx').setAttribute('aria-expanded', 'true'); }
+function closeEx() { clearTimeout(exTimer); exWrap.classList.remove('open'); $('btnEx').setAttribute('aria-expanded', 'false'); }
+exWrap.addEventListener('pointerenter', ev => { if (ev.pointerType === 'mouse' && !exWrap.classList.contains('open')) openEx('hover'); });     // hover opens (mouse only;
+exWrap.addEventListener('pointerleave', ev => { if (ev.pointerType === 'mouse') exTimer = setTimeout(closeEx, 250); });   // touch uses tap)
+$('btnEx').addEventListener('click', () => { if (exWrap.classList.contains('open') && exBy === 'click') closeEx(); else openEx('click'); });
+$('exMenu').addEventListener('click', ev => { if (ev.target.closest('button')) setTimeout(closeEx, 0); });
+document.addEventListener('pointerdown', ev => { if (!exWrap.contains(ev.target)) closeEx(); });
+window.addEventListener('keydown', ev => { if (ev.key === 'Escape') closeEx(); });
+
+// ---------- examples ----------
+const EX = {   // meters: end 2 is the + terminal
+  series: [
+    ['wire', 3, 3, 5, 3], ['resistor', 5, 3, 7, 3, {R: 2}], ['wire', 7, 3, 9, 3], ['resistor', 9, 3, 11, 3, {R: 4}],
+    ['wire', 11, 3, 13, 3], ['ammeter', 13, 3, 13, 5], ['switch', 13, 5, 13, 7, {closed: true}], ['wire', 13, 7, 13, 8],
+    ['wire', 13, 8, 9, 8], ['fuse', 9, 8, 7, 8, {rating: 3}], ['wire', 7, 8, 3, 8],
+    ['wire', 3, 8, 3, 7], ['battery', 3, 7, 3, 5, {emf: 12}], ['wire', 3, 5, 3, 3],
+    ['voltmeter', 7, 3, 5, 3]
+  ],
+  parallel: [
+    ['wire', 3, 4, 3, 3], ['fuse', 3, 3, 6, 3, {rating: 5}], ['ammeter', 8, 3, 6, 3], ['wire', 8, 3, 9, 3], ['wire', 9, 3, 13, 3],
+    ['wire', 9, 3, 9, 5], ['resistor', 9, 5, 9, 7, {R: 6}], ['ammeter', 9, 7, 9, 9], ['wire', 9, 9, 9, 10],
+    ['wire', 13, 3, 13, 4], ['resistor', 13, 4, 13, 6, {R: 12}], ['wire', 13, 6, 13, 7], ['ammeter', 13, 7, 13, 9], ['wire', 13, 9, 13, 10],
+    ['wire', 13, 10, 9, 10], ['wire', 9, 10, 3, 10],
+    ['wire', 3, 10, 3, 9], ['switch', 3, 9, 3, 7, {closed: true}], ['wire', 3, 7, 3, 6], ['battery', 3, 6, 3, 4, {emf: 12}]
+  ],
+  parallel2: (() => {        // three switched bulb branches, each with its own ammeter, plus one for the total
+    const L = [];
+    [[2, 4], [5, 3], [8, 2]].forEach(([y, R]) => L.push(
+      ['wire', 1, y, 3, y], ['switch', 3, y, 5, y, {closed: false}], ['wire', 5, y, 6, y],
+      ['ammeter', 6, y, 8, y], ['wire', 8, y, 9, y], ['bulb', 9, y, 11, y, {R}], ['wire', 11, y, 13, y]));
+    for (const x of [1, 13]) L.push(['wire', x, 2, x, 5], ['wire', x, 5, x, 8], ['wire', x, 8, x, 11]);
+    L.push(['wire', 1, 11, 4, 11], ['ammeter', 4, 11, 6, 11], ['wire', 6, 11, 8, 11],
+           ['battery', 10, 11, 8, 11, {emf: 12}], ['wire', 10, 11, 13, 11]);
+    return L;
+  })(),
+  combo: [
+    ['wire', 1, 4, 2, 4], ['resistor', 2, 4, 4, 4, {R: 2}], ['ammeter', 4, 4, 6, 4], ['wire', 6, 4, 7, 4],
+    ['wire', 7, 4, 7, 2], ['resistor', 7, 2, 9, 2, {R: 6}], ['ammeter', 9, 2, 11, 2], ['wire', 11, 2, 11, 4],
+    ['wire', 7, 4, 7, 6], ['resistor', 7, 6, 9, 6, {R: 3}], ['ammeter', 9, 6, 11, 6], ['wire', 11, 6, 11, 4],
+    ['wire', 11, 4, 12, 4], ['wire', 12, 4, 12, 8], ['wire', 12, 8, 10, 8], ['switch', 10, 8, 8, 8, {closed: true}],
+    ['wire', 8, 8, 5, 8], ['battery', 5, 8, 3, 8, {emf: 12}], ['wire', 3, 8, 1, 8], ['wire', 1, 8, 1, 4]
+  ]
+};
+// keep the user's own circuit while they browse examples
+let savedMine = null, viewingExample = false;
+function snapshot() {
+  return {els: els.map(e => Object.assign({}, e, {I: 0, V: 0, phase: 0})), edges: [...edges],
+          strokes: strokes.map(st => st.map(p => ({x: p.x, y: p.y}))), mode: appMode, view: [zoom, ox / cell, oy / cell]};
+}
+function updateMyBox() { $('myBox').style.display = savedMine && viewingExample ? 'block' : 'none'; }
+function backToMine() {
+  if (!savedMine) return;
+  const m = savedMine;
+  pushUndo();
+  els = m.els.map(copyEl); edges = new Set(m.edges); strokes = m.strokes.map(st => st.map(p => ({x: p.x, y: p.y})));
+  savedMine = null; viewingExample = false;
+  zoom = m.view[0]; cell = baseCell * zoom; ox = m.view[1] * cell; oy = m.view[2] * cell;
+  setMode(m.mode); fitView(true, false, m.mode === 'build'); updateMyBox();
+}
+$('btnMine').onclick = backToMine;
+function loadExample(name) {
+  pushUndo();
+  if (!viewingExample) savedMine = (els.length || edges.size || strokes.length) ? snapshot() : null;
+  viewingExample = true;
+  const list = EX[name];
+  els = list.map(([t, x1, y1, x2, y2, pr]) => makeEl(t, x1, y1, x2, y2, pr || {}));
+  edges = new Set(); strokes = [];
+  zoom = 1; cell = baseCell;
+  setMode('build'); fitView(true, false, true); updateMyBox();
+}
+document.querySelectorAll('[data-ex]').forEach(b => b.addEventListener('click', () => loadExample(b.dataset.ex)));
+function clearAll() { if (!els.length && !edges.size && !strokes.length) return; pushUndo(); els = []; edges = new Set(); strokes = []; viewingExample = false; editingWires = false; zoom = 1; cell = baseCell; ox = oy = 0; setMode('draw'); updateMyBox(); }
+$('btnClear').addEventListener('click', clearAll);
+$('btnClearAll').addEventListener('click', () => { if (!locked) clearAll(); });
+
+// ---------- start: empty board, step 1 ----------
+resize();
+setMode('draw');
+requestAnimationFrame(frame);
+
+window.__circuit = {get chains() { return chains; }, fit: () => fitView(true, false, true), get view() { return [cell, ox, oy]; }, get els() { return els; }, set els(v) { els = v; }, get edges() { return edges; }, get mode() { return appMode; },
+                    solve, makeEl, meterVal, get strokes() { return strokes; }};
+})();
+</script>
+</body>
+</html>
