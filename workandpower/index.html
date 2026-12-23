@@ -73,7 +73,7 @@
   .big .val small { font-size: 1.2rem; font-weight: 600; }
   .big .hp { font-size: 1.1rem; font-weight: 500; color: #334155; }
   .final .mx { display: none; }
-  /* ramp tab: work over time | max power | average power */
+  /* work over time | max power | average power */
   .final.four { grid-template-columns: .95fr 1.1fr 1.1fr; grid-template-areas: "w m p" "t m p"; }
   .final.four > :nth-child(2) span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }   /* "Time": read aloud, not shown */
   .final.four > :nth-child(1) { grid-area: w; } .final.four > :nth-child(2) { grid-area: t; border-left: 0; position: relative; }
@@ -233,8 +233,8 @@ const fmt = (x, d = 0) => x.toFixed(d).replace(/\B(?=(\d{3})+(?!\d))/g, ",");
    PHYSICS SETTINGS — change these to change the demonstration
    ===================================================================== */
 const MODES = {
-  lift: { names: ["Michael", "Dave"], colors: ["#2a78d6", "#eb6834"], tints: ["#dbe9fa", "#fce3d8"], m: 10, mLabel: "10 kg bucket", dist: 4, sin: 1, vmax: 1.0, acc: 2, stops: true, keD: 1,
-          start: [30, 40], bulbW: 10, bulbs: 12, wMax: 392 },
+  lift: { names: ["Michael", "Dave"], colors: ["#2a78d6", "#eb6834"], tints: ["#dbe9fa", "#fce3d8"], m: 20, mLabel: "20 kg bucket", dist: 4, sin: 1, vmax: 1.0, acc: 2, stops: true, keD: 1,
+          start: [30, 40], bulbW: 20, bulbs: 12, wMax: 784 },
   ramp: { names: ["Elena", "Priya"], colors: ["#0d9488", "#7c3aed"], tints: ["#d5f0ed", "#e9defd"], m: 60, mLabel: "60 kg", dist: 10, sin: 0.3, vmax: 4.0, acc: 2, stops: false, keD: 0,
           start: [30, 40], bulbW: 60, bulbs: 16, wMax: 2244 }
 };
@@ -314,7 +314,7 @@ const panels = [$("pa"), $("pb")].map((el, i) => {
      <div class="bar"><i data-e="bPE"></i><i class="ke" data-e="bKE"></i></div>
      <div class="cap split" data-e="split"></div></div>
    <div class="graph"><canvas role="img"></canvas></div>
-   <div class="final" data-e="final"><div><span>Total work</span><b data-e="fW"></b></div><div><span>Time</span><b data-e="fT"></b></div><div class="mx"><span>Max power</span><b data-e="fM"></b></div><div><span>Average power</span><b data-e="fP"></b></div></div>`;
+   <div class="final four" data-e="final"><div><span>Total work</span><b data-e="fW"></b></div><div><span>Time</span><b data-e="fT"></b></div><div class="mx"><span>Max power</span><b data-e="fM"></b></div><div><span>Average power</span><b data-e="fP"></b></div></div>`;
   const e = {}; el.querySelectorAll("[data-e]").forEach(n => e[n.dataset.e] = n);
   e.card = el; e.slider = el.querySelector("input"); e.graph = el.querySelector("canvas"); e.hover = null;
   e.box = $(i ? "db" : "da");                       // where the details go on a phone
@@ -333,7 +333,7 @@ function setupPanels() {
     e.box.style.setProperty("--c", M.colors[i]); e.box.style.setProperty("--tint", M.tints[i]); put(e.box.firstElementChild, M.names[i]);
     put(e.name, M.names[i]); put(e.mass, M.mLabel);
     put(e.limit, "Speed");
-    put(e.bulbs, bulbSVG.repeat(M.bulbs)); e.bulbs.classList.toggle("twelve", M.bulbs === 12); e.final.classList.toggle("four", !M.stops);
+    put(e.bulbs, bulbSVG.repeat(M.bulbs)); e.bulbs.classList.toggle("twelve", M.bulbs === 12);
     e.slider.value = S[tab].r[i].pct;
     e.slider.setAttribute("aria-label", M.names[i] + ", speed percent");
   });
@@ -371,8 +371,8 @@ function message() {
     const ratio = Math.max(pa, pb) / Math.min(pa, pb), times = ratio.toFixed(ratio < 1.1 ? 2 : 1), dg = Math.abs(a.t - b.t) < 1 ? 2 : 1,
       same = tab === "lift" ? a.t.toFixed(2) === b.t.toFixed(2) : ratio < 1.005;
     if (tab === "lift") s = same
-      ? `Same work (392 J) in the same time, so their average power is the same.`
-      : `<span>Both men did the <b>same work</b>, 392 J. ${n[f]} did it in ${F.t.toFixed(dg)} s instead of ${O.t.toFixed(dg)} s, so his <b>average power</b> was ${times} times as large.</span>`;
+      ? `Same work (784 J) in the same time, so their average power is the same.`
+      : `<span>Both men did the <b>same work</b>, 784 J. ${n[f]} did it in ${F.t.toFixed(dg)} s instead of ${O.t.toFixed(dg)} s, so his <b>average power</b> was ${times} times as large.</span>`;
     else {
       const dK = Math.abs(a.KE - b.KE), kf = a.KE > b.KE ? 0 : 1;
       const w = dK < 1 ? `Both women did the same work, ${fmt(a.W)} J.`
@@ -546,7 +546,7 @@ function bucket(c, x, y) {                              // y = bottom of the buc
   c.beginPath(); c.moveTo(x - 24, y - 44); c.lineTo(x + 24, y - 44); c.lineTo(x + 18, y); c.lineTo(x - 18, y); c.closePath();
   const gr = c.createLinearGradient(x - 24, 0, x + 24, 0); gr.addColorStop(0, "#94a3b8"); gr.addColorStop(.4, "#e2e8f0"); gr.addColorStop(1, "#7c8ba1");
   c.fillStyle = gr; c.fill(); c.strokeStyle = "#475569"; c.lineWidth = 2; c.stroke();
-  text(c, "10 kg", x, y - 21, 13.5, { a: "center", w: 700, c: "#0f172a" });
+  text(c, "20 kg", x, y - 21, 13.5, { a: "center", w: 700, c: "#0f172a" });
 }
 function sceneLift(c) {
   const G = 556, u = 90, topY = 62, M = MODES.lift;
@@ -602,8 +602,8 @@ function sceneRamp(c) {
    Tabs, controls, main loop
    ===================================================================== */
 const HELP = {
-  lift: `<h2>Lifting a Bucket</h2><p>Each man raises a 10 kg bucket 4 m. The bucket starts at rest and slows to a stop at the top, so its overall change in kinetic energy is zero. The total work is <i class="v">W</i> = <i class="v">mgh</i> = (10 kg)(9.8 m/s²)(4 m) = 392 J at any speed.</p>
-    <p>During the lift, the work done so far is <i class="v">mgh</i> + ½<i class="v">mv</i>². The kinetic part is small, never more than 5 J.</p>
+  lift: `<h2>Lifting a Bucket</h2><p>Each man raises a 20 kg bucket 4 m. The bucket starts at rest and slows to a stop at the top, so its overall change in kinetic energy is zero. The total work is <i class="v">W</i> = <i class="v">mgh</i> = (20 kg)(9.8 m/s²)(4 m) = 784 J at any speed.</p>
+    <p>During the lift, the work done so far is <i class="v">mgh</i> + ½<i class="v">mv</i>². The kinetic part is small, never more than 10 J.</p>
     <p>Instantaneous power is <i class="v">P</i> = <i class="v">Fv</i>, where <i class="v">F</i> = <i class="v">mg</i> + <i class="v">ma</i>. Power is higher while the bucket speeds up and lower while it slows down. Average power is the total work divided by the time.</p>
     <p><b>What is left out:</b> friction in the pulley, the mass of the rope, and the energy the man’s body turns into heat.</p>`,
   ramp: `<h2>Walking Up a Ramp</h2><p>Each woman has a mass of 60 kg and climbs a ramp 10 m long and 3 m high. Her top speed is 4 m/s.</p>
