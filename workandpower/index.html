@@ -72,6 +72,12 @@
   .big .val { font-size: 2.1rem; font-weight: 700; color: #0f172a; white-space: nowrap; }
   .big .val small { font-size: 1.2rem; font-weight: 600; }
   .big .hp { font-size: 1.1rem; font-weight: 500; color: #334155; }
+  .final .mx { display: none; }
+  /* ramp tab: work over time | max power | average power */
+  .final.four { grid-template-columns: .95fr 1.1fr 1.1fr; grid-template-areas: "w m p" "t m p"; row-gap: .35rem; }
+  .final.four > :nth-child(1) { grid-area: w; } .final.four > :nth-child(2) { grid-area: t; border-left: 0; }
+  .final.four > .mx { grid-area: m; } .final.four > :nth-child(4) { grid-area: p; }
+  .final.four > .mx, .final.four > :nth-child(4) { display: flex; flex-direction: column; justify-content: center; }
   .final b small { display: block; font: inherit; color: inherit; }
   .bulbs { display: flex; justify-content: space-between; height: 2.1rem; }
   .bulbs svg { height: 100%; flex: 1 1 0; min-width: 0; overflow: visible; }
@@ -153,6 +159,7 @@
   body.phone .bulbs.twelve svg { flex-basis: 16.66%; }
   body.phone .graph { flex: none; height: 180px; min-height: 0; }
   body.phone .final { grid-template-columns: 1fr; gap: 5px; }
+  body.phone .final.four { grid-template-areas: none; } body.phone .final.four > div { grid-area: auto !important; }
   body.phone .final div + div { border-left: 0; }
 
   body.phone.land header { flex-wrap: nowrap; padding: 3px 8px; }
@@ -230,7 +237,7 @@ const MODES = {
   ramp: { names: ["Elena", "Priya"], colors: ["#0d9488", "#7c3aed"], tints: ["#d5f0ed", "#e9defd"], m: 60, mLabel: "60 kg", dist: 10, sin: 0.3, vmax: 4.0, acc: 2, stops: false, keD: 0,
           start: [30, 40], bulbW: 60, bulbs: 16, wMax: 2244 }
 };
-const newRunner = pct => ({ pct, s: 0, v: 0, a: 0, go: null, stop: null, t: 0, P: 0, PE: 0, KE: 0, W: 0, done: false, hist: [[0, 0]], phase: 0, extra: 0, ve: 0, tailPhase: 0 });
+const newRunner = pct => ({ pct, s: 0, v: 0, a: 0, go: null, stop: null, t: 0, P: 0, PE: 0, KE: 0, W: 0, Pmax: 0, done: false, hist: [[0, 0]], phase: 0, extra: 0, ve: 0, tailPhase: 0 });
 const S = {};
 for (const k in MODES) S[k] = { run: false, started: false, r: MODES[k].start.map(newRunner) };
 
@@ -278,7 +285,7 @@ function step(M, r, dt) {
   r.PE = M.m * g * M.sin * r.s;
   r.KE = .5 * M.m * r.v * r.v;
   const W0 = r.W; r.W = r.PE + r.KE;
-  if (h > 1e-6) r.P = (r.W - W0) / h;                                       // same as Fv; keeps graph area = work
+  if (h > 1e-6) { r.P = (r.W - W0) / h; r.Pmax = Math.max(r.Pmax, r.P); }                                       // same as Fv; keeps graph area = work
   advance(r, (v0 + r.v) / 2, h);
   const L = r.hist[r.hist.length - 1];
   if (r.t - L[0] > .024 || r.done || Math.abs(r.P - L[1]) > M.wMax * .01) r.hist.push([r.t, r.P]);
@@ -306,7 +313,7 @@ const panels = [$("pa"), $("pb")].map((el, i) => {
      <div class="bar"><i data-e="bPE"></i><i class="ke" data-e="bKE"></i></div>
      <div class="cap split" data-e="split"></div></div>
    <div class="graph"><canvas role="img"></canvas></div>
-   <div class="final" data-e="final"><div><span>Total work</span><b data-e="fW"></b></div><div><span>Time</span><b data-e="fT"></b></div><div><span>Average power</span><b data-e="fP"></b></div></div>`;
+   <div class="final" data-e="final"><div><span>Total work</span><b data-e="fW"></b></div><div><span>Time</span><b data-e="fT"></b></div><div class="mx"><span>Max power</span><b data-e="fM"></b></div><div><span>Average power</span><b data-e="fP"></b></div></div>`;
   const e = {}; el.querySelectorAll("[data-e]").forEach(n => e[n.dataset.e] = n);
   e.card = el; e.slider = el.querySelector("input"); e.graph = el.querySelector("canvas"); e.hover = null;
   e.box = $(i ? "db" : "da");                       // where the details go on a phone
@@ -325,7 +332,7 @@ function setupPanels() {
     e.box.style.setProperty("--c", M.colors[i]); e.box.style.setProperty("--tint", M.tints[i]); put(e.box.firstElementChild, M.names[i]);
     put(e.name, M.names[i]); put(e.mass, M.mLabel);
     put(e.limit, "Speed");
-    put(e.bulbs, bulbSVG.repeat(M.bulbs)); e.bulbs.classList.toggle("twelve", M.bulbs === 12);
+    put(e.bulbs, bulbSVG.repeat(M.bulbs)); e.bulbs.classList.toggle("twelve", M.bulbs === 12); e.final.classList.toggle("four", !M.stops);
     e.slider.value = S[tab].r[i].pct;
     e.slider.setAttribute("aria-label", M.names[i] + ", speed percent");
   });
@@ -344,7 +351,8 @@ function drawPanels() {
     put(e.split, `<span><span class="key"></span>Gaining height: ${fmt(r.PE)} J</span><span><span class="key ke"></span>Kinetic: ${fmt(r.KE, M.keD)} J</span>`);
     e.final.classList.toggle("done", r.done);
     put(e.fW, r.done ? fmt(r.W) + " J" : "—"); put(e.fT, r.done ? r.t.toFixed(2) + " s" : "—");
-    put(e.fP, r.done ? fmt(r.W / r.t, r.W / r.t < 100 ? 1 : 0) + ` W<small>(${hpTxt(r.W / r.t)})</small>` : "—<small>&nbsp;</small>");
+    const watts = P => r.done ? fmt(P, P < 100 ? 1 : 0) + ` W<small>(${hpTxt(P)})</small>` : "—<small>&nbsp;</small>";
+    put(e.fM, watts(r.Pmax)); put(e.fP, watts(r.W / r.t));
     drawGraph(e, r, M, M.colors[i], M.names[i]);
   });
 }
