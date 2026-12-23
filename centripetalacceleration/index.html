@@ -255,8 +255,68 @@
       cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24'%3E%3Cpath fill='%230369a1' stroke='%230f172a' stroke-width='2' stroke-linejoin='round' d='M5.5 3.21V20.8c0 .45.54.67.85.35l4.86-4.86a.5.5 0 0 1 .35-.15h6.87a.5.5 0 0 0 .35-.85L6.35 2.85a.5.5 0 0 0-.85.36z'/%3E%3C/svg%3E") 4 2, grabbing;
     }
   </style>
+  <!-- Fit any screen: layout and sizing only (content, colours and behaviour unchanged) -->
+  <style id="fit-css">
+    /* Fixed-layout page. Laptops and ordinary desktops (up to about 1600x900): unchanged.
+       Larger screens (1080p iframe, SmartBoard, 4K): the whole page scales up in proportion,
+       growing smoothly from 1600x900 until it fills the screen - see fitScreen().
+       Phones (under 760px wide, or short landscape): the page is rearranged (html.phone). */
+    html { scrollbar-color: #64748b #1e293b; }
+    ::-webkit-scrollbar { width: 10px; height: 10px; }
+    ::-webkit-scrollbar-track { background: #1e293b; }
+    ::-webkit-scrollbar-thumb { background: #64748b; border-radius: 5px; border: 2px solid #1e293b; }
+
+    #fit-page { display: flex; flex-direction: column; flex: 1 0 auto; min-height: 100vh; }
+    html.scaled, html.scaled body { overflow: hidden; }
+    html.scaled #fit-page { flex: none; }          /* exactly one screen tall (window height / scale) */
+    html.scaled main { align-content: center; }    /* spare height splits evenly above and below */
+    #simCanvas { touch-action: none; }             /* touch and pen drags scrub the car, never scroll or zoom */
+    .p-toggle { display: none; }
+    #moreControls[hidden], #detailsCard[hidden] { display: none; }
+
+    /* ---- phones: shared ---- */
+    html.phone header { flex-wrap: wrap; gap: 8px; padding: 8px 12px; }
+    html.phone header h1 { font-size: 18px; line-height: 1.3; }
+    html.phone header > div:last-child { flex: 1 1 100%; gap: 8px; }
+    html.phone header > div:last-child > button { flex: 1 1 0; justify-content: center; min-height: 44px; }
+    html.phone main { display: flex; flex-direction: column; gap: 10px; padding: 8px; margin: 0; max-width: none; }
+    html.phone #overlayBar { display: none; }      /* its buttons move under "More controls" */
+    html.phone #canvasBox { height: auto; aspect-ratio: 1 / 1; }
+    html.phone.diag-on #canvasBox { aspect-ratio: 440 / 700; }   /* room for the vector diagram under the track */
+    html.phone #readoutBar { padding: 8px 10px; }
+    html.phone #readoutBar > div { gap: 4px 18px; }
+    html.phone #controlsCard { padding: 12px 16px; gap: 12px; }
+    html.phone #controlsCard button { min-height: 44px; }
+    html.phone #btnSpeedMinus, html.phone #btnSpeedPlus,
+    html.phone #btnDtMinus, html.phone #btnDtPlus { width: 44px; height: 44px; }
+    html.phone #sliderSpeed, html.phone #sliderDt { height: 44px; margin: 0; }
+    html.phone #overlayGroup { flex-wrap: wrap; gap: 8px; }
+    html.phone #overlayGroup > button { flex: 1 1 auto; justify-content: center; min-height: 44px; }
+    html.phone .p-toggle { display: flex; align-items: center; justify-content: space-between; width: 100%; min-height: 44px;
+      padding: 0 12px; border: 1px solid #e2e8f0; border-radius: 12px; background: #f8fafc;
+      font: 600 14px 'Inter', sans-serif; color: #334155; cursor: pointer; }
+    html.phone .p-toggle::after { content: ''; width: 8px; height: 8px; border-right: 2px solid #64748b; border-bottom: 2px solid #64748b;
+      transform: rotate(45deg); margin-top: -4px; transition: transform 0.2s; }
+    html.phone .p-toggle[aria-expanded="true"]::after { transform: rotate(-135deg); margin-top: 4px; }
+    html.phone #detailsToggle { background: #fff; border-color: #e0f2fe; }
+    @media (prefers-reduced-motion: reduce) { .p-toggle::after { transition: none; } }
+
+    /* ---- short landscape phone: animation on the left at full height, controls scroll on the right ---- */
+    html.phone-land, html.phone-land body { height: 100%; overflow: hidden; }
+    html.phone-land #fit-page { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+      grid-template-rows: auto minmax(0, 1fr); grid-template-areas: "stage head" "stage panel";
+      height: 100vh; height: 100dvh; min-height: 0; gap: 6px 8px; padding: 6px 8px; box-sizing: border-box; }
+    html.phone-land header { grid-area: head; position: static; border: 1px solid #e0f2fe; border-radius: 16px; padding: 6px 10px; }
+    html.phone-land main { display: contents; }
+    html.phone-land #scenePanel { grid-area: stage; min-height: 0; }
+    html.phone-land #sceneCard { flex: 1 1 auto; min-height: 0; }
+    html.phone-land #canvasBox, html.phone-land.diag-on #canvasBox { flex: 1 1 auto; min-height: 0; aspect-ratio: auto; }
+    html.phone-land #controlPanel { grid-area: panel; min-height: 0; overflow-y: auto; padding-right: 4px; scrollbar-width: thin; }
+    html.phone-land #controlPanel > * { flex-shrink: 0; }
+  </style>
 </head>
 <body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col selection:bg-sky-500 selection:text-white">
+<div id="fit-page">
 
   <!-- Header -->
   <header class="border-b border-sky-100 bg-white/95 backdrop-blur-md sticky top-0 z-40 px-6 py-3.5 flex flex-wrap items-center justify-between gap-4 shadow-sm">
@@ -287,12 +347,12 @@
   <main class="flex-1 max-w-7xl w-full mx-auto p-3 md:px-6 grid grid-cols-1 lg:grid-cols-12 gap-3 pb-2 mb-2">
 
     <!-- Left 8 cols: Interactive Canvas (Motion + Vector Subtraction Diagram) -->
-    <section class="lg:col-span-8 flex flex-col gap-4">
-      <div class="relative bg-white border border-sky-100 rounded-2xl overflow-hidden shadow-xl flex flex-col">
+    <section id="scenePanel" class="lg:col-span-8 flex flex-col gap-4">
+      <div id="sceneCard" class="relative bg-white border border-sky-100 rounded-2xl overflow-hidden shadow-xl flex flex-col">
         
         <!-- Top toolbar over the canvas: Toggle button check boxes -->
-        <div class="bg-slate-50/95 border-b border-sky-100 px-4 py-2.5 flex flex-wrap items-center justify-end gap-3 text-base shrink-0">
-          <div class="flex items-center gap-2">
+        <div id="overlayBar" class="bg-slate-50/95 border-b border-sky-100 px-4 py-2.5 flex flex-wrap items-center justify-end gap-3 text-base shrink-0">
+          <div id="overlayGroup" class="flex items-center gap-2">
             <!-- 1. Toggle Button: Past Arc -->
             <button id="btnToggleGhost" type="button" aria-pressed="true"
               class="px-2.5 py-1.5 rounded-lg border border-amber-300 bg-amber-50 text-amber-800 font-medium text-base flex items-center gap-1.5 transition active:scale-95 shadow-xs">
@@ -331,12 +391,12 @@
         </div>
 
         <!-- Canvas Container -->
-        <div class="relative w-full h-[380px] md:h-[400px]">
+        <div id="canvasBox" class="relative w-full h-[380px] md:h-[400px]">
           <canvas id="simCanvas" class="w-full h-full block"></canvas>
         </div>
 
         <!-- Bottom status bar over the canvas -->
-        <div class="bg-slate-50/95 border-t border-sky-100 px-4 py-3.5 flex items-center justify-center text-base text-slate-600 shrink-0">
+        <div id="readoutBar" class="bg-slate-50/95 border-t border-sky-100 px-4 py-3.5 flex items-center justify-center text-base text-slate-600 shrink-0">
           <div class="flex flex-wrap items-center justify-center gap-6 md:gap-8 leading-normal">
             <span>Angle = <span class="text-sky-700 font-mono font-bold" id="valTheta">0.0°</span></span>
             <span>Speed <span class="mag-enclosure"><span class="vec-symbol"><svg class="vec-arrow" viewBox="0 0 12 6" fill="currentColor"><path d="M0 2.5h9.5v-2l2.5 2.5-2.5 2.5v-2H0z"/></svg><span>v</span></span></span> = <span class="text-slate-800 font-mono font-bold" id="valSpeedDisp">25.0 m/s</span></span>
@@ -348,10 +408,10 @@
     </section>
 
     <!-- Right 4 cols: Controls & Physics Breakdown -->
-    <section class="lg:col-span-4 flex flex-col gap-3">
+    <section id="controlPanel" class="lg:col-span-4 flex flex-col gap-3">
       
       <!-- Interactive Sliders with + and - buttons -->
-      <div class="bg-white border border-sky-100 rounded-2xl p-5 shadow-lg flex flex-col gap-4">
+      <div id="controlsCard" class="bg-white border border-sky-100 rounded-2xl p-5 shadow-lg flex flex-col gap-4">
 
         <!-- Speed Slider -->
         <div>
@@ -381,10 +441,17 @@
             Shrink <span class="text-amber-600 font-mono font-bold">Δt</span> to watch <span class="text-indigo-600 font-mono font-bold">a</span> converge to the exact inward instantaneous centripetal acceleration vector!
           </p>
         </div>
+
+        <!-- Phones only: the overlay buttons fold away here under "More controls" -->
+        <button type="button" id="moreToggle" class="p-toggle" aria-expanded="false" aria-controls="moreControls">More controls</button>
+        <div id="moreControls" hidden></div>
       </div>
 
+      <!-- Phones only: the explanation folds away under "Show details" -->
+      <button type="button" id="detailsToggle" class="p-toggle" aria-expanded="false" aria-controls="detailsCard">Show details</button>
+
       <!-- Vector Triangle & Acceleration Explainer Card -->
-      <div class="bg-white border border-sky-100 rounded-2xl p-5 shadow-lg flex flex-col gap-3">
+      <div id="detailsCard" class="bg-white border border-sky-100 rounded-2xl p-5 shadow-lg flex flex-col gap-3">
         <div class="py-3 px-4 font-mono text-base bg-slate-50/70 rounded-xl border border-sky-100 shadow-xs flex items-center justify-center gap-3">
           <!-- a -->
           <span class="text-indigo-700 font-bold flex items-center">
@@ -437,6 +504,7 @@
 
     </section>
   </main>
+</div><!-- /fit-page -->
 
   <script>
     // --- State Variables ---
@@ -503,7 +571,7 @@
         let val = parseFloat(slider.value) - step;
         if (val < min) val = min;
         slider.value = val;
-        onUpdate(val);
+        onUpdate(slider.value);
       });
 
       btnPlus.addEventListener('click', () => {
@@ -512,18 +580,38 @@
         let val = parseFloat(slider.value) + step;
         if (val > max) val = max;
         slider.value = val;
-        onUpdate(val);
+        onUpdate(slider.value);
       });
     }
 
     // --- High DPI Canvas Resizing ---
+    // One backing pixel per device pixel, including any scaling applied to the whole page
+    // (window.__fitScale, set by fitScreen below). Drawing coordinates stay in page layout pixels.
+    function pageScale() { return window.__fitScale || 1; }
     function resizeCanvas() {
-      const rect = canvas.parentElement.getBoundingClientRect();
+      const rect = canvas.parentElement.getBoundingClientRect();   // on-screen size
       const dpr = window.devicePixelRatio || 1;
+      const k = dpr * pageScale();
       canvas.width = rect.width * dpr;
       canvas.height = rect.height * dpr;
       ctx.resetTransform();
-      ctx.scale(dpr, dpr);
+      ctx.scale(k, k);
+    }
+
+    // Where the drawing sits inside the canvas. Laptops and large screens: exactly as before
+    // (the drawing fills the canvas). Phones: a fixed drawing area is fitted and centred in the
+    // canvas - the circle alone, or with the vector diagram beside it (landscape) or under it (portrait).
+    let sceneGeom = null;   // last drawn geometry, so drags land exactly on the drawing
+    function sceneView(CW, CH) {
+      const root = document.documentElement;
+      if (!root.classList.contains('phone')) return { W: CW, H: CH, z: 1, ox: 0, oy: 0, mode: CW < 640 ? 'stacked' : 'side' };
+      root.classList.toggle('diag-on', !!state.showVectorDiagram);
+      let fw, fh, mode;
+      if (!state.showVectorDiagram) { fw = 440; fh = 440; mode = 'circle'; }
+      else if (root.classList.contains('phone-land')) { fw = 815; fh = 400; mode = 'side'; }
+      else { fw = 440; fh = 700; mode = 'stacked'; }
+      const z = Math.min(CW / fw, CH / fh) || 1;
+      return { W: fw, H: fh, z, ox: (CW - fw * z) / 2, oy: (CH - fh * z) / 2, mode };
     }
     window.addEventListener('resize', resizeCanvas);
 
@@ -592,9 +680,11 @@
 
       // Glow / Shadow for foreground car
       if (!isGhost) {
+        // shadow sizes are in device pixels; scale them so the glow looks the same on every screen
+        const m = ctx.getTransform(), px = Math.hypot(m.a, m.b) || 1;
         ctx.shadowColor = 'rgba(2, 132, 199, 0.35)';
-        ctx.shadowBlur = 10;
-        ctx.shadowOffsetY = 3;
+        ctx.shadowBlur = 10 * px;
+        ctx.shadowOffsetY = 3 * px;
       }
 
       // Wheels
@@ -641,20 +731,28 @@
     // --- Main Rendering Routine ---
     function render() {
       const rect = canvas.getBoundingClientRect();
-      const W = rect.width;
-      const H = rect.height;
+      const fs = pageScale();
+      const view = sceneView(rect.width / fs, rect.height / fs);   // canvas size in layout pixels
+      const W = view.W;
+      const H = view.H;
 
-      ctx.clearRect(0, 0, W, H);
+      ctx.save();
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.restore();
+      ctx.save();
+      ctx.translate(view.ox, view.oy);
+      ctx.scale(view.z, view.z);
 
-      const isMobile = W < 640;
+      const isMobile = view.mode !== 'side';
       let trackCenterX, trackCenterY, vectorOriginX, vectorOriginY;
 
       if (isMobile) {
         trackCenterX = W * 0.5;
         // Center the circular track vertically in the available area
-        trackCenterY = H * 0.35;
+        trackCenterY = view.mode === 'circle' ? H * 0.5 : H * 0.35;
         vectorOriginX = W * 0.5;
-        vectorOriginY = Math.min(H - 70, trackCenterY + state.radius + 140);
+        vectorOriginY = Math.min(H - 70, trackCenterY + state.radius + 160);
       } else {
         trackCenterX = W * 0.36;
         // Vertically center the loop on the canvas
@@ -663,6 +761,7 @@
         vectorOriginX = W * 0.75 + 50;
         vectorOriginY = H * 0.5;
       }
+      sceneGeom = { s: fs, ox: view.ox, oy: view.oy, z: view.z, cx: trackCenterX, cy: trackCenterY };
 
       const R = state.radius;
       // 50% longer vectors: increased base length from 75 to 112.5 px
@@ -1103,25 +1202,29 @@
         ctx.restore();
       }
 
+      ctx.restore();   // drawing-area transform
+
       // -------------------------------------------------------------
       // 3. Update HUD Data Readouts
       // -------------------------------------------------------------
       const normalizedDeg = ((theta2 * 180 / Math.PI) % 360 + 360) % 360;
       valTheta.textContent = normalizedDeg.toFixed(1) + '°';
 
-      const simulatedSpeed = (state.omega * (state.radius / 5)).toFixed(1);
-      valSpeedDisp.textContent = simulatedSpeed + ' m/s';
+      // Work with full-precision values and round only for display, so |a| settles smoothly
+      // on ω²r as Δt shrinks instead of drifting from rounding and then jumping at Δt = 0.
+      const simulatedSpeed = state.omega * (state.radius / 5);
+      valSpeedDisp.textContent = simulatedSpeed.toFixed(1) + ' m/s';
 
       // Accel magnitude a꜀ = v * omega = omega² * r
-      const theoreticalAc = (state.omega * state.omega * (state.radius / 5)).toFixed(2);
+      const theoreticalAc = state.omega * state.omega * (state.radius / 5);
 
-      const simulatedDeltaV = (2 * simulatedSpeed * Math.sin(dTheta / 2)).toFixed(2);
-      valDeltaV.textContent = simulatedDeltaV + ' m/s';
+      const simulatedDeltaV = 2 * simulatedSpeed * Math.sin(dTheta / 2);
+      valDeltaV.textContent = simulatedDeltaV.toFixed(2) + ' m/s';
 
       const simulatedAccAvg = state.dt > 0.0001
-        ? (parseFloat(simulatedDeltaV) / state.dt).toFixed(2)
+        ? simulatedDeltaV / state.dt
         : theoreticalAc;
-      valAccAvg.textContent = simulatedAccAvg + ' m/s²';
+      valAccAvg.textContent = simulatedAccAvg.toFixed(2) + ' m/s²';
     }
 
     // --- Animation Loop ---
@@ -1297,21 +1400,19 @@
       handlePointerMove(e);
     }
     function handlePointerMove(e) {
-      if (!isDragging) return;
+      if (!isDragging || !sceneGeom) return;
       const rect = canvas.getBoundingClientRect();
-      const clientX = e.clientX || (e.touches && e.touches[0].clientX);
-      const clientY = e.clientY || (e.touches && e.touches[0].clientY);
+      const clientX = e.clientX;
+      const clientY = e.clientY;
       if (!clientX || !clientY) return;
 
-      const mouseX = clientX - rect.left;
-      const mouseY = clientY - rect.top;
+      // screen pixels -> page layout pixels -> drawing units (same geometry the last frame was drawn with)
+      const g = sceneGeom;
+      const mouseX = ((clientX - rect.left) / g.s - g.ox) / g.z;
+      const mouseY = ((clientY - rect.top) / g.s - g.oy) / g.z;
 
-      const isMobile = rect.width < 640;
-      const trackCenterX = isMobile ? rect.width * 0.5 : rect.width * 0.36;
-      const trackCenterY = isMobile ? rect.height * 0.35 : rect.height * 0.5;
-
-      const dx = mouseX - trackCenterX;
-      const dy = mouseY - trackCenterY;
+      const dx = mouseX - g.cx;
+      const dy = mouseY - g.cy;
 
       if (Math.hypot(dx, dy) < state.radius * 2.0) {
         let newAngle = Math.atan2(-dy, dx);
@@ -1324,19 +1425,96 @@
       isDragging = false;
     }
 
-    canvas.addEventListener('mousedown', handlePointerDown);
-    window.addEventListener('mousemove', handlePointerMove);
-    window.addEventListener('mouseup', handlePointerUp);
-
-    canvas.addEventListener('touchstart', handlePointerDown, { passive: true });
-    window.addEventListener('touchmove', handlePointerMove, { passive: true });
-    window.addEventListener('touchend', handlePointerUp);
+    // Pointer events cover mouse, touch, pen and SmartBoard touch alike
+    canvas.addEventListener('pointerdown', (e) => {
+      if (e.pointerType === 'mouse' && e.button !== 0) return;
+      handlePointerDown(e);
+    });
+    window.addEventListener('pointermove', handlePointerMove);
+    window.addEventListener('pointerup', handlePointerUp);
+    window.addEventListener('pointercancel', handlePointerUp);
 
     // Initial setup
     window.onload = function () {
       resizeCanvas();
       requestAnimationFrame(animate);
     };
+  </script>
+  <script>
+  /* ===== Fit any screen: layout and sizing only (content and behaviour unchanged) ===== */
+  (function () {
+    const DESIGN_W = 1280, DESIGN_H = 635;   // today's page: content 1280 wide; 71 header + 12 + 536 + 8 + 8 tall
+    const LAPTOP_FIT = Math.min(1600 / DESIGN_W, 900 / DESIGN_H);  // how much room a 1600x900 window has
+    const FULL_FIT = 1.6;                    // from here on the page simply fills the screen
+    const root = document.documentElement, page = document.getElementById('fit-page');
+    const byId = id => document.getElementById(id);
+    const overlayBar = byId('overlayBar'), overlayGroup = byId('overlayGroup');
+    const more = byId('moreControls'), moreBtn = byId('moreToggle');
+    const details = byId('detailsCard'), detailsBtn = byId('detailsToggle');
+
+    function foldToggle(btn, panel, openText, closedText) {
+      btn.addEventListener('click', () => {
+        const open = panel.hidden;
+        panel.hidden = !open;
+        btn.setAttribute('aria-expanded', open);
+        btn.textContent = open ? openText : closedText;
+      });
+    }
+    foldToggle(moreBtn, more, 'Fewer controls', 'More controls');
+    foldToggle(detailsBtn, details, 'Hide details', 'Show details');
+
+    let mode = '';
+    function setMode(m) {
+      if (m === mode) return;
+      mode = m;
+      root.classList.toggle('phone', m !== 'desk');
+      root.classList.toggle('phone-land', m === 'land');
+      if (m === 'desk') {
+        // overlay buttons back above the animation; explanation always shown
+        overlayBar.appendChild(overlayGroup);
+        more.hidden = true;
+        details.hidden = false;
+      } else {
+        // overlay buttons fold under "More controls"; explanation under "Show details"
+        more.appendChild(overlayGroup);
+        more.hidden = moreBtn.getAttribute('aria-expanded') !== 'true';
+        details.hidden = detailsBtn.getAttribute('aria-expanded') !== 'true';
+      }
+    }
+
+    // Page scale: 1 up to about 1600x900 (laptops unchanged), then grows smoothly and fills very large screens
+    function fitScale(W, H) {
+      const fit = Math.min(W / DESIGN_W, H / DESIGN_H);
+      if (fit <= LAPTOP_FIT) return 1;
+      if (fit >= FULL_FIT) return fit;
+      return 1 + (fit - LAPTOP_FIT) * (FULL_FIT - 1) / (FULL_FIT - LAPTOP_FIT);
+    }
+
+    function fitScreen() {
+      const W = window.innerWidth, H = window.innerHeight;
+      setMode(H < 500 && W > H ? 'land' : W < 760 ? 'port' : 'desk');
+      const s = mode === 'desk' ? fitScale(W, H) : 1;
+      window.__fitScale = s;
+      const st = page.style;
+      root.classList.toggle('scaled', s > 1.001);
+      if (s > 1.001) {
+        st.width = (W / s) + 'px'; st.height = st.minHeight = (H / s) + 'px';
+        st.transformOrigin = '0 0'; st.transform = 'scale(' + s + ')';
+      } else {
+        st.width = st.height = st.minHeight = st.transform = st.transformOrigin = '';
+      }
+      resizeCanvas();
+    }
+
+    let raf = 0;
+    const later = () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(fitScreen); };
+    window.addEventListener('resize', later);
+    window.addEventListener('orientationchange', later);
+    if (window.visualViewport) visualViewport.addEventListener('resize', later);
+    if (window.ResizeObserver) new ResizeObserver(() => resizeCanvas()).observe(byId('canvasBox'));
+    fitScreen();
+    window.addEventListener('load', fitScreen);
+  })();
   </script>
 </body>
 </html>
