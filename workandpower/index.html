@@ -227,8 +227,8 @@ const fmt = (x, d = 0) => x.toFixed(d).replace(/\B(?=(\d{3})+(?!\d))/g, ",");
 const MODES = {
   lift: { names: ["Michael", "Dave"], colors: ["#2a78d6", "#eb6834"], tints: ["#dbe9fa", "#fce3d8"], m: 10, mLabel: "10 kg bucket", dist: 4, sin: 1, vmax: 1.0, acc: 2, stops: true, keD: 1,
           start: [30, 40], bulbW: 10, bulbs: 12, wMax: 392 },
-  ramp: { names: ["Elena", "Priya"], colors: ["#0d9488", "#7c3aed"], tints: ["#d5f0ed", "#e9defd"], m: 60, mLabel: "60 kg", dist: 10, sin: 0.3, vmax: 3.0, acc: 1.5, stops: false, keD: 0,
-          start: [30, 40], bulbW: 50, bulbs: 16, wMax: 2034 }
+  ramp: { names: ["Elena", "Priya"], colors: ["#0d9488", "#7c3aed"], tints: ["#d5f0ed", "#e9defd"], m: 60, mLabel: "60 kg", dist: 10, sin: 0.3, vmax: 4.0, acc: 2, stops: false, keD: 0,
+          start: [30, 40], bulbW: 60, bulbs: 16, wMax: 2244 }
 };
 const newRunner = pct => ({ pct, s: 0, v: 0, a: 0, go: null, stop: null, t: 0, P: 0, PE: 0, KE: 0, W: 0, done: false, hist: [[0, 0]], phase: 0, extra: 0, ve: 0, tailPhase: 0 });
 const S = {};
@@ -283,11 +283,11 @@ function step(M, r, dt) {
   const L = r.hist[r.hist.length - 1];
   if (r.t - L[0] > .024 || r.done || Math.abs(r.P - L[1]) > M.wMax * .01) r.hist.push([r.t, r.P]);
   if (r.done) {
-    if (!M.stops) { r.ve = r.v; r.dec = r.v * r.v / (2 * (.45 + .75 * r.v / 3)); }
+    if (!M.stops) { r.ve = r.v; r.dec = r.v * r.v / (2 * (.45 + r.v / 4)); }
     r.P = 0;
   }
 }
-const strideOf = v => lerp(.95, 1.75, clamp(v / 3, 0, 1));
+const strideOf = v => lerp(.95, 1.75, clamp(v / 3, 0, 1.3));
 function advance(r, v, dt) { r.phase = (r.phase + v * dt / strideOf(v)) % 1; }
 
 /* =====================================================================
@@ -523,7 +523,7 @@ function ground(c, y, h) { c.fillStyle = "#cbd5e1"; c.fillRect(-900, y, 2600, h)
 function drawScene() {
   const [c, w, h] = fit($("scene")), box = $("info").offsetTop + $("info").offsetHeight + 3;
   // top, bottom and right edge of what is drawn; keep it clear of the info circle in the top right corner
-  const lift = tab === "lift", [T, B, R] = lift ? [40, 600, 752] : [24, 584, 722];
+  const lift = tab === "lift", [T, B, R] = lift ? [40, 600, 752] : [24, 584, 740];
   let k = Math.min(w / 760, h / 600), y = lift ? h - 600 * k : (h - 600 * k) / 2;
   if ((w - 760 * k) / 2 + (760 - R) * k < box && y + T * k < box) {
     k = Math.min(k, (h - box) / (B - T)); y = lift ? h - 600 * k : Math.max((h - 600 * k) / 2, box - T * k);
@@ -596,7 +596,7 @@ const HELP = {
     <p>During the lift, the work done so far is <i class="v">mgh</i> + ½<i class="v">mv</i>². The kinetic part is small, never more than 5 J.</p>
     <p>Instantaneous power is <i class="v">P</i> = <i class="v">Fv</i>, where <i class="v">F</i> = <i class="v">mg</i> + <i class="v">ma</i>. Power is higher while the bucket speeds up and lower while it slows down. Average power is the total work divided by the time.</p>
     <p><b>What is left out:</b> friction in the pulley, the mass of the rope, and the energy the man’s body turns into heat.</p>`,
-  ramp: `<h2>Walking Up a Ramp</h2><p>Each woman has a mass of 60 kg and climbs a ramp 10 m long and 3 m high. Her top speed is 3 m/s.</p>
+  ramp: `<h2>Walking Up a Ramp</h2><p>Each woman has a mass of 60 kg and climbs a ramp 10 m long and 3 m high. Her top speed is 4 m/s.</p>
     <p>Her total work has two parts: <i class="v">W</i> = <i class="v">mgh</i> + ½<i class="v">mv</i>². The first part is always 1,764 J at the top. The second depends on how fast she is moving when she gets there.</p>
     <p>Instantaneous power is <i class="v">P</i> = <i class="v">Fv</i>, where <i class="v">F</i> = <i class="v">mg</i> sin <i class="v">θ</i> + <i class="v">ma</i>. That is why her power rises above its steady value while she speeds up and dips while she slows down.</p>
     <p><b>What is left out:</b> the energy her body uses just to move its arms and legs, and energy lost as heat. The clock stops at the top of the ramp, so slowing down on the landing is not counted.</p>`
