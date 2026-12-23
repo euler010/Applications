@@ -955,7 +955,7 @@
                     ctx.fillStyle = colourOf(a); ctx.fill();
                 }
 
-                // angle label, shown from the moment of launch (placed beside where its peak will be)
+                // angle label: appears at launch, rides beside the projectile, and stops beside its peak
                 {
                     const apex = rangePos(a, T / 2);
                     const phi = 2 * a * Math.PI / 180;
@@ -974,7 +974,15 @@
                     }
                     cx = Math.min(logicalWidth - w / 2 - 3, Math.max(w / 2 + 3, cx));
                     cy = Math.max(h / 2 + 3, cy);
-                    placed.push(rectAt(cx, cy));
+                    placed.push(rectAt(cx, cy));                          // its resting spot beside the peak
+                    if (tl < T / 2) {
+                        // On the way up the label rides along with the projectile, keeping the same
+                        // offset it will have at the peak, then stops there.
+                        const ball = rangePos(a, tl);
+                        cx += ball.x - apex.x; cy += ball.y - apex.y;
+                        cy = Math.min(cy, originY - 3 - h / 2);           // never below the grass line
+                        cx = Math.min(logicalWidth - w / 2 - 3, Math.max(w / 2 + 3, cx));
+                    }
                     const x = cx - w / 2, y = cy + h / 2 - m.actualBoundingBoxDescent;
                     labels.push({ text, x, y, font: ctx.font, a });
                 }
