@@ -16,17 +16,17 @@
   :focus-visible { outline: .19rem solid #2563eb; outline-offset: .12rem; }
   [hidden] { display: none !important; }
 
-  header { display: flex; align-items: center; padding: .56rem 1.05rem; background: linear-gradient(90deg, #020617, #172554, #0f172a); color: #fff; flex: none; }
-  header h1 { font-size: 1.4rem; margin: 0 3rem 0 0; font-weight: 600; letter-spacing: .02em; white-space: nowrap; }
+  header { display: grid; grid-template-columns: 1fr auto 1fr; gap: 1rem; align-items: center; padding: .56rem 1.05rem; background: linear-gradient(90deg, #020617, #172554, #0f172a); color: #fff; flex: none; }
+  header h1 { font-size: 1.4rem; margin: 0; font-weight: 600; letter-spacing: .02em; white-space: nowrap; }
   .tabs { display: flex; gap: .45rem; }
   .tab, .reset, .info { font-size: 1.12rem; border: 0; border-radius: .5em; padding: .45em 1.1em; white-space: nowrap; }
   .tab { background: #334155; color: #cbd5e1; }
   .tab:hover { background: #475569; }
   .tab[aria-selected=true] { background: #f8fafc; color: #0f172a; font-weight: 600; }
-  .reset { margin-left: 3rem; background: none; border: .1rem solid #94a3b8; color: #fff; }
+  .acts { display: flex; gap: .5rem; justify-self: end; }
+  .reset { background: none; border: .1rem solid #94a3b8; color: #fff; }
   .reset:hover { background: #334155; }
-  .info { margin-left: auto; background: none; border: .1rem solid #94a3b8; color: #fff; }
-  .info.default { margin-left: .5rem; }
+  .info { background: none; border: .1rem solid #94a3b8; color: #fff; }
   .info:hover { background: #334155; }
   header :focus-visible { outline-color: #93c5fd; }
 
@@ -100,16 +100,16 @@
   i.v { font-style: italic; font-family: inherit; }
 
   /* ---------- phones and narrow windows ---------- */
-  body.phone header { flex-wrap: wrap; gap: .5rem; padding: .5rem .6rem; }
+  body.phone header { grid-template-columns: auto 1fr; gap: .5rem; padding: .5rem .6rem; }
   body.phone header h1 { margin: 0; }
-  body.phone .tabs { order: 3; width: 100%; }
+  body.phone .tabs { order: 3; grid-column: 1 / -1; }
   body.phone .tab { flex: 1; padding: .7em .3em; font-size: .92rem; }
-  body.phone .reset { margin-left: auto; } body.phone .info, body.phone .info.default { margin-left: 0; }
   body.phone #info span { display: none; } body.phone #info::before { content: "?"; font-weight: 700; }
   body.phone main { padding: .6rem; flex: none; }
   body.phone .race { height: auto; gap: .6rem; grid-template-columns: minmax(0,1fr) minmax(0,1fr); grid-template-areas: "mid mid" "a b"; }
   body.phone header h1 { font-size: 1.15rem; }
-  body.phone .reset, body.phone .info { font-size: 1rem; padding: .5em .8em; }
+  body.phone .reset, body.phone .info { font-size: 1rem; padding: .5em .65em; }
+  body.phone .acts { gap: .35rem; }
   body.phone .big .lab { font-size: 1.05rem; }
   body.phone .cap, body.phone .final span { font-size: 1rem; }
   body.phone .scene { max-height: 62vh; flex: none; aspect-ratio: 760/600; }
@@ -139,9 +139,11 @@
     <button class="tab" role="tab" data-t="lift">Lifting a Bucket</button>
     <button class="tab" role="tab" data-t="ramp">Walking Up a Ramp</button>
   </div>
+  <div class="acts">
   <button class="reset" id="reset" title="Play again from the beginning with the same slider settings">Restart</button>
   <button class="info default" id="default" title="Restore the settings the app opens with">Default</button>
   <button class="info" id="info" aria-label="How it works"><span>How it works</span></button>
+  </div>
 </header>
 <main>
   <section class="race" id="race">
@@ -180,34 +182,54 @@ const MODES = {
   ramp: { names: ["Elena", "Priya"], colors: ["#0d9488", "#7c3aed"], tints: ["#d5f0ed", "#e9defd"], m: 60, mLabel: "60 kg", dist: 10, sin: 0.3, vmax: 3.0, acc: 1.5, stops: false, keD: 0,
           start: [20, 30], bulbW: 50, bulbs: 16, wMax: 2034, limit: "max" }
 };
-const newRunner = pct => ({ pct, s: 0, v: 0, t: 0, P: 0, PE: 0, KE: 0, W: 0, done: false, hist: [[0, 0]], phase: 0, extra: 0, ve: 0, tailPhase: 0 });
+const newRunner = pct => ({ pct, s: 0, v: 0, a: 0, go: null, stop: null, t: 0, P: 0, PE: 0, KE: 0, W: 0, done: false, hist: [[0, 0]], phase: 0, extra: 0, ve: 0, tailPhase: 0 });
 const S = {};
 for (const k in MODES) S[k] = { run: false, started: false, r: MODES[k].start.map(newRunner) };
 
 /* One small time step. P = Fv with F = mg sin(theta) + ma (sin = 1 for the straight lift),
-   so the work so far is always mgh + (1/2)mv^2. The bucket brakes to rest exactly at the top
+   so the work so far is always mgh + (1/2)mv^2.
+   Each speed change follows a smooth S-curve: acceleration builds up to about M.acc, then fades out,
+   so power makes a rounded bump instead of a sharp spike. The bucket brakes to rest exactly at the top
    (stops: true), so its total work is exactly mgh. */
 function step(M, r, dt) {
   if (r.done) {                       // past the finish: walk to a stop on the landing (not counted)
     if (r.ve > 0) { const dv = r.dec * dt; r.ve = Math.max(0, r.ve - dv); r.extra += r.ve * dt; advance(r, r.ve, dt); }
     return;
   }
-  const v0 = r.v, target = M.vmax * r.pct / 100;
-  const left = M.dist - r.s, brake = M.stops && v0 > 0 && v0 * v0 / (2 * M.acc) >= left;
-  r.v = brake ? Math.max(0, v0 - v0 * v0 / (2 * left) * dt) : v0 + clamp(target - v0, -M.acc * dt, M.acc * dt);
-  const a = (r.v - v0) / dt, vm = (r.v + v0) / 2;
+  const v0 = r.v, a0 = r.a, target = M.vmax * r.pct / 100, left = M.dist - r.s;
   let h = dt;
-  if (brake && r.v === 0) { h = 2 * left / v0; r.s = M.dist; r.done = true; }
-  else if (r.s + vm * dt >= M.dist) { h = (M.dist - r.s) / vm; r.v = v0 + a * h; r.s = M.dist; r.done = true; }
-  else r.s += vm * dt;
+  if (M.stops && !r.stop) {           // time to begin slowing for the top? Plan a smooth stop that ends exactly there
+    const T = Math.max(.35, 1.5 * v0 / M.acc), need = v0 * T / 2 + a0 * T * T / 12;
+    if (r.t > .1 && need >= left) {
+      const q = a0 / 12, b = v0 / 2, root = Math.sqrt(Math.max(0, b * b + 4 * q * left));
+      r.stop = { t: 0, T: 2 * left / (b + root), v: v0, a: a0, s: r.s };
+    }
+  }
+  if (r.stop) {
+    const p = r.stop; h = Math.min(dt, p.T - p.t); p.t += h;
+    const x = Math.min(1, p.t / p.T), x2 = x * x, x3 = x2 * x, k = p.a * p.T;
+    r.v = Math.max(0, p.v * (1 - 3 * x2 + 2 * x3) + k * (x - 2 * x2 + x3));
+    r.a = (p.v * (6 * x2 - 6 * x) + k * (1 - 4 * x + 3 * x2)) / p.T;
+    r.s = p.s + p.T * (p.v * (x - x3 + x3 * x / 2) + k * (x2 / 2 - 2 * x3 / 3 + x3 * x / 4));
+    if (p.T - p.t < 1e-9) { r.s = M.dist; r.v = r.a = 0; r.done = true; }
+  } else {
+    if (!r.go || r.go.V !== target) r.go = { t: 0, T: Math.max(.15, 1.5 * Math.abs(target - v0) / M.acc), v: v0, a: a0, V: target };
+    const p = r.go; p.t += dt;
+    const x = Math.min(1, p.t / p.T), x2 = x * x, x3 = x2 * x, k = p.a * p.T, d = p.V - p.v;
+    r.v = Math.max(0, p.v + d * (3 * x2 - 2 * x3) + k * (x - 2 * x2 + x3));
+    r.a = x < 1 ? (d * 6 * (x - x2) + k * (1 - 4 * x + 3 * x2)) / p.T : 0;
+    const vm = (v0 + r.v) / 2;
+    if (vm * dt >= left) { h = left / vm; r.v = v0 + r.a * h; r.s = M.dist; r.done = true; }
+    else r.s += vm * dt;
+  }
   r.t += h;
-  r.P = M.m * (g * M.sin + a) * r.v;
+  r.P = M.m * (g * M.sin + r.a) * r.v;
   r.PE = M.m * g * M.sin * r.s;
   r.KE = .5 * M.m * r.v * r.v;
   r.W = r.PE + r.KE;
-  advance(r, vm, h);
+  advance(r, (v0 + r.v) / 2, h);
   const L = r.hist[r.hist.length - 1];
-  if (r.t - L[0] > .04 || r.done) r.hist.push([r.t, r.P]);
+  if (r.t - L[0] > .024 || r.done) r.hist.push([r.t, r.P]);
   if (r.done) {
     if (!M.stops) { r.ve = r.v; r.dec = r.v * r.v / (2 * (.45 + .75 * r.v / 3)); }
     r.P = 0;
@@ -512,7 +534,7 @@ const HELP = {
     <p><b>What is left out:</b> friction in the pulley, the mass of the rope, and the energy the man’s body turns into heat.</p>`,
   ramp: `<h2>Walking Up a Ramp</h2><p>Each woman has a mass of 60 kg and climbs a ramp 10 m long and 3 m high. Her top speed is 3 m/s.</p>
     <p>Her total work has two parts: <i class="v">W</i> = <i class="v">mgh</i> + ½<i class="v">mv</i>². The first part is always 1,764 J at the top. The second depends on how fast she is moving when she gets there.</p>
-    <p>Instantaneous power is <i class="v">P</i> = <i class="v">Fv</i>, where <i class="v">F</i> = <i class="v">mg</i> sin <i class="v">θ</i> + <i class="v">ma</i>. That is why her power jumps while she speeds up and dips while she slows down.</p>
+    <p>Instantaneous power is <i class="v">P</i> = <i class="v">Fv</i>, where <i class="v">F</i> = <i class="v">mg</i> sin <i class="v">θ</i> + <i class="v">ma</i>. That is why her power rises above its steady value while she speeds up and dips while she slows down.</p>
     <p><b>What is left out:</b> the energy her body uses just to move its arms and legs, and energy lost as heat. The clock stops at the top of the ramp, so slowing down on the landing is not counted.</p>`
 };
 let tab = "lift", rate = 1, dirty = true, rem = 16;
