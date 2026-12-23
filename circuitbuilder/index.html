@@ -322,7 +322,7 @@ function makeEl(type, x1, y1, x2, y2, props = {}) {
   if (type === 'resistor' || type === 'bulb') e.R = 10;
   if (type === 'switch') e.closed = false;
   if (type === 'fuse') { e.rating = 2; e.blown = false; }
-  if (type === 'capacitor') { e.C = 1; e.Vc = 0; }      // farads; Vc = stored voltage, end 1 minus end 2
+  if (type === 'capacitor') { e.C = 80; e.Vc = 0; }     // C in millifarads; Vc = stored voltage, end 1 minus end 2
   return Object.assign(e, props);
 }
 
@@ -394,7 +394,7 @@ const isLink = e => e.type === 'wire' || e.type === 'ammeter' || (e.type === 'sw
 let capH = 1 / 60;
 function cond(e) {           // conductance of the parts that are not ideal links
   if (e.type === 'resistor' || e.type === 'bulb') return 1 / Math.max(e.R, 1e-3);
-  if (e.type === 'capacitor') return Math.max(e.C, 1e-6) / capH;
+  if (e.type === 'capacitor') return Math.max(e.C, 1e-3) / 1000 / capH;     // C is in mF
   if (e.type === 'battery') return 1 / Math.max(e.rint, R_BATT_MIN);
   return 0;                  // open switch, blown fuse, ideal voltmeter
 }
@@ -781,7 +781,7 @@ function nameLabel(e) {
   switch (e.type) {
     case 'battery': return num(e.emf) + ' V' + (e.rint > 0 ? `  (r = ${num(e.rint)} Ω)` : '');
     case 'resistor': case 'bulb': return num(e.R) + ' Ω';
-    case 'capacitor': return num(e.C) + ' F';
+    case 'capacitor': return num(e.C) + ' mF';
     case 'fuse': return e.blown ? 'BLOWN' : num(e.rating) + ' A fuse';
   }
   return '';
@@ -2019,7 +2019,7 @@ const POP = {
   bulb: {prop: 'R', label: 'Resistance', min: 1, max: 100, step: 1, unit: 'Ω'},
   battery: {prop: 'emf', label: 'EMF', min: 0.5, max: 120, step: 0.5, unit: 'V'},
   fuse: {prop: 'rating', label: 'Fuse rating', min: 0.5, max: 10, step: 0.5, unit: 'A'},
-  capacitor: {prop: 'C', label: 'Capacitance', min: 0.1, max: 10, step: 0.1, unit: 'F'}
+  capacitor: {prop: 'C', label: 'Capacitance', min: 1, max: 500, step: 1, unit: 'mF'}
 };
 const pop = $('pop');
 let popEl = null;
@@ -2070,7 +2070,7 @@ function popReading(e) {
   if (e.type === 'resistor') return `Current <b>${fmtA(e.I)}</b> · Voltage <b>${fmtV(e.V)}</b>`;
   if (e.type === 'bulb') return `Current <b>${fmtA(e.I)}</b> · Power <b>${sig(e.I * e.I * e.R)} W</b>`;
   if (e.type === 'battery') return `Current <b>${fmtA(e.I)}</b> · Terminal <b>${fmtV(e.V)}</b>`;
-  if (e.type === 'capacitor') return `Current <b>${fmtA(e.I)}</b> · Voltage <b>${fmtV(e.V)}</b><br>Charge <b>${sig(Math.abs(e.C * e.V))} C</b>`;
+  if (e.type === 'capacitor') return `Current <b>${fmtA(e.I)}</b> · Voltage <b>${fmtV(e.V)}</b><br>Charge <b>${sig(Math.abs(e.C / 1000 * e.V))} C</b>`;
   return `Current <b>${fmtA(e.I)}</b> · ${e.blown ? '<b style="color:#dc2626">Tap the fuse to replace</b>' : 'OK'}`;
 }
 function showPop(e) {
@@ -2243,7 +2243,7 @@ const EX = {   // meters: end 2 is the + terminal
     ['wire', 1, 2, 2, 2], ['switch', 2, 2, 4, 2, {closed: false}], ['resistor', 4, 2, 6, 2, {R: 10}], ['wire', 6, 2, 7, 2],
     ['wire', 7, 2, 9, 2], ['switch', 9, 2, 11, 2, {closed: false}], ['wire', 11, 2, 12, 2],
     ['wire', 1, 2, 1, 4], ['battery', 1, 6, 1, 4, {emf: 12}], ['wire', 1, 6, 1, 8],
-    ['wire', 7, 2, 7, 4], ['capacitor', 7, 4, 7, 6, {C: 0.5}], ['wire', 7, 6, 7, 8],
+    ['wire', 7, 2, 7, 4], ['capacitor', 7, 4, 7, 6, {C: 80}], ['wire', 7, 6, 7, 8],
     ['wire', 12, 2, 12, 4], ['bulb', 12, 4, 12, 6, {R: 10}], ['wire', 12, 6, 12, 8],
     ['wire', 1, 8, 7, 8], ['wire', 7, 8, 12, 8],
     ['voltmeter', 7, 6, 7, 4]
