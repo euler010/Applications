@@ -322,7 +322,7 @@ function makeEl(type, x1, y1, x2, y2, props = {}) {
   if (type === 'resistor' || type === 'bulb') e.R = 10;
   if (type === 'switch') e.closed = false;
   if (type === 'fuse') { e.rating = 2; e.blown = false; }
-  if (type === 'capacitor') { e.C = 80; e.Vc = 0; }     // C in millifarads; Vc = stored voltage, end 1 minus end 2
+  if (type === 'capacitor') { e.C = 50; e.Vc = 0; }     // C in millifarads; Vc = stored voltage, end 1 minus end 2
   return Object.assign(e, props);
 }
 
@@ -2251,7 +2251,7 @@ const EX = {   // meters: end 2 is the + terminal
     ['wire', 1, 2, 2, 2], ['switch', 2, 2, 4, 2, {closed: false}], ['resistor', 4, 2, 6, 2, {R: 10}], ['wire', 6, 2, 7, 2],
     ['wire', 7, 2, 9, 2], ['switch', 9, 2, 11, 2, {closed: false}], ['wire', 11, 2, 12, 2],
     ['wire', 1, 2, 1, 4], ['battery', 1, 6, 1, 4, {emf: 12}], ['wire', 1, 6, 1, 8],
-    ['wire', 7, 2, 7, 4], ['capacitor', 7, 4, 7, 6, {C: 80}], ['wire', 7, 6, 7, 8],
+    ['wire', 7, 2, 7, 4], ['capacitor', 7, 4, 7, 6, {C: 50}], ['wire', 7, 6, 7, 8],
     ['wire', 12, 2, 12, 4], ['bulb', 12, 4, 12, 6, {R: 10}], ['wire', 12, 6, 12, 8],
     ['wire', 1, 8, 7, 8], ['wire', 7, 8, 12, 8],
     ['voltmeter', 7, 6, 7, 4]
