@@ -1144,8 +1144,8 @@ function drawCarriers(c, e) {
   const last = e === ch.els[ch.els.length - 1];
   if (e.type === 'bulb') e.fil = [];
   // a dying current (a capacitor nearly charged or empty) fades its markers out instead of leaving them crawling:
-  // full strength down to 10% of the current's peak since the last change, gone by 2.5%
-  const fade = e.pk > 0 ? Math.max(0, Math.min(1, (Math.abs(e.I) / e.pk - 0.025) / 0.075)) : 1;
+  // full strength down to 5% of the current's peak since the last change, gone by 1.25%
+  const fade = e.pk > 0 ? Math.max(0, Math.min(1, (Math.abs(e.I) / e.pk - 0.0125) / 0.0375)) : 1;
   if (fade <= 0.01) return;
   if (e.type === 'bulb') e.filA = fade;
   c.save(); c.globalAlpha = fade;
