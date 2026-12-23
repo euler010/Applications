@@ -294,6 +294,8 @@
     /* overlay buttons: fixed at their checked width (set by fixOverlayWidths), contents centred,
        so the text sits in the middle and shifts over to make room for the check mark when checked */
     #overlayGroup > button { justify-content: center; }
+    /* readout values: fixed width (set by fixReadoutWidths) so nothing shifts as digits are added */
+    #valTheta, #valSpeedDisp, #valDeltaV, #valAccAvg { display: inline-block; text-align: left; white-space: nowrap; }
     /* overlay buttons, when on: a light tint of the colour each one shows in the animation */
     #overlayGroup > #btnToggleGhost[aria-pressed="true"]      { background-color: #fef3c7; border-color: #fbbf24; color: #92400e; }  /* past arc: amber */
     #overlayGroup > #btnToggleCarDeltaV[aria-pressed="true"]  { background-color: #ffe4e6; border-color: #fb7185; color: #9f1239; }  /* Δv: red */
@@ -1552,7 +1554,21 @@
       }
     }
     moreBtn.addEventListener('click', () => { if (!more.hidden) fixOverlayWidths(); });
-    if (document.fonts && document.fonts.ready) document.fonts.ready.then(fixOverlayWidths);
+    // Each readout value keeps the width of its widest possible value, so the readouts never shift
+    // angle < 360°, speed = ωr ≤ 81.0 m/s, |Δv| ≤ 2v ≤ 162.00 m/s, |a| ≤ ω²r ≤ 243.00 m/s² (ω ≤ 3 rad/s, r = 27 m)
+    const READOUT_WIDEST = { valTheta: '359.9°', valSpeedDisp: '81.0 m/s', valDeltaV: '162.00 m/s', valAccAvg: '243.00 m/s²' };
+    function fixReadoutWidths() {
+      const s = window.__fitScale || 1;
+      for (const id in READOUT_WIDEST) {
+        const el = byId(id), text = el.textContent;
+        el.style.minWidth = '';
+        el.textContent = READOUT_WIDEST[id];
+        const w = el.getBoundingClientRect().width / s;
+        el.textContent = text;
+        if (w) el.style.minWidth = Math.ceil(w) + 'px';
+      }
+    }
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { fixOverlayWidths(); fixReadoutWidths(); });
     foldToggle(detailsBtn, details, 'Hide details', 'Show details');
 
     let mode = '';
@@ -1597,6 +1613,7 @@
       }
       resizeCanvas();
       fixOverlayWidths();
+      fixReadoutWidths();
     }
 
     let raf = 0;
