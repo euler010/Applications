@@ -140,7 +140,7 @@
         /* Maximum Range view: no panel or telemetry; the animation spans the content width */
         html.range-mode .panel, html.range-mode #showDetails { display: none; }
         html.range-mode .layout { grid-template-columns: minmax(0, 1fr); }
-        html.range-mode:not(.phone) .canvas-wrap { flex: none; height: 560px; min-height: 0; }
+        html.range-mode:not(.phone) .canvas-wrap { flex: none; height: 466px; min-height: 0; }   /* same sky, less grass */
 
         .tele-value { font-family: 'Inter', ui-sans-serif, system-ui, sans-serif; font-variant-numeric: tabular-nums;
                       font-weight: 600; color: #1e293b; }
@@ -358,7 +358,8 @@
         // (at least 380, the original shape; at most square). The ground stays 95 units above the
         // bottom, so taller windows show more sky.
         let logicalHeight = 380;
-        const GROUND_FROM_BOTTOM = 95;
+        const GROUND_FROM_BOTTOM = 95;        // main view: room below ground for downward vectors
+        const RANGE_GROUND_FROM_BOTTOM = 40;  // Maximum Range view: just room for the distance numbers
         const MIN_LOGICAL_H = 380, MAX_LOGICAL_H = 600;
 
         // ---------- Responsive layout ----------
@@ -381,7 +382,7 @@
             const availW = Math.max(60, wrap.clientWidth - padL - parseFloat(cs.paddingRight));
             const availH = Math.max(40, wrap.clientHeight - padT - parseFloat(cs.paddingBottom));
             let cssWidth = availW, cssHeight = availH;
-            const minLogicalH = rangeMode ? 300 : MIN_LOGICAL_H;
+            const minLogicalH = rangeMode ? 250 : MIN_LOGICAL_H;
             if (cssHeight < cssWidth * minLogicalH / logicalWidth) {
                 cssWidth = cssHeight * logicalWidth / minLogicalH;         // short space: keep the minimum shape
             } else if (cssHeight > cssWidth * MAX_LOGICAL_H / logicalWidth) {
@@ -395,7 +396,7 @@
 
             const viewScale = cssWidth / logicalWidth;
             logicalHeight = cssHeight / viewScale;
-            originY = logicalHeight - GROUND_FROM_BOTTOM;
+            originY = logicalHeight - (rangeMode ? RANGE_GROUND_FROM_BOTTOM : GROUND_FROM_BOTTOM);
             if (typeof angleDeg !== 'undefined') updateView();   // fit depends on the sky's height
 
             const k = dpr * stageScale;
