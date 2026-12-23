@@ -423,6 +423,83 @@ img,video{max-width:100%;height:auto}
             border-color: transparent transparent #2563eb transparent;
             transition: border-color 0.15s ease;
         }
+
+        /* ================= Responsive layout ================= */
+        /* Large screens: header, page, dialog and toast are enlarged with CSS zoom (set from JS). */
+
+        /* Phone layout (narrow, or short landscape): body.phone is set from JS */
+        .phone-only { display: none; }
+        body.phone .phone-only { display: flex; }
+        .section-toggle {
+            align-items: center; justify-content: space-between; width: 100%;
+            min-height: 44px; padding: 0 14px; border-radius: 0.75rem;
+            background: #ffffff; border: 1px solid #e2e8f0; color: #334155;
+            font-size: 0.75rem; line-height: 1rem; font-weight: 600; cursor: pointer;
+        }
+        .section-toggle .toggle-caret {
+            width: 8px; height: 8px; border-right: 2px solid #64748b; border-bottom: 2px solid #64748b;
+            transform: rotate(45deg); margin-top: -4px; transition: transform 0.15s ease;
+        }
+        .section-toggle[aria-expanded="true"] .toggle-caret { transform: rotate(-135deg); margin-top: 4px; }
+
+        /* Flatten the wrappers so every panel can be re-ordered as one column */
+        body.phone #editorGrid, body.phone #previewSection,
+        body.phone #exportBar, body.phone #exportRow { display: contents; }
+        body.phone main { gap: 10px; padding-left: 12px; padding-right: 12px; }
+
+        /* Order: the equation (editor + rendered result) first, then the main actions, then the extras */
+        body.phone #editorBox { order: 1; }
+        body.phone #previewStage { order: 2; }
+        body.phone #exportButtonsBox { order: 3; }
+        body.phone #symbolsToggle { order: 4; }
+        body.phone #ribbonSection { order: 5; }
+        body.phone #settingsToggle { order: 6; }
+        body.phone #settingsBox { order: 7; }
+        body.phone #densityBox { order: 8; }
+        body.phone #outputBox { order: 9; }
+        body.phone:not(.show-symbols) #ribbonSection { display: none; }
+        body.phone:not(.show-settings) #settingsBox,
+        body.phone:not(.show-settings) #densityBox,
+        body.phone:not(.show-settings) #outputBox { display: none; }
+
+        body.phone #editorBox textarea { min-height: 96px; }
+        body.phone #previewStage {
+            min-height: 120px; padding: 12px; border: 1px solid #e2e8f0; border-radius: 1rem;
+            box-shadow: 0 1px 2px 0 rgb(0 0 0 / 0.05);
+        }
+        body.phone #exportButtonsBox { padding: 10px; }
+        body.phone #exportButtons { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); width: 100%; gap: 8px; }
+        body.phone #exportButtons button { padding-left: 8px; padding-right: 8px; width: 100%; }
+        body.phone #densityBox, body.phone #outputBox { padding-left: 10px; padding-right: 10px; }
+        body.phone #settingsActionsRow { flex-wrap: wrap; justify-content: flex-start; }
+        /* Closed menus are invisible but still take up room; don't let them widen the page */
+        body.phone main { overflow-x: clip; }
+        html:has(body.phone), body.phone { overflow-x: hidden; }
+        body.phone #hoverRibbonRow2Overflow { justify-content: flex-start; margin-left: 0; width: 100%; }
+        body.phone #ribbonSection .h-6.w-px, body.phone #ribbonSection .h-5.w-px { display: none; }
+
+        /* Short landscape phones: editor and result side by side */
+        body.phone.landscape main { flex-direction: row; flex-wrap: wrap; align-content: flex-start; }
+        body.phone.landscape main > *, body.phone.landscape #editorGrid > *,
+        body.phone.landscape #previewSection > *, body.phone.landscape #exportRow > * { flex: 1 1 100%; min-width: 0; }
+        body.phone.landscape #editorBox, body.phone.landscape #previewStage { flex: 1 1 calc(50% - 5px); }
+        body.phone.landscape #exportButtons { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+
+        /* Finger-sized controls (at least 44px) */
+        body.phone main button, body.phone main select, body.phone main input[type="number"],
+        body.phone #matrixModal button, body.phone #matrixModal select, body.phone #matrixModal input { min-height: 44px; }
+        body.phone #undoBtn, body.phone #redoBtn { min-width: 44px; display: inline-flex; align-items: center; justify-content: center; }
+        body.phone .frequent-btn { height: 44px; min-width: 44px; }
+        body.phone .ribbon-popover .sym-btn { height: 44px; }
+        body.phone .ribbon-cluster > div:first-child { min-height: 44px; }
+        body.phone input[type="range"] { height: 44px; }
+        body.phone #inkTriggerBtn { min-height: 44px; }
+        body.phone #customBgPickerWrap input[type="color"] { width: 32px; height: 32px; }
+        body.phone #inkPalettePopover { width: 300px; }
+        body.phone #inkPalettePopover .grid button { width: 44px; height: 44px; }
+        body.phone #inkPalettePopover label { min-height: 44px; }
+        body.phone .ribbon-popover { max-width: calc(100vw - 24px); }
+        body.phone .ribbon-popover .grid { grid-template-columns: repeat(auto-fill, minmax(44px, 1fr)); }
         .cluster-preview mjx-container {
             margin: 0 !important;
             display: inline-flex !important;
@@ -454,7 +531,7 @@ img,video{max-width:100%;height:auto}
     <main class="max-w-7xl w-full mx-auto px-4 pt-2.5 pb-4 flex-1 flex flex-col gap-3.5">
 
         <!-- Symbol & Structure Ribbon -->
-        <section class="relative z-20 flex flex-col gap-1.5">
+        <section id="ribbonSection" class="relative z-20 flex flex-col gap-1.5">
             <div id="dynamicRibbonGrid" class="flex flex-col gap-1.5">
                 <!-- Row 1: Category Menus + Matrix Wizard -->
                 <div id="hoverRibbonRow1" class="flex flex-wrap items-center gap-1.5"></div>
@@ -527,16 +604,16 @@ img,video{max-width:100%;height:auto}
                     </div>
 
                     <!-- Overflow Menu Buttons -->
-                    <div id="hoverRibbonRow2Overflow" class="flex items-center gap-1.5 justify-end ml-auto"></div>
+                    <div id="hoverRibbonRow2Overflow" class="flex flex-wrap items-center gap-1.5 justify-end ml-auto"></div>
                 </div>
             </div>
         </section>
 
         <!-- Split Editor & Export Settings Grid -->
-        <div class="grid grid-cols-1 lg:grid-cols-12 gap-3 items-stretch">
+        <div id="editorGrid" class="grid grid-cols-1 lg:grid-cols-12 gap-3 items-stretch">
             
             <!-- Left Column: LaTeX Code Editor (7 cols) -->
-            <div class="lg:col-span-7 bg-white rounded-2xl shadow-sm border border-slate-200 flex flex-col overflow-hidden h-full">
+            <div id="editorBox" class="lg:col-span-7 bg-white rounded-2xl shadow-sm border border-slate-200 flex flex-col overflow-hidden h-full">
                 <div class="relative flex-1 flex flex-col h-full">
                     <textarea id="latexInput" spellcheck="false" rows="3"
                         placeholder="Write or click symbols above to build your LaTeX equation here..."
@@ -657,7 +734,7 @@ img,video{max-width:100%;height:auto}
                 </div>
 
                 <!-- Bottom Section: Undo/Redo -> Clear -> Display Style -> Flatten -->
-                <div class="pt-1.5 border-t border-slate-100 flex items-center justify-between gap-1.5 text-xs text-slate-500">
+                <div id="settingsActionsRow" class="pt-1.5 border-t border-slate-100 flex items-center justify-between gap-1.5 text-xs text-slate-500">
                     <!-- Left: Undo, Redo & Clear -->
                     <div class="flex items-center gap-1">
                         <div class="flex items-center gap-0.5">
@@ -698,7 +775,7 @@ img,video{max-width:100%;height:auto}
         </div>
 
         <!-- Live Equation Preview & Raster Image Output Area -->
-        <section class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden flex flex-col">
+        <section id="previewSection" class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden flex flex-col">
             <div id="previewStage" class="bg-white min-h-[140px] p-4 flex flex-col items-center justify-center relative overflow-x-auto transition-colors rounded-t-2xl">
                 <div id="mathjaxHiddenRender" class="hidden"></div>
                 <div id="latexErrorBox" class="hidden max-w-xl w-full bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-xl text-xs font-mono mb-3"></div>
@@ -709,10 +786,10 @@ img,video{max-width:100%;height:auto}
             </div>
 
             <!-- Export Density, Live Output Dimensions & Actions -->
-            <div class="border-t border-slate-200 bg-slate-50/70 p-2.5">
-                <div class="flex flex-col lg:flex-row gap-2.5 items-stretch w-full">
+            <div id="exportBar" class="border-t border-slate-200 bg-slate-50/70 p-2.5">
+                <div id="exportRow" class="flex flex-col lg:flex-row gap-2.5 items-stretch w-full">
                     <!-- Left: Resolution / Export Crispness Multiplier -->
-                    <div class="lg:flex-[1_0_auto] bg-white px-5 py-2.5 rounded-xl border border-blue-100 flex flex-col items-center justify-center text-center gap-1.5 shadow-2xs">
+                    <div id="densityBox" class="lg:flex-[1_0_auto] bg-white px-5 py-2.5 rounded-xl border border-blue-100 flex flex-col items-center justify-center text-center gap-1.5 shadow-2xs">
                         <div class="flex flex-col items-center text-center">
                             <span class="font-semibold text-slate-700 text-xs flex items-center justify-center gap-1.5 whitespace-nowrap">
                                 <svg aria-hidden="true" class="text-blue-600" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;flex-shrink:0"><path d="m21.64 3.64-1.28-1.28a1.21 1.21 0 0 0-1.72 0L2.36 18.64a1.21 1.21 0 0 0 0 1.72l1.28 1.28a1.2 1.2 0 0 0 1.72 0L21.64 5.36a1.2 1.2 0 0 0 0-1.72"/><path d="m14 7 3 3"/><path d="M5 6v4"/><path d="M19 14v4"/><path d="M10 2v2"/><path d="M7 8H3"/><path d="M21 16h-4"/><path d="M11 3H9"/></svg> Export Crispness / Density:
@@ -727,7 +804,7 @@ img,video{max-width:100%;height:auto}
                     </div>
 
                     <!-- Middle: Live Rendered Output Status & Dimensions -->
-                    <div class="lg:flex-[1_0_auto] bg-white px-5 py-2.5 rounded-xl border border-slate-200 flex flex-col items-center justify-center text-center gap-1.5 shadow-2xs">
+                    <div id="outputBox" class="lg:flex-[1_0_auto] bg-white px-5 py-2.5 rounded-xl border border-slate-200 flex flex-col items-center justify-center text-center gap-1.5 shadow-2xs">
                         <span class="text-xs font-semibold text-slate-700 flex items-center justify-center gap-1.5 whitespace-nowrap">
                             <svg aria-hidden="true" class="text-blue-600 text-[10px]" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;flex-shrink:0"><path d="M2.06 12.35a1 1 0 0 1 0-.7 10.75 10.75 0 0 1 19.88 0 1 1 0 0 1 0 .7 10.75 10.75 0 0 1-19.88 0"/><circle cx="12" cy="12" r="3"/></svg> Live Rendered Output
                         </span>
@@ -737,8 +814,8 @@ img,video{max-width:100%;height:auto}
                     </div>
 
                     <!-- Right: Export & Clipboard Action Buttons -->
-                    <div class="lg:flex-[1_0_auto] bg-white px-5 py-2.5 rounded-xl border border-slate-200 flex flex-col items-center justify-center text-center shadow-2xs">
-                        <div class="flex flex-wrap sm:flex-nowrap items-center justify-center gap-2.5">
+                    <div id="exportButtonsBox" class="lg:flex-[1_0_auto] bg-white px-5 py-2.5 rounded-xl border border-slate-200 flex flex-col items-center justify-center text-center shadow-2xs">
+                        <div id="exportButtons" class="flex flex-wrap sm:flex-nowrap items-center justify-center gap-2.5">
                             <button onclick="copyImageToClipboard()" class="py-2.5 px-[32.5px] bg-amber-500 hover:bg-amber-600 active:scale-[0.99] text-white font-semibold text-xs rounded-lg shadow-xs transition flex items-center justify-center gap-1.5 whitespace-nowrap" title="Copy image directly to clipboard">
                                 <svg aria-hidden="true" class="text-[11px]" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;flex-shrink:0"><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/></svg> Copy
                             </button>
@@ -756,6 +833,14 @@ img,video{max-width:100%;height:auto}
                 </div>
             </div>
         </section>
+
+        <!-- Phone-only toggles for the collapsible sections -->
+        <button type="button" id="symbolsToggle" class="phone-only section-toggle" aria-expanded="false" aria-controls="ribbonSection" onclick="togglePhoneSection('symbols')">
+            <span>Symbols and shortcuts</span><span class="toggle-caret" aria-hidden="true"></span>
+        </button>
+        <button type="button" id="settingsToggle" class="phone-only section-toggle" aria-expanded="false" aria-controls="settingsBox" onclick="togglePhoneSection('settings')">
+            <span>Appearance and export settings</span><span class="toggle-caret" aria-hidden="true"></span>
+        </button>
 
     </main>
 
@@ -1138,6 +1223,83 @@ img,video{max-width:100%;height:auto}
 
         const latexInput = document.getElementById('latexInput');
 
+
+        // ================= Responsive layout =================
+        // Large screens: everything is enlarged in proportion (never below 1x), using the
+        // current layout (1600 px wide, ~640 px of content) as the design size.
+        // Phones (narrow, or short landscape): one column with collapsible extras.
+        const DESIGN_WIDTH = 1600;
+        const DESIGN_HEIGHT = 640;
+        let uiScale = 1;
+        let lastDisplayDensity = 0;
+
+        function isPhoneLayout() {
+            const w = window.innerWidth, h = window.innerHeight;
+            return w < 760 || (h < 500 && w > h);
+        }
+
+        function computeUiScale() {
+            if (isPhoneLayout()) return 1;
+            return Math.max(1, Math.min(window.innerWidth / DESIGN_WIDTH, window.innerHeight / DESIGN_HEIGHT));
+        }
+
+        function displayDensity() {
+            // Pixels needed per CSS pixel of the preview image so it stays sharp
+            return Math.max(1, Math.ceil((window.devicePixelRatio || 1) * uiScale - 0.01));
+        }
+
+        function applyLayout() {
+            const phone = isPhoneLayout();
+            document.body.classList.toggle('phone', phone);
+            document.body.classList.toggle('landscape', phone && window.innerWidth > window.innerHeight);
+
+            uiScale = computeUiScale();
+            const zoom = uiScale === 1 ? '' : String(uiScale);
+            ['header', 'main'].forEach(sel => {
+                const el = document.querySelector(sel);
+                if (el) el.style.zoom = zoom;
+            });
+            const dialog = document.querySelector('#matrixModal > div');
+            if (dialog) dialog.style.zoom = zoom;
+            const toast = document.getElementById('toastBanner');
+            if (toast) toast.style.zoom = zoom;
+
+            const dd = displayDensity();
+            if (dd !== lastDisplayDensity) {
+                const first = lastDisplayDensity === 0;
+                lastDisplayDensity = dd;
+                if (!first && typeof renderEquation === 'function') renderEquation();
+            }
+        }
+
+        function togglePhoneSection(name) {
+            const cls = name === 'symbols' ? 'show-symbols' : 'show-settings';
+            const btn = document.getElementById(name === 'symbols' ? 'symbolsToggle' : 'settingsToggle');
+            const open = document.body.classList.toggle(cls);
+            if (btn) btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+            if (open && name === 'symbols') renderHoverRibbon();
+        }
+
+        // Touch and pen (phones, tablets, SmartBoards): tap a menu button to open or close its menu.
+        document.addEventListener('click', (e) => {
+            const trigger = e.target.closest('.ribbon-cluster > div:first-child');
+            if (!trigger || !e.pointerType || e.pointerType === 'mouse') return;
+            const cluster = trigger.parentElement;
+            const willOpen = !cluster.classList.contains('force-open');
+            document.querySelectorAll('.ribbon-cluster.force-open').forEach(c => c.classList.remove('force-open'));
+            if (willOpen) {
+                cluster.classList.add('force-open');
+                positionPopover(cluster);
+            }
+        });
+        document.addEventListener('pointerdown', (e) => {
+            if (e.target.closest('.ribbon-cluster')) return;
+            document.querySelectorAll('.ribbon-cluster.force-open').forEach(c => c.classList.remove('force-open'));
+        });
+
+        window.addEventListener('orientationchange', () => setTimeout(applyLayout, 150));
+        applyLayout();
+
         window.onMathJaxReady = function() {
             renderHoverRibbon();
             const freqRibbon = document.getElementById('frequentOpsRibbon');
@@ -1353,6 +1515,7 @@ img,video{max-width:100%;height:auto}
 
         let ribbonResizeTimer;
         window.addEventListener('resize', () => {
+            applyLayout();
             clearTimeout(ribbonResizeTimer);
             ribbonResizeTimer = setTimeout(renderHoverRibbon, 100);
         });
@@ -1360,13 +1523,27 @@ img,video{max-width:100%;height:auto}
         function positionPopover(clusterEl) {
             const popover = clusterEl.querySelector('.ribbon-popover');
             if (!popover) return;
-            popover.classList.remove('left-0', 'right-0');
-            const rect = clusterEl.getBoundingClientRect();
-            const popoverWidth = 320;
-            if (rect.left + popoverWidth > window.innerWidth - 16) {
+            // Measure the real popover (it is laid out while hidden), so this works at any size or zoom
+            popover.style.marginLeft = '';
+            popover.classList.remove('right-0');
+            popover.classList.add('left-0');
+            const margin = 8;
+            let r = popover.getBoundingClientRect();
+            if (r.right > window.innerWidth - margin) {
+                popover.classList.remove('left-0');
                 popover.classList.add('right-0');
-            } else {
-                popover.classList.add('left-0');
+                r = popover.getBoundingClientRect();
+                if (r.left < margin) {
+                    // Still too wide on this side: nudge it back on screen
+                    const z = parseFloat(getComputedStyle(popover).zoom) || 1;
+                    const scale = popover.offsetWidth ? r.width / popover.offsetWidth : z;
+                    popover.style.marginLeft = '0px';
+                    popover.classList.remove('right-0');
+                    popover.classList.add('left-0');
+                    r = popover.getBoundingClientRect();
+                    const shift = Math.max(margin - r.left, Math.min(0, window.innerWidth - margin - r.right));
+                    popover.style.marginLeft = `${shift / scale}px`;
+                }
             }
         }
 
@@ -1467,6 +1644,10 @@ img,video{max-width:100%;height:auto}
         }
 
         function undoEdit() {
+            // Save typing that the short input delay hasn't recorded yet, so undo never loses it
+            if (!isApplyingHistory && latexInput.value !== historyStack[historyIndex]) {
+                saveHistorySnapshot(latexInput.value);
+            }
             if (historyIndex > 0) {
                 isApplyingHistory = true;
                 historyIndex--;
@@ -1602,8 +1783,12 @@ img,video{max-width:100%;height:auto}
             return trimmed;
         }
 
+        let renderToken = 0;
+
         async function renderEquation() {
             if (!window.MathJax || !window.MathJax.tex2svgPromise) return;
+            // Each render gets a number; a slower, older render never overwrites a newer one
+            const token = ++renderToken;
 
             const rawLatex = latexInput.value.trim();
             const errorBox = document.getElementById('latexErrorBox');
@@ -1614,6 +1799,9 @@ img,video{max-width:100%;height:auto}
                 errorBox.classList.add('hidden');
                 rasterImg.classList.add('hidden');
                 dimBadge.textContent = 'Empty formula';
+                // Nothing to export: forget the previous equation so Copy/Download don't use it
+                currentCanvas = null;
+                currentSvgElement = null;
                 return;
             }
 
@@ -1635,6 +1823,7 @@ img,video{max-width:100%;height:auto}
 
             try {
                 const wrapper = await MathJax.tex2svgPromise(finalTex, { display: useDisplayStyle });
+                if (token !== renderToken) return;
                 const svgEl = wrapper.querySelector('svg');
 
                 const merror = svgEl ? svgEl.querySelector('[data-mml-node="merror"]') : null;
@@ -1698,20 +1887,6 @@ img,video{max-width:100%;height:auto}
                     mathHeightPx = Math.ceil((vbH + 2 * marginUnits) * unitsToPx);
                 }
 
-                const density = exportDensity || 3;
-                const rawPad = Math.round(16 * density);
-                const tempW = Math.round(mathWidthPx * density) + rawPad * 2;
-                const tempH = Math.round(mathHeightPx * density) + rawPad * 2;
-
-                const renderSvg = svgEl.cloneNode(true);
-                renderSvg.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
-                renderSvg.setAttribute('width', `${Math.round(mathWidthPx * density)}px`);
-                renderSvg.setAttribute('height', `${Math.round(mathHeightPx * density)}px`);
-                renderSvg.style.color = fgColor;
-                renderSvg.style.fontFamily = fontFamilyCss;
-                renderSvg.style.overflow = 'visible';
-                if (expandedViewBox) renderSvg.setAttribute('viewBox', expandedViewBox);
-
                 const vectorSvg = svgEl.cloneNode(true);
                 vectorSvg.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
                 vectorSvg.setAttribute('width', `${mathWidthPx}px`);
@@ -1719,80 +1894,116 @@ img,video{max-width:100%;height:auto}
                 vectorSvg.style.color = fgColor;
                 vectorSvg.style.fontFamily = fontFamilyCss;
                 if (expandedViewBox) vectorSvg.setAttribute('viewBox', expandedViewBox);
-                currentSvgElement = vectorSvg;
 
-                const svgString = new XMLSerializer().serializeToString(renderSvg);
-                const svgDataUrl = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svgString);
+                // Draw the equation at a given pixel density, trim it, and add the padding/background
+                const rasterizeAt = (density) => new Promise((resolve, reject) => {
+                    const rawPad = Math.round(16 * density);
+                    const drawW = Math.round(mathWidthPx * density);
+                    const drawH = Math.round(mathHeightPx * density);
+                    const tempW = drawW + rawPad * 2;
+                    const tempH = drawH + rawPad * 2;
 
-                const img = new Image();
-                img.onload = () => {
-                    const tempCanvas = document.createElement('canvas');
-                    tempCanvas.width = tempW;
-                    tempCanvas.height = tempH;
-                    const tempCtx = tempCanvas.getContext('2d');
-                    tempCtx.imageSmoothingEnabled = true;
-                    tempCtx.imageSmoothingQuality = 'high';
-                    tempCtx.drawImage(img, rawPad, rawPad, Math.round(mathWidthPx * density), Math.round(mathHeightPx * density));
+                    const renderSvg = svgEl.cloneNode(true);
+                    renderSvg.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
+                    renderSvg.setAttribute('width', `${drawW}px`);
+                    renderSvg.setAttribute('height', `${drawH}px`);
+                    renderSvg.style.color = fgColor;
+                    renderSvg.style.fontFamily = fontFamilyCss;
+                    renderSvg.style.overflow = 'visible';
+                    if (expandedViewBox) renderSvg.setAttribute('viewBox', expandedViewBox);
 
-                    const imgData = tempCtx.getImageData(0, 0, tempW, tempH).data;
-                    let minX = tempW, minY = tempH, maxX = 0, maxY = 0;
-                    let hasContent = false;
+                    const svgString = new XMLSerializer().serializeToString(renderSvg);
+                    const img = new Image();
+                    img.onerror = () => reject(new Error('Could not draw the equation image'));
+                    img.onload = () => {
+                        const tempCanvas = document.createElement('canvas');
+                        tempCanvas.width = tempW;
+                        tempCanvas.height = tempH;
+                        const tempCtx = tempCanvas.getContext('2d');
+                        tempCtx.imageSmoothingEnabled = true;
+                        tempCtx.imageSmoothingQuality = 'high';
+                        tempCtx.drawImage(img, rawPad, rawPad, drawW, drawH);
 
-                    for (let y = 0; y < tempH; y++) {
-                        for (let x = 0; x < tempW; x++) {
-                            const alpha = imgData[(y * tempW + x) * 4 + 3];
-                            if (alpha > 8) {
-                                if (x < minX) minX = x;
-                                if (x > maxX) maxX = x;
-                                if (y < minY) minY = y;
-                                if (y > maxY) maxY = y;
-                                hasContent = true;
+                        const imgData = tempCtx.getImageData(0, 0, tempW, tempH).data;
+                        let minX = tempW, minY = tempH, maxX = 0, maxY = 0;
+                        let hasContent = false;
+
+                        for (let y = 0; y < tempH; y++) {
+                            for (let x = 0; x < tempW; x++) {
+                                const alpha = imgData[(y * tempW + x) * 4 + 3];
+                                if (alpha > 8) {
+                                    if (x < minX) minX = x;
+                                    if (x > maxX) maxX = x;
+                                    if (y < minY) minY = y;
+                                    if (y > maxY) maxY = y;
+                                    hasContent = true;
+                                }
                             }
                         }
-                    }
 
-                    if (!hasContent) {
-                        minX = 0; minY = 0; maxX = tempW; maxY = tempH;
-                    }
+                        if (!hasContent) {
+                            minX = 0; minY = 0; maxX = tempW - 1; maxY = tempH - 1;
+                        }
 
-                    const contentW = maxX - minX + 1;
-                    const contentH = maxY - minY + 1;
-                    const targetPad = Math.round(paddingPx * density);
-                    const finalW = contentW + targetPad * 2;
-                    const finalH = contentH + targetPad * 2;
+                        const contentW = maxX - minX + 1;
+                        const contentH = maxY - minY + 1;
+                        const targetPad = Math.round(paddingPx * density);
+                        const finalW = contentW + targetPad * 2;
+                        const finalH = contentH + targetPad * 2;
 
-                    const finalCanvas = document.createElement('canvas');
-                    finalCanvas.width = finalW;
-                    finalCanvas.height = finalH;
-                    const ctx = finalCanvas.getContext('2d');
-                    ctx.imageSmoothingEnabled = true;
-                    ctx.imageSmoothingQuality = 'high';
+                        const finalCanvas = document.createElement('canvas');
+                        finalCanvas.width = finalW;
+                        finalCanvas.height = finalH;
+                        const ctx = finalCanvas.getContext('2d');
+                        ctx.imageSmoothingEnabled = true;
+                        ctx.imageSmoothingQuality = 'high';
 
-                    if (bgMode === 'white') {
-                        ctx.fillStyle = '#ffffff';
-                        ctx.fillRect(0, 0, finalW, finalH);
-                    } else if (bgMode === 'custom') {
-                        ctx.fillStyle = document.getElementById('bgColorPicker').value || '#ffffff';
-                        ctx.fillRect(0, 0, finalW, finalH);
-                    } else {
-                        ctx.clearRect(0, 0, finalW, finalH);
-                    }
+                        if (bgMode === 'white') {
+                            ctx.fillStyle = '#ffffff';
+                            ctx.fillRect(0, 0, finalW, finalH);
+                        } else if (bgMode === 'custom') {
+                            ctx.fillStyle = document.getElementById('bgColorPicker').value || '#ffffff';
+                            ctx.fillRect(0, 0, finalW, finalH);
+                        } else {
+                            ctx.clearRect(0, 0, finalW, finalH);
+                        }
 
-                    ctx.drawImage(tempCanvas, minX, minY, contentW, contentH, targetPad, targetPad, contentW, contentH);
-                    currentCanvas = finalCanvas;
+                        ctx.drawImage(tempCanvas, minX, minY, contentW, contentH, targetPad, targetPad, contentW, contentH);
+                        resolve(finalCanvas);
+                    };
+                    img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svgString);
+                });
 
-                    const nominalW = Math.round(finalW / density);
-                    const nominalH = Math.round(finalH / density);
-                    rasterImg.src = finalCanvas.toDataURL('image/png');
-                    rasterImg.style.width = `${nominalW}px`;
-                    rasterImg.style.height = `${nominalH}px`;
-                    rasterImg.classList.remove('hidden');
+                // The exported image uses the chosen Crispness / Density setting
+                const density = exportDensity || 3;
+                const exportCanvas = await rasterizeAt(density);
+                if (token !== renderToken) return;
 
-                    dimBadge.textContent = `${finalW} × ${finalH} px (${density}× Crisp HD)`;
-                };
-                img.src = svgDataUrl;
+                // The on-screen preview needs enough pixels for this screen (high-DPI or enlarged page);
+                // if the export density is lower than that, draw a sharper copy just for the preview.
+                const screenDensity = displayDensity();
+                let previewCanvas = exportCanvas;
+                if (screenDensity > density) {
+                    previewCanvas = await rasterizeAt(screenDensity);
+                    if (token !== renderToken) return;
+                }
+
+                currentSvgElement = vectorSvg;
+                currentCanvas = exportCanvas;
+
+                const nominalW = Math.round(exportCanvas.width / density);
+                const nominalH = Math.round(exportCanvas.height / density);
+                rasterImg.src = previewCanvas.toDataURL('image/png');
+                rasterImg.style.width = `${nominalW}px`;
+                // Height follows the width, so a long equation narrowed to fit keeps its shape
+                rasterImg.style.height = 'auto';
+                rasterImg.style.aspectRatio = `${nominalW} / ${nominalH}`;
+                rasterImg.classList.remove('hidden');
+
+                dimBadge.textContent = `${exportCanvas.width} × ${exportCanvas.height} px (${density}× Crisp HD)`;
 
             } catch (err) {
+                if (token !== renderToken) return;
                 errorBox.textContent = `Render Error: ${err.message || err}`;
                 errorBox.classList.remove('hidden');
             }
@@ -1837,7 +2048,10 @@ img,video{max-width:100%;height:auto}
         }
 
         async function copyImageToClipboard() {
-            if (!currentCanvas) return;
+            if (!currentCanvas) {
+                showToast('Please enter an equation first!', true);
+                return;
+            }
 
             try {
                 const fullDataUrl = currentCanvas.toDataURL('image/png');
