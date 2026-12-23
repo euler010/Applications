@@ -932,6 +932,7 @@
             return toCanvasCoords(v0 * Math.cos(r) * tt, Math.max(0, v0 * Math.sin(r) * tt - 0.5 * g * tt * tt));
         }
 
+        const RANGE_LABEL_FADE_S = 0.2;   // angle labels fade in over this long after launch
         function drawRangeDemo() {
             // Complementary angles share a colour (rainbow, one colour per pair); 45° is navy
             const PAIR_COLOURS = { 5: '#dc2626', 10: '#ea580c', 15: '#ca8a04', 20: '#16a34a',
@@ -994,16 +995,20 @@
                         cx = Math.min(logicalWidth - w / 2 - 3, Math.max(w / 2 + 3, cx));
                     }
                     const x = cx - w / 2, y = cy + h / 2 - m.actualBoundingBoxDescent;
-                    labels.push({ text, x, y, font: ctx.font, a });
+                    // fades in over the first 0.2 s of flight (flight time, so slower in slow motion)
+                    labels.push({ text, x, y, font: ctx.font, a, alpha: Math.min(1, tl / RANGE_LABEL_FADE_S) });
                 }
             });
 
             // angle labels on top of the paths
             for (const l of labels) {
+                ctx.save();
+                ctx.globalAlpha = l.alpha;
                 ctx.font = l.font;
                 haloStroke(2.625); ctx.strokeText(l.text, l.x, l.y); ctx.restore();   // white outline, ¾ of the original 3.5
                 ctx.fillStyle = colourOf(l.a);
                 ctx.fillText(l.text, l.x, l.y);
+                ctx.restore();
             }
 
             // launch speed, top right
