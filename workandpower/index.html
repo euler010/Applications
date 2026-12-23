@@ -225,10 +225,10 @@ const fmt = (x, d = 0) => x.toFixed(d).replace(/\B(?=(\d{3})+(?!\d))/g, ",");
    PHYSICS SETTINGS — change these to change the demonstration
    ===================================================================== */
 const MODES = {
-  lift: { names: ["Marcus", "Dave"], colors: ["#2a78d6", "#eb6834"], tints: ["#dbe9fa", "#fce3d8"], m: 10, mLabel: "10 kg bucket", dist: 4, sin: 1, vmax: 1.0, acc: 2, stops: true, keD: 1,
+  lift: { names: ["Michael", "Dave"], colors: ["#2a78d6", "#eb6834"], tints: ["#dbe9fa", "#fce3d8"], m: 10, mLabel: "10 kg bucket", dist: 4, sin: 1, vmax: 1.0, acc: 2, stops: true, keD: 1,
           start: [30, 40], bulbW: 10, bulbs: 12, wMax: 392 },
   ramp: { names: ["Elena", "Priya"], colors: ["#0d9488", "#7c3aed"], tints: ["#d5f0ed", "#e9defd"], m: 60, mLabel: "60 kg", dist: 10, sin: 0.3, vmax: 3.0, acc: 1.5, stops: false, keD: 0,
-          start: [20, 30], bulbW: 50, bulbs: 16, wMax: 2034 }
+          start: [30, 40], bulbW: 50, bulbs: 16, wMax: 2034 }
 };
 const newRunner = pct => ({ pct, s: 0, v: 0, a: 0, go: null, stop: null, t: 0, P: 0, PE: 0, KE: 0, W: 0, done: false, hist: [[0, 0]], phase: 0, extra: 0, ve: 0, tailPhase: 0 });
 const S = {};
@@ -450,7 +450,7 @@ function limb(c, a, b, l1, l2, bend, col1, col2, w1, w2) {
   return b;
 }
 const LOOK = {
-  Marcus: { skin: "#8d5a3b", hair: "#1f1a17", legs: "#475569", shoe: "#1f2937" },
+  Michael: { skin: "#8d5a3b", hair: "#1f1a17", legs: "#475569", shoe: "#1f2937" },
   Dave:   { skin: "#e8b48c", hair: "#7a4a24", legs: "#475569", shoe: "#1f2937" },
   Elena:  { skin: "#e3ab82", hair: "#4a2c1a", legs: "#334155", shoe: "#f8fafc" },
   Priya:  { skin: "#a86f47", hair: "#1c1512", legs: "#334155", shoe: "#f8fafc" }
