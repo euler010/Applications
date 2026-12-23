@@ -367,17 +367,18 @@
       border: 0;
       box-shadow: none;
     }
-    /* Presets as a toolbar on the dark roof: white text in a 2 px colored box */
+    /* Presets as a toolbar on the dark roof: white text with a 2 px colored underline */
     body:not(.phone) .presets-title { font-size: 14px; color: var(--slate-400); }
-    body:not(.phone) .presets .preset-list { gap: 8px; }
+    body:not(.phone) .presets .preset-list { gap: 4px; }
     body:not(.phone) .presets .preset {
       display: inline-flex;
       align-items: center;
-      padding: 3px 10px;
+      padding: 4px 10px;
       color: var(--slate-200);
       background: transparent;
-      border: 2px solid var(--preset-color);
-      border-radius: 6px;
+      border: 0;
+      border-bottom: 2px solid var(--preset-color);
+      border-radius: 0;
     }
     body:not(.phone) .presets .preset:hover { background: rgba(255, 255, 255, 0.08); color: var(--white); }
     body:not(.phone) .presets .preset:focus-visible { outline: 2px solid var(--white); outline-offset: 2px; }
