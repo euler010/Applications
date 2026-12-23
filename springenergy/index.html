@@ -32,9 +32,16 @@
   #controls section{display:flex;flex-direction:column;gap:.5em}
   #controls h2{margin:0;font-size:.9em;font-weight:700;color:var(--ink)}
   .lbl{font-size:.85em;font-weight:600;margin-top:.2em}
-  .row3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.35em}
+  .row3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0}
   .row3 button{font-size:.82em;padding-inline:.15em}
-  .row2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:.45em}
+  .row2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0}
+  /* joined (segmented) buttons: square inner corners, shared borders */
+  .row3 button, .row2 button{border-radius:0;position:relative}
+  .row3 button:first-child, .row2 button:first-child{border-radius:8px 0 0 8px}
+  .row3 button:last-child, .row2 button:last-child{border-radius:0 8px 8px 0}
+  .row3 button + button, .row2 button + button{margin-left:-1px}
+  .row3 button:not(:disabled) + button:not(:disabled){border-left-color:rgba(255,255,255,.45)}   /* thin divider between two navy buttons */
+  .row3 button:hover, .row2 button:hover{z-index:1}
   .chk{display:flex;align-items:center;gap:.45em;font-size:.9em;font-weight:600;margin-top:.5em;cursor:pointer}
   .chk input{width:1.15em;height:1.15em;accent-color:var(--ctl);margin:0;cursor:pointer}
   #kSl{width:100%;accent-color:var(--ctl);height:1.2em;margin:0}
