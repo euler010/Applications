@@ -1224,10 +1224,7 @@ function renderDraw(c, s) {
 }
 
 function renderBuild(c, s, dt) {
-  if (sel) {
-    const a = P(sel, 1), b = P(sel, 2);
-    c.save(); c.lineCap = 'round'; c.lineWidth = s * 0.75; c.strokeStyle = 'rgba(37,99,235,.15)'; line(c, a.x, a.y, b.x, b.y); c.restore();
-  }
+  // the selected part is not highlighted: clicking still selects it (Delete key, pop-ups), with no glow or end handles
   const tubes = [];
   for (const e of els) { const hot = isHot(e); for (const seg of tubeSegs(e, P(e, 1), P(e, 2), s)) tubes.push({seg, hot}); }
   drawTubes(c, tubes, s);
@@ -1265,11 +1262,6 @@ function renderBuild(c, s, dt) {
   for (const e of els) drawSymbol(c, e, P(e, 1), P(e, 2), s);
   drawAllLabels(c);
 
-  if (sel && sel.type !== 'wire' && !locked) for (const end of [1, 2]) {
-    const p = P(sel, end);
-    c.beginPath(); c.arc(p.x, p.y, s * 0.2, 0, Math.PI * 2);
-    c.fillStyle = 'rgba(37,99,235,.25)'; c.fill(); c.lineWidth = 2.5; c.strokeStyle = COL.accent; c.stroke();
-  }
   const now = performance.now();
   pops = pops.filter(p => now - p.t < 900);
   for (const p of pops) {
@@ -2038,7 +2030,7 @@ function popReading(e) {
   if (e.type === 'resistor') return `Current <b>${fmtA(e.I)}</b> · Voltage <b>${fmtV(e.V)}</b>`;
   if (e.type === 'bulb') return `Current <b>${fmtA(e.I)}</b> · Power <b>${sig(e.I * e.I * e.R)} W</b>`;
   if (e.type === 'battery') return `Current <b>${fmtA(e.I)}</b> · Terminal <b>${fmtV(e.V)}</b>`;
-  return `Current <b>${fmtA(e.I)}</b> · ${e.blown ? '<b style="color:#dc2626">Blown — tap the fuse to replace</b>' : 'OK'}`;
+  return `Current <b>${fmtA(e.I)}</b> · ${e.blown ? '<b style="color:#dc2626">Tap the fuse to replace</b>' : 'OK'}`;
 }
 function showPop(e) {
   const cfg = POP[e.type];
