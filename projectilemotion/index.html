@@ -996,7 +996,7 @@
             // angle labels on top of the paths
             for (const l of labels) {
                 ctx.font = l.font;
-                haloStroke(3.5); ctx.strokeText(l.text, l.x, l.y); ctx.restore();
+                haloStroke(2.625); ctx.strokeText(l.text, l.x, l.y); ctx.restore();   // white outline, ¾ of the original 3.5
                 ctx.fillStyle = colourOf(l.a);
                 ctx.fillText(l.text, l.x, l.y);
             }
@@ -1005,12 +1005,12 @@
             ctx.font = '700 15px Inter, ui-sans-serif, system-ui, sans-serif';
             ctx.textAlign = 'right';
             const vText = `v₀ = ${v0} m/s`;
-            haloStroke(4); ctx.strokeText(vText, logicalWidth - 14, 24); ctx.restore();
+            haloStroke(3); ctx.strokeText(vText, logicalWidth - 14, 24); ctx.restore();   // ¾ of the original 4
             ctx.fillStyle = '#0A2472';
             ctx.fillText(vText, logicalWidth - 14, 24);
             // launch height equals landing height
             const yText = 'y₀ = y';
-            haloStroke(4); ctx.strokeText(yText, logicalWidth - 14, 44); ctx.restore();
+            haloStroke(3); ctx.strokeText(yText, logicalWidth - 14, 44); ctx.restore();
             ctx.fillStyle = '#0A2472';
             ctx.fillText(yText, logicalWidth - 14, 44);
             ctx.textAlign = 'left';
