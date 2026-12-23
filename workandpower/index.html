@@ -403,11 +403,18 @@ function axes(r) { const rs = matched ? S[tab].r : [r];
 const niceStep = x => { const p = 10 ** Math.floor(Math.log10(x)), m = x / p; return (m <= 1 ? 1 : m <= 2 ? 2 : m <= 5 ? 5 : 10) * p; };
 function drawGraph(e, r, M, col, name) {
   const [c, w, h] = fit(e.graph), f = Math.max(10, rem * 1.02), [T, PM] = axes(r);
-  const L = f * 2.9, R = w - f * .9, top = f * 1.9, B = h - f * 2.5;
+  const showHp = w > f * 16;                               // second scale in horsepower, when there is room (not on phones)
+  const L = f * 2.9, R = w - f * (showHp ? 3.4 : .9), top = f * 1.9, B = h - f * 2.5;
   const X = t => L + (R - L) * t / T, Y = p => B - (B - top) * p / PM;
   text(c, "Power (W) vs. time", 0, f * .6, f * 1.05, { w: 600 });
   const dy = niceStep(PM / 4.5);
   for (let n = 0; n * dy <= PM; n++) { const p = +(n * dy).toFixed(3); line(c, [[L, Y(p)], [R, Y(p)]], p ? "#e2e8f0" : "#334155", p ? 1 : 1.5); text(c, p, L - f * .4, Y(p), f, { a: "right", c: "#334155" }); }
+  if (showHp) {
+    const top = hp(PM), st = niceStep(top / 4.5), dec = Math.max(0, -Math.floor(Math.log10(st) + 1e-9));
+    text(c, "(hp)", w, f * .6, f * 1.05, { a: "right", w: 600 });
+    line(c, [[R, Y(0)], [R, Y(PM)]], "#94a3b8", 1);
+    for (let n = 0; n * st <= top; n++) { const y = Y(n * st * 745.7); line(c, [[R, y], [R + f * .3, y]], "#94a3b8", 1); text(c, n ? (n * st).toFixed(dec) : "0", R + f * .5, y, f, { c: "#334155" }); }
+  }
   const dt = niceStep(T / 5);
   for (let n = 0; n * dt <= T; n++) { const t = +(n * dt).toFixed(3); text(c, t, X(t), B + f * .85, f, { a: "center", c: "#334155" }); }
   text(c, "Time (s)", (L + R) / 2, h - f * .55, f, { a: "center", c: "#334155" });
