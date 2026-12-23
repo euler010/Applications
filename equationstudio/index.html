@@ -201,7 +201,7 @@ img,video{max-width:100%;height:auto}
 .text-\[10px\]{font-size:10px}
 .text-\[11px\]{font-size:11px}
 .text-\[12\.5px\]{font-size:12.5px}
-.text-\[13px\]{font-size:13px}
+.text-\[13px\]{font-size:13px;line-height:1rem}
 .text-\[7px\]{font-size:7px}
 .text-\[8px\]{font-size:8px}
 .text-\[9px\]{font-size:9px}
@@ -225,6 +225,13 @@ img,video{max-width:100%;height:auto}
 .text-sm{font-size:0.875rem;line-height:1.25rem}
 .text-white{color:#ffffff}
 .text-xs{font-size:0.75rem;line-height:1rem}
+.text-\[12px\]{font-size:12px}
+.text-\[13\.5px\]{font-size:13.5px}
+.text-\[15px\]{font-size:15px;line-height:1.25rem}
+.text-\[17px\]{font-size:17px;line-height:1.5rem}
+.math-12-5{font-size:12.5px}
+.math-xs{font-size:0.75rem;line-height:1rem}
+.mono-sm{font-size:0.875rem;line-height:1.25rem}
 .top-0{top:0px}
 .top-full{top:100%}
 .tracking-tight{letter-spacing:-0.025em}
@@ -293,6 +300,7 @@ img,video{max-width:100%;height:auto}
   .sm\:grid-cols-3{grid-template-columns:repeat(3,minmax(0,1fr))}
 }
 @media (min-width:768px){
+  .md\:mono-base{font-size:1rem;line-height:1.5rem}
   .md\:text-base{font-size:1rem;line-height:1.5rem}
 }
 @media (min-width:1024px){
@@ -434,7 +442,7 @@ img,video{max-width:100%;height:auto}
             align-items: center; justify-content: space-between; width: 100%;
             min-height: 44px; padding: 0 14px; border-radius: 0.75rem;
             background: #ffffff; border: 1px solid #e2e8f0; color: #334155;
-            font-size: 0.75rem; line-height: 1rem; font-weight: 600; cursor: pointer;
+            font-size: 13px; line-height: 1rem; font-weight: 600; cursor: pointer;
         }
         .section-toggle .toggle-caret {
             width: 8px; height: 8px; border-right: 2px solid #64748b; border-bottom: 2px solid #64748b;
@@ -519,7 +527,7 @@ img,video{max-width:100%;height:auto}
     <header class="bg-banner text-white shadow-md border-b border-banner sticky top-0 z-30">
         <div class="max-w-7xl mx-auto px-4 py-2.5 flex flex-wrap items-center justify-between gap-3">
             <div class="flex items-center">
-                <h1 class="text-base font-bold tracking-tight text-white">
+                <h1 class="text-[17px] font-bold tracking-tight text-white">
                     LaTeX Equation Studio
                 </h1>
             </div>
@@ -540,67 +548,67 @@ img,video{max-width:100%;height:auto}
                 <div class="flex flex-wrap items-center justify-between gap-1.5">
                     <div id="frequentOpsRibbon" class="flex flex-wrap items-center gap-1.5">
                         <button type="button" onclick="insertSnippet('\\frac{}{}')" title="Fraction (\frac{}{})" class="sym-btn frequent-btn bg-white hover:bg-blue-50 hover:border-blue-400 border border-slate-300 rounded-lg shadow-2xs transition active:scale-95">
-                            <span class="text-[12.5px] text-slate-800 flex items-center justify-center">\(\frac{a}{b}\)</span>
+                            <span class="math-12-5 text-slate-800 flex items-center justify-center">\(\frac{a}{b}\)</span>
                         </button>
                         <button type="button" onclick="insertSnippet('\\left(  \\right)')" title="Auto-sizing Parentheses (\left( \right))" class="sym-btn frequent-btn bg-white hover:bg-blue-50 hover:border-blue-400 border border-slate-300 rounded-lg shadow-2xs transition active:scale-95">
-                            <span class="text-[12.5px] text-slate-800 flex items-center justify-center">\((x)\)</span>
+                            <span class="math-12-5 text-slate-800 flex items-center justify-center">\((x)\)</span>
                         </button>
                         <button type="button" onclick="insertSnippet('\\sqrt{}')" title="Square Root (\sqrt{})" class="sym-btn frequent-btn bg-white hover:bg-blue-50 hover:border-blue-400 border border-slate-300 rounded-lg shadow-2xs transition active:scale-95">
-                            <span class="text-[12.5px] text-slate-800 flex items-center justify-center">\(\sqrt{x}\)</span>
+                            <span class="math-12-5 text-slate-800 flex items-center justify-center">\(\sqrt{x}\)</span>
                         </button>
                         <button type="button" onclick="insertSnippet('^{}')" title="Superscript / Exponent (^{})" class="sym-btn frequent-btn bg-white hover:bg-blue-50 hover:border-blue-400 border border-slate-300 rounded-lg shadow-2xs transition active:scale-95">
-                            <span class="text-[12.5px] text-slate-800 flex items-center justify-center">\(x^{n}\)</span>
+                            <span class="math-12-5 text-slate-800 flex items-center justify-center">\(x^{n}\)</span>
                         </button>
                         <button type="button" onclick="insertSnippet('_{}')" title="Subscript (_{})" class="sym-btn frequent-btn bg-white hover:bg-blue-50 hover:border-blue-400 border border-slate-300 rounded-lg shadow-2xs transition active:scale-95">
-                            <span class="text-[12.5px] text-slate-800 flex items-center justify-center">\(x_{n}\)</span>
+                            <span class="math-12-5 text-slate-800 flex items-center justify-center">\(x_{n}\)</span>
                         </button>
                         <button type="button" onclick="insertSnippet('\\vec{}')" title="Vector Arrow (\vec{})" class="sym-btn frequent-btn bg-white hover:bg-blue-50 hover:border-blue-400 border border-slate-300 rounded-lg shadow-2xs transition active:scale-95">
-                            <span class="text-[12.5px] text-slate-800 flex items-center justify-center">\(\vec{A}\)</span>
+                            <span class="math-12-5 text-slate-800 flex items-center justify-center">\(\vec{A}\)</span>
                         </button>
                         <button type="button" onclick="insertSnippet('\\theta ')" title="Theta (\theta)" class="sym-btn frequent-btn bg-white hover:bg-blue-50 hover:border-blue-400 border border-slate-300 rounded-lg shadow-2xs transition active:scale-95">
-                            <span class="text-[12.5px] text-slate-800 flex items-center justify-center">\(\theta\)</span>
+                            <span class="math-12-5 text-slate-800 flex items-center justify-center">\(\theta\)</span>
                         </button>
                         <button type="button" onclick="insertSnippet('\\pi ')" title="Pi (\pi)" class="sym-btn frequent-btn bg-white hover:bg-blue-50 hover:border-blue-400 border border-slate-300 rounded-lg shadow-2xs transition active:scale-95">
-                            <span class="text-[12.5px] text-slate-800 flex items-center justify-center">\(\pi\)</span>
+                            <span class="math-12-5 text-slate-800 flex items-center justify-center">\(\pi\)</span>
                         </button>
                         <button type="button" onclick="insertSnippet('^{\\circ}')" title="Degree (^{\circ})" class="sym-btn frequent-btn bg-white hover:bg-blue-50 hover:border-blue-400 border border-slate-300 rounded-lg shadow-2xs transition active:scale-95">
-                            <span class="text-[12.5px] text-slate-800 flex items-center justify-center">\(x^{\circ}\)</span>
+                            <span class="math-12-5 text-slate-800 flex items-center justify-center">\(x^{\circ}\)</span>
                         </button>
                         <button type="button" onclick="insertSnippet('\\cdot ')" title="Multiplication Dot (\cdot)" class="sym-btn frequent-btn bg-white hover:bg-blue-50 hover:border-blue-400 border border-slate-300 rounded-lg shadow-2xs transition active:scale-95">
-                            <span class="text-[12.5px] text-slate-800 flex items-center justify-center">\(\cdot\)</span>
+                            <span class="math-12-5 text-slate-800 flex items-center justify-center">\(\cdot\)</span>
                         </button>
                         <button type="button" onclick="insertSnippet('\\times ')" title="Multiplication Cross (\times)" class="sym-btn frequent-btn bg-white hover:bg-blue-50 hover:border-blue-400 border border-slate-300 rounded-lg shadow-2xs transition active:scale-95">
-                            <span class="text-[12.5px] text-slate-800 flex items-center justify-center">\(\times\)</span>
+                            <span class="math-12-5 text-slate-800 flex items-center justify-center">\(\times\)</span>
                         </button>
                         <button type="button" onclick="insertSnippet('\\div ')" title="Division Symbol (\div)" class="sym-btn frequent-btn bg-white hover:bg-blue-50 hover:border-blue-400 border border-slate-300 rounded-lg shadow-2xs transition active:scale-95">
-                            <span class="text-[12.5px] font-semibold text-slate-800 leading-none flex items-center justify-center">&divide;</span>
+                            <span class="math-12-5 font-semibold text-slate-800 leading-none flex items-center justify-center">&divide;</span>
                         </button>
                         <button type="button" onclick="insertSnippet('\\pm ')" title="Plus-Minus (\pm)" class="sym-btn frequent-btn bg-white hover:bg-blue-50 hover:border-blue-400 border border-slate-300 rounded-lg shadow-2xs transition active:scale-95">
-                            <span class="text-[12.5px] text-slate-800 flex items-center justify-center">\(\pm\)</span>
+                            <span class="math-12-5 text-slate-800 flex items-center justify-center">\(\pm\)</span>
                         </button>
 
                         <!-- Vertical Divider -->
                         <div class="h-6 w-px bg-slate-300 mx-1"></div>
 
                         <!-- Spacing & Layout Buttons -->
-                        <div class="flex items-center gap-1.5 text-[12.5px]">
-                            <span class="text-slate-500 text-[12.5px] font-medium">Space:</span>
-                            <button onclick="insertSnippet('\\, ')" class="px-2 py-0.5 bg-white hover:bg-slate-100 border border-slate-300 rounded-md text-[12.5px] text-slate-700 shadow-2xs transition" title="Thin space (3mu)">Thin</button>
-                            <button onclick="insertSnippet('\\; ')" class="px-2 py-0.5 bg-white hover:bg-slate-100 border border-slate-300 rounded-md text-[12.5px] text-slate-700 shadow-2xs transition" title="Medium / Thick space (~6mu)">Medium</button>
-                            <button onclick="handleLineBreakInsert()" class="px-2 py-0.5 bg-white hover:bg-slate-100 border border-slate-300 rounded-md text-[12.5px] font-medium text-slate-900 shadow-2xs transition" title="Start a new line (inserts \\ and line break)">&#8629; Linebreak</button>
-                            <button onclick="wrapSelection('\\begin{aligned}\n', '\n\\end{aligned}')" class="px-2 py-0.5 bg-white hover:bg-slate-100 border border-slate-300 rounded-md text-[12.5px] text-slate-700 shadow-2xs transition" title="Wrap into aligned multiline block">Align (=)</button>
+                        <div class="flex items-center gap-1.5 text-[13.5px]">
+                            <span class="text-slate-500 text-[13.5px] font-medium">Space:</span>
+                            <button onclick="insertSnippet('\\, ')" class="px-2 py-0.5 bg-white hover:bg-slate-100 border border-slate-300 rounded-md text-[13.5px] text-slate-700 shadow-2xs transition" title="Thin space (3mu)">Thin</button>
+                            <button onclick="insertSnippet('\\; ')" class="px-2 py-0.5 bg-white hover:bg-slate-100 border border-slate-300 rounded-md text-[13.5px] text-slate-700 shadow-2xs transition" title="Medium / Thick space (~6mu)">Medium</button>
+                            <button onclick="handleLineBreakInsert()" class="px-2 py-0.5 bg-white hover:bg-slate-100 border border-slate-300 rounded-md text-[13.5px] font-medium text-slate-900 shadow-2xs transition" title="Start a new line (inserts \\ and line break)">&#8629; Linebreak</button>
+                            <button onclick="wrapSelection('\\begin{aligned}\n', '\n\\end{aligned}')" class="px-2 py-0.5 bg-white hover:bg-slate-100 border border-slate-300 rounded-md text-[13.5px] text-slate-700 shadow-2xs transition" title="Wrap into aligned multiline block">Align (=)</button>
                         </div>
 
                         <!-- Vertical Divider -->
                         <div class="h-5 w-px bg-slate-300 mx-1"></div>
 
                         <!-- Font & Text Formatting Tools -->
-                        <button onclick="wrapSelection('\\mathbf{', '}')" title="Bold Math" class="px-2.5 py-1 bg-white hover:bg-blue-50 border border-slate-300 rounded-md font-bold text-slate-700 shadow-2xs transition text-[12.5px]">B</button>
-                        <button onclick="wrapSelection('\\mathit{', '}')" title="Italic Math" class="px-2.5 py-1 bg-white hover:bg-blue-50 border border-slate-300 rounded-md italic text-slate-700 shadow-2xs transition text-[12.5px]">I</button>
-                        <button onclick="wrapSelection('\\underline{', '}')" title="Underline" class="px-2.5 py-1 bg-white hover:bg-blue-50 border border-slate-300 rounded-md underline text-slate-700 shadow-2xs transition text-[12.5px]">U</button>
-                        <button onclick="wrapSelection('\\text{', '}')" title="Plain Text inside Formula" class="px-2.5 py-1 bg-white hover:bg-blue-50 border border-slate-300 rounded-md text-slate-700 shadow-2xs transition text-[12.5px]">Text</button>
-                        <button onclick="wrapSelection('\\mathbb{', '}')" title="Blackboard Bold (e.g. R, N, Z)" class="px-2.5 py-1 bg-white hover:bg-blue-50 border border-slate-300 rounded-md font-serif text-slate-700 shadow-2xs transition text-[12.5px]">&#8477;</button>
-                        <button onclick="wrapSelection('\\cancel{', '}')" title="Strikethrough / Cancel term" class="px-2.5 py-1 bg-white hover:bg-blue-50 border border-slate-300 rounded-md line-through text-slate-700 shadow-2xs transition text-[12.5px]">Cancel</button>
+                        <button onclick="wrapSelection('\\mathbf{', '}')" title="Bold Math" class="px-2.5 py-1 bg-white hover:bg-blue-50 border border-slate-300 rounded-md font-bold text-slate-700 shadow-2xs transition text-[13.5px]">B</button>
+                        <button onclick="wrapSelection('\\mathit{', '}')" title="Italic Math" class="px-2.5 py-1 bg-white hover:bg-blue-50 border border-slate-300 rounded-md italic text-slate-700 shadow-2xs transition text-[13.5px]">I</button>
+                        <button onclick="wrapSelection('\\underline{', '}')" title="Underline" class="px-2.5 py-1 bg-white hover:bg-blue-50 border border-slate-300 rounded-md underline text-slate-700 shadow-2xs transition text-[13.5px]">U</button>
+                        <button onclick="wrapSelection('\\text{', '}')" title="Plain Text inside Formula" class="px-2.5 py-1 bg-white hover:bg-blue-50 border border-slate-300 rounded-md text-slate-700 shadow-2xs transition text-[13.5px]">Text</button>
+                        <button onclick="wrapSelection('\\mathbb{', '}')" title="Blackboard Bold (e.g. R, N, Z)" class="px-2.5 py-1 bg-white hover:bg-blue-50 border border-slate-300 rounded-md font-serif text-slate-700 shadow-2xs transition math-12-5">&#8477;</button>
+                        <button onclick="wrapSelection('\\cancel{', '}')" title="Strikethrough / Cancel term" class="px-2.5 py-1 bg-white hover:bg-blue-50 border border-slate-300 rounded-md line-through text-slate-700 shadow-2xs transition text-[13.5px]">Cancel</button>
                     </div>
 
                     <!-- Overflow Menu Buttons -->
@@ -617,7 +625,7 @@ img,video{max-width:100%;height:auto}
                 <div class="relative flex-1 flex flex-col h-full">
                     <textarea id="latexInput" spellcheck="false" rows="3"
                         placeholder="Write or click symbols above to build your LaTeX equation here..."
-                        class="mono-font w-full h-full flex-1 p-3 text-sm md:text-base text-slate-800 bg-white focus:outline-none resize-none leading-relaxed min-h-[95px]"
+                        class="mono-font w-full h-full flex-1 p-3 mono-sm md:mono-base text-slate-800 bg-white focus:outline-none resize-none leading-relaxed min-h-[95px]"
                     ></textarea>
                 </div>
             </div>
@@ -625,7 +633,7 @@ img,video{max-width:100%;height:auto}
             <!-- Right Column: Appearance Controls + Compact Actions (5 cols) -->
             <div id="settingsBox" class="lg:col-span-5 bg-white rounded-2xl shadow-sm border border-slate-200 p-2.5 flex flex-col justify-between gap-2 h-full">
                 <!-- Top Section: Appearance & Color Settings -->
-                <div class="space-y-2 text-xs">
+                <div class="space-y-2 text-[13px]">
                     <!-- Adjustable Font Size & Font Family -->
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 pb-0.5">
                         <!-- Font Family Dropdown -->
@@ -664,15 +672,15 @@ img,video{max-width:100%;height:auto}
                             <label class="font-semibold text-slate-700 block mb-1">Image Background</label>
                             <div class="grid grid-cols-3 gap-1 bg-slate-100 p-0.5 rounded-lg border border-slate-200">
                                 <button type="button" id="bgBtnTransparent" onclick="setBgMode('transparent')" 
-                                    class="px-1.5 py-1 rounded-md font-medium text-xs transition bg-white text-blue-700 shadow-2xs text-center flex items-center justify-center">
+                                    class="px-1.5 py-1 rounded-md font-medium text-[13px] transition bg-white text-blue-700 shadow-2xs text-center flex items-center justify-center">
                                     Transparent
                                 </button>
                                 <button type="button" id="bgBtnWhite" onclick="setBgMode('white')" 
-                                    class="px-1.5 py-1 rounded-md font-medium text-xs transition text-slate-600 hover:text-slate-900 text-center flex items-center justify-center">
+                                    class="px-1.5 py-1 rounded-md font-medium text-[13px] transition text-slate-600 hover:text-slate-900 text-center flex items-center justify-center">
                                     White
                                 </button>
                                 <button type="button" id="bgBtnCustom" onclick="setBgMode('custom')" 
-                                    class="px-1.5 py-1 rounded-md font-medium text-xs transition text-slate-600 hover:text-slate-900 text-center flex items-center justify-center">
+                                    class="px-1.5 py-1 rounded-md font-medium text-[13px] transition text-slate-600 hover:text-slate-900 text-center flex items-center justify-center">
                                     Custom
                                 </button>
                             </div>
@@ -685,7 +693,7 @@ img,video{max-width:100%;height:auto}
                                 <!-- Ink Popover Trigger -->
                                 <div class="relative" id="inkPickerDropdownWrapper">
                                     <button type="button" id="inkTriggerBtn" onclick="toggleInkPalette(event)" class="flex items-center gap-1.5 bg-slate-50 hover:bg-slate-100 border border-slate-200 px-2 py-1 rounded-lg transition active:scale-95 shadow-2xs" title="Choose equation color or preset">
-                                        <span class="text-xs text-slate-500 font-medium">Ink:</span>
+                                        <span class="text-[13px] text-slate-500 font-medium">Ink:</span>
                                         <span id="inkColorIndicator" class="w-3.5 h-3.5 rounded-full border border-slate-300 shadow-inner inline-block" style="background-color: #0f172a;"></span>
                                         <svg aria-hidden="true" class="text-slate-400" viewBox="0 0 12 12" width="8" height="8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;flex-shrink:0"><path d="M2.5 4.5 6 8l3.5-3.5"/></svg>
                                     </button>
@@ -694,7 +702,7 @@ img,video{max-width:100%;height:auto}
 
                                     <!-- Custom Color Palette Popover -->
                                     <div id="inkPalettePopover" class="hidden absolute left-0 bottom-full mb-2 w-52 bg-white rounded-xl shadow-xl border border-slate-200 p-3 z-50 animate-fadeIn">
-                                        <div class="text-xs font-semibold text-slate-700 mb-2">Preset Colors</div>
+                                        <div class="text-[13px] font-semibold text-slate-700 mb-2">Preset Colors</div>
                                         <div class="grid grid-cols-6 gap-1.5 pb-2.5 border-b border-slate-100">
                                             <button type="button" onclick="setInkPreset('#000000')" title="Black" class="w-6 h-6 rounded-lg bg-black hover:scale-110 active:scale-95 transition shadow-2xs border border-slate-200"></button>
                                             <button type="button" onclick="setInkPreset('#dc2626')" title="Red" class="w-6 h-6 rounded-lg bg-red-600 hover:scale-110 active:scale-95 transition shadow-2xs"></button>
@@ -705,9 +713,9 @@ img,video{max-width:100%;height:auto}
                                         </div>
 
                                         <div class="pt-2 flex items-center justify-between">
-                                            <span class="text-[11px] font-medium text-slate-600">Custom Picker:</span>
-                                            <label for="customColorTriggerInput" class="px-2 py-1 bg-slate-100 hover:bg-blue-50 hover:text-blue-600 rounded-md text-[10px] font-semibold text-slate-700 cursor-pointer flex items-center gap-1 transition">
-                                                <svg aria-hidden="true" class="text-[9px]" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;flex-shrink:0"><path d="m2 22 1-1h3l9-9"/><path d="M3 21v-3l9-9"/><path d="m15 6 3.4-3.4a2.1 2.1 0 1 1 3 3L18 9l.4.4a2.1 2.1 0 1 1-3 3l-3.8-3.8a2.1 2.1 0 1 1 3-3l.4.4Z"/></svg> More...
+                                            <span class="text-[12px] font-medium text-slate-600">Custom Picker:</span>
+                                            <label for="customColorTriggerInput" class="px-2 py-1 bg-slate-100 hover:bg-blue-50 hover:text-blue-600 rounded-md text-[11px] font-semibold text-slate-700 cursor-pointer flex items-center gap-1 transition">
+                                                <svg aria-hidden="true" class="text-[10px]" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;flex-shrink:0"><path d="m2 22 1-1h3l9-9"/><path d="M3 21v-3l9-9"/><path d="m15 6 3.4-3.4a2.1 2.1 0 1 1 3 3L18 9l.4.4a2.1 2.1 0 1 1-3 3l-3.8-3.8a2.1 2.1 0 1 1 3-3l.4.4Z"/></svg> More...
                                                 <input type="color" id="customColorTriggerInput" value="#0f172a" oninput="updateInkColor(this.value)" class="sr-only">
                                             </label>
                                         </div>
@@ -715,12 +723,12 @@ img,video{max-width:100%;height:auto}
                                 </div>
 
                                 <div id="customBgPickerWrap" class="hidden flex items-center gap-1.5 bg-slate-50 border border-slate-200 px-2 py-1 rounded-lg" title="Custom Background Color">
-                                    <span class="text-xs text-slate-500">BG:</span>
+                                    <span class="text-[13px] text-slate-500">BG:</span>
                                     <input type="color" id="bgColorPicker" value="#fef9c3" onchange="renderEquation()" class="w-4 h-4 rounded cursor-pointer border-0 bg-transparent">
                                 </div>
 
                                 <div class="flex items-center gap-1 bg-slate-50 border border-slate-200 px-2 py-1 rounded-lg flex-1" title="Border Padding around exported image">
-                                    <span class="text-xs text-slate-500">Pad:</span>
+                                    <span class="text-[13px] text-slate-500">Pad:</span>
                                     <select id="paddingSelect" onchange="renderEquation()" class="bg-transparent font-medium text-slate-700 focus:outline-none w-full">
                                         <option value="1">Tight (1px)</option>
                                         <option value="4" selected>Snug (4px)</option>
@@ -734,7 +742,7 @@ img,video{max-width:100%;height:auto}
                 </div>
 
                 <!-- Bottom Section: Undo/Redo -> Clear -> Display Style -> Flatten -->
-                <div id="settingsActionsRow" class="pt-1.5 border-t border-slate-100 flex items-center justify-between gap-1.5 text-xs text-slate-500">
+                <div id="settingsActionsRow" class="pt-1.5 border-t border-slate-100 flex items-center justify-between gap-1.5 text-[13px] text-slate-500">
                     <!-- Left: Undo, Redo & Clear -->
                     <div class="flex items-center gap-1">
                         <div class="flex items-center gap-0.5">
@@ -745,7 +753,7 @@ img,video{max-width:100%;height:auto}
                                 <svg aria-hidden="true" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></svg>
                             </button>
                         </div>
-                        <button onclick="clearEquationEditor()" id="clearBtn" title="Clear Equation" class="px-2 py-1 text-xs font-medium text-red-400 hover:text-red-500 hover:bg-slate-100 border border-slate-200 rounded-lg transition flex items-center gap-1 shadow-2xs">
+                        <button onclick="clearEquationEditor()" id="clearBtn" title="Clear Equation" class="px-2 py-1 text-[13px] font-medium text-red-400 hover:text-red-500 hover:bg-slate-100 border border-slate-200 rounded-lg transition flex items-center gap-1 shadow-2xs">
                             <svg aria-hidden="true" viewBox="0 0 448 512" width="9" height="10" fill="currentColor" class="text-red-300 shrink-0"><path d="M135.2 17.7C140.6 6.8 151.7 0 163.8 0H284.2c12.1 0 23.2 6.8 28.6 17.7L320 32h96c17.7 0 32 14.3 32 32s-14.3 32-32 32H32C14.3 96 0 81.7 0 64S14.3 32 32 32h96l7.2-14.3zM32 128H416V448c0 35.3-28.7 64-64 64H96c-35.3 0-64-28.7-64-64V128zm96 64c-8.8 0-16 7.2-16 16V432c0 8.8 7.2 16 16 16s16-7.2 16-16V208c0-8.8-7.2-16-16-16zm96 0c-8.8 0-16 7.2-16 16V432c0 8.8 7.2 16 16 16s16-7.2 16-16V208c0-8.8-7.2-16-16-16zm96 0c-8.8 0-16 7.2-16 16V432c0 8.8 7.2 16 16 16s16-7.2 16-16V208c0-8.8-7.2-16-16-16z"/></svg> Clear
                         </button>
                     </div>
@@ -760,15 +768,15 @@ img,video{max-width:100%;height:auto}
                             </div>
                         </div>
                         <span class="flex items-center gap-1 select-none">
-                            <span id="displayStyleLabelText" class="font-semibold text-slate-800 text-xs">Display Style</span>
-                            <code id="displayStyleCodeBadge" class="text-[9px] text-blue-600 font-mono bg-white px-1 py-0.2 rounded border border-blue-200">\displaystyle</code>
+                            <span id="displayStyleLabelText" class="font-semibold text-slate-800 text-[13px]">Display Style</span>
+                            <code id="displayStyleCodeBadge" class="text-[10px] text-blue-600 font-mono bg-white px-1 py-0.2 rounded border border-blue-200">\displaystyle</code>
                         </span>
                     </button>
                     <input type="checkbox" id="displayStyleToggle" checked class="hidden" onchange="renderEquation()">
 
                     <!-- Right: Flatten Tool -->
-                    <button onclick="removeLineBreaks()" title="Remove Line Breaks" class="px-2 py-1 text-xs text-slate-600 hover:text-blue-600 hover:bg-slate-100 border border-slate-200 rounded-lg transition flex items-center gap-1 shadow-2xs">
-                        <svg aria-hidden="true" class="text-[10px]" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;flex-shrink:0"><path d="M4 14h6v6"/><path d="M20 10h-6V4"/><path d="m14 10 7-7"/><path d="m3 21 7-7"/></svg> Flatten
+                    <button onclick="removeLineBreaks()" title="Remove Line Breaks" class="px-2 py-1 text-[13px] text-slate-600 hover:text-blue-600 hover:bg-slate-100 border border-slate-200 rounded-lg transition flex items-center gap-1 shadow-2xs">
+                        <svg aria-hidden="true" class="text-[11px]" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;flex-shrink:0"><path d="M4 14h6v6"/><path d="M20 10h-6V4"/><path d="m14 10 7-7"/><path d="m3 21 7-7"/></svg> Flatten
                     </button>
                 </div>
             </div>
@@ -778,7 +786,7 @@ img,video{max-width:100%;height:auto}
         <section id="previewSection" class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden flex flex-col">
             <div id="previewStage" class="bg-white min-h-[140px] p-4 flex flex-col items-center justify-center relative overflow-x-auto transition-colors rounded-t-2xl">
                 <div id="mathjaxHiddenRender" class="hidden"></div>
-                <div id="latexErrorBox" class="hidden max-w-xl w-full bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-xl text-xs font-mono mb-3"></div>
+                <div id="latexErrorBox" class="hidden max-w-xl w-full bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-xl text-[13px] font-mono mb-3"></div>
                 <div class="flex flex-col items-center justify-center max-w-full">
                     <img id="rasterPreviewImage" alt="Rendered Equation Image" 
                         class="hidden max-w-full h-auto rounded transition-all cursor-context-menu" />
@@ -791,24 +799,24 @@ img,video{max-width:100%;height:auto}
                     <!-- Left: Resolution / Export Crispness Multiplier -->
                     <div id="densityBox" class="lg:flex-[1_0_auto] bg-white px-5 py-2.5 rounded-xl border border-blue-100 flex flex-col items-center justify-center text-center gap-1.5 shadow-2xs">
                         <div class="flex flex-col items-center text-center">
-                            <span class="font-semibold text-slate-700 text-xs flex items-center justify-center gap-1.5 whitespace-nowrap">
+                            <span class="font-semibold text-slate-700 text-[13px] flex items-center justify-center gap-1.5 whitespace-nowrap">
                                 <svg aria-hidden="true" class="text-blue-600" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;flex-shrink:0"><path d="m21.64 3.64-1.28-1.28a1.21 1.21 0 0 0-1.72 0L2.36 18.64a1.21 1.21 0 0 0 0 1.72l1.28 1.28a1.2 1.2 0 0 0 1.72 0L21.64 5.36a1.2 1.2 0 0 0 0-1.72"/><path d="m14 7 3 3"/><path d="M5 6v4"/><path d="M19 14v4"/><path d="M10 2v2"/><path d="M7 8H3"/><path d="M21 16h-4"/><path d="M11 3H9"/></svg> Export Crispness / Density:
                             </span>
                         </div>
                         <div class="flex items-center justify-center gap-1 bg-slate-50 p-0.5 rounded-lg border border-slate-200">
-                            <button type="button" onclick="setExportScale(1)" id="scaleBtn1" class="px-2.5 py-0.5 rounded text-[12.5px] font-semibold text-slate-600 hover:text-blue-600 transition">1×</button>
-                            <button type="button" onclick="setExportScale(2)" id="scaleBtn2" class="px-2.5 py-0.5 rounded text-[12.5px] font-semibold text-slate-600 hover:text-blue-600 transition">2× (HD)</button>
-                            <button type="button" onclick="setExportScale(3)" id="scaleBtn3" class="px-2.5 py-0.5 rounded text-[12.5px] font-semibold bg-blue-600 text-white shadow-2xs transition">3× (Ultra)</button>
-                            <button type="button" onclick="setExportScale(4)" id="scaleBtn4" class="px-2.5 py-0.5 rounded text-[12.5px] font-semibold text-slate-600 hover:text-blue-600 transition">4× (Print)</button>
+                            <button type="button" onclick="setExportScale(1)" id="scaleBtn1" class="px-2.5 py-0.5 rounded text-[13.5px] font-semibold text-slate-600 hover:text-blue-600 transition">1×</button>
+                            <button type="button" onclick="setExportScale(2)" id="scaleBtn2" class="px-2.5 py-0.5 rounded text-[13.5px] font-semibold text-slate-600 hover:text-blue-600 transition">2× (HD)</button>
+                            <button type="button" onclick="setExportScale(3)" id="scaleBtn3" class="px-2.5 py-0.5 rounded text-[13.5px] font-semibold bg-blue-600 text-white shadow-2xs transition">3× (Ultra)</button>
+                            <button type="button" onclick="setExportScale(4)" id="scaleBtn4" class="px-2.5 py-0.5 rounded text-[13.5px] font-semibold text-slate-600 hover:text-blue-600 transition">4× (Print)</button>
                         </div>
                     </div>
 
                     <!-- Middle: Live Rendered Output Status & Dimensions -->
                     <div id="outputBox" class="lg:flex-[1_0_auto] bg-white px-5 py-2.5 rounded-xl border border-slate-200 flex flex-col items-center justify-center text-center gap-1.5 shadow-2xs">
-                        <span class="text-xs font-semibold text-slate-700 flex items-center justify-center gap-1.5 whitespace-nowrap">
-                            <svg aria-hidden="true" class="text-blue-600 text-[10px]" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;flex-shrink:0"><path d="M2.06 12.35a1 1 0 0 1 0-.7 10.75 10.75 0 0 1 19.88 0 1 1 0 0 1 0 .7 10.75 10.75 0 0 1-19.88 0"/><circle cx="12" cy="12" r="3"/></svg> Live Rendered Output
+                        <span class="text-[13px] font-semibold text-slate-700 flex items-center justify-center gap-1.5 whitespace-nowrap">
+                            <svg aria-hidden="true" class="text-blue-600 text-[11px]" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;flex-shrink:0"><path d="M2.06 12.35a1 1 0 0 1 0-.7 10.75 10.75 0 0 1 19.88 0 1 1 0 0 1 0 .7 10.75 10.75 0 0 1-19.88 0"/><circle cx="12" cy="12" r="3"/></svg> Live Rendered Output
                         </span>
-                        <span id="imageDimensionsBadge" class="text-[12.5px] font-semibold font-mono bg-slate-100 text-slate-700 px-3 py-0.5 rounded-md border border-slate-200 whitespace-nowrap">
+                        <span id="imageDimensionsBadge" class="text-[13.5px] font-semibold font-mono bg-slate-100 text-slate-700 px-3 py-0.5 rounded-md border border-slate-200 whitespace-nowrap">
                             Rendering...
                         </span>
                     </div>
@@ -816,17 +824,17 @@ img,video{max-width:100%;height:auto}
                     <!-- Right: Export & Clipboard Action Buttons -->
                     <div id="exportButtonsBox" class="lg:flex-[1_0_auto] bg-white px-5 py-2.5 rounded-xl border border-slate-200 flex flex-col items-center justify-center text-center shadow-2xs">
                         <div id="exportButtons" class="flex flex-wrap sm:flex-nowrap items-center justify-center gap-2.5">
-                            <button onclick="copyImageToClipboard()" class="py-2.5 px-[32.5px] bg-amber-500 hover:bg-amber-600 active:scale-[0.99] text-white font-semibold text-xs rounded-lg shadow-xs transition flex items-center justify-center gap-1.5 whitespace-nowrap" title="Copy image directly to clipboard">
-                                <svg aria-hidden="true" class="text-[11px]" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;flex-shrink:0"><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/></svg> Copy
+                            <button onclick="copyImageToClipboard()" class="py-2.5 px-[32.5px] bg-amber-500 hover:bg-amber-600 active:scale-[0.99] text-white font-semibold text-[13px] rounded-lg shadow-xs transition flex items-center justify-center gap-1.5 whitespace-nowrap" title="Copy image directly to clipboard">
+                                <svg aria-hidden="true" class="text-[12px]" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;flex-shrink:0"><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/></svg> Copy
                             </button>
-                            <button onclick="downloadEquation('png')" class="py-2.5 px-[32.5px] bg-blue-600 hover:bg-blue-700 active:scale-[0.99] text-white font-semibold text-xs rounded-lg shadow-xs transition flex items-center justify-center gap-1.5 whitespace-nowrap" title="Download PNG">
-                                <svg aria-hidden="true" class="text-[11px]" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;flex-shrink:0"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></svg> .PNG
+                            <button onclick="downloadEquation('png')" class="py-2.5 px-[32.5px] bg-blue-600 hover:bg-blue-700 active:scale-[0.99] text-white font-semibold text-[13px] rounded-lg shadow-xs transition flex items-center justify-center gap-1.5 whitespace-nowrap" title="Download PNG">
+                                <svg aria-hidden="true" class="text-[12px]" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;flex-shrink:0"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></svg> .PNG
                             </button>
-                            <button onclick="downloadEquation('gif')" class="py-2.5 px-[32.5px] bg-emerald-600 hover:bg-emerald-700 active:scale-[0.99] text-white font-semibold text-xs rounded-lg shadow-xs transition flex items-center justify-center gap-1.5 whitespace-nowrap" title="Download GIF">
-                                <svg aria-hidden="true" class="text-[11px]" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;flex-shrink:0"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><circle cx="10" cy="12" r="2"/><path d="m20 17-1.3-1.3a2.4 2.4 0 0 0-3.4 0L9 22"/></svg> .GIF
+                            <button onclick="downloadEquation('gif')" class="py-2.5 px-[32.5px] bg-emerald-600 hover:bg-emerald-700 active:scale-[0.99] text-white font-semibold text-[13px] rounded-lg shadow-xs transition flex items-center justify-center gap-1.5 whitespace-nowrap" title="Download GIF">
+                                <svg aria-hidden="true" class="text-[12px]" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;flex-shrink:0"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><circle cx="10" cy="12" r="2"/><path d="m20 17-1.3-1.3a2.4 2.4 0 0 0-3.4 0L9 22"/></svg> .GIF
                             </button>
-                            <button onclick="downloadEquation('svg')" class="py-2.5 px-[32.5px] bg-slate-800 hover:bg-slate-900 active:scale-[0.99] text-white font-semibold text-xs rounded-lg shadow-xs transition flex items-center justify-center gap-1.5 whitespace-nowrap" title="Download SVG">
-                                <svg aria-hidden="true" class="text-[11px]" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;flex-shrink:0"><path d="m12 19 7-7 3 3-7 7-3-3z"/><path d="m18 13-1.5-7.5L2 2l3.5 14.5L13 18l5-5z"/><path d="m2 2 7.59 7.59"/><circle cx="11" cy="11" r="2"/></svg> .SVG
+                            <button onclick="downloadEquation('svg')" class="py-2.5 px-[32.5px] bg-slate-800 hover:bg-slate-900 active:scale-[0.99] text-white font-semibold text-[13px] rounded-lg shadow-xs transition flex items-center justify-center gap-1.5 whitespace-nowrap" title="Download SVG">
+                                <svg aria-hidden="true" class="text-[12px]" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;flex-shrink:0"><path d="m12 19 7-7 3 3-7 7-3-3z"/><path d="m18 13-1.5-7.5L2 2l3.5 14.5L13 18l5-5z"/><path d="m2 2 7.59 7.59"/><circle cx="11" cy="11" r="2"/></svg> .SVG
                             </button>
                         </div>
                     </div>
@@ -848,7 +856,7 @@ img,video{max-width:100%;height:auto}
     <div id="matrixModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 hidden flex items-center justify-center p-4">
         <div class="bg-white rounded-2xl shadow-xl border border-slate-200 max-w-lg w-full overflow-hidden animate-fadeIn">
             <div class="bg-slate-900 text-white px-5 py-3.5 flex items-center justify-between">
-                <h3 class="font-bold text-sm flex items-center gap-2">
+                <h3 class="font-bold text-[15px] flex items-center gap-2">
                     <svg aria-hidden="true" class="text-blue-400" viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" style="display:inline-block;flex-shrink:0"><rect x="1.5" y="1.5" width="13" height="13" rx="2"/><path d="M1.5 6h13M1.5 10h13M6 1.5v13M10 1.5v13"/></svg> Matrix, Vector and Piecewise Builder
                 </h3>
                 <button onclick="closeMatrixModal()" class="text-slate-400 hover:text-white">
@@ -856,7 +864,7 @@ img,video{max-width:100%;height:auto}
                 </button>
             </div>
 
-            <div class="p-5 space-y-4 text-xs">
+            <div class="p-5 space-y-4 text-[13px]">
                 <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
                     <div>
                         <label class="font-semibold text-slate-700 block mb-1">Structure Style</label>
@@ -884,7 +892,7 @@ img,video{max-width:100%;height:auto}
                 <div>
                     <div class="flex justify-between items-center mb-1.5">
                         <span class="font-semibold text-slate-700">Fill Cell Values (LaTeX allowed):</span>
-                        <button onclick="fillSampleMatrix()" class="text-blue-600 hover:underline text-[11px]">Auto-fill variables</button>
+                        <button onclick="fillSampleMatrix()" class="text-blue-600 hover:underline text-[12px]">Auto-fill variables</button>
                     </div>
                     <div id="matrixCellGrid" class="bg-slate-50 p-3 rounded-xl border border-slate-200 overflow-x-auto flex flex-col gap-2"></div>
                 </div>
@@ -901,7 +909,7 @@ img,video{max-width:100%;height:auto}
 
     <!-- Toast Notification Banner -->
     <div id="toastBanner" class="fixed bottom-5 right-5 z-50 pointer-events-none opacity-0 translate-y-2 transition-all duration-200">
-        <div class="bg-slate-900 text-white text-xs font-medium px-4 py-2.5 rounded-xl shadow-lg border border-slate-700 flex items-center gap-2">
+        <div class="bg-slate-900 text-white text-[13px] font-medium px-4 py-2.5 rounded-xl shadow-lg border border-slate-700 flex items-center gap-2">
             <span id="toastIcon" class="text-emerald-400" style="display:inline-flex"><svg aria-hidden="true" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;flex-shrink:0"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg></span>
             <span id="toastMessage">Action completed!</span>
         </div>
@@ -1362,7 +1370,7 @@ img,video{max-width:100%;height:auto}
                 <button type="button" onclick="insertSnippet('${escapedLatex}')"
                     title="${item.name} (${item.latex.trim()})"
                     class="sym-btn group h-9 px-1 bg-slate-50/90 hover:bg-slate-100 hover:border-slate-400 border border-slate-200 rounded-lg flex items-center justify-center transition shadow-2xs active:scale-95 overflow-hidden">
-                    <span class="text-slate-900 text-xs">\\(${item.label}\\)</span>
+                    <span class="text-slate-900 math-xs">\\(${item.label}\\)</span>
                 </button>
             `;
         }
@@ -1385,8 +1393,8 @@ img,video{max-width:100%;height:auto}
 
                 <div class="ribbon-popover ${alignPosition} absolute top-full mt-2 ${cat.widthClass || 'w-80'} bg-white rounded-2xl shadow-2xl border border-slate-200 p-3 z-50">
                     <div class="flex items-center justify-between pb-2 mb-2 border-b border-slate-100">
-                        <span class="text-xs font-semibold text-slate-700">${cat.name}</span>
-                        <span class="text-[10px] text-slate-500">Click to insert</span>
+                        <span class="text-[13px] font-semibold text-slate-700">${cat.name}</span>
+                        <span class="text-[11px] text-slate-500">Click to insert</span>
                     </div>
                     <div class="grid ${cat.cols || 'grid-cols-5'} gap-1">
                         ${buttonsHtml}
@@ -1422,7 +1430,7 @@ img,video{max-width:100%;height:auto}
             matrixWrapper.setAttribute('onmouseenter', 'positionPopover(this)');
             matrixWrapper.innerHTML = `
                 <div title="Matrix and Vector Wizard" class="px-2 py-1 min-w-[82px] bg-gradient-to-b from-white to-slate-50/90 group-hover:from-slate-50 group-hover:to-slate-100 border border-slate-200/90 group-hover:border-slate-400 group-hover:shadow-sm rounded-xl cursor-pointer transition-all duration-150 flex items-center justify-center min-h-[40px] shadow-2xs select-none relative">
-                    <div class="flex items-center gap-1.5 text-slate-800 group-hover:text-slate-900 font-semibold text-xs px-1">
+                    <div class="flex items-center gap-1.5 text-slate-800 group-hover:text-slate-900 font-semibold text-[13px] px-1">
                         <svg aria-hidden="true" class="text-slate-700 group-hover:text-slate-900" viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.6" style="display:inline-block;flex-shrink:0"><rect x="1.5" y="1.5" width="13" height="13" rx="2"/><path d="M1.5 6h13M1.5 10h13M6 1.5v13M10 1.5v13"/></svg>
                         <span>Matrix</span>
                     </div>
@@ -1431,38 +1439,38 @@ img,video{max-width:100%;height:auto}
 
                 <div class="ribbon-popover right-0 absolute top-full mt-2 w-72 bg-white rounded-2xl shadow-2xl border border-slate-200 p-3 z-50">
                     <div class="flex items-center justify-between pb-2 mb-2 border-b border-slate-100">
-                        <span class="text-xs font-semibold text-slate-700 flex items-center gap-1">
+                        <span class="text-[13px] font-semibold text-slate-700 flex items-center gap-1">
                             <svg aria-hidden="true" viewBox="0 0 16 16" width="10" height="10" fill="none" stroke="currentColor" stroke-width="1.6" style="display:inline-block;flex-shrink:0"><rect x="1.5" y="1.5" width="13" height="13" rx="2"/><path d="M1.5 6h13M1.5 10h13M6 1.5v13M10 1.5v13"/></svg> Matrix and Cases
                         </span>
-                        <span class="text-[10px] text-slate-500">Presets and Custom</span>
+                        <span class="text-[11px] text-slate-500">Presets and Custom</span>
                     </div>
                     
                     <div class="grid grid-cols-2 gap-1.5 mb-2.5">
                         <button type="button" onclick="insertSnippet('\\\\begin{pmatrix} a & b \\\\\\\\ c & d \\\\end{pmatrix}')" 
-                            class="px-2 py-1.5 bg-slate-50 hover:bg-slate-100 hover:border-slate-400 border border-slate-200 rounded-lg text-left text-xs text-slate-800 transition flex items-center justify-between">
+                            class="px-2 py-1.5 bg-slate-50 hover:bg-slate-100 hover:border-slate-400 border border-slate-200 rounded-lg text-left text-[13px] text-slate-800 transition flex items-center justify-between">
                             <span class="font-medium">2×2 Matrix</span>
-                            <span class="text-[10px] text-slate-500 font-mono">( A )</span>
+                            <span class="text-[11px] text-slate-500 font-mono">( A )</span>
                         </button>
                         <button type="button" onclick="insertSnippet('\\\\begin{bmatrix} a & b \\\\\\\\ c & d \\\\end{bmatrix}')" 
-                            class="px-2 py-1.5 bg-slate-50 hover:bg-slate-100 hover:border-slate-400 border border-slate-200 rounded-lg text-left text-xs text-slate-800 transition flex items-center justify-between">
+                            class="px-2 py-1.5 bg-slate-50 hover:bg-slate-100 hover:border-slate-400 border border-slate-200 rounded-lg text-left text-[13px] text-slate-800 transition flex items-center justify-between">
                             <span class="font-medium">2×2 Bracket</span>
-                            <span class="text-[10px] text-slate-500 font-mono">[ A ]</span>
+                            <span class="text-[11px] text-slate-500 font-mono">[ A ]</span>
                         </button>
                         <button type="button" onclick="insertSnippet('\\\\begin{vmatrix} a & b \\\\\\\\ c & d \\\\end{vmatrix}')" 
-                            class="px-2 py-1.5 bg-slate-50 hover:bg-slate-100 hover:border-slate-400 border border-slate-200 rounded-lg text-left text-xs text-slate-800 transition flex items-center justify-between">
+                            class="px-2 py-1.5 bg-slate-50 hover:bg-slate-100 hover:border-slate-400 border border-slate-200 rounded-lg text-left text-[13px] text-slate-800 transition flex items-center justify-between">
                             <span class="font-medium">Determinant</span>
-                            <span class="text-[10px] text-slate-500 font-mono">| det |</span>
+                            <span class="text-[11px] text-slate-500 font-mono">| det |</span>
                         </button>
                         <button type="button" onclick="insertSnippet('\\\\begin{pmatrix} x \\\\\\\\ y \\\\\\\\ z \\\\end{pmatrix}')" 
-                            class="px-2 py-1.5 bg-slate-50 hover:bg-slate-100 hover:border-slate-400 border border-slate-200 rounded-lg text-left text-xs text-slate-800 transition flex items-center justify-between">
+                            class="px-2 py-1.5 bg-slate-50 hover:bg-slate-100 hover:border-slate-400 border border-slate-200 rounded-lg text-left text-[13px] text-slate-800 transition flex items-center justify-between">
                             <span class="font-medium">3×1 Vector</span>
-                            <span class="text-[10px] text-slate-500 font-mono">( v )</span>
+                            <span class="text-[11px] text-slate-500 font-mono">( v )</span>
                         </button>
                     </div>
 
                     <button type="button" onclick="openMatrixModal()" 
-                        class="w-full py-1.5 px-3 bg-slate-900 hover:bg-slate-800 active:scale-[0.99] text-white text-xs font-semibold rounded-lg shadow-2xs transition flex items-center justify-center gap-1.5 cursor-pointer">
-                        <svg aria-hidden="true" class="text-[10px]" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;flex-shrink:0"><path d="M21 4h-7"/><path d="M10 4H3"/><path d="M21 12h-9"/><path d="M8 12H3"/><path d="M21 20h-5"/><path d="M12 20H3"/><path d="M14 2v4"/><path d="M8 10v4"/><path d="M16 18v4"/></svg>
+                        class="w-full py-1.5 px-3 bg-slate-900 hover:bg-slate-800 active:scale-[0.99] text-white text-[13px] font-semibold rounded-lg shadow-2xs transition flex items-center justify-center gap-1.5 cursor-pointer">
+                        <svg aria-hidden="true" class="text-[11px]" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;flex-shrink:0"><path d="M21 4h-7"/><path d="M10 4H3"/><path d="M21 12h-9"/><path d="M8 12H3"/><path d="M21 20h-5"/><path d="M12 20H3"/><path d="M14 2v4"/><path d="M8 10v4"/><path d="M16 18v4"/></svg>
                         <span>Custom Dimension Wizard...</span>
                     </button>
                 </div>
@@ -1485,7 +1493,7 @@ img,video{max-width:100%;height:auto}
             examplesWrapper.className = 'ribbon-cluster group';
             examplesWrapper.innerHTML = `
                 <div title="Load an example equation" class="px-2 py-1 min-w-[82px] bg-gradient-to-b from-white to-slate-50/90 group-hover:from-slate-50 group-hover:to-slate-100 border border-slate-200/90 group-hover:border-slate-400 group-hover:shadow-sm rounded-xl cursor-pointer transition-all duration-150 flex items-center justify-center min-h-[40px] shadow-2xs select-none relative">
-                    <div class="flex items-center gap-1.5 text-slate-800 group-hover:text-slate-900 font-semibold text-xs px-1">
+                    <div class="flex items-center gap-1.5 text-slate-800 group-hover:text-slate-900 font-semibold text-[13px] px-1">
                         <span>✨</span>
                         <span>Examples</span>
                     </div>
@@ -1494,14 +1502,14 @@ img,video{max-width:100%;height:auto}
 
                 <div class="ribbon-popover right-0 absolute top-full mt-2 w-72 bg-white rounded-2xl shadow-2xl border border-slate-200 p-3 z-50">
                     <div class="flex items-center justify-between pb-2 mb-2 border-b border-slate-100">
-                        <span class="text-xs font-semibold text-slate-700">Examples</span>
-                        <span class="text-[10px] text-slate-500">Click to load</span>
+                        <span class="text-[13px] font-semibold text-slate-700">Examples</span>
+                        <span class="text-[11px] text-slate-500">Click to load</span>
                     </div>
-                    <div class="flex flex-col gap-0.5 text-xs">
+                    <div class="flex flex-col gap-0.5 text-[13px]">
                         ${EXAMPLE_ITEMS.map(([key, label, hint]) => `
                             <button type="button" onclick="loadPresetExample('${key}')" class="text-left px-2.5 py-1.5 rounded-lg text-slate-800 hover:bg-slate-100 transition flex items-center justify-between">
                                 <span>${label}</span>
-                                <span class="text-[10px] text-slate-500 font-mono">${hint}</span>
+                                <span class="text-[11px] text-slate-500 font-mono">${hint}</span>
                             </button>`).join('')}
                     </div>
                 </div>
@@ -1562,15 +1570,15 @@ img,video{max-width:100%;height:auto}
                 switchBg.className = 'w-8 h-4 bg-blue-600 rounded-full relative p-0.5 transition-colors duration-200 flex items-center shrink-0';
                 knob.className = 'w-3 h-3 bg-white rounded-full shadow-md transition-transform duration-200 translate-x-4 flex items-center justify-center';
                 btn.className = 'inline-flex items-center gap-1.5 px-2 py-1 rounded-lg border border-blue-300 bg-blue-50 text-blue-700 hover:bg-blue-100 transition shadow-2xs font-medium cursor-pointer active:scale-95';
-                labelText.className = 'font-semibold text-slate-800 text-xs';
-                codeBadge.className = 'text-[9px] text-blue-600 font-mono bg-white px-1 py-0.2 rounded border border-blue-200';
+                labelText.className = 'font-semibold text-slate-800 text-[13px]';
+                codeBadge.className = 'text-[10px] text-blue-600 font-mono bg-white px-1 py-0.2 rounded border border-blue-200';
                 if (icon) { icon.className = 'text-[7px] text-blue-600'; icon.innerHTML = ICON_SVG.check; }
             } else {
                 switchBg.className = 'w-8 h-4 bg-slate-300 rounded-full relative p-0.5 transition-colors duration-200 flex items-center shrink-0';
                 knob.className = 'w-3 h-3 bg-white rounded-full shadow-md transition-transform duration-200 translate-x-0 flex items-center justify-center';
                 btn.className = 'inline-flex items-center gap-1.5 px-2 py-1 rounded-lg border border-slate-300 bg-white text-slate-600 hover:bg-slate-50 transition shadow-2xs font-medium cursor-pointer active:scale-95';
-                labelText.className = 'font-semibold text-slate-500 text-xs';
-                codeBadge.className = 'text-[9px] text-slate-400 font-mono bg-slate-100 px-1 py-0.2 rounded border border-slate-200';
+                labelText.className = 'font-semibold text-slate-500 text-[13px]';
+                codeBadge.className = 'text-[10px] text-slate-400 font-mono bg-slate-100 px-1 py-0.2 rounded border border-slate-200';
                 if (icon) { icon.className = 'text-[7px] text-slate-400'; icon.innerHTML = ICON_SVG.xmark; }
             }
 
@@ -1701,9 +1709,9 @@ img,video{max-width:100%;height:auto}
             [1, 2, 3, 4].forEach(s => {
                 const btn = document.getElementById(`scaleBtn${s}`);
                 if (s === scale) {
-                    btn.className = 'px-2.5 py-0.5 rounded text-[12.5px] font-semibold bg-blue-600 text-white shadow-2xs transition';
+                    btn.className = 'px-2.5 py-0.5 rounded text-[13.5px] font-semibold bg-blue-600 text-white shadow-2xs transition';
                 } else {
-                    btn.className = 'px-2.5 py-0.5 rounded text-[12.5px] font-semibold text-slate-600 hover:text-blue-600 transition';
+                    btn.className = 'px-2.5 py-0.5 rounded text-[13.5px] font-semibold text-slate-600 hover:text-blue-600 transition';
                 }
             });
             renderEquation();
@@ -1718,9 +1726,9 @@ img,video{max-width:100%;height:auto}
             };
             Object.keys(btns).forEach(k => {
                 if (k === mode) {
-                    btns[k].className = 'px-1.5 py-1 rounded-md font-medium text-xs transition bg-white text-blue-700 shadow-2xs text-center flex items-center justify-center';
+                    btns[k].className = 'px-1.5 py-1 rounded-md font-medium text-[13px] transition bg-white text-blue-700 shadow-2xs text-center flex items-center justify-center';
                 } else {
-                    btns[k].className = 'px-1.5 py-1 rounded-md font-medium text-xs transition text-slate-600 hover:text-slate-900 text-center flex items-center justify-center';
+                    btns[k].className = 'px-1.5 py-1 rounded-md font-medium text-[13px] transition text-slate-600 hover:text-slate-900 text-center flex items-center justify-center';
                 }
             });
 
@@ -2312,7 +2320,7 @@ img,video{max-width:100%;height:auto}
                         ? (c === 0 ? `Expression ${r+1}` : `Condition ${r+1} (e.g. x > 0)`)
                         : `a_{${r+1}${c+1}}`;
                     html += `<input type="text" data-row="${r}" data-col="${c}" placeholder="${placeholder}"
-                        class="matrix-cell flex-1 min-w-[70px] px-2.5 py-1.5 bg-white border border-slate-300 rounded-lg text-xs focus:outline-none focus:ring-2 focus:ring-blue-500">`;
+                        class="matrix-cell flex-1 min-w-[70px] px-2.5 py-1.5 bg-white border border-slate-300 rounded-lg text-[13px] focus:outline-none focus:ring-2 focus:ring-blue-500">`;
                 }
                 html += `</div>`;
             }
