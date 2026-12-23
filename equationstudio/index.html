@@ -230,7 +230,8 @@ img,video{max-width:100%;height:auto}
 .text-\[15px\]{font-size:15px;line-height:1.25rem}
 .text-\[18px\]{font-size:18px;line-height:1.5rem}
 .math-12-5{font-size:12.5px}
-.math-xs{font-size:0.75rem;line-height:1rem}
+.math-16{font-size:16px}
+.math-xs{font-size:calc(0.75rem + 1pt);line-height:1rem}
 .mono-sm{font-size:0.875rem;line-height:1.25rem}
 .top-0{top:0px}
 .top-full{top:100%}
@@ -377,6 +378,9 @@ img,video{max-width:100%;height:auto}
             max-height: 26px;
             width: auto;
         }
+        .ribbon-popover .sym-btn svg {
+            max-height: 29px;
+        }
         .frequent-btn {
             min-width: 34px;
             height: 34px;
@@ -507,16 +511,14 @@ img,video{max-width:100%;height:auto}
         body.phone #inkPalettePopover .grid button { width: 44px; height: 44px; }
         body.phone #inkPalettePopover label { min-height: 44px; }
         body.phone .ribbon-popover { max-width: calc(100vw - 24px); }
-        body.phone .ribbon-popover .grid { grid-template-columns: repeat(auto-fill, minmax(44px, 1fr)); }
         .cluster-preview mjx-container {
             margin: 0 !important;
             display: inline-flex !important;
             align-items: center;
-            font-size: 1.15em !important;
+            font-size: 18px !important;
             pointer-events: none;
         }
         .cluster-preview svg {
-            max-height: 24px;
             width: auto;
         }
     </style>
@@ -548,43 +550,43 @@ img,video{max-width:100%;height:auto}
                 <div class="flex flex-wrap items-center justify-between gap-1.5">
                     <div id="frequentOpsRibbon" class="flex flex-wrap items-center gap-1.5">
                         <button type="button" onclick="insertSnippet('\\frac{}{}')" title="Fraction (\frac{}{})" class="sym-btn frequent-btn bg-white hover:bg-blue-50 hover:border-blue-400 border border-slate-300 rounded-lg shadow-2xs transition active:scale-95">
-                            <span class="math-12-5 text-slate-800 flex items-center justify-center">\(\frac{a}{b}\)</span>
+                            <span class="math-16 text-slate-800 flex items-center justify-center">\(\frac{a}{b}\)</span>
                         </button>
                         <button type="button" onclick="insertSnippet('\\left(  \\right)')" title="Auto-sizing Parentheses (\left( \right))" class="sym-btn frequent-btn bg-white hover:bg-blue-50 hover:border-blue-400 border border-slate-300 rounded-lg shadow-2xs transition active:scale-95">
-                            <span class="math-12-5 text-slate-800 flex items-center justify-center">\((x)\)</span>
+                            <span class="math-16 text-slate-800 flex items-center justify-center">\((x)\)</span>
                         </button>
                         <button type="button" onclick="insertSnippet('\\sqrt{}')" title="Square Root (\sqrt{})" class="sym-btn frequent-btn bg-white hover:bg-blue-50 hover:border-blue-400 border border-slate-300 rounded-lg shadow-2xs transition active:scale-95">
-                            <span class="math-12-5 text-slate-800 flex items-center justify-center">\(\sqrt{x}\)</span>
+                            <span class="math-16 text-slate-800 flex items-center justify-center">\(\sqrt{x}\)</span>
                         </button>
                         <button type="button" onclick="insertSnippet('^{}')" title="Superscript / Exponent (^{})" class="sym-btn frequent-btn bg-white hover:bg-blue-50 hover:border-blue-400 border border-slate-300 rounded-lg shadow-2xs transition active:scale-95">
-                            <span class="math-12-5 text-slate-800 flex items-center justify-center">\(x^{n}\)</span>
+                            <span class="math-16 text-slate-800 flex items-center justify-center">\(x^{n}\)</span>
                         </button>
                         <button type="button" onclick="insertSnippet('_{}')" title="Subscript (_{})" class="sym-btn frequent-btn bg-white hover:bg-blue-50 hover:border-blue-400 border border-slate-300 rounded-lg shadow-2xs transition active:scale-95">
-                            <span class="math-12-5 text-slate-800 flex items-center justify-center">\(x_{n}\)</span>
+                            <span class="math-16 text-slate-800 flex items-center justify-center">\(x_{n}\)</span>
                         </button>
                         <button type="button" onclick="insertSnippet('\\vec{}')" title="Vector Arrow (\vec{})" class="sym-btn frequent-btn bg-white hover:bg-blue-50 hover:border-blue-400 border border-slate-300 rounded-lg shadow-2xs transition active:scale-95">
-                            <span class="math-12-5 text-slate-800 flex items-center justify-center">\(\vec{A}\)</span>
+                            <span class="math-16 text-slate-800 flex items-center justify-center">\(\vec{A}\)</span>
                         </button>
                         <button type="button" onclick="insertSnippet('\\theta ')" title="Theta (\theta)" class="sym-btn frequent-btn bg-white hover:bg-blue-50 hover:border-blue-400 border border-slate-300 rounded-lg shadow-2xs transition active:scale-95">
-                            <span class="math-12-5 text-slate-800 flex items-center justify-center">\(\theta\)</span>
+                            <span class="math-16 text-slate-800 flex items-center justify-center">\(\theta\)</span>
                         </button>
                         <button type="button" onclick="insertSnippet('\\pi ')" title="Pi (\pi)" class="sym-btn frequent-btn bg-white hover:bg-blue-50 hover:border-blue-400 border border-slate-300 rounded-lg shadow-2xs transition active:scale-95">
-                            <span class="math-12-5 text-slate-800 flex items-center justify-center">\(\pi\)</span>
+                            <span class="math-16 text-slate-800 flex items-center justify-center">\(\pi\)</span>
                         </button>
                         <button type="button" onclick="insertSnippet('^{\\circ}')" title="Degree (^{\circ})" class="sym-btn frequent-btn bg-white hover:bg-blue-50 hover:border-blue-400 border border-slate-300 rounded-lg shadow-2xs transition active:scale-95">
-                            <span class="math-12-5 text-slate-800 flex items-center justify-center">\(x^{\circ}\)</span>
+                            <span class="math-16 text-slate-800 flex items-center justify-center">\(x^{\circ}\)</span>
                         </button>
                         <button type="button" onclick="insertSnippet('\\cdot ')" title="Multiplication Dot (\cdot)" class="sym-btn frequent-btn bg-white hover:bg-blue-50 hover:border-blue-400 border border-slate-300 rounded-lg shadow-2xs transition active:scale-95">
-                            <span class="math-12-5 text-slate-800 flex items-center justify-center">\(\cdot\)</span>
+                            <span class="math-16 text-slate-800 flex items-center justify-center">\(\cdot\)</span>
                         </button>
                         <button type="button" onclick="insertSnippet('\\times ')" title="Multiplication Cross (\times)" class="sym-btn frequent-btn bg-white hover:bg-blue-50 hover:border-blue-400 border border-slate-300 rounded-lg shadow-2xs transition active:scale-95">
-                            <span class="math-12-5 text-slate-800 flex items-center justify-center">\(\times\)</span>
+                            <span class="math-16 text-slate-800 flex items-center justify-center">\(\times\)</span>
                         </button>
                         <button type="button" onclick="insertSnippet('\\div ')" title="Division Symbol (\div)" class="sym-btn frequent-btn bg-white hover:bg-blue-50 hover:border-blue-400 border border-slate-300 rounded-lg shadow-2xs transition active:scale-95">
-                            <span class="math-12-5 font-semibold text-slate-800 leading-none flex items-center justify-center">&divide;</span>
+                            <span class="math-16 font-semibold text-slate-800 leading-none flex items-center justify-center">&divide;</span>
                         </button>
                         <button type="button" onclick="insertSnippet('\\pm ')" title="Plus-Minus (\pm)" class="sym-btn frequent-btn bg-white hover:bg-blue-50 hover:border-blue-400 border border-slate-300 rounded-lg shadow-2xs transition active:scale-95">
-                            <span class="math-12-5 text-slate-800 flex items-center justify-center">\(\pm\)</span>
+                            <span class="math-16 text-slate-800 flex items-center justify-center">\(\pm\)</span>
                         </button>
 
                         <!-- Vertical Divider -->
