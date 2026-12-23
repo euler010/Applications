@@ -133,6 +133,8 @@
   body.phone .big .lab { font-size: 14px; } body.phone .big .val { font-size: 23px; line-height: 1.2; }
   body.phone .big .val small { font-size: 15px; } body.phone .big .hp { font-size: 14px; }
 
+  @media (max-width: 345px) { body.phone .controls .ph { white-space: normal; line-height: 1.15; flex: 1 1 0; min-width: 0; } body.phone .who { flex-wrap: wrap; } body.phone .val { white-space: normal; } }
+
   body.phone.more #sheet, body.phone.det #sheet { grid-area: sheet; display: flex; flex-direction: column; gap: 8px; min-height: 0; overflow: auto; }
   body.phone:not(.more) #moreBox, body.phone:not(.det) #detBox { display: none; }
   body.phone.more .race { grid-template-rows: minmax(170px,1fr) auto auto auto auto; grid-template-areas: "scene scene" "ctl ctl" "sheet sheet" "a b" "msg msg"; }
@@ -261,23 +263,27 @@ function step(M, r, dt) {
     r.s = p.s + p.T * (p.v * (x - x3 + x3 * x / 2) + k * (x2 / 2 - 2 * x3 / 3 + x3 * x / 4));
     if (p.T - p.t < 1e-9) { r.s = M.dist; r.v = r.a = 0; r.done = true; }
   } else {
-    if (!r.go || r.go.V !== target) r.go = { t: 0, T: Math.max(.15, 1.5 * Math.abs(target - v0) / M.acc), v: v0, a: a0, V: target };
+    if (!r.go || r.go.V !== target) {
+      const gap = target - v0; let T = Math.max(.15, 1.5 * Math.abs(gap) / M.acc);
+      if (a0 * gap > 0) T = Math.max(dt, Math.min(T, 3 * gap / a0));       // already changing speed that way: don't overshoot
+      r.go = { t: 0, T, v: v0, a: a0, V: target };
+    }
     const p = r.go; p.t += dt;
     const x = Math.min(1, p.t / p.T), x2 = x * x, x3 = x2 * x, k = p.a * p.T, d = p.V - p.v;
-    r.v = Math.max(0, p.v + d * (3 * x2 - 2 * x3) + k * (x - 2 * x2 + x3));
+    r.v = clamp(p.v + d * (3 * x2 - 2 * x3) + k * (x - 2 * x2 + x3), 0, M.vmax);
     r.a = x < 1 ? (d * 6 * (x - x2) + k * (1 - 4 * x + 3 * x2)) / p.T : 0;
     const vm = (v0 + r.v) / 2;
     if (vm * dt >= left) { h = left / vm; r.v = v0 + r.a * h; r.s = M.dist; r.done = true; }
     else r.s += vm * dt;
   }
   r.t += h;
-  r.P = M.m * (g * M.sin + r.a) * r.v;
   r.PE = M.m * g * M.sin * r.s;
   r.KE = .5 * M.m * r.v * r.v;
-  r.W = r.PE + r.KE;
+  const W0 = r.W; r.W = r.PE + r.KE;
+  if (h > 1e-6) r.P = (r.W - W0) / h;                                       // same as Fv; keeps graph area = work
   advance(r, (v0 + r.v) / 2, h);
   const L = r.hist[r.hist.length - 1];
-  if (r.t - L[0] > .024 || r.done) r.hist.push([r.t, r.P]);
+  if (r.t - L[0] > .024 || r.done || Math.abs(r.P - L[1]) > M.wMax * .01) r.hist.push([r.t, r.P]);
   if (r.done) {
     if (!M.stops) { r.ve = r.v; r.dec = r.v * r.v / (2 * (.45 + .75 * r.v / 3)); }
     r.P = 0;
@@ -354,15 +360,16 @@ function message() {
       : "Both women climb identical ramps, 10 m long and 3 m high. Press Start, then move a slider to make her speed up.";
   } else {
     const n = M.names, pa = a.W / a.t, pb = b.W / b.t, f = pa > pb ? 0 : 1, F = st.r[f], O = st.r[1 - f];
-    const ratio = Math.max(pa, pb) / Math.min(pa, pb), same = ratio < 1.01;
+    const ratio = Math.max(pa, pb) / Math.min(pa, pb), times = ratio.toFixed(ratio < 1.1 ? 2 : 1), dg = Math.abs(a.t - b.t) < 1 ? 2 : 1,
+      same = tab === "lift" ? a.t.toFixed(2) === b.t.toFixed(2) : ratio < 1.005;
     if (tab === "lift") s = same
       ? `Same work (392 J) in the same time, so their average power is the same.`
-      : `<span>Both men did the <b>same work</b>, 392 J. ${n[f]} did it in ${F.t.toFixed(1)} s instead of ${O.t.toFixed(1)} s, so his <b>average power</b> was ${ratio.toFixed(1)} times as large.</span>`;
+      : `<span>Both men did the <b>same work</b>, 392 J. ${n[f]} did it in ${F.t.toFixed(dg)} s instead of ${O.t.toFixed(dg)} s, so his <b>average power</b> was ${times} times as large.</span>`;
     else {
       const dK = Math.abs(a.KE - b.KE), kf = a.KE > b.KE ? 0 : 1;
       const w = dK < 1 ? `Both women did the same work, ${fmt(a.W)} J.`
         : `Both did ${fmt(a.PE)} J of work to gain the same height, but ${n[kf]} was moving faster at the top, so she did <b>${fmt(dK)} J more work</b>.`;
-      s = `<span>${w} ${same ? "Their average power was about the same." : `${n[f]}’s <b>average power</b> was ${ratio.toFixed(1)} times as large.`}</span>`;
+      s = `<span>${w} ${same ? "Their average power was about the same." : `${n[f]}’s <b>average power</b> was ${times} times as large.`}</span>`;
     }
   }
   put(m, s);
@@ -386,7 +393,7 @@ function text(c, s, x, y, size, o = {}) {
   c.fillStyle = o.c || "#334155"; c.fillText(s, x, y);
 }
 function line(c, pts, col, w) { c.strokeStyle = col; c.lineWidth = w; c.beginPath(); pts.forEach((p, i) => i ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1])); c.stroke(); }
-function rr(c, x, y, w, h, r, f, s, lw = 1.5) { c.beginPath(); c.roundRect(x, y, w, h, r); if (f) { c.fillStyle = f; c.fill(); } if (s) { c.strokeStyle = s; c.lineWidth = lw; c.stroke(); } }
+function rr(c, x, y, w, h, r, f, s, lw = 1.5) { c.beginPath(); if (c.roundRect) c.roundRect(x, y, w, h, r); else c.rect(x, y, w, h); if (f) { c.fillStyle = f; c.fill(); } if (s) { c.strokeStyle = s; c.lineWidth = lw; c.stroke(); } }
 
 /* ---------- power vs. time graph ---------- */
 /* Axes stretch as the run goes on so the curve always nearly fills the graph.
@@ -423,7 +430,7 @@ function drawGraph(e, r, M, col, name) {
   if (e.hover != null && r.t > 0) {
     const t = (e.hover * w - L) / (R - L) * T;
     if (t >= 0 && t <= r.t) {
-      let k = H.findIndex(p => p[0] >= t); if (k < 1) k = H.length - 1;
+      let k = H.findIndex(p => p[0] >= t); if (k < 0) k = H.length - 1; k = Math.max(1, k);
       const p0 = H[k - 1], p1 = H[k], P = lerp(p0[1], p1[1], (t - p0[0]) / (p1[0] - p0[0] || 1));
       line(c, [[X(t), top], [X(t), B]], "#64748b", 1);
       c.fillStyle = "#fff"; c.beginPath(); c.arc(X(t), Y(P), 6, 0, TAU); c.fill(); c.fillStyle = col; c.beginPath(); c.arc(X(t), Y(P), 4, 0, TAU); c.fill();
@@ -589,7 +596,7 @@ const HELP = {
     <p><b>What is left out:</b> the energy her body uses just to move its arms and legs, and energy lost as heat. The clock stops at the top of the ramp, so slowing down on the landing is not counted.</p>`
 };
 let tab = "lift", rate = 1, dirty = true, rem = 16;
-function goLabel() { const s = S[tab]; $("go").textContent = s.run ? "Pause" : s.r.every(r => r.done) ? "Run again" : s.started ? "Resume" : "Start"; }
+function goLabel() { const s = S[tab]; $("go").textContent = s.r.every(r => r.done) ? "Run again" : s.run ? "Pause" : s.started ? "Resume" : "Start"; }
 function restart() { const s = S[tab]; s.r = s.r.map(r => newRunner(r.pct)); s.run = s.started = false; setupPanels(); }
 function toggle() { const s = S[tab]; if (s.r.every(r => r.done)) restart(); s.run = !s.run; s.started = true; dirty = true; goLabel(); }
 function show(t) {
@@ -611,7 +618,7 @@ $("default").onclick = () => {                                              // e
 };
 $("info").onclick = () => { S[tab].run = false; goLabel(); $("dlgBody").innerHTML = HELP[tab] + "<p>One horsepower (hp) is about 746 W.</p>"; $("dlg").showModal(); };
 $("dlgX").onclick = () => $("dlg").close();
-addEventListener("keydown", e => { if (e.code === "Space" && !$("dlg").open && !/BUTTON|SELECT/.test(e.target.tagName)) { e.preventDefault(); toggle(); } });
+addEventListener("keydown", e => { if (e.code === "Space" && !$("dlg").open && !/BUTTON|SELECT/.test(e.target.tagName)) { e.preventDefault(); if (!e.repeat) toggle(); } });
 
 /* ---------- fitting the window or iframe ----------
    Computers: one fixed layout, scaled as a whole. The middle column and graphs absorb small differences in shape;
