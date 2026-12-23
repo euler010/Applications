@@ -898,17 +898,6 @@
         }
 
         function drawRangeDemo() {
-            // Vertical (height) axis line through the tick marks, from the ground to the top tick
-            const topTick = Math.floor((originY - 8) / pxPerM / yTickStep) * yTickStep;
-            ctx.save();
-            ctx.strokeStyle = SCENE.axisTick;
-            ctx.lineWidth = 1.5;
-            ctx.beginPath();
-            ctx.moveTo(axisX, originY);
-            ctx.lineTo(axisX, toCanvasCoords(0, topTick).y);
-            ctx.stroke();
-            ctx.restore();
-
             // Complementary angles share a colour (rainbow, one colour per pair); 45° is navy
             const PAIR_COLOURS = { 5: '#dc2626', 10: '#ea580c', 15: '#ca8a04', 20: '#16a34a',
                                    25: '#0d9488', 30: '#0284c7', 35: '#4f46e5', 40: '#9333ea' };
@@ -1066,8 +1055,8 @@
             ctx.lineWidth = 2;
             ctx.strokeStyle = SCENE.groundLine;
             ctx.beginPath();
-            ctx.moveTo(30, originY);
-            ctx.lineTo(logicalWidth - 20, originY);
+            ctx.moveTo(0, originY);                 // full width of the animation
+            ctx.lineTo(logicalWidth, originY);
             ctx.stroke();
             ctx.lineWidth = 1;
             ctx.strokeStyle = SCENE.xTick;
@@ -1104,6 +1093,19 @@
                     ctx.textAlign = 'left';
 
                 }
+            }
+
+            // Vertical (height) axis line through the tick marks, from the ground to the top tick
+            {
+                const topTick = Math.floor((originY - 8) / pxPerM / yTickStep) * yTickStep;
+                ctx.save();
+                ctx.strokeStyle = SCENE.axisTick;
+                ctx.lineWidth = 1.5;
+                ctx.beginPath();
+                ctx.moveTo(axisX, originY);
+                ctx.lineTo(axisX, toCanvasCoords(0, topTick).y);
+                ctx.stroke();
+                ctx.restore();
             }
 
             // Maximum Range view: launched from the ground, drawn by its own routine
