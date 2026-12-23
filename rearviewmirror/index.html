@@ -4,6 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Rear-View Mirror and Acceleration</title>
+  <meta name="claude:search" content="Interactive physics lab showing a die hanging from a car's rear-view mirror. Set the car's acceleration or velocity, use classroom presets like Heavy Brake, and watch the die tilt as the city scrolls by. Optional free-body diagram with tension components, vector names and a protractor. Also known as an accelerometer pendulum or inertia demo.">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -461,14 +462,6 @@
       box-shadow: 0 2px 5px rgba(0, 0, 0, 0.25);
       cursor: pointer;
     }
-    .slider-scale {
-      display: flex;
-      justify-content: space-between;
-      margin-top: 4px;
-      font-size: 12px;
-      font-weight: 500;
-      color: var(--slate-500);
-    }
 
     /* Buttons */
     .button-row {
@@ -732,7 +725,6 @@
     }
     body.phone .slider::-moz-range-thumb { width: 22px; height: 22px; }
     body.phone .control-head { margin-bottom: 0; }
-    body.phone .slider-scale { margin-top: 0; }
   </style>
 </head>
 <body>
@@ -838,11 +830,6 @@
             <span id="velValDisplay" class="control-value mono value-sky">0.0 m/s</span>
           </div>
           <input id="velSlider" type="range" min="-40" max="40" step="0.5" value="0" class="slider">
-          <div class="slider-scale mono">
-            <span>-40 m/s</span>
-            <span>0 m/s</span>
-            <span>+40 m/s</span>
-          </div>
           </div>
         </div>
 
@@ -960,8 +947,14 @@
       cancelBraking(); state.a = 4.0; accelSlider.value = 4.0; updateUI();
     });
 
+    function stopAtRest() {
+      cancelBraking(); state.v = 0.0; state.a = 0.0;
+      accelSlider.value = 0; velSlider.value = 0;
+      updateUI();
+    }
+
     document.getElementById('presetBrake').addEventListener('click', () => {
-      if (Math.abs(state.v) < 0.05) { cancelBraking(); state.v = 0.0; state.a = 0.0; updateUI(); return; }
+      if (Math.abs(state.v) < 0.05) { stopAtRest(); return; }
       state.brakeMode = 'heavy';
       state.brakeDirection = Math.sign(state.v);
       state.a = state.brakeDirection > 0 ? -6.0 : 6.0;
@@ -970,7 +963,7 @@
     });
 
     document.getElementById('presetFullStop').addEventListener('click', () => {
-      if (Math.abs(state.v) < 0.05) { cancelBraking(); state.v = 0.0; state.a = 0.0; updateUI(); return; }
+      if (Math.abs(state.v) < 0.05) { stopAtRest(); return; }
       state.brakeMode = 'timedStop';
       state.timedStopRemaining = 2.0;
       state.brakeDirection = Math.sign(state.v);
@@ -998,13 +991,23 @@
     btnZeroAccel.addEventListener('click', () => { cancelBraking(); state.a = 0.0; accelSlider.value = 0; updateUI(); });
     btnReset.addEventListener('click', () => { cancelBraking(); state.v = 0.0; state.a = 0.0; state.theta = 0.0; state.omega = 0.0; accelSlider.value = 0; velSlider.value = 0; updateUI(); });
 
+    // Rounds like toFixed, but never shows "-0.0"
+    function fmt(x, digits) {
+      const s = x.toFixed(digits);
+      return Number(s) === 0 ? (0).toFixed(digits) : s;
+    }
+    function fmtSigned(x, digits) {
+      const s = fmt(x, digits);
+      return s.startsWith('-') ? s : '+' + s;
+    }
+
     function updateUI() {
-      accelValDisplay.textContent = (state.a >= 0 ? "+" : "") + state.a.toFixed(1) + " m/s²";
-      velValDisplay.textContent = state.v.toFixed(1) + " m/s";
-      hudVelocity.textContent = state.v.toFixed(1) + " m/s";
+      accelValDisplay.textContent = fmtSigned(state.a, 1) + " m/s²";
+      velValDisplay.textContent = fmt(state.v, 1) + " m/s";
+      hudVelocity.textContent = fmt(state.v, 1) + " m/s";
       const speedMph = (Math.abs(state.v) * 2.23694).toFixed(1);
       hudMph.textContent = `(${speedMph} mi/hr)`;
-      hudAccel.textContent = (state.a >= 0 ? "+" : "") + state.a.toFixed(2) + " m/s²";
+      hudAccel.textContent = fmtSigned(state.a, 2) + " m/s²";
       const thetaDeg = (state.theta * 180 / Math.PI);
       hudAngle.textContent = Math.abs(thetaDeg).toFixed(1) + "°";
     }
@@ -1136,6 +1139,8 @@
     }
     function moveDrag(e) {
       if (!state.isDragging) return;
+      // mouse button was released somewhere we did not hear about (e.g. outside the iframe)
+      if (!e.touches && e.buttons === 0) { endDrag(); return; }
       const p = getPointerPos(e);
       if (p.y - mirrorMount.y > 10) {
         state.theta = Math.atan2(mirrorMount.x - p.x, p.y - mirrorMount.y);
@@ -1152,6 +1157,8 @@
     canvas.addEventListener('touchstart', startDrag, { passive: false });
     window.addEventListener('touchmove', moveDrag, { passive: false });
     window.addEventListener('touchend', endDrag);
+    window.addEventListener('touchcancel', endDrag);
+    window.addEventListener('blur', endDrag);
 
     let lastTime = performance.now();
 
@@ -1724,11 +1731,14 @@
         return;
       }
 
-      const fgLength = 76;
+      // Tension is drawn so its vertical part equals the weight (F_Ty = F_g).
+      // If that makes the tension arrow too long, both arrows shrink together.
+      const FG_LENGTH = 76, MAX_TENSION_LENGTH = 125;
+      const tensionMag = FG_LENGTH / Math.max(0.1, Math.cos(state.theta));
+      const fit = Math.min(1, MAX_TENSION_LENGTH / tensionMag);
+      const fgLength = FG_LENGTH * fit;
+      const clampedMag = tensionMag * fit;
       drawVector(dieX, dieY, dieX, dieY + fgLength, '#0284c7', false);
-
-      const tensionMag = fgLength / Math.max(0.1, Math.cos(state.theta));
-      const clampedMag = Math.min(tensionMag, 125);
       const tx = dieX + Math.sin(state.theta) * clampedMag;
       const ty = dieY - Math.cos(state.theta) * clampedMag;
       drawVector(dieX, dieY, tx, ty, '#facc15', false);
