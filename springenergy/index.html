@@ -19,12 +19,16 @@
     font-size:max(clamp(13px,1.15vw + .35vh,26px), min(1.3469vw, 2.3944vh))}
   header{padding:.45em 1em .3em;display:flex;align-items:baseline;gap:1em;flex-wrap:wrap}
   header h1{margin:0;font-size:max(18px, min(1.125vw, 2vh));font-weight:700}
-  main{flex:1;display:flex;gap:.8em;padding:0 1em;min-height:0}
+  main{flex:1;display:grid;gap:.8em;padding:0 1em .9em;min-height:0;
+    grid-template-columns:minmax(0,1fr) minmax(0,1.05fr) max(clamp(212px,17.5vw,400px), min(17.5vw, 31.11vh));
+    grid-template-rows:minmax(0,1fr) auto;
+    grid-template-areas:"bars scene ctrl" "stats stats ctrl"}
+  #barsWrap{grid-area:bars} #sceneWrap{grid-area:scene} #controls{grid-area:ctrl} #stats{grid-area:stats}
   .card{background:var(--panel);border:1px solid var(--line);border-radius:12px;box-shadow:0 1px 3px rgba(0,0,0,.05);position:relative;min-height:0}
   #sceneWrap{flex:1.05}
   #barsWrap{flex:1}
   canvas{display:block;width:100%;height:100%;touch-action:none}
-  #controls{flex:0 0 max(clamp(212px,17.5vw,400px), min(17.5vw, 31.11vh));display:flex;flex-direction:column;gap:1.1em;padding:1em .9em;overflow-y:auto}
+  #controls{display:flex;flex-direction:column;gap:1.1em;padding:1em .9em;overflow-y:auto}
   #controls section{display:flex;flex-direction:column;gap:.5em}
   #controls h2{margin:0;font-size:.9em;font-weight:700;color:var(--ink)}
   .lbl{font-size:.85em;font-weight:600;margin-top:.2em}
@@ -43,10 +47,10 @@
   button.primary:hover{background:var(--ctl-hover)}
   button.primary:disabled{background:#e3e6ec;border-color:#d7dce6;color:#9aa1ae;cursor:default}
   select{font:inherit;font-size:.9em;padding:.4em .5em;border-radius:8px;border:1px solid var(--line);background:#fff;width:100%}
-  #stats{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:.6em;padding:.7em 1em .9em}
-  .stat{background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;padding:.55em .8em}
-  .sl{font-size:.8em;color:#475569;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .sv{font-size:.9em;font-weight:700;margin-top:.15em;font-variant-numeric:tabular-nums;white-space:nowrap}
+  #stats{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:.45em}
+  .stat{background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:.45em .55em}
+  .sl{font-size:.72em;line-height:1.2;color:#475569}
+  .sv{font-size:.85em;font-weight:700;margin-top:.2em;font-variant-numeric:tabular-nums;white-space:nowrap}
   @media (max-width:900px){#stats{grid-template-columns:repeat(4,minmax(0,1fr))}}
 
   /* Native checkbox and slider thumb don't follow font size: grow them on big screens (--u = 1 up to 1600x900) */
@@ -65,6 +69,8 @@
 
   /* ---------- Phones: narrow screens, or short landscape screens ---------- */
   @media (max-width:760px), (max-height:500px){
+    main{display:flex}
+    #stats{order:4}
     body{font-size:15px}
     header h1{font-size:16px}
     .phoneOnly{display:block}
@@ -89,19 +95,19 @@
     #sceneWrap{order:1;flex:none;height:43dvh;min-height:290px}
     #controls{order:2;flex:none;overflow:visible;padding:.7em;gap:.7em}
     #barsWrap{order:3;flex:none;height:29dvh;min-height:210px}
-    #stats{padding:.6em}
   }
   /* Phone landscape (or any short window): bars | animation | narrow scrolling control column */
   @media (max-height:500px) and (orientation:landscape), (max-width:760px) and (orientation:landscape){
     body{font-size:14px;height:auto;min-height:100dvh;overflow-y:auto}
     header{padding:.3em .8em .2em}
     header h1{font-size:15px}
-    main{flex:none;height:calc(100dvh - 2.1em);padding:0 .5em .5em;gap:.5em}
+    main{flex:none;flex-wrap:wrap;padding:0 .5em .5em;gap:.5em}
+    #barsWrap,#sceneWrap,#controls{height:calc(100dvh - 2.6em)}
     #barsWrap{flex:.85}
     #sceneWrap{flex:1.15}
     #controls{flex:0 0 200px;padding:.6em;gap:.6em}
     #controls .toggles{grid-template-columns:1fr}
-    #stats{padding:.5em;grid-template-columns:repeat(4,minmax(0,1fr))}
+    #stats{flex:0 0 100%;grid-template-columns:repeat(4,minmax(0,1fr))}
   }
 </style>
 </head>
@@ -150,17 +156,16 @@
       <button id="oSeq">Spring Equilibrium</button>
     </section>
   </aside>
+  <div id="stats">
+    <div class="stat"><div class="sl">Mass</div><div class="sv" id="mMass" style="color:#0e7490">1.0 kg</div></div>
+    <div class="stat"><div class="sl">Spring Constant</div><div class="sv" id="mK" style="color:#d97706">40 N/m</div></div>
+    <div class="stat"><div class="sl">Equilibrium Stretch</div><div class="sv" id="mStretch" style="color:#e11d48"></div></div>
+    <div class="stat"><div class="sl">Period</div><div class="sv" id="mT" style="color:#2563eb"></div></div>
+    <div class="stat"><div class="sl">Amplitude</div><div class="sv" id="mA" style="color:#7c3aed"></div></div>
+    <div class="stat"><div class="sl">Position y</div><div class="sv" id="mY" style="color:#2e86de"></div></div>
+    <div class="stat"><div class="sl">Velocity</div><div class="sv" id="mV" style="color:#e4572e"></div></div>
+  </div>
 </main>
-
-<div id="stats">
-  <div class="stat"><div class="sl">Mass</div><div class="sv" id="mMass" style="color:#0e7490">1.0 kg</div></div>
-  <div class="stat"><div class="sl">Spring Constant</div><div class="sv" id="mK" style="color:#d97706">40 N/m</div></div>
-  <div class="stat"><div class="sl">Equilibrium Stretch</div><div class="sv" id="mStretch" style="color:#e11d48"></div></div>
-  <div class="stat"><div class="sl">Period</div><div class="sv" id="mT" style="color:#2563eb"></div></div>
-  <div class="stat"><div class="sl">Amplitude</div><div class="sv" id="mA" style="color:#7c3aed"></div></div>
-  <div class="stat"><div class="sl">Position y</div><div class="sv" id="mY" style="color:#2e86de"></div></div>
-  <div class="stat"><div class="sl">Velocity</div><div class="sv" id="mV" style="color:#e4572e"></div></div>
-</div>
 
 <script>
 (() => {
