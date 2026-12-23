@@ -74,8 +74,9 @@
   .big .hp { font-size: 1.1rem; font-weight: 500; color: #334155; }
   .final .mx { display: none; }
   /* ramp tab: work over time | max power | average power */
-  .final.four { grid-template-columns: .95fr 1.1fr 1.1fr; grid-template-areas: "w m p" "t m p"; row-gap: .35rem; }
-  .final.four > :nth-child(1) { grid-area: w; } .final.four > :nth-child(2) { grid-area: t; border-left: 0; }
+  .final.four { grid-template-columns: .95fr 1.1fr 1.1fr; grid-template-areas: "w m p" "t m p"; }
+  .final.four > :nth-child(2) span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }   /* "Time": read aloud, not shown */
+  .final.four > :nth-child(1) { grid-area: w; } .final.four > :nth-child(2) { grid-area: t; border-left: 0; position: relative; }
   .final.four > .mx { grid-area: m; } .final.four > :nth-child(4) { grid-area: p; }
   .final.four > .mx { display: block; }
   .final b small { display: block; font: inherit; color: inherit; }
@@ -159,7 +160,7 @@
   body.phone .bulbs.twelve svg { flex-basis: 16.66%; }
   body.phone .graph { flex: none; height: 180px; min-height: 0; }
   body.phone .final { grid-template-columns: 1fr; gap: 5px; }
-  body.phone .final.four { grid-template-areas: none; } body.phone .final.four > div { grid-area: auto !important; }
+  body.phone .final.four { grid-template-areas: none; } body.phone .final.four > :nth-child(2) { margin-top: -5px; } body.phone .final.four > div { grid-area: auto !important; }
   body.phone .final div + div { border-left: 0; }
 
   body.phone.land header { flex-wrap: nowrap; padding: 3px 8px; }
