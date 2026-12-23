@@ -935,20 +935,21 @@
                 // angle label, once the projectile has reached its highest point
                 if (tl >= T / 2) {
                     const apex = rangePos(a, T / 2);
-                    const phi = 2 * a * Math.PI / 180;
-                    let nx = Math.sin(phi) / a0, ny = Math.cos(phi) / b0;   // outward from the apex ellipse (canvas y down)
-                    const nl = Math.hypot(nx, ny); nx /= nl; ny /= nl;
                     ctx.font = best ? '700 14px Inter, ui-sans-serif, system-ui, sans-serif' : '600 12.33px Inter, ui-sans-serif, system-ui, sans-serif';
                     const text = a + '°';
                     const m = ctx.measureText(text);
                     const w = m.width, h = m.actualBoundingBoxAscent + m.actualBoundingBoxDescent;
-                    const reach = 8 + (Math.abs(nx) * w + Math.abs(ny) * h) / 2;
-                    let cx = apex.x + nx * reach, cy = apex.y + ny * reach;
-                    if (cy + h / 2 > originY - 3) { nx = 0; ny = -1; cx = apex.x; cy = apex.y - 8 - h / 2; }   // keep above ground
                     const rectAt = (x, y) => ({ l: x - w / 2 - 2, r: x + w / 2 + 2, t: y - h / 2 - 2, b: y + h / 2 + 2 });
-                    for (let k = 0; k < 15 && placed.some(r => rectsOverlap(r, rectAt(cx, cy))); k++) {
-                        cx += nx * 4; cy += ny * 4;                       // nudge outward until clear
+                    // Centred on the peak's distance, which complementary angles share, so each
+                    // pair's labels line up; labels only move up or down to avoid each other.
+                    let cx = apex.x, dir, cy;
+                    if (best) { cx = apex.x + 8 + w / 2; cy = apex.y; dir = -1; }   // 45° has no partner: just right of its peak
+                    else if (a > 45) { dir = -1; cy = apex.y - 8 - h / 2; }   // steeper angle of a pair: above its peak
+                    else {
+                        dir = 1; cy = apex.y + 8 + h / 2;                // shallower angle below its peak
+                        if (cy + h / 2 > originY - 8) { dir = -1; cy = apex.y - 8 - h / 2; }   // too near the ground: above
                     }
+                    for (let k = 0; k < 15 && placed.some(r => rectsOverlap(r, rectAt(cx, cy))); k++) cy += dir * 4;
                     cx = Math.min(logicalWidth - w / 2 - 3, Math.max(w / 2 + 3, cx));
                     cy = Math.max(h / 2 + 3, cy);
                     placed.push(rectAt(cx, cy));
