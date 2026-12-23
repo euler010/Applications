@@ -364,6 +364,19 @@
       border-top: 0;
       border-radius: 0 0 16px 16px;
     }
+    /* Both columns end at the same line: the right panel stretches to the
+       left panel's height and the checkbox rows share the extra space */
+    body:not(.phone) .layout { align-items: stretch; }
+    body:not(.phone) .stage-col { align-self: start; }
+    body:not(.phone) #displayPanel {
+      flex: 1 1 auto;
+      display: flex;
+      flex-direction: column;
+    }
+    body:not(.phone) #displayPanel .toggle-list {
+      flex: 1 1 auto;
+      justify-content: space-between;
+    }
 
     /* =========================================================
        Classroom presets
