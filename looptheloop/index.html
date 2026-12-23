@@ -278,6 +278,13 @@
        mode-phone    narrow (<760px) or short landscape screens: animation on top/left, controls in a dock */
     #phoneDock { display: none; }
 
+    /* Readout numbers get a fixed width (room for their largest value, digits right-aligned),
+       so the readouts never shift as the numbers change. Largest values: 10.84 m/s, 6.00 m, ~360 N. */
+    #gaugeSpeed, #gaugeHeight, #gaugeNormal { display: inline-block; text-align: right; }
+    #gaugeSpeed  { min-width: 4.6ch; }   /* 10.84 */
+    #gaugeHeight { min-width: 3.6ch; }   /* 6.00 */
+    #gaugeNormal { min-width: 5.6ch; }   /* 344.15 */
+
     html.mode-scaled, html.mode-scaled body { height: 100%; overflow: hidden; }
     html.mode-scaled #appRoot {
       position: absolute; top: 0; left: 0;
