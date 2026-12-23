@@ -247,7 +247,7 @@
           <button class="exItem" data-ex="parallel">Parallel 1</button>
           <button class="exItem" data-ex="parallel2">Parallel 2</button>
           <button class="exItem" data-ex="combo">Combination</button>
-          <button class="exItem" data-ex="capbulb">Capacitor and bulb</button>
+          <button class="exItem" data-ex="capbulb">Capacitor</button>
           <div class="exSep"></div>
           <button class="exItem danger" id="btnClear">Start over</button>
           <div id="myBox">
@@ -489,6 +489,7 @@ function solve(timeStep) {
     worst.blown = true; worst.I = 0;
     pops.push({x: (worst.x1 + worst.x2) / 2, y: (worst.y1 + worst.y2) / 2, t: performance.now()});
   }
+  for (const e of els) { const a = Math.abs(e.I); e.pk = timeStep && e.pk > 0 ? Math.max(e.pk, a) : a; }   // peak since the last edit
   shortCircuit = false;
   for (const e of els) {
     if (e.type === 'battery' && Math.abs(e.I) > 1e-6 && Math.abs(e.V / e.I) < 0.01) shortCircuit = true;
@@ -650,6 +651,7 @@ function drawSymbol(c, e, a, b, s) {
       c.strokeStyle = k > 0.01 ? (k > 0.6 ? '#fff7d6' : '#d97706') : '#475569'; c.lineWidth = (2.5 + 2 * k) * u; c.lineCap = 'round'; c.stroke();
       if (e.fil && e.fil.length && showFlow) {     // charge running through the filament: glowing dots (warm for current, blue for electrons)
         const r = s * 0.035, blue = mode === 'electron';
+        c.save(); c.globalAlpha = e.filA ?? 1;
         for (const q of e.fil) {
           const g = c.createRadialGradient(q.x, q.y, 0, q.x, q.y, r * 2.4);
           if (blue) { g.addColorStop(0, 'rgba(235,245,255,1)'); g.addColorStop(0.4, 'rgba(111,178,255,.95)'); g.addColorStop(1, 'rgba(31,122,224,0)'); }
@@ -658,6 +660,7 @@ function drawSymbol(c, e, a, b, s) {
           if (!blue) { c.fillStyle = '#ffd23f'; c.strokeStyle = '#c2410c'; c.lineWidth = r * 0.32; c.beginPath(); c.arc(q.x, q.y, r * 1.0, 0, Math.PI * 2); c.fill(); c.stroke(); }   // bright core with a dark rim: shows on a dim amber filament and on white-hot glass
           c.fillStyle = '#fff'; c.beginPath(); c.arc(q.x, q.y, r * (blue ? 0.8 : 0.5), 0, Math.PI * 2); c.fill();
         }
+        c.restore();
       }
       e.fil = null;
       c.fillStyle = '#94a3b8'; c.strokeStyle = COL.tube; c.lineWidth = 3 * u;
@@ -1140,7 +1143,12 @@ function drawCarriers(c, e) {
   const hide = e.type === 'wire' || e.type === 'fuse' || e.type === 'ammeter' || e.type === 'bulb' ? -1 : Math.min(SYMW[e.type], Lc * 0.92) / 2 + 0.06;   // hidden inside the part's symbol (fuse: flows behind its pill)
   const last = e === ch.els[ch.els.length - 1];
   if (e.type === 'bulb') e.fil = [];
-  c.save();
+  // a dying current (a capacitor nearly charged or empty) fades its markers out instead of leaving them crawling:
+  // full strength down to 20% of the current's peak since the last change, gone by 5%
+  const fade = e.pk > 0 ? Math.max(0, Math.min(1, (Math.abs(e.I) / e.pk - 0.05) / 0.15)) : 1;
+  if (fade <= 0.01) return;
+  if (e.type === 'bulb') e.filA = fade;
+  c.save(); c.globalAlpha = fade;
   for (const p of ch.parts) {
     const d = p.d - e.s0;
     if (d < 0 || (last ? d > Lc + 1e-9 : d >= Lc)) continue;
