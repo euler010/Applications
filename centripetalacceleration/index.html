@@ -255,16 +255,36 @@
       cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24'%3E%3Cpath fill='%230369a1' stroke='%230f172a' stroke-width='2' stroke-linejoin='round' d='M5.5 3.21V20.8c0 .45.54.67.85.35l4.86-4.86a.5.5 0 0 1 .35-.15h6.87a.5.5 0 0 0 .35-.85L6.35 2.85a.5.5 0 0 0-.85.36z'/%3E%3C/svg%3E") 4 2, grabbing;
     }
   </style>
-  <!-- Accent colour for buttons and sliders: #0A2472 -->
+  <!-- Accent colour for buttons and sliders: #0A2472 (white text on filled buttons) -->
   <style id="accent-css">
     .bg-navy { background-color: #0A2472; }
-    .bg-navy-50 { background-color: #eef1f9; }
+    .bg-navy-50 { background-color: #0A2472; }
     .text-navy { color: #0A2472; }
     .border-navy { border-color: #0A2472; }
-    .border-navy-200 { border-color: #c3cce6; }
+    .border-navy-200 { border-color: #0A2472; }
     .hover\:bg-navy-600:hover { background-color: #1B3A8C; }
-    .hover\:bg-navy-50:hover { background-color: #eef1f9; }
-    #sliderSpeed, #sliderDt { accent-color: #0A2472; }
+    .hover\:bg-navy-50:hover { background-color: #1B3A8C; }
+    /* sliders: light grey track, filled part and thumb in the accent colour */
+    #sliderSpeed, #sliderDt { -webkit-appearance: none; appearance: none; background: transparent; --fill: 50%; }
+    #sliderSpeed::-webkit-slider-runnable-track, #sliderDt::-webkit-slider-runnable-track {
+      height: 8px; border-radius: 8px;
+      background: linear-gradient(#0A2472, #0A2472) 0 0 / var(--fill) 100% no-repeat, #e2e8f0; }
+    #sliderSpeed::-webkit-slider-thumb, #sliderDt::-webkit-slider-thumb {
+      -webkit-appearance: none; width: 18px; height: 18px; margin-top: -5px; border-radius: 50%;
+      background: #0A2472; border: 2px solid #fff; box-shadow: 0 0 0 1px #0A2472, 0 1px 3px rgb(0 0 0 / 0.25); cursor: pointer; }
+    #sliderSpeed::-moz-range-track, #sliderDt::-moz-range-track { height: 8px; border-radius: 8px; background: #e2e8f0; }
+    #sliderSpeed::-moz-range-progress, #sliderDt::-moz-range-progress { height: 8px; border-radius: 8px; background: #0A2472; }
+    #sliderSpeed::-moz-range-thumb, #sliderDt::-moz-range-thumb { width: 14px; height: 14px; border-radius: 50%; background: #0A2472; border: 2px solid #fff; box-shadow: 0 0 0 1px #0A2472; cursor: pointer; }
+    html.phone #sliderSpeed::-webkit-slider-thumb, html.phone #sliderDt::-webkit-slider-thumb { width: 28px; height: 28px; margin-top: -10px; }
+    /* every button filled with the accent colour, white text and icons */
+    #btnStep, #btnReset, #btnSpeedMinus, #btnSpeedPlus, #btnDtMinus, #btnDtPlus { background-color: #0A2472; color: #fff; }
+    #btnStep i, #btnReset i { color: #fff; }
+    #btnStep:hover, #btnReset:hover, #btnSpeedMinus:hover, #btnSpeedPlus:hover, #btnDtMinus:hover, #btnDtPlus:hover { background-color: #1B3A8C; }
+    #btnPlayPause { color: #fff; }
+    #overlayGroup > button.bg-navy { color: #fff; }
+    #overlayGroup > button.bg-white:hover { background-color: #eef1f9; }
+    html.phone button#moreToggle, html.phone button#detailsToggle { background: #0A2472; border-color: #0A2472; color: #fff; }
+    html.phone button#moreToggle::after, html.phone button#detailsToggle::after { border-color: #fff; }
   </style>
   <!-- Fit any screen: layout and sizing only (content, colours and behaviour unchanged) -->
   <style id="fit-css">
@@ -1450,6 +1470,23 @@
       resizeCanvas();
       requestAnimationFrame(animate);
     };
+  </script>
+  <script>
+  /* Slider fill: keep the coloured part of each track in step with its value (typing, dragging, +/-, Reset) */
+  (function () {
+    const sliders = [document.getElementById('sliderSpeed'), document.getElementById('sliderDt')];
+    const last = new Map();
+    function sync() {
+      for (const el of sliders) {
+        if (last.get(el) === el.value) continue;
+        last.set(el, el.value);
+        const f = (el.value - el.min) / (el.max - el.min);
+        el.style.setProperty('--fill', 'calc(' + (f * 100) + '% + ' + ((0.5 - f) * 18) + 'px)');  // centre of the thumb
+      }
+      requestAnimationFrame(sync);
+    }
+    sync();
+  })();
   </script>
   <script>
   /* ===== Fit any screen: layout and sizing only (content and behaviour unchanged) ===== */
