@@ -503,33 +503,54 @@
             };
         }
 
-        // Helper to draw arrow vectors with proper heads and formatted subscripts (keeping exact font sizes)
+        // Arrowhead geometry, sized to the arrow's line width: a crisp point with a slightly
+        // swept-back base. Short arrows get proportionally smaller heads.
+        function arrowHead(fromX, fromY, toX, toY, lineWidth) {
+            const length = Math.hypot(toX - fromX, toY - fromY);
+            let hl = 7 + 2.2 * lineWidth;          // head length (2px line: 11.4, 2.8px line: 13.2)
+            let hw = 1.5 + 2 * lineWidth;          // half the head's width
+            const k = Math.min(1, length / (hl * 1.6));
+            hl *= k; hw *= k;
+            const ux = (toX - fromX) / (length || 1), uy = (toY - fromY) / (length || 1);
+            const nx = -uy, ny = ux;
+            const bx = toX - ux * hl, by = toY - uy * hl;           // centre of the head's base
+            return {
+                hl, hw, length,
+                tip: { x: toX, y: toY },
+                left: { x: bx + nx * hw, y: by + ny * hw },
+                right: { x: bx - nx * hw, y: by - ny * hw },
+                notch: { x: toX - ux * hl * 0.82, y: toY - uy * hl * 0.82 },
+                stemEnd: { x: toX - ux * hl * 0.7, y: toY - uy * hl * 0.7 }   // line stops inside the head
+            };
+        }
+
+        // Draw a vector arrow: line from the ball to just inside the head, then a filled head
         function drawArrow(ctx, fromX, fromY, toX, toY, color, label, lineWidth = 2) {
-            const dx = toX - fromX;
-            const dy = toY - fromY;
-            const length = Math.hypot(dx, dy);
-            if (length < 2) return;
+            const head = arrowHead(fromX, fromY, toX, toY, lineWidth);
+            if (head.length < 2) return;
 
-            const angle = Math.atan2(dy, dx);
-            const headLength = 8;
-
+            ctx.save();
             ctx.strokeStyle = color;
             ctx.fillStyle = color;
             ctx.lineWidth = lineWidth;
+            ctx.lineCap = 'butt';
+            ctx.lineJoin = 'miter';
 
-            // Draw line stem
+            // Line stem (ends inside the head, so nothing pokes past the point)
             ctx.beginPath();
             ctx.moveTo(fromX, fromY);
-            ctx.lineTo(toX, toY);
+            ctx.lineTo(head.stemEnd.x, head.stemEnd.y);
             ctx.stroke();
 
-            // Draw arrowhead
+            // Arrowhead
             ctx.beginPath();
-            ctx.moveTo(toX, toY);
-            ctx.lineTo(toX - headLength * Math.cos(angle - Math.PI / 6), toY - headLength * Math.sin(angle - Math.PI / 6));
-            ctx.lineTo(toX - headLength * Math.cos(angle + Math.PI / 6), toY - headLength * Math.sin(angle + Math.PI / 6));
-            ctx.lineTo(toX, toY);
+            ctx.moveTo(head.tip.x, head.tip.y);
+            ctx.lineTo(head.left.x, head.left.y);
+            ctx.lineTo(head.notch.x, head.notch.y);
+            ctx.lineTo(head.right.x, head.right.y);
+            ctx.closePath();
             ctx.fill();
+            ctx.restore();
         }
 
         // ---------- Vector label layout ----------
@@ -955,11 +976,9 @@
             for (const a of visibleArrows) {
                 const pad = a.lineWidth / 2 + 2;
                 obstacles.segments.push({ x1: a.fromX, y1: a.fromY, x2: a.toX, y2: a.toY, pad });
-                const ang = Math.atan2(a.toY - a.fromY, a.toX - a.fromX);
-                for (const side of [-1, 1]) {
-                    obstacles.segments.push({ x1: a.toX, y1: a.toY,
-                        x2: a.toX - 8 * Math.cos(ang + side * Math.PI / 6),
-                        y2: a.toY - 8 * Math.sin(ang + side * Math.PI / 6), pad });
+                const head = arrowHead(a.fromX, a.fromY, a.toX, a.toY, a.lineWidth);
+                for (const [p1, p2] of [[head.tip, head.left], [head.tip, head.right], [head.left, head.right]]) {
+                    obstacles.segments.push({ x1: p1.x, y1: p1.y, x2: p2.x, y2: p2.y, pad: 2 });
                 }
             }
             obstacles.boxes.push({ l: ballPos.x - 8, t: ballPos.y - 8, r: ballPos.x + 8, b: ballPos.y + 8 });
