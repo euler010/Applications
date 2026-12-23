@@ -626,6 +626,11 @@ $("default").onclick = () => {                                              // e
 };
 $("info").onclick = () => { S[tab].run = false; goLabel(); $("dlgBody").innerHTML = HELP[tab] + "<p>One horsepower (hp) is about 746 W.</p>"; $("dlg").showModal(); };
 $("dlgX").onclick = () => $("dlg").close();
+// clicking or tapping outside the box closes it (a drag that starts inside, such as selecting text, does not)
+const outside = e => { const b = $("dlg").getBoundingClientRect(); return e.clientX < b.left || e.clientX > b.right || e.clientY < b.top || e.clientY > b.bottom; };
+let pressedOutside = false;
+$("dlg").addEventListener("pointerdown", e => { pressedOutside = outside(e); });
+$("dlg").addEventListener("click", e => { if (pressedOutside && e.target === $("dlg") && outside(e)) $("dlg").close(); });
 addEventListener("keydown", e => { if (e.code === "Space" && !$("dlg").open && !/BUTTON|SELECT/.test(e.target.tagName)) { e.preventDefault(); if (!e.repeat) (S[tab].started && !finished(S[tab]) ? pauseResume : begin)(); } });
 
 /* ---------- fitting the window or iframe ----------
