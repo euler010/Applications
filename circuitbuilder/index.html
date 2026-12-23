@@ -10,7 +10,7 @@
 <style>
   :root{
     --bg:#ffffff; --panel:#dcebfb; --ink:#1d2433; --muted:#5b6478; --line:#dde2ec;
-    --accent:#2563eb; --conv:#a63d58; --elec:#1f7ae0; --danger:#dc2626; --ok:#16a34a;
+    --accent:#0A2472; --conv:#a63d58; --elec:#1f7ae0; --danger:#dc2626; --ok:#16a34a;
   }
   *{box-sizing:border-box}
   html{font-size:clamp(14px,1.9vh,30px)}
@@ -55,10 +55,11 @@
   .seg button{flex:1;border:0;background:#fff;padding:.55rem .3rem;font:inherit;font-size:1rem;cursor:pointer;color:var(--ink)}
   .seg button+button{border-left:1px solid var(--line)}
   .seg button.on{background:var(--ink);color:#fff;font-weight:600}
-  .seg button.on[data-mode=conventional]{background:var(--elec)}
-  .seg button.on[data-mode=electron]{background:var(--elec)}
+  .seg button.on[data-mode=conventional]{background:var(--accent)}
+  .seg button.on[data-mode=electron]{background:var(--accent)}
   .row{display:flex;align-items:center;gap:.5rem;margin-top:.6rem;font-size:1.05rem}
   .row input[type=range]{flex:1;min-width:0}
+  input[type=range]{accent-color:var(--accent)}    /* every slider in the app's navy */
   .row input[type=checkbox]{width:1.25rem;height:1.25rem}
   input[type=number]{width:5.2rem;font:inherit;font-size:1.05rem;padding:.2rem .3rem;border:1px solid var(--line);border-radius:.35rem}
   .btns{display:flex;flex-wrap:wrap;gap:.4rem;margin-top:.7rem}
@@ -225,7 +226,7 @@
 // ---------- constants ----------
 const R_BATT_MIN = 1e-4;    // smallest internal resistance used (so a shorted ideal battery gives a huge but finite current)
 const LEAK = 1e-9;          // tiny conductance from every node to ground (handles floating parts)
-const BASE_SPEED = 0.11444091796875; // grid cells per second per amp at the default speed (the whole slider range scales with it)
+const BASE_SPEED = 0.171661376953125; // grid cells per second per amp at the default speed (the whole slider range scales with it)
 const MAX_SPEED = 10;
 const SPACING = 0.5;        // spacing of charge markers, in cells
 const TUBE_OUT = 0.34, TUBE_IN = 0.22;       // tube widths (× cell)
