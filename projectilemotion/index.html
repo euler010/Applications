@@ -1005,10 +1005,12 @@
             ctx.font = '700 15px Inter, ui-sans-serif, system-ui, sans-serif';
             ctx.textAlign = 'right';
             const vText = `v₀ = ${v0} m/s`;
-            ctx.fillStyle = '#0A2472';                                    // plain sky behind it: no outline needed
+            haloStroke(4); ctx.strokeText(vText, logicalWidth - 14, 24); ctx.restore();
+            ctx.fillStyle = '#0A2472';
             ctx.fillText(vText, logicalWidth - 14, 24);
             // launch height equals landing height
             const yText = 'y₀ = y';
+            haloStroke(4); ctx.strokeText(yText, logicalWidth - 14, 44); ctx.restore();
             ctx.fillStyle = '#0A2472';
             ctx.fillText(yText, logicalWidth - 14, 44);
             ctx.textAlign = 'left';
