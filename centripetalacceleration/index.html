@@ -277,9 +277,10 @@
     #sliderSpeed::-moz-range-thumb, #sliderDt::-moz-range-thumb { width: 14px; height: 14px; border-radius: 50%; background: #0A2472; border: 2px solid #fff; box-shadow: 0 0 0 1px #0A2472; cursor: pointer; }
     html.phone #sliderSpeed::-webkit-slider-thumb, html.phone #sliderDt::-webkit-slider-thumb { width: 28px; height: 28px; margin-top: -10px; }
     /* every button filled with the accent colour, white text and icons */
-    #btnStep, #btnReset, #btnSpeedMinus, #btnSpeedPlus, #btnDtMinus, #btnDtPlus { background-color: #0A2472; color: #fff; }
-    #btnStep i, #btnReset i { color: #fff; }
-    #btnStep:hover, #btnReset:hover, #btnSpeedMinus:hover, #btnSpeedPlus:hover, #btnDtMinus:hover, #btnDtPlus:hover { background-color: #1B3A8C; }
+    /* Step, Reset and +/-: white with navy text and border, like the overlay buttons when off */
+    #btnStep, #btnReset, #btnSpeedMinus, #btnSpeedPlus, #btnDtMinus, #btnDtPlus { background-color: #fff; color: #0A2472; border-color: #0A2472; }
+    #btnStep i, #btnReset i { color: #0A2472; }
+    #btnStep:hover, #btnReset:hover, #btnSpeedMinus:hover, #btnSpeedPlus:hover, #btnDtMinus:hover, #btnDtPlus:hover { background-color: #eef1f9; }
     #btnPlayPause { color: #fff; }
     #overlayGroup > button.bg-navy { color: #fff; }
     #overlayGroup > button.bg-white:hover { background-color: #eef1f9; }
