@@ -570,7 +570,11 @@
                 // Zooms in as well as out, so the paths fill the view at any speed.
                 const R = v0 * v0 / g;
                 const top = Math.pow(v0 * Math.sin(85 * Math.PI / 180), 2) / (2 * g);
-                pxPerM = Math.min((logicalWidth - 20 - originX - 50) / R, (originY - FIT_TOP_MARGIN_PX - 14) / top);
+                // Launch and landing are placed symmetrically about the centre of the view, as
+                // wide as the height scale on the left allows (it stays near the left edge)
+                const halfRoom = logicalWidth / 2 - (axisX + 14);
+                pxPerM = Math.min(2 * halfRoom / R, (originY - FIT_TOP_MARGIN_PX - 14) / top);
+                originX = logicalWidth / 2 - R * pxPerM / 2;
                 xTickStep = niceStep((logicalWidth - 20 - originX) / pxPerM, 9);
                 yTickStep = niceStep((originY - 8) / pxPerM, 9);
                 return;
@@ -1018,10 +1022,10 @@
             if (on === rangeMode) return;
             if (on) { isRunning = false; isPaused = false; }             // stop any main-view flight
             rangeMode = on;
-            // Maximum Range view: launch point and height axis further right, so the paths sit
-            // more centrally (the distance axis ends near 75 m at 25 m/s)
-            originX = on ? 105 : 45;
-            axisX = on ? 102 : 42;
+            // Maximum Range view: the launch point is set in updateView() so the paths are centred;
+            // the height scale stays near the left edge in both views
+            originX = 45;
+            axisX = 42;
             rangeTime = 0; rangeRunning = false; rangePaused = false;
             document.documentElement.classList.toggle('range-mode', on);
             btnRange.classList.toggle('is-active', on);
