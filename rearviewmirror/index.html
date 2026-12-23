@@ -336,6 +336,23 @@
     .value-amber { color: var(--amber-600); }
     .value-emerald { color: var(--emerald-600); }
 
+    /* Computers: the scene and the presets bar form one rounded panel */
+    body:not(.phone) .stage-col {
+      gap: 0;
+      border-radius: 16px;
+      box-shadow: var(--shadow-xl);
+    }
+    body:not(.phone) .viewport {
+      border-bottom: 0;
+      border-radius: 16px 16px 0 0;
+      box-shadow: none;
+    }
+    body:not(.phone) .presets {
+      border-top: 0;
+      border-radius: 0 0 16px 16px;
+      box-shadow: none;
+    }
+
     /* =========================================================
        Classroom presets
        ========================================================= */
