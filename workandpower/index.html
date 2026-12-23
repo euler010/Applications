@@ -341,7 +341,7 @@ function drawPanels() {
     put(e.pct, `${r.pct}% = ${(M.vmax * r.pct / 100).toFixed(2)} m/s`);
     put(e.P, fmt(r.P)); put(e.hp, `(${hpTxt(r.P)})`); put(e.W, fmt(r.W));
     setBulbs(e.bulbs, r.P / M.bulbW);
-    put(e.bcap, `${(r.P / M.bulbW).toFixed(1)} bulbs lit (each bulb = ${M.bulbW} W)`);
+    put(e.bcap, `${(r.P / M.bulbW).toFixed(1)} bulbs lit (${M.bulbW} W each)`);
     e.bPE.style.width = r.PE / M.wMax * 100 + "%"; e.bKE.hidden = r.KE < .05; e.bKE.style.width = r.KE / M.wMax * 100 + "%";
     put(e.split, `<span><span class="key"></span>Gaining height: ${fmt(r.PE)} J</span><span><span class="key ke"></span>Kinetic: ${fmt(r.KE, M.keD)} J</span>`);
     e.final.classList.toggle("done", r.done);
