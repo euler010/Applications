@@ -370,14 +370,14 @@
 
     <!-- Quick Playback & View Controls -->
     <div class="flex items-center gap-2">
-      <button id="btnPlayPause" class="px-4 py-2 bg-navy hover:bg-navy-600 active:scale-95 text-white font-semibold text-base rounded-lg shadow-sm transition flex items-center gap-2">
+      <button id="btnPlayPause" class="px-4 py-1.5 border border-navy bg-navy hover:bg-navy-600 active:scale-95 text-white font-semibold text-base rounded-lg shadow-sm transition flex items-center gap-2">
         <i class="fa-solid fa-pause" id="playIcon"></i>
         <span id="playText">Pause</span>
       </button>
-      <button id="btnStep" class="px-3 py-2 bg-white hover:bg-navy-50 active:scale-95 text-navy text-base font-semibold rounded-lg border border-navy-200 transition flex items-center gap-1.5 shadow-sm" title="Step forward a tiny fraction">
+      <button id="btnStep" class="px-3 py-1.5 bg-white hover:bg-navy-50 active:scale-95 text-navy text-base font-semibold rounded-lg border border-navy-200 transition flex items-center gap-1.5 shadow-sm" title="Step forward a tiny fraction">
         <i class="fa-solid fa-forward-step text-navy"></i> Step
       </button>
-      <button id="btnReset" class="px-3 py-2 bg-white hover:bg-navy-50 active:scale-95 text-navy text-base font-semibold rounded-lg border border-navy-200 transition flex items-center gap-1.5 shadow-sm" title="Reset all settings to default">
+      <button id="btnReset" class="px-3 py-1.5 bg-white hover:bg-navy-50 active:scale-95 text-navy text-base font-semibold rounded-lg border border-navy-200 transition flex items-center gap-1.5 shadow-sm" title="Reset all settings to default">
         <i class="fa-solid fa-rotate-left text-navy"></i> Reset
       </button>
     </div>
@@ -1500,7 +1500,7 @@
   <script>
   /* ===== Fit any screen: layout and sizing only (content and behaviour unchanged) ===== */
   (function () {
-    const DESIGN_W = 1280, DESIGN_H = 635;   // today's page: content 1280 wide; 71 header + 12 + 536 + 8 + 8 tall
+    const DESIGN_W = 1280, DESIGN_H = 631;   // the page: content 1280 wide; 67 header + 12 + 536 + 8 + 8 tall
     const LAPTOP_FIT = Math.min(1600 / DESIGN_W, 900 / DESIGN_H);  // how much room a 1600x900 window has
     const FULL_FIT = 1.6;                    // from here on the page simply fills the screen
     const root = document.documentElement, page = document.getElementById('fit-page');
