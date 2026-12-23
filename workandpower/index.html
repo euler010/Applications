@@ -406,7 +406,7 @@ function rr(c, x, y, w, h, r, f, s, lw = 1.5) { c.beginPath(); if (c.roundRect) 
 /* ---------- power vs. time graph ---------- */
 /* Axes stretch as the run goes on so the curve always nearly fills the graph.
    "Fit each" scales each graph to its own data; "Same scale" uses one pair of axes for both. */
-let matched = false;
+let matched = true;
 const peak = r => r.hist.reduce((m, p) => Math.max(m, p[1]), 0);
 function axes(r) { const rs = matched ? S[tab].r : [r];
   return [Math.max(2, ...rs.map(x => x.t * 1.05)), Math.max(MODES[tab].bulbW, ...rs.map(x => peak(x) * 1.12))]; }
@@ -416,7 +416,7 @@ function drawGraph(e, r, M, col, name) {
   const L = f * 2.9, R = w - f * .9, top = f * 1.9, B = h - f * 2.5;
   const X = t => L + (R - L) * t / T, Y = p => B - (B - top) * p / PM;
   text(c, "Power (W) vs. time", 0, f * .6, f * 1.05, { w: 600 });
-  const dy = niceStep(PM / 4.5);
+  const dy = niceStep(PM / 5);
   for (let n = 0; n * dy <= PM; n++) { const p = +(n * dy).toFixed(3); line(c, [[L, Y(p)], [R, Y(p)]], p ? "#e2e8f0" : "#334155", p ? 1 : 1.5); text(c, p, L - f * .4, Y(p), f, { a: "right", c: "#334155" }); }
   const dt = niceStep(T / 5);
   for (let n = 0; n * dt <= T; n++) { const t = +(n * dt).toFixed(3); text(c, t, X(t), B + f * .85, f, { a: "center", c: "#334155" }); }
@@ -637,7 +637,7 @@ function setScale(m) { matched = m; [...$("scales").children].forEach(b => b.set
 $("scales").onclick = e => { if (e.target.dataset.m) setScale(e.target.dataset.m === "1"); };
 $("default").onclick = () => {                                              // everything as it was when the app opened
   for (const k in S) S[k] = { run: false, started: false, r: MODES[k].start.map(newRunner) };
-  setRate(1); setScale(false); setupPanels(); goLabel();
+  setRate(1); setScale(true); setupPanels(); goLabel();
 };
 $("info").onclick = () => { S[tab].run = false; goLabel(); $("dlgBody").innerHTML = HELP[tab] + "<p>One horsepower (hp) is about 746 W.</p>"; $("dlg").showModal(); };
 $("dlgX").onclick = () => $("dlg").close();
@@ -691,7 +691,7 @@ function frame(now) {
   requestAnimationFrame(frame);
 }
 window.powerApp = { S, MODES, advance(t) { S[tab].started = true; for (let x = 0; x < t; x += .05) tick(.05); goLabel(); dirty = true; } };   // used for testing
-setRate(1); setScale(false); resize(); show("lift"); requestAnimationFrame(frame);
+setRate(1); setScale(true); resize(); show("lift"); requestAnimationFrame(frame);
 })();
 </script>
 </body>
