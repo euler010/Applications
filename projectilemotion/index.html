@@ -804,29 +804,17 @@
                     }
                     if (score < bestScore) { bestScore = score; best = rect; choice = ch; }
                 };
-                // Vertical-velocity label: placed by a continuous rule (no searching), so it never
-                // jumps. It sits beside the arrow tip on the left; near the height axis, where
-                // there's no room on the left, it swings smoothly around the tip to sit past it.
+                // Vertical-velocity label: always just left of the arrow tip, from launch onward
+                // (it may overlap the height-axis numbers), so it never jumps.
                 if (arrow.label === 'vy') {
-                    const vyPx = arrow.fromY - arrow.toY;           // + when pointing up
-                    const leftLimit = axisX + 2;                    // keep clear of the height-axis numbers
-                    const room = (arrow.toX - 11 - w) - leftLimit;  // space left over beside the tip
-                    const sLin = Math.max(0, Math.min(1, room / 60));
-                    const sm = sLin * sLin * (3 - 2 * sLin);        // smoothstep
-                    // "Past the tip" direction turns continuously through the left side as
-                    // v_y passes zero (up: -90°, zero: -180°, down: -270° = +90°)
-                    const f = Math.max(-1, Math.min(1, vyPx / 10));
-                    const base = -Math.PI / 2 - (Math.PI / 2) * (1 - f);
-                    const side = -Math.PI;                          // left of the tip
-                    const th = base + (side - base) * sm;
-                    const cx = arrow.toX + Math.cos(th) * (11 + w / 2);
-                    const cy = arrow.toY + Math.sin(th) * (6 + h / 2);
+                    const cx = Math.max(w / 2 + 3, arrow.toX - 11 - w / 2);
+                    const cy = arrow.toY;
                     const rule = { l: cx - w / 2, t: cy - h / 2, r: cx + w / 2, b: cy + h / 2 };
-                    // Use the smooth path whenever it's clear of vectors, the ball, the angle
-                    // measure, the platform and other labels; otherwise search like the others.
+                    // Use this spot whenever it's clear of vectors, the ball, the angle measure and
+                    // other labels (it may overlap the axis numbers and pedestal); otherwise search.
                     const blocked =
                         obstacles.segments.some(sg => rectHitsSegment(expandRect(rule, sg.pad), sg.x1, sg.y1, sg.x2, sg.y2)) ||
-                        obstacles.boxes.some(bx => !bx.axis && rectsOverlap(expandRect(rule, 2), bx)) ||
+                        obstacles.boxes.some(bx => !bx.axis && !bx.pedestal && rectsOverlap(expandRect(rule, 2), bx)) ||
                         placed.some(bx => rectsOverlap(expandRect(rule, 2), bx));
                     if (!blocked) { best = rule; choice = 'side'; }
                 }
@@ -1282,7 +1270,7 @@
             obstacles.boxes.push({ l: 0, t: originY + 6, r: logicalWidth, b: originY + 22, axis: true });     // distance tick labels
             if (y0 > 0) {
                 const topPedestal = toCanvasCoords(0, y0);
-                obstacles.boxes.push({ l: originX - 6, t: topPedestal.y, r: originX + 6, b: originY });
+                obstacles.boxes.push({ l: originX - 6, t: topPedestal.y, r: originX + 6, b: originY, pedestal: true });
             }
             if (t === 0) {
                 // Launch-angle arc (sampled) and its degree text
