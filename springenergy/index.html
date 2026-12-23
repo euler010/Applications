@@ -8,7 +8,7 @@
 <style>
   :root{
     --bg:#f5f7fb; --panel:#ffffff; --ink:#1d2433; --muted:#2b3140; --line:#d7dce6;
-    --ke:#e4572e; --ug:#2e86de; --us:#27ae60; --tot:#8e44ad; --accent:#1d4ed8;
+    --ke:#e4572e; --ug:#2e86de; --us:#27ae60; --tot:#8e44ad; --accent:#1d4ed8; --ctl:#0A2472; --ctl-hover:#14348f;
   }
   *{box-sizing:border-box}
   html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);
@@ -32,15 +32,15 @@
   .row3 button{font-size:.82em;padding-inline:.15em}
   .row2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:.45em}
   .chk{display:flex;align-items:center;gap:.45em;font-size:.9em;font-weight:600;margin-top:.5em;cursor:pointer}
-  .chk input{width:1.15em;height:1.15em;accent-color:var(--accent);margin:0;cursor:pointer}
-  #kSl{width:100%;accent-color:var(--accent);height:1.2em;margin:0}
+  .chk input{width:1.15em;height:1.15em;accent-color:var(--ctl);margin:0;cursor:pointer}
+  #kSl{width:100%;accent-color:var(--ctl);height:1.2em;margin:0}
   #kOut{font-variant-numeric:tabular-nums;color:var(--accent);font-weight:700;font-size:.9em}
-  button{font:inherit;font-size:.9em;padding:.45em .3em;border-radius:8px;border:1px solid var(--line);background:#fff;color:var(--ink);cursor:pointer;width:100%;min-width:0;white-space:nowrap}
-  button:hover{background:#eef2fb}
-  button:disabled{background:#f1f3f7;color:#9aa1ae;cursor:default}
-  button:disabled:hover{background:#f1f3f7}
-  button.primary{background:var(--accent);border-color:var(--accent);color:#fff}
-  button.primary:hover{background:#1e40af}
+  button{font:inherit;font-size:.9em;padding:.45em .3em;border-radius:8px;border:1px solid var(--ctl);background:var(--ctl);color:#fff;cursor:pointer;width:100%;min-width:0;white-space:nowrap}
+  button:hover{background:var(--ctl-hover);border-color:var(--ctl-hover)}
+  button:disabled{background:#e3e6ec;border-color:#d7dce6;color:#9aa1ae;cursor:default}
+  button:disabled:hover{background:#e3e6ec;border-color:#d7dce6}
+  button.primary{background:var(--ctl);border-color:var(--ctl);color:#fff}
+  button.primary:hover{background:var(--ctl-hover)}
   button.primary:disabled{background:#e3e6ec;border-color:#d7dce6;color:#9aa1ae;cursor:default}
   select{font:inherit;font-size:.9em;padding:.4em .5em;border-radius:8px;border:1px solid var(--line);background:#fff;width:100%}
   #stats{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:.6em;padding:.7em 1em .9em}
