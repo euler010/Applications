@@ -43,7 +43,7 @@
   .mid { grid-area: mid; display: flex; flex-direction: column; gap: .75rem; min-height: 0; min-width: 0; }
   .scene { flex: 1; min-height: 0; position: relative; overflow: hidden; }
   .scene canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
-  .inf { position: absolute; top: .5rem; left: .6rem; padding: 0; border: 0; background: none; }
+  .inf { position: absolute; top: .5rem; right: .6rem; padding: 0; border: 0; background: none; }
   .inf span { display: grid; place-items: center; width: 2.2rem; height: 2.2rem; border: .14rem solid #475569; border-radius: 50%; color: #334155; font-size: 1.3rem; font-weight: 700; line-height: 1; }
   .inf:hover span { background: rgba(71,85,105,.15); }
   .controls { display: flex; gap: .7rem 1rem; align-items: center; justify-content: center; flex-wrap: wrap; }
@@ -114,7 +114,7 @@
   body.phone .tabs { order: 3; flex: 1 0 100%; gap: 6px; }
   body.phone .tab { flex: 1; padding: 0 6px; font-size: 14.5px; }
   body.phone .act { font-size: 15px; padding: 0 8px; } body.phone #go { min-width: 72px; } body.phone #pause { min-width: 78px; }
-  body.phone .inf { top: 1px; left: 1px; display: grid; place-items: center; } body.phone .inf span { width: 30px; height: 30px; font-size: 17px; border-width: 2px; }
+  body.phone .inf { top: 1px; right: 1px; display: grid; place-items: center; } body.phone .inf span { width: 30px; height: 30px; font-size: 17px; border-width: 2px; }
   body.phone main { padding: 8px; display: block; overflow: auto; }
   body.phone .race { max-width: none; max-height: none; min-height: 100%; height: auto; gap: 8px; grid-template-columns: minmax(0,1fr) minmax(0,1fr);
     grid-template-rows: minmax(170px,1fr) auto auto auto; grid-template-areas: "scene scene" "ctl ctl" "a b" "msg msg"; }
@@ -522,9 +522,13 @@ function walker(c, x, y, u, sl, phase, v, name, col) {
 function ground(c, y, h) { c.fillStyle = "#cbd5e1"; c.fillRect(-900, y, 2600, h); line(c, [[-900, y], [1700, y]], "#475569", 3); }
 function drawScene() {
   const [c, w, h] = fit($("scene")), box = $("info").offsetTop + $("info").offsetHeight + 3;
-  let k = Math.min(w / 760, h / 600);
-  if (tab === "lift" && (w - 760 * k) / 2 + 8 * k < box) k = Math.min(k, (h - box) / 560);     // keep the beam clear of the info circle
-  c.translate((w - 760 * k) / 2, tab === "lift" ? h - 600 * k : (h - 600 * k) / 2); c.scale(k, k);
+  // top, bottom and right edge of what is drawn; keep it clear of the info circle in the top right corner
+  const lift = tab === "lift", [T, B, R] = lift ? [40, 600, 752] : [24, 584, 722];
+  let k = Math.min(w / 760, h / 600), y = lift ? h - 600 * k : (h - 600 * k) / 2;
+  if ((w - 760 * k) / 2 + (760 - R) * k < box && y + T * k < box) {
+    k = Math.min(k, (h - box) / (B - T)); y = lift ? h - 600 * k : Math.max((h - 600 * k) / 2, box - T * k);
+  }
+  c.translate((w - 760 * k) / 2, y); c.scale(k, k);
   (tab === "lift" ? sceneLift : sceneRamp)(c);
 }
 function bucket(c, x, y) {                              // y = bottom of the bucket
@@ -579,7 +583,8 @@ function sceneRamp(c) {
     line(c, [[xe, top], [xe, top - 12]], "#16a34a", 4);
     const s = r.s, on = !r.done, px = on ? x0 + s * Math.cos(sl) * u : xe + r.extra * u, py = on ? y0 - s * .3 * u : top;
     walker(c, px, py, u, on ? sl * clamp(s / .3, 0, 1) : 0, r.phase, r.done ? r.ve : r.v, M.names[i], M.colors[i]);
-    if (r.t > 0) text(c, r.v.toFixed(2) + " m/s", px - 28, py - 1.05 * u, 21, { a: "right", w: 600, c: "#0f172a", halo: true });   // stays at her speed at the top
+    const v = r.done ? r.ve : r.v;                       // after the top she slows to a stop on the landing
+    if (r.t > 0 && !(r.done && v <= 0)) text(c, v.toFixed(2) + " m/s", px - 28, py - 1.05 * u, 21, { a: "right", w: 600, c: "#0f172a", halo: true });
   }
 }
 
@@ -597,7 +602,7 @@ const HELP = {
     <p><b>What is left out:</b> the energy her body uses just to move its arms and legs, and energy lost as heat. The clock stops at the top of the ramp, so slowing down on the landing is not counted.</p>`
 };
 let tab = "lift", rate = 1, dirty = true, rem = 16;
-const finished = s => s.r.every(r => r.done);
+const finished = s => s.r.every(r => r.done && r.ve <= 0);      // everyone has come to rest, so Pause works until then
 function goLabel() {
   const s = S[tab], over = finished(s);
   $("go").textContent = s.started ? "Restart" : "Start";
