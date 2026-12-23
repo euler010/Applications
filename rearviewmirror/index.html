@@ -523,6 +523,14 @@
       box-shadow: var(--shadow-sm);
     }
     .btn-primary:hover { background: var(--control-hover); }
+
+    /* Pause / Zero a / Reset joined into one continuous bar */
+    .button-row { gap: 0; }
+    .button-row .btn { border-radius: 0; }
+    .button-row .btn:first-child { border-radius: 12px 0 0 12px; }
+    .button-row .btn:last-child { border-radius: 0 12px 12px 0; border-left: 0; }
+    .btn-primary { border: 1px solid var(--control); }
+    .btn-primary:hover { border-color: var(--control-hover); }
     .btn-secondary {
       background: var(--slate-100);
       color: var(--slate-700);
