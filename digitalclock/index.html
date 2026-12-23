@@ -38,6 +38,12 @@
     }
     html, body { margin: 0; padding: 0; height: auto; min-height: 0; }
     p { margin: 0; }
+
+    /* Dark navy scroll bars, in case the frame is ever too small and needs to scroll */
+    html { scrollbar-color: #113257 #e2e8f0; scrollbar-width: thin; }
+    ::-webkit-scrollbar { width: 10px; height: 10px; }
+    ::-webkit-scrollbar-track { background: #e2e8f0; }
+    ::-webkit-scrollbar-thumb { background: #113257; border-radius: 5px; border: 2px solid #e2e8f0; }
     img, svg { display: block; vertical-align: middle; }
     img { max-width: 100%; }
     button, select {
@@ -254,6 +260,16 @@
     }
     .toast-container.is-visible { transform: none; opacity: 1; }
 
+    /* ===== Large screens (SmartBoard, 4K): scale the whole page up from a 1600 x 900
+       reference. --ui-scale is set by script; it is never below 1, so ordinary laptops
+       and desktops render exactly as before (no transform at all when it is 1). ===== */
+    .wrapper.is-scaled {
+      transform: scale(var(--ui-scale, 1));
+      transform-origin: top center;
+    }
+    .toast-container.is-scaled { transform-origin: top right; transform: translateY(-0.5rem) scale(var(--ui-scale, 1)); }
+    .toast-container.is-scaled.is-visible { transform: scale(var(--ui-scale, 1)); }
+
     .toast {
       display: flex;
       align-items: center;
@@ -303,6 +319,40 @@
     }
     @media (min-width: 768px) {
       .clock-row { gap: 2rem; }
+    }
+
+    /* ===== Phones: narrow screens, or short landscape touch screens =====
+       The clock is centered in the space above the controls, and every
+       control is at least 44px tall for fingers. (Keep this query in sync
+       with PHONE_QUERY in the script.) */
+    @media (max-width: 759px), (orientation: landscape) and (max-height: 500px) and (max-width: 1000px) and (pointer: coarse) {
+      html, body { height: 100%; }
+      body {
+        min-height: 100vh;
+        min-height: 100dvh;
+        padding: 0 max(0.5rem, env(safe-area-inset-right)) 0 max(0.5rem, env(safe-area-inset-left));
+      }
+      .wrapper { flex: 1 1 auto; padding-top: 0; }
+      .clock-main { flex: 1 1 auto; padding: 0; }
+      .clock-row { flex: 1 1 auto; padding: 0.75rem 0; }  /* fills the free space; clock sits in its middle */
+
+      .footer {
+        flex: 0 0 auto;
+        gap: 0.5rem;
+        margin-top: 0;
+        padding: 0.625rem 0 max(0.625rem, env(safe-area-inset-bottom));
+        font-size: 11px;
+        line-height: 1.4;
+      }
+      .controls { width: 100%; flex-wrap: nowrap; gap: 0.5rem; }
+      .ctrl { min-height: 44px; font-size: 15px; line-height: 1.2; padding: 0 0.875rem; border-radius: 0.625rem; }
+      button.ctrl { flex: 0 0 auto; justify-content: center; }
+      select.ctrl { flex: 1 1 auto; min-width: 0; max-width: none; padding: 0 0.5rem; }
+      .sync-icon { width: 1rem; height: 1rem; }
+      .caption { gap: 0.5rem; }
+      .caption-text { font-size: 11px; line-height: 1.4; }
+      .beacon { width: 0.625rem; height: 0.625rem; flex-shrink: 0; }
+      .status-text { font-size: 10px; }
     }
   </style>
 
@@ -716,7 +766,42 @@
       }
     });
 
+    /* ===== Screen-size handling =====
+       Large screens: one uniform scale factor from a 1600 x 900 reference,
+       never below 1 (so laptops and ordinary desktops are untouched).
+       Phones: handled by the CSS media query; no scaling. */
+    const REF_W = 1600, REF_H = 900;
+    const PHONE_QUERY = window.matchMedia(
+      '(max-width: 759px), (orientation: landscape) and (max-height: 500px) and (max-width: 1000px) and (pointer: coarse)'
+    );
+    const elWrapper = document.querySelector('.wrapper');
+
+    function applyScreenFit() {
+      const w = document.documentElement.clientWidth || window.innerWidth;
+      const h = window.innerHeight;
+      let s = PHONE_QUERY.matches ? 1 : Math.max(1, Math.min(w / REF_W, h / REF_H));
+      s = Math.round(s * 1000) / 1000;
+      document.documentElement.style.setProperty('--ui-scale', s);
+      const scaled = s > 1;
+      elWrapper.classList.toggle('is-scaled', scaled);
+      elToastContainer.classList.toggle('is-scaled', scaled);
+      window.syncLogoHeight();
+    }
+
+    let fitFrame = 0;
+    function scheduleFit() {
+      cancelAnimationFrame(fitFrame);
+      fitFrame = requestAnimationFrame(applyScreenFit);
+    }
+
     function init() {
+      applyScreenFit();
+      window.addEventListener('resize', scheduleFit);
+      window.addEventListener('orientationchange', scheduleFit);
+      if (window.visualViewport) window.visualViewport.addEventListener('resize', scheduleFit);
+      if (PHONE_QUERY.addEventListener) PHONE_QUERY.addEventListener('change', scheduleFit);
+      else if (PHONE_QUERY.addListener) PHONE_QUERY.addListener(scheduleFit);
+
       buildFormatters();
       TimeSync.synchronize();
 
