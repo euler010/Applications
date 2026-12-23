@@ -350,9 +350,10 @@ function drawPanels() {
     e.bPE.style.width = r.PE / M.wMax * 100 + "%"; e.bKE.hidden = r.KE < .05; e.bKE.style.width = r.KE / M.wMax * 100 + "%";
     put(e.split, `<span><span class="key"></span>Gaining height: ${fmt(r.PE)} J</span><span><span class="key ke"></span>Kinetic: ${fmt(r.KE, M.keD)} J</span>`);
     e.final.classList.toggle("done", r.done);
-    put(e.fW, r.done ? fmt(r.W) + " J" : "—"); put(e.fT, r.done ? r.t.toFixed(2) + " s" : "—");
-    const watts = P => r.done ? fmt(P, P < 100 ? 1 : 0) + ` W<small>(${hpTxt(P)})</small>` : "—<small>&nbsp;</small>";
-    put(e.fM, watts(r.Pmax)); put(e.fP, watts(r.W / r.t));
+    const on = r.t > 0;                               // running values: work, time, highest and average power so far
+    put(e.fW, on ? fmt(r.W) + " J" : "—"); put(e.fT, on ? r.t.toFixed(2) + " s" : "—");
+    const watts = P => on ? fmt(P, P < 100 ? 1 : 0) + ` W<small>(${hpTxt(P)})</small>` : "—<small>&nbsp;</small>";
+    put(e.fM, watts(r.Pmax)); put(e.fP, watts(on ? r.W / r.t : 0));
     drawGraph(e, r, M, M.colors[i], M.names[i]);
   });
 }
