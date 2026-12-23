@@ -6,17 +6,19 @@
 <title>Work and Power</title>
 <style>
   * { box-sizing: border-box; }
-  /* 1rem = 16px on a 1600 x 850 screen; script rescales it so the layout fills any screen */
+  /* Everything is sized in rem. resize() sets 1rem so the whole page scales as one piece (16px at 1600 x 850). */
   html { font-size: 16px; }
   html, body { margin: 0; height: 100%; }
+  * { scrollbar-color: #475569 #1e293b; scrollbar-width: thin; }
+  ::-webkit-scrollbar { width: 10px; height: 10px; } ::-webkit-scrollbar-track { background: #1e293b; } ::-webkit-scrollbar-thumb { background: #475569; border-radius: 5px; }
   body { display: flex; flex-direction: column; background: #e9edf2; color: #1f2937;
     font-family: Inter, system-ui, sans-serif; font-variant-numeric: tabular-nums; overflow: auto; }
   button, input, select { font: inherit; color: inherit; }
-  button { cursor: pointer; }
+  button { cursor: pointer; touch-action: manipulation; }
   :focus-visible { outline: .19rem solid #2563eb; outline-offset: .12rem; }
   [hidden] { display: none !important; }
 
-  header { display: grid; grid-template-columns: 1fr auto 1fr; gap: 1rem; align-items: center; padding: .56rem 1.05rem; background: linear-gradient(90deg, #020617, #172554, #0f172a); color: #fff; flex: none; }
+  header { display: grid; grid-template-columns: 1fr auto 1fr; gap: 1rem; align-items: center; padding: .56rem calc(1.05rem + max(0px, (100vw - var(--sw, 100vw)) / 2)); background: linear-gradient(90deg, #020617, #172554, #0f172a); color: #fff; flex: none; }
   header h1 { font-size: 1.4rem; margin: 0; font-weight: 600; letter-spacing: .02em; white-space: nowrap; }
   .tabs { display: flex; gap: .45rem; }
   .tab, .reset, .info { font-size: 1.12rem; border: 0; border-radius: .5em; padding: .45em 1.1em; white-space: nowrap; }
@@ -30,11 +32,12 @@
   .info:hover { background: #334155; }
   header :focus-visible { outline-color: #93c5fd; }
 
-  main { flex: 1; min-height: 0; padding: 1rem 1.2rem; }
+  /* --sw x --sh is the page after limiting its shape; it is centered in windows that are much taller or wider */
+  main { flex: 1; min-height: 0; padding: 1rem 1.2rem; display: flex; align-items: center; justify-content: center; }
   .card { background: #fff; border: .12rem solid #94a3b8; border-radius: .75rem; }
 
   /* ---------- layout ---------- */
-  .race { height: 100%; display: grid; gap: 1rem; grid-template-columns: 26rem minmax(0,1fr) 26rem; grid-template-areas: "a mid b"; }
+  .race { width: 100%; height: 100%; max-width: calc(var(--sw, 100vw) - 2.4rem); max-height: var(--rh, none); display: grid; gap: 1rem; grid-template-columns: 26rem minmax(0,1fr) 26rem; grid-template-areas: "a mid b"; }
   .person.a { grid-area: a; }
   .person.b { grid-area: b; }
   .mid { grid-area: mid; display: flex; flex-direction: column; gap: .75rem; min-height: 0; min-width: 0; }
@@ -99,33 +102,75 @@
   dialog h2 { margin: 0 0 .7rem; font-size: 1.5rem; } dialog p { margin: 0 0 .8rem; }
   i.v { font-style: italic; font-family: inherit; }
 
-  /* ---------- phones and narrow windows ---------- */
-  body.phone header { grid-template-columns: auto 1fr; gap: .5rem; padding: .5rem .6rem; }
-  body.phone header h1 { margin: 0; }
-  body.phone .tabs { order: 3; grid-column: 1 / -1; }
-  body.phone .tab { flex: 1; padding: .7em .3em; font-size: .92rem; }
+  #sheet, .ph { display: none; }
+
+  /* ---------- phones: rearranged, scene always visible, extras in collapsible sections ---------- */
+  body.phone { overflow: hidden; height: 100dvh; }
+  body.phone button { min-height: 44px; min-width: 44px; }
+  body.phone header { display: flex; flex-wrap: wrap; gap: 6px 8px; padding: 6px 8px; }
+  body.phone header h1 { font-size: 17px; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  body.phone .acts { gap: 6px; }
+  body.phone .tabs { order: 3; flex: 1 0 100%; gap: 6px; }
+  body.phone .tab { flex: 1; padding: 0 6px; font-size: 14.5px; }
+  body.phone .reset, body.phone .info { font-size: 15px; padding: 0 12px; }
   body.phone #info span { display: none; } body.phone #info::before { content: "?"; font-weight: 700; }
-  body.phone main { padding: .6rem; flex: none; }
-  body.phone .race { height: auto; gap: .6rem; grid-template-columns: minmax(0,1fr) minmax(0,1fr); grid-template-areas: "mid mid" "a b"; }
-  body.phone header h1 { font-size: 1.15rem; }
-  body.phone .reset, body.phone .info { font-size: 1rem; padding: .5em .65em; }
-  body.phone .acts { gap: .35rem; }
-  body.phone .big .lab { font-size: 1.05rem; }
-  body.phone .cap, body.phone .final span { font-size: 1rem; }
-  body.phone .scene { max-height: 62vh; flex: none; aspect-ratio: 760/600; }
-  body.phone .person { padding: .6rem; }
-  body.phone input[type=range] { --sz: 2.9rem; }
-  body.phone .who { flex-direction: column; }
-  body.phone .spd { flex-direction: column; }
+  body.phone main { padding: 8px; display: block; overflow: auto; }
+  body.phone .race { max-width: none; max-height: none; min-height: 100%; height: auto; gap: 8px; grid-template-columns: minmax(0,1fr) minmax(0,1fr);
+    grid-template-rows: minmax(170px,1fr) auto auto auto; grid-template-areas: "scene scene" "ctl ctl" "a b" "msg msg"; }
+  body.phone .mid { display: contents; }
+  body.phone .scene { grid-area: scene; }
+  body.phone .controls { grid-area: ctl; flex-wrap: nowrap; gap: 6px; }
+  body.phone .controls .ph { display: block; flex: 1 1 auto; border: 1.5px solid #475569; background: #fff; border-radius: 8px; color: #1f2937; font-weight: 600; font-size: 14.5px; padding: 0 6px; white-space: nowrap; }
+  body.phone .controls .ph[aria-expanded=true] { background: #334155; color: #fff; }
+  body.phone .go { min-width: 98px; font-size: 16px; padding: 0 10px; }
+  body.phone .mid > .msg { grid-area: msg; min-height: 92px; }
+  body.phone .msg { font-size: 15px; padding: 6px 10px; line-height: 1.35; min-height: 0; }
+  body.phone .person { padding: 7px 9px; gap: 5px; border-top-width: 5px; }
+  body.phone .who b { font-size: 18px; } body.phone .who span { font-size: 14px; }
+  body.phone .spd { flex-direction: column; font-size: 15px; line-height: 1.25; }
+  body.phone input[type=range] { --sz: 44px; margin: 2px 0 0; }
   body.phone .big { flex-direction: column; gap: 0; }
-  body.phone .big .hp { display: block; }
-  body.phone .split { flex-direction: column; min-height: 2.7em; }
-  body.phone .bulbs { flex-wrap: wrap; height: auto; gap: .2rem 0; }
-  body.phone .bulbs svg { flex: 0 0 12.5%; height: 1.6rem; }
-  body.phone .race .bulbs.twelve svg { flex-basis: 16.66%; }
-  body.phone .graph { flex: none; height: 11rem; }
-  body.phone .final { grid-template-columns: 1fr; gap: .4rem; }
+  body.phone .big .lab { font-size: 14px; } body.phone .big .val { font-size: 23px; line-height: 1.2; }
+  body.phone .big .val small { font-size: 15px; } body.phone .big .hp { font-size: 14px; }
+
+  body.phone.more #sheet, body.phone.det #sheet { grid-area: sheet; display: flex; flex-direction: column; gap: 8px; min-height: 0; overflow: auto; }
+  body.phone:not(.more) #moreBox, body.phone:not(.det) #detBox { display: none; }
+  body.phone.more .race { grid-template-rows: minmax(170px,1fr) auto auto auto auto; grid-template-areas: "scene scene" "ctl ctl" "sheet sheet" "a b" "msg msg"; }
+  body.phone.det .race { height: 100%; min-height: 610px; grid-template-rows: minmax(170px,1fr) auto auto minmax(140px,1.4fr); grid-template-areas: "scene scene" "ctl ctl" "a b" "sheet sheet"; }
+  #moreBox { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; justify-content: center; padding: 8px; }
+  #moreBox .seg { font-size: 15px; } #moreBox .seg button { padding: 0 12px; }
+  #moreBox .info { border-color: #475569; color: #1f2937; font-weight: 600; } #moreBox .info:hover { background: #f1f5f9; }
+  #detBox { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 8px; }
+  #detBox .msg { grid-column: 1 / -1; }
+  .more-of { padding: 7px 9px; display: flex; flex-direction: column; gap: 5px; border-top: 5px solid var(--c); }
+  .more-of h2 { margin: 0; font-size: 16px; }
+  body.phone .cap, body.phone .final span { font-size: 14px; } body.phone .final b { font-size: 18px; } body.phone .final b small { font-size: 14px; }
+  body.phone .split { flex-direction: column; }
+  body.phone .bulbs { flex-wrap: wrap; height: auto; gap: 3px 0; }
+  body.phone .bulbs svg { flex: 0 0 12.5%; height: 24px; }
+  body.phone .bulbs.twelve svg { flex-basis: 16.66%; }
+  body.phone .graph { flex: none; height: 180px; min-height: 0; }
+  body.phone .final { grid-template-columns: 1fr; gap: 5px; }
   body.phone .final div + div { border-left: 0; }
+
+  body.phone.land header { flex-wrap: nowrap; padding: 3px 8px; }
+  body.phone.land .tabs { order: 0; flex: none; } body.phone.land .tab { flex: none; padding: 0 11px; }
+  body.phone.land .acts { flex: none; }
+  body.phone.land main { padding: 6px; }
+  body.phone.land .race { height: 100%; min-height: 245px; gap: 6px; grid-template-columns: 180px minmax(0,1fr) 180px; grid-template-rows: minmax(0,1fr) auto; grid-template-areas: "a scene b" "a ctl b"; }
+  body.phone.land.more .race, body.phone.land.det .race { grid-template-columns: clamp(122px, 17.8vw, 150px) minmax(0,1fr) clamp(122px, 17.8vw, 150px) clamp(172px, 26vw, 250px); grid-template-areas: "a scene b sheet" "a ctl b sheet"; }
+  body.phone.land .controls { flex-wrap: wrap; }
+  body.phone.land.more .ph, body.phone.land.det .ph { font-size: 13px; padding: 0 3px; white-space: normal; line-height: 1.15; flex: 1 1 0; min-width: 60px; }
+  body.phone.land.more .go, body.phone.land.det .go { min-width: 72px; font-size: 14px; padding: 0 5px; }
+  body.phone.land.more .controls, body.phone.land.det .controls { gap: 4px; }
+  body.phone.land.more .who, body.phone.land.det .who { flex-wrap: wrap; column-gap: 6px; }
+  body.phone.land.more .val, body.phone.land.det .val { white-space: normal; }
+  body.phone.land .person { overflow: auto; padding: 5px 9px; }
+  body.phone.land.more .who span, body.phone.land.det .who span { font-size: 12.5px; }
+  body.phone.land #moreBox { padding: 8px 5px; } body.phone.land #moreBox .seg { flex-direction: column; gap: 3px; font-size: 14px; } body.phone.land #moreBox .seg button { padding: 0 8px; }
+  body.phone.land #detBox { grid-template-columns: minmax(0,1fr); }
+
+  body.phone dialog { font-size: 16px; padding: 16px; max-height: 88dvh; overflow: auto; } body.phone dialog h2 { font-size: 19px; }
 </style>
 <style>
   /* Inter (SIL Open Font License), built in so it always loads */
@@ -152,6 +197,8 @@
       <div class="card scene"><canvas id="scene" role="img"></canvas></div>
       <div class="controls">
         <button class="go" id="go">Start</button>
+        <button class="ph" id="moreBtn" aria-expanded="false" aria-controls="sheet"></button>
+        <button class="ph" id="detBtn" aria-expanded="false" aria-controls="sheet"></button>
         <div class="seg" role="group" aria-label="Playback speed"><span>Playback</span><div id="rates">
           <button data-r="1">1×</button><button data-r="2">2×</button><button data-r="4">4×</button></div></div>
         <div class="seg" role="group" aria-label="Graph axes"><span>Graphs</span><div id="scales">
@@ -160,6 +207,7 @@
       <div class="card msg" id="msg" aria-live="polite"></div>
     </div>
     <div class="card person b" id="pb"></div>
+    <div id="sheet"><div class="card" id="moreBox"></div><div id="detBox"><div class="card more-of" id="da"><h2></h2></div><div class="card more-of" id="db"><h2></h2></div></div></div>
   </section>
 </main>
 <dialog id="dlg"><div id="dlgBody"></div><button class="btn" id="dlgX">Close</button></dialog>
@@ -257,6 +305,8 @@ const panels = [$("pa"), $("pb")].map((el, i) => {
    <div class="final" data-e="final"><div><span>Total work</span><b data-e="fW"></b></div><div><span>Time</span><b data-e="fT"></b></div><div><span>Average power</span><b data-e="fP"></b></div></div>`;
   const e = {}; el.querySelectorAll("[data-e]").forEach(n => e[n.dataset.e] = n);
   e.card = el; e.slider = el.querySelector("input"); e.graph = el.querySelector("canvas"); e.hover = null;
+  e.box = $(i ? "db" : "da");                       // where the details go on a phone
+  e.extras = [e.bulbs, e.bcap, e.bPE.parentNode, e.split, e.graph.parentNode, e.final].map(n => [n, n.parentNode]);
   e.slider.addEventListener("input", () => { S[tab].r[i].pct = +e.slider.value; dirty = true; });
   e.graph.addEventListener("pointermove", ev => { const b = e.graph.getBoundingClientRect(); e.hover = (ev.clientX - b.left) / b.width; dirty = true; });
   e.graph.addEventListener("pointerleave", () => { e.hover = null; dirty = true; });
@@ -268,6 +318,7 @@ function setupPanels() {
   const M = MODES[tab];
   panels.forEach((e, i) => {
     e.card.style.setProperty("--c", M.colors[i]); e.card.style.setProperty("--tint", M.tints[i]);
+    e.box.style.setProperty("--c", M.colors[i]); e.box.style.setProperty("--tint", M.tints[i]); put(e.box.firstElementChild, M.names[i]);
     put(e.name, M.names[i]); put(e.mass, M.mLabel);
     put(e.limit, "Speed (% of " + M.limit + ")");
     put(e.bulbs, bulbSVG.repeat(M.bulbs)); e.bulbs.classList.toggle("twelve", M.bulbs === 12);
@@ -346,7 +397,7 @@ function axes(r) { const rs = matched ? S[tab].r : [r];
   return [Math.max(2, ...rs.map(x => x.t * 1.05)), Math.max(MODES[tab].bulbW, ...rs.map(x => peak(x) * 1.12))]; }
 const niceStep = x => { const p = 10 ** Math.floor(Math.log10(x)), m = x / p; return (m <= 1 ? 1 : m <= 2 ? 2 : m <= 5 ? 5 : 10) * p; };
 function drawGraph(e, r, M, col, name) {
-  const [c, w, h] = fit(e.graph), f = Math.max(12, rem * 1.02), [T, PM] = axes(r);
+  const [c, w, h] = fit(e.graph), f = Math.max(10, rem * 1.02), [T, PM] = axes(r);
   const L = f * 2.9, R = w - f * .9, top = f * 1.9, B = h - f * 2.5;
   const X = t => L + (R - L) * t / T, Y = p => B - (B - top) * p / PM;
   text(c, "Power (W) vs. time", 0, f * .6, f * 1.05, { w: 600 });
@@ -562,13 +613,36 @@ $("info").onclick = () => { S[tab].run = false; goLabel(); $("dlgBody").innerHTM
 $("dlgX").onclick = () => $("dlg").close();
 addEventListener("keydown", e => { if (e.code === "Space" && !$("dlg").open && !/BUTTON|SELECT/.test(e.target.tagName)) { e.preventDefault(); toggle(); } });
 
+/* ---------- fitting the window or iframe ----------
+   Computers: one fixed layout, scaled as a whole. The middle column and graphs absorb small differences in shape;
+   beyond SHAPE_MIN..SHAPE_MAX (width / height) the page is centered with bands instead of being stretched.
+   Phones: same parts, rearranged (see the phone CSS); extras move into the collapsible sections. */
+const SHAPE_MIN = 1.45, SHAPE_MAX = 2.2;
+const open = { more: false, det: false }, segs = [...document.querySelectorAll(".seg")];
+let shape = "";
+function arrange(phone, land) {
+  const B = document.body.classList, key = phone + "," + land + "," + open.more + "," + open.det;
+  if (key === shape) return; shape = key;
+  B.toggle("phone", phone); B.toggle("land", land); B.toggle("more", phone && open.more); B.toggle("det", phone && open.det);
+  panels.forEach(e => e.extras.forEach(([n, home]) => (phone ? e.box : home).append(n)));
+  if (phone) $("moreBox").append(...segs, $("default")); else { $("go").parentNode.append(...segs); $("info").before($("default")); }
+  if (phone && (land || open.det)) $("detBox").prepend($("msg")); else document.querySelector(".mid").append($("msg"));
+  $("moreBtn").textContent = "More controls " + (open.more ? "▴" : "▾"); $("moreBtn").setAttribute("aria-expanded", open.more);
+  $("detBtn").textContent = (open.det ? "Hide details ▴" : "Show details ▾"); $("detBtn").setAttribute("aria-expanded", open.det);
+}
+$("moreBtn").onclick = () => { open.more = !open.more; if (open.more) open.det = false; resize(); };
+$("detBtn").onclick = () => { open.det = !open.det; if (open.det) open.more = false; resize(); };
 function resize() {
-  const W = innerWidth, H = innerHeight, phone = W < 900 || (H < 480 && W < 1000);
-  document.body.classList.toggle("phone", phone);
-  rem = phone ? 15 : Math.max(11, 16 * Math.min(W / 1450, H / 850));
-  document.documentElement.style.fontSize = rem + "px";
+  const W = innerWidth, H = innerHeight, phone = W < 900 || (H < 480 && W < 1000), root = document.documentElement.style;
+  arrange(phone, phone && W > H && H < 560);
+  const sw = Math.min(W, H * SHAPE_MAX), sh = Math.min(H, W / SHAPE_MIN);
+  rem = phone ? 15 : Math.max(8, 16 * Math.min(sw / 1450, sh / 850));
+  root.fontSize = rem + "px";
+  if (phone) { root.removeProperty("--sw"); root.removeProperty("--rh"); }
+  else { root.setProperty("--sw", sw + "px"); if (sh < H) root.setProperty("--rh", sh - 5.6 * rem + "px"); else root.removeProperty("--rh"); }
   dirty = true;
 }
+new ResizeObserver(() => { dirty = true; }).observe($("scene")); panels.forEach(e => new ResizeObserver(() => { dirty = true; }).observe(e.graph));
 addEventListener("resize", resize);
 if (document.fonts) { document.fonts.ready.then(resize); document.fonts.addEventListener("loadingdone", resize); }
 
