@@ -248,10 +248,10 @@
       margin: 0 0.1em;
     }
     /* Distinct high-contrast cursor with crisp dark boundary on white interactive canvas */
-    #simCanvas {
+    #canvasBox {
       cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24'%3E%3Cpath fill='%230284c7' stroke='%230f172a' stroke-width='2' stroke-linejoin='round' d='M5.5 3.21V20.8c0 .45.54.67.85.35l4.86-4.86a.5.5 0 0 1 .35-.15h6.87a.5.5 0 0 0 .35-.85L6.35 2.85a.5.5 0 0 0-.85.36z'/%3E%3C/svg%3E") 4 2, grab;
     }
-    #simCanvas:active {
+    #canvasBox:active {
       cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24'%3E%3Cpath fill='%230369a1' stroke='%230f172a' stroke-width='2' stroke-linejoin='round' d='M5.5 3.21V20.8c0 .45.54.67.85.35l4.86-4.86a.5.5 0 0 1 .35-.15h6.87a.5.5 0 0 0 .35-.85L6.35 2.85a.5.5 0 0 0-.85.36z'/%3E%3C/svg%3E") 4 2, grabbing;
     }
   </style>
@@ -311,7 +311,10 @@
     html.scaled, html.scaled body { overflow: hidden; }
     html.scaled #fit-page { flex: none; }          /* exactly one screen tall (window height / scale) */
     html.scaled main { align-content: center; }    /* spare height splits evenly above and below */
-    #simCanvas { touch-action: none; }             /* touch and pen drags scrub the car, never scroll or zoom */
+    #canvasBox { touch-action: none; }             /* touch and pen drags scrub the car, never scroll or zoom */
+    /* The canvas reaches over the whole animation card, so arrows and labels may overlap the buttons above and
+       the readout bar below instead of being cut off. Clicks pass through it to the buttons underneath. */
+    #simCanvas { position: absolute; left: 0; z-index: 5; pointer-events: none; }
     .p-toggle { display: none; }
     main { align-content: start; }                    /* the row is as tall as its tallest card, no taller */
     #controlPanel > #controlsCard { flex-grow: 1; }   /* so the single right panel ends level with the animation card */
@@ -630,8 +633,16 @@
     // One backing pixel per device pixel, including any scaling applied to the whole page
     // (window.__fitScale, set by fitScreen below). Drawing coordinates stay in page layout pixels.
     function pageScale() { return window.__fitScale || 1; }
+    const canvasBox = canvas.parentElement;
+    const sceneCard = canvasBox.parentElement;
+    let canvasExtTop = 0;   // how far (layout px) the canvas reaches above the animation area
     function resizeCanvas() {
-      const rect = canvas.parentElement.getBoundingClientRect();   // on-screen size
+      // reach from the top of the animation card to its bottom: over the overlay buttons and the readout bar
+      canvasExtTop = canvasBox.offsetTop;
+      const extBottom = Math.max(0, sceneCard.clientHeight - canvasBox.offsetTop - canvasBox.offsetHeight);
+      canvas.style.top = -canvasExtTop + 'px';
+      canvas.style.height = (canvasBox.offsetHeight + canvasExtTop + extBottom) + 'px';
+      const rect = canvas.getBoundingClientRect();   // on-screen size
       const dpr = window.devicePixelRatio || 1;
       const k = dpr * pageScale();
       canvas.width = rect.width * dpr;
@@ -772,7 +783,7 @@
 
     // --- Main Rendering Routine ---
     function render() {
-      const rect = canvas.getBoundingClientRect();
+      const rect = canvasBox.getBoundingClientRect();   // the animation area the drawing is laid out in
       const fs = pageScale();
       const view = sceneView(rect.width / fs, rect.height / fs);   // canvas size in layout pixels
       const W = view.W;
@@ -783,7 +794,7 @@
       ctx.clearRect(0, 0, canvas.width, canvas.height);
       ctx.restore();
       ctx.save();
-      ctx.translate(view.ox, view.oy);
+      ctx.translate(view.ox, view.oy + canvasExtTop);
       ctx.scale(view.z, view.z);
 
       const isMobile = view.mode !== 'side';
@@ -1443,7 +1454,7 @@
     }
     function handlePointerMove(e) {
       if (!isDragging || !sceneGeom) return;
-      const rect = canvas.getBoundingClientRect();
+      const rect = canvasBox.getBoundingClientRect();
       const clientX = e.clientX;
       const clientY = e.clientY;
       if (!clientX || !clientY) return;
@@ -1468,7 +1479,7 @@
     }
 
     // Pointer events cover mouse, touch, pen and SmartBoard touch alike
-    canvas.addEventListener('pointerdown', (e) => {
+    canvasBox.addEventListener('pointerdown', (e) => {
       if (e.pointerType === 'mouse' && e.button !== 0) return;
       handlePointerDown(e);
     });
@@ -1588,7 +1599,7 @@
     window.addEventListener('resize', later);
     window.addEventListener('orientationchange', later);
     if (window.visualViewport) visualViewport.addEventListener('resize', later);
-    if (window.ResizeObserver) new ResizeObserver(() => resizeCanvas()).observe(byId('canvasBox'));
+    if (window.ResizeObserver) { const ro = new ResizeObserver(() => resizeCanvas()); ro.observe(byId('canvasBox')); ro.observe(byId('sceneCard')); }
     fitScreen();
     window.addEventListener('load', fitScreen);
   })();
