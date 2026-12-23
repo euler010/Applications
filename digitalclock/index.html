@@ -205,7 +205,11 @@
       border-radius: 0.5rem;
       transition: color 150ms var(--ease), background-color 150ms var(--ease), border-color 150ms var(--ease);
     }
-    .ctrl:hover { background-color: var(--slate-200); }
+    /* FIX: hover color only on devices with a real hover (mouse); on touch screens
+       and SmartBoards it used to stay "stuck" on a button after it was tapped */
+    @media (hover: hover) {
+      .ctrl:hover { background-color: var(--slate-200); }
+    }
     button.ctrl { display: flex; align-items: center; gap: 0.25rem; }
     #resyncBtn:active { transform: scale(0.95); }
 
@@ -271,6 +275,7 @@
     .toast-container.is-scaled.is-visible { transform: scale(var(--ui-scale, 1)); }
 
     .toast {
+      max-width: calc(100vw - 2rem);  /* FIX: touched the left edge on small phones */
       display: flex;
       align-items: center;
       gap: 0.75rem;
@@ -479,7 +484,7 @@
         </div>
 
         <div class="caption">
-          <span id="syncBeacon" class="beacon" data-state="success" aria-hidden="true">
+          <span id="syncBeacon" class="beacon" data-state="syncing" aria-hidden="true">
             <span class="beacon-ping"></span>
             <span class="beacon-dot"></span>
           </span>
@@ -604,6 +609,7 @@
             this.lastSyncTimestamp = Date.now();
 
             calibrated = true;
+            restartTick();  // re-align the seconds to the corrected time right away
             updateSyncUIStatus('success', endpoint.name, manual || !this.hasEverSynced);
             this.hasEverSynced = true;
             break;
@@ -674,6 +680,16 @@
         : { hour: 'numeric', minute: '2-digit', second: '2-digit', hour12: true }));
       fmtDate = new Intl.DateTimeFormat('en-US', withTz({ weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' }));
       fmtZone = new Intl.DateTimeFormat('en-US', withTz({ timeZoneName: 'short' }));
+    }
+
+    let tickTimer = 0;
+    function restartTick() {
+      clearTimeout(tickTimer);
+      (function tick() {
+        renderClock();
+        const msIntoSecond = TimeSync.getNow().getTime() % 1000;
+        tickTimer = setTimeout(tick, 1000 - msIntoSecond + 2);
+      })();
     }
 
     function setText(el, text) {
@@ -805,8 +821,9 @@
       buildFormatters();
       TimeSync.synchronize();
 
-      renderClock();
-      setInterval(renderClock, 100);
+      // FIX: tick exactly on each second boundary of the synchronized time. The old
+      // 100 ms polling showed each new second up to 100 ms late, by a varying amount.
+      restartTick();
       setInterval(updateNextSyncTimer, 1000);
 
       window.syncLogoHeight();
