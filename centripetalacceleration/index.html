@@ -286,8 +286,9 @@
     #overlayGroup > button.bg-white:hover { background-color: #eef1f9; }
     html.phone button#moreToggle, html.phone button#detailsToggle { background: #0A2472; border-color: #0A2472; color: #fff; }
     html.phone button#moreToggle::after, html.phone button#detailsToggle::after { border-color: #fff; }
-    /* overlay buttons keep their full (checked) size: the check mark keeps its space when hidden */
-    #overlayGroup .fa-check.hidden { display: inline-block; visibility: hidden; }
+    /* overlay buttons: fixed at their checked width (set by fixOverlayWidths), contents centred,
+       so the text sits in the middle and shifts over to make room for the check mark when checked */
+    #overlayGroup > button { justify-content: center; }
     /* overlay buttons, when on: a light tint of the colour each one shows in the animation */
     #overlayGroup > #btnToggleGhost[aria-pressed="true"]      { background-color: #fef3c7; border-color: #fbbf24; color: #92400e; }  /* past arc: amber */
     #overlayGroup > #btnToggleCarDeltaV[aria-pressed="true"]  { background-color: #ffe4e6; border-color: #fb7185; color: #9f1239; }  /* Δv: red */
@@ -1519,6 +1520,23 @@
       });
     }
     foldToggle(moreBtn, more, 'Fewer controls', 'More controls');
+
+    // Each overlay button keeps the width it has when checked, so checking one never moves anything
+    function fixOverlayWidths() {
+      const s = window.__fitScale || 1;
+      for (const btn of overlayGroup.children) {
+        const icon = btn.querySelector('.fa-check');
+        const wasHidden = icon && icon.classList.contains('hidden');
+        btn.style.width = ''; btn.style.flex = 'none';          // natural width, not stretched
+        if (wasHidden) icon.classList.remove('hidden');
+        const w = btn.getBoundingClientRect().width / s;
+        if (wasHidden) icon.classList.add('hidden');
+        btn.style.flex = '';
+        if (w) btn.style.width = Math.ceil(w) + 'px';           // 0 while folded away: measured again on opening
+      }
+    }
+    moreBtn.addEventListener('click', () => { if (!more.hidden) fixOverlayWidths(); });
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(fixOverlayWidths);
     foldToggle(detailsBtn, details, 'Hide details', 'Show details');
 
     let mode = '';
@@ -1562,6 +1580,7 @@
         st.width = st.height = st.minHeight = st.transform = st.transformOrigin = '';
       }
       resizeCanvas();
+      fixOverlayWidths();
     }
 
     let raf = 0;
