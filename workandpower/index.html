@@ -21,15 +21,15 @@
   header { display: grid; grid-template-columns: 1fr auto 1fr; gap: 1rem; align-items: center; padding: .56rem calc(1.05rem + max(0px, (100vw - var(--sw, 100vw)) / 2)); background: linear-gradient(90deg, #020617, #172554, #0f172a); color: #fff; flex: none; }
   header h1 { font-size: 1.4rem; margin: 0; font-weight: 600; letter-spacing: .02em; white-space: nowrap; }
   .tabs { display: flex; gap: .45rem; }
-  .tab, .reset, .info { font-size: 1.12rem; border: 0; border-radius: .5em; padding: .45em 1.1em; white-space: nowrap; }
+  .tab, .act { font-size: 1.12rem; border: 0; border-radius: .5em; padding: .45em 1.1em; white-space: nowrap; }
   .tab { background: #334155; color: #cbd5e1; }
   .tab:hover { background: #475569; }
   .tab[aria-selected=true] { background: #f8fafc; color: #0f172a; font-weight: 600; }
   .acts { display: flex; gap: .5rem; justify-self: end; }
-  .reset { background: none; border: .1rem solid #94a3b8; color: #fff; }
-  .reset:hover { background: #334155; }
-  .info { background: none; border: .1rem solid #94a3b8; color: #fff; }
-  .info:hover { background: #334155; }
+  .act { background: none; border: .1rem solid #94a3b8; color: #fff; }
+  .act:hover:enabled { background: #334155; }
+  .act:disabled { opacity: .5; cursor: default; }
+  #go { min-width: 6.7rem; } #pause { min-width: 7.2rem; }      /* room for Restart and Resume, so nothing shifts */
   header :focus-visible { outline-color: #93c5fd; }
 
   /* --sw x --sh is the page after limiting its shape; it is centered in windows that are much taller or wider */
@@ -43,9 +43,10 @@
   .mid { grid-area: mid; display: flex; flex-direction: column; gap: .75rem; min-height: 0; min-width: 0; }
   .scene { flex: 1; min-height: 0; position: relative; overflow: hidden; }
   .scene canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .inf { position: absolute; top: .5rem; left: .6rem; padding: 0; border: 0; background: none; }
+  .inf span { display: grid; place-items: center; width: 2.2rem; height: 2.2rem; border: .14rem solid #475569; border-radius: 50%; color: #334155; font-size: 1.3rem; font-weight: 700; line-height: 1; }
+  .inf:hover span { background: rgba(71,85,105,.15); }
   .controls { display: flex; gap: .7rem 1rem; align-items: center; justify-content: center; flex-wrap: wrap; }
-  .go { background: #15803d; color: #fff; border: 0; border-radius: .5rem; font-weight: 600; font-size: 1.25rem; padding: .5rem 1.1rem; min-width: 8.2rem; }
-  .go:hover { background: #166534; }
   .seg { display: flex; align-items: center; gap: .5rem; color: #334155; font-size: 1.08rem; }
   .seg div { display: flex; border: .1rem solid #94a3b8; border-radius: .5rem; overflow: hidden; background: #fff; }
   .seg button { border: 0; background: none; padding: .45rem .6rem; white-space: nowrap; }
@@ -112,8 +113,8 @@
   body.phone .acts { gap: 6px; }
   body.phone .tabs { order: 3; flex: 1 0 100%; gap: 6px; }
   body.phone .tab { flex: 1; padding: 0 6px; font-size: 14.5px; }
-  body.phone .reset, body.phone .info { font-size: 15px; padding: 0 12px; }
-  body.phone #info span { display: none; } body.phone #info::before { content: "?"; font-weight: 700; }
+  body.phone .act { font-size: 15px; padding: 0 8px; } body.phone #go { min-width: 72px; } body.phone #pause { min-width: 78px; }
+  body.phone .inf { top: 1px; left: 1px; display: grid; place-items: center; } body.phone .inf span { width: 30px; height: 30px; font-size: 17px; border-width: 2px; }
   body.phone main { padding: 8px; display: block; overflow: auto; }
   body.phone .race { max-width: none; max-height: none; min-height: 100%; height: auto; gap: 8px; grid-template-columns: minmax(0,1fr) minmax(0,1fr);
     grid-template-rows: minmax(170px,1fr) auto auto auto; grid-template-areas: "scene scene" "ctl ctl" "a b" "msg msg"; }
@@ -122,7 +123,6 @@
   body.phone .controls { grid-area: ctl; flex-wrap: nowrap; gap: 6px; }
   body.phone .controls .ph { display: block; flex: 1 1 auto; border: 1.5px solid #475569; background: #fff; border-radius: 8px; color: #1f2937; font-weight: 600; font-size: 14.5px; padding: 0 6px; white-space: nowrap; }
   body.phone .controls .ph[aria-expanded=true] { background: #334155; color: #fff; }
-  body.phone .go { min-width: 98px; font-size: 16px; padding: 0 10px; }
   body.phone .mid > .msg { grid-area: msg; min-height: 92px; }
   body.phone .msg { font-size: 15px; padding: 6px 10px; line-height: 1.35; min-height: 0; }
   body.phone .person { padding: 7px 9px; gap: 5px; border-top-width: 5px; }
@@ -141,7 +141,7 @@
   body.phone.det .race { height: 100%; min-height: 610px; grid-template-rows: minmax(170px,1fr) auto auto minmax(140px,1.4fr); grid-template-areas: "scene scene" "ctl ctl" "a b" "sheet sheet"; }
   #moreBox { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; justify-content: center; padding: 8px; }
   #moreBox .seg { font-size: 15px; } #moreBox .seg button { padding: 0 12px; }
-  #moreBox .info { border-color: #475569; color: #1f2937; font-weight: 600; } #moreBox .info:hover { background: #f1f5f9; }
+  #moreBox .act { border-color: #475569; color: #1f2937; font-weight: 600; } #moreBox .act:hover { background: #f1f5f9; }
   #detBox { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 8px; }
   #detBox .msg { grid-column: 1 / -1; }
   .more-of { padding: 7px 9px; display: flex; flex-direction: column; gap: 5px; border-top: 5px solid var(--c); }
@@ -163,7 +163,6 @@
   body.phone.land.more .race, body.phone.land.det .race { grid-template-columns: minmax(0,1fr) clamp(122px, 17.8vw, 150px) clamp(122px, 17.8vw, 150px) clamp(172px, 26vw, 250px); grid-template-areas: "scene a b sheet" "ctl a b sheet"; }
   body.phone.land .controls { flex-wrap: wrap; }
   body.phone.land.more .ph, body.phone.land.det .ph { font-size: 13px; padding: 0 3px; white-space: normal; line-height: 1.15; flex: 1 1 0; min-width: 60px; }
-  body.phone.land.more .go, body.phone.land.det .go { min-width: 72px; font-size: 14px; padding: 0 5px; }
   body.phone.land.more .controls, body.phone.land.det .controls { gap: 4px; }
   body.phone.land.more .who, body.phone.land.det .who { flex-wrap: wrap; column-gap: 6px; }
   body.phone.land.more .val, body.phone.land.det .val { white-space: normal; }
@@ -187,17 +186,16 @@
     <button class="tab" role="tab" data-t="ramp">Walking Up a Ramp</button>
   </div>
   <div class="acts">
-  <button class="reset" id="reset" title="Play again from the beginning with the same slider settings">Restart</button>
-  <button class="info default" id="default" title="Restore the settings the app opens with">Default</button>
-  <button class="info" id="info" aria-label="How it works"><span>How it works</span></button>
+  <button class="act" id="go">Start</button>
+  <button class="act" id="pause" disabled>Pause</button>
+  <button class="act" id="default" title="Restore the settings the app opens with">Default</button>
   </div>
 </header>
 <main>
   <section class="race" id="race">
     <div class="mid">
-      <div class="card scene"><canvas id="scene" role="img"></canvas></div>
+      <div class="card scene"><canvas id="scene" role="img"></canvas><button class="inf" id="info" aria-label="How it works" title="How it works"><span>i</span></button></div>
       <div class="controls">
-        <button class="go" id="go">Start</button>
         <button class="ph" id="moreBtn" aria-expanded="false" aria-controls="sheet"></button>
         <button class="ph" id="detBtn" aria-expanded="false" aria-controls="sheet"></button>
         <div class="seg" role="group" aria-label="Playback speed"><span>Playback</span><div id="rates">
@@ -523,7 +521,9 @@ function walker(c, x, y, u, sl, phase, v, name, col) {
    ===================================================================== */
 function ground(c, y, h) { c.fillStyle = "#cbd5e1"; c.fillRect(-900, y, 2600, h); line(c, [[-900, y], [1700, y]], "#475569", 3); }
 function drawScene() {
-  const [c, w, h] = fit($("scene")), k = Math.min(w / 760, h / 600);
+  const [c, w, h] = fit($("scene")), box = $("info").offsetTop + $("info").offsetHeight + 3;
+  let k = Math.min(w / 760, h / 600);
+  if (tab === "lift" && (w - 760 * k) / 2 + 8 * k < box) k = Math.min(k, (h - box) / 560);     // keep the beam clear of the info circle
   c.translate((w - 760 * k) / 2, tab === "lift" ? h - 600 * k : (h - 600 * k) / 2); c.scale(k, k);
   (tab === "lift" ? sceneLift : sceneRamp)(c);
 }
@@ -562,9 +562,9 @@ function sceneLift(c) {
   }
 }
 function sceneRamp(c) {
-  const M = MODES.ramp, u = 59, sl = Math.asin(.3), base = 10 * Math.cos(sl) * u;
+  const M = MODES.ramp, u = 54, sl = Math.asin(.3), base = 10 * Math.cos(sl) * u;
   for (let i = 0; i < 2; i++) {
-    const r = S.ramp.r[i], x0 = 46, y0 = i ? 578 : 282, top = y0 - 3 * u, xe = x0 + base;
+    const r = S.ramp.r[i], x0 = 118, y0 = i ? 578 : 282, top = y0 - 3 * u, xe = x0 + base;
     line(c, [[8, y0], [752, y0]], "#475569", 3);
     c.beginPath(); c.moveTo(x0, y0); c.lineTo(xe, top); c.lineTo(752, top); c.lineTo(752, y0); c.closePath(); c.fillStyle = "#cbd5e1"; c.fill();
     line(c, [[x0, y0], [xe, top], [752, top]], "#475569", 3);
@@ -573,12 +573,13 @@ function sceneRamp(c) {
     c.fillStyle = "#475569"; for (const [yy, s] of [[top + 4, 1], [y0 - 3, -1]]) { c.beginPath(); c.moveTo(hx, yy); c.lineTo(hx - 6, yy + 11 * s); c.lineTo(hx + 6, yy + 11 * s); c.fill(); }
     rr(c, hx - 46, y0 - 1.5 * u - 15, 92, 30, 6, "#cbd5e1"); text(c, "h = 3 m", hx, y0 - 1.5 * u, 21, { a: "center", w: 600, c: "#0f172a" });
     c.save(); c.translate(x0 + base * .56, y0 - 3 * u * .56); c.rotate(-sl); text(c, "10 m", 0, 21, 21, { a: "center", w: 600, c: "#0f172a" }); c.restore();
-    text(c, M.names[i], x0, y0 - 2.75 * u, 23, { w: 700, c: "#0f172a" });
-    c.fillStyle = M.colors[i]; c.beginPath(); c.arc(x0 - 14, y0 - 2.75 * u - 1, 7, 0, TAU); c.fill();
+    text(c, M.names[i], 46, y0 - 2.75 * u, 23, { w: 700, c: "#0f172a" });
+    c.fillStyle = M.colors[i]; c.beginPath(); c.arc(32, y0 - 2.75 * u - 1, 7, 0, TAU); c.fill();
     // finish flag line
     line(c, [[xe, top], [xe, top - 12]], "#16a34a", 4);
     const s = r.s, on = !r.done, px = on ? x0 + s * Math.cos(sl) * u : xe + r.extra * u, py = on ? y0 - s * .3 * u : top;
     walker(c, px, py, u, on ? sl * clamp(s / .3, 0, 1) : 0, r.phase, r.done ? r.ve : r.v, M.names[i], M.colors[i]);
+    if (r.t > 0) text(c, r.v.toFixed(2) + " m/s", px - 28, py - 1.05 * u, 21, { a: "right", w: 600, c: "#0f172a", halo: true });   // stays at her speed at the top
   }
 }
 
@@ -596,9 +597,16 @@ const HELP = {
     <p><b>What is left out:</b> the energy her body uses just to move its arms and legs, and energy lost as heat. The clock stops at the top of the ramp, so slowing down on the landing is not counted.</p>`
 };
 let tab = "lift", rate = 1, dirty = true, rem = 16;
-function goLabel() { const s = S[tab]; $("go").textContent = s.r.every(r => r.done) ? "Run again" : s.run ? "Pause" : s.started ? "Resume" : "Start"; }
+const finished = s => s.r.every(r => r.done);
+function goLabel() {
+  const s = S[tab], over = finished(s);
+  $("go").textContent = s.started ? "Restart" : "Start";
+  $("pause").textContent = s.started && !s.run && !over ? "Resume" : "Pause";
+  $("pause").disabled = !s.started || over;
+}
 function restart() { const s = S[tab]; s.r = s.r.map(r => newRunner(r.pct)); s.run = s.started = false; setupPanels(); }
-function toggle() { const s = S[tab]; if (s.r.every(r => r.done)) restart(); s.run = !s.run; s.started = true; dirty = true; goLabel(); }
+function begin() { restart(); S[tab].run = S[tab].started = true; dirty = true; goLabel(); }      // from the beginning, sliders stay put
+function pauseResume() { const s = S[tab]; if (!s.started || finished(s)) return; s.run = !s.run; dirty = true; goLabel(); }
 function show(t) {
   S[tab].run = false;
   tab = t; document.querySelectorAll(".tab").forEach(b => b.setAttribute("aria-selected", b.dataset.t === t));
@@ -606,19 +614,19 @@ function show(t) {
   goLabel(); dirty = true;
 }
 document.querySelectorAll(".tab").forEach(b => b.onclick = () => show(b.dataset.t));
-$("go").onclick = toggle;
+$("go").onclick = begin;
+$("pause").onclick = pauseResume;
 $("rates").onclick = e => { if (e.target.dataset.r) setRate(+e.target.dataset.r); };
 function setRate(r) { rate = r; [...$("rates").children].forEach(b => b.setAttribute("aria-pressed", +b.dataset.r === r)); }
 function setScale(m) { matched = m; [...$("scales").children].forEach(b => b.setAttribute("aria-pressed", (b.dataset.m === "1") === m)); dirty = true; }
 $("scales").onclick = e => { if (e.target.dataset.m) setScale(e.target.dataset.m === "1"); };
-$("reset").onclick = () => { restart(); toggle(); };   // play from the beginning, sliders stay put
 $("default").onclick = () => {                                              // everything as it was when the app opened
   for (const k in S) S[k] = { run: false, started: false, r: MODES[k].start.map(newRunner) };
   setRate(1); setScale(false); setupPanels(); goLabel();
 };
 $("info").onclick = () => { S[tab].run = false; goLabel(); $("dlgBody").innerHTML = HELP[tab] + "<p>One horsepower (hp) is about 746 W.</p>"; $("dlg").showModal(); };
 $("dlgX").onclick = () => $("dlg").close();
-addEventListener("keydown", e => { if (e.code === "Space" && !$("dlg").open && !/BUTTON|SELECT/.test(e.target.tagName)) { e.preventDefault(); if (!e.repeat) toggle(); } });
+addEventListener("keydown", e => { if (e.code === "Space" && !$("dlg").open && !/BUTTON|SELECT/.test(e.target.tagName)) { e.preventDefault(); if (!e.repeat) (S[tab].started && !finished(S[tab]) ? pauseResume : begin)(); } });
 
 /* ---------- fitting the window or iframe ----------
    Computers: one fixed layout, scaled as a whole. The middle column and graphs absorb small differences in shape;
@@ -632,7 +640,7 @@ function arrange(phone, land) {
   if (key === shape) return; shape = key;
   B.toggle("phone", phone); B.toggle("land", land); B.toggle("more", phone && open.more); B.toggle("det", phone && open.det);
   panels.forEach(e => e.extras.forEach(([n, home]) => (phone ? e.box : home).append(n)));
-  if (phone) $("moreBox").append(...segs, $("default")); else { $("go").parentNode.append(...segs); $("info").before($("default")); }
+  if (phone) $("moreBox").append(...segs, $("default")); else { document.querySelector(".controls").append(...segs); $("pause").after($("default")); }
   if (phone && (land || open.det)) $("detBox").prepend($("msg")); else document.querySelector(".mid").append($("msg"));
   $("moreBtn").textContent = "More controls " + (open.more ? "▴" : "▾"); $("moreBtn").setAttribute("aria-expanded", open.more);
   $("detBtn").textContent = (open.det ? "Hide details ▴" : "Show details ▾"); $("detBtn").setAttribute("aria-expanded", open.det);
