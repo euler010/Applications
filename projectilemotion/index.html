@@ -1100,19 +1100,6 @@
                 }
             }
 
-            // Vertical (height) axis line through the tick marks, from the ground to the top tick
-            {
-                const topTick = Math.floor((originY - 8) / pxPerM / yTickStep) * yTickStep;
-                ctx.save();
-                ctx.strokeStyle = SCENE.axisTick;
-                ctx.lineWidth = 1.5;
-                ctx.beginPath();
-                ctx.moveTo(axisX, originY);
-                ctx.lineTo(axisX, toCanvasCoords(0, topTick).y);
-                ctx.stroke();
-                ctx.restore();
-            }
-
             // Maximum Range view: launched from the ground, drawn by its own routine
             if (rangeMode) { drawRangeDemo(); return; }
 
