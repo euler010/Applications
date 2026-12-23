@@ -230,6 +230,72 @@
     }
     .caption-text { font-size: 10px; }
 
+    /* Info button (ⓘ) after the status line, and its pop-up */
+    .info-wrap { position: relative; display: inline-flex; flex-shrink: 0; }
+    .info-btn {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 0.75rem;
+      height: 0.75rem;
+      padding: 0;
+      border-radius: 9999px;
+      color: var(--gulliver-blue);
+      opacity: 0.7;
+      transition: opacity 150ms var(--ease);
+    }
+    .info-btn::before { content: ''; position: absolute; inset: -10px; }  /* larger click area */
+    .info-btn svg { width: 100%; height: 100%; }
+    .info-btn[aria-expanded="true"] { opacity: 1; }
+    .info-btn:focus-visible { outline: 2px solid var(--gulliver-blue); outline-offset: 2px; }
+    @media (hover: hover) { .info-btn:hover { opacity: 1; } }
+
+    .info-panel {
+      position: absolute;
+      bottom: calc(100% + 10px);
+      left: 50%;
+      transform: translateX(calc(-50% + var(--shift, 0px)));
+      z-index: 40;
+      width: max-content;
+      max-width: min(18rem, calc(100vw - 1rem));
+      padding: 0.625rem 0.75rem;
+      background: #fff;
+      color: var(--gulliver-blue);
+      border: 1px solid var(--slate-200);
+      border-radius: 0.625rem;
+      box-shadow: 0 10px 25px -5px rgba(17, 50, 87, 0.18), 0 4px 8px -4px rgba(17, 50, 87, 0.12);
+      text-align: left;
+      font-size: 12px;
+      line-height: 1.4;
+      font-weight: 500;
+      white-space: normal;
+    }
+    .info-panel[hidden] { display: none; }
+    .info-panel::after {   /* little arrow pointing at the ⓘ */
+      content: '';
+      position: absolute;
+      top: 100%;
+      left: calc(50% - var(--shift, 0px));
+      width: 10px;
+      height: 10px;
+      background: #fff;
+      border-right: 1px solid var(--slate-200);
+      border-bottom: 1px solid var(--slate-200);
+      transform: translate(-50%, -5px) rotate(45deg);
+    }
+    .info-title {
+      font-size: 10px;
+      font-weight: 600;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      color: var(--gulliver-blue-70);
+      margin-bottom: 0.125rem;
+    }
+    .info-source { font-size: 14px; font-weight: 700; }
+    .info-host, .info-meta { color: var(--slate-500); }
+    .info-meta { margin-top: 0.375rem; }
+
     /* Live status beacon */
     .beacon { position: relative; display: flex; width: 0.5rem; height: 0.5rem; }
     .beacon-ping, .beacon-dot { display: inline-flex; border-radius: 9999px; }
@@ -317,6 +383,7 @@
       .sync-icon { width: 0.875rem; height: 0.875rem; }
       .caption { gap: 0.5rem; }
       .caption-text { font-size: 0.75rem; line-height: 1rem; }
+      .info-btn { width: 0.875rem; height: 0.875rem; }
       .beacon { width: 0.625rem; height: 0.625rem; }
     }
     @media (min-width: 768px) {
@@ -353,6 +420,8 @@
       .sync-icon { width: 1rem; height: 1rem; }
       .caption { gap: 0.5rem; }
       .caption-text { font-size: 11px; line-height: 1.4; }
+      .info-btn { width: 1.125rem; height: 1.125rem; }
+      .info-btn::before { inset: -13px; }  /* 44px touch target */
       .beacon { width: 0.625rem; height: 0.625rem; flex-shrink: 0; }
     }
   </style>
@@ -471,6 +540,16 @@
             <span class="beacon-dot"></span>
           </span>
           <span id="syncStatusText" class="caption-text" aria-live="polite">Synchronizing with online time servers…</span>
+          <span class="info-wrap">
+            <button id="syncInfoBtn" type="button" class="info-btn" aria-label="Which time server is being used" aria-expanded="false" aria-controls="syncInfoPanel">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="2"/>
+                <path d="M12 11v6" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>
+                <circle cx="12" cy="7.4" r="1.4" fill="currentColor"/>
+              </svg>
+            </button>
+            <div id="syncInfoPanel" class="info-panel" hidden></div>
+          </span>
         </div>
       </div>
 
@@ -513,10 +592,13 @@
       syncIntervalMinutes: 10,
       isSyncing: false,
       hasEverSynced: false,
+      source: null,           // endpoint used for the last successful sync
+      status: 'syncing',
 
       endpoints: [
         {
           name: 'WorldTimeAPI (NTP pool synchronized)',
+          label: 'WorldTimeAPI', host: 'worldtimeapi.org',
           url: 'https://worldtimeapi.org/api/timezone/Etc/UTC',
           parse: async (res) => {
             const data = await res.json();
@@ -526,6 +608,7 @@
         },
         {
           name: 'TimeAPI.io (UTC synchronized)',
+          label: 'TimeAPI.io', host: 'timeapi.io',
           // FIX: documented path is /api/Time/current/zone (the /api/v1/... path is not documented)
           url: 'https://timeapi.io/api/Time/current/zone?timeZone=UTC',
           parse: async (res) => {
@@ -535,6 +618,7 @@
         },
         {
           name: 'Cloudflare trace timestamp',
+          label: 'Cloudflare', host: 'cloudflare.com',
           url: 'https://cloudflare.com/cdn-cgi/trace',
           parse: async (res) => {
             const text = await res.text();
@@ -588,6 +672,7 @@
             this.offset = Math.round(estimatedNow - clientDateAtT1);
             this.roundTripDelay = rtt;
             this.lastSyncTimestamp = Date.now();
+            this.source = endpoint;
 
             calibrated = true;
             restartTick();  // re-align the seconds to the corrected time right away
@@ -677,13 +762,17 @@
       if (el.textContent !== text) el.textContent = text;
     }
 
+    // Time in the clock's current zone and 12/24-hour format, with lowercase am/pm
+    function formatClockTime(date) {
+      let t = fmtTime.format(date);
+      if (!ClockState.is24Hour) t = t.replace(/\s?(AM|PM)/i, (m) => ' ' + m.trim().toLowerCase());
+      return t;
+    }
+
     function renderClock() {
       const now = TimeSync.getNow();
       try {
-        let t = fmtTime.format(now);
-        // Lowercase am/pm, e.g. "2:15:47 pm"
-        if (!ClockState.is24Hour) t = t.replace(/\s?(AM|PM)/i, (m) => ' ' + m.trim().toLowerCase());
-        setText(elTimeFullDisplay, t);
+        setText(elTimeFullDisplay, formatClockTime(now));
         setText(elDateDisplay, fmtDate.format(now));
 
         const tzCode = fmtZone.formatToParts(now).find(p => p.type === 'timeZoneName')?.value || 'Local';
@@ -698,6 +787,8 @@
       // FIX: change only the state; the original overwrote className with fixed
       // h-3 w-3 sizes, so the dot grew and overflowed its h-2 container after the first sync
       elSyncBeacon.dataset.state = status;
+      TimeSync.status = status;
+      updateInfoPanel();
 
       if (status === 'syncing') {
         elSyncStatusText.textContent = 'Synchronizing with online time servers…';
@@ -743,13 +834,73 @@
       elFormatLabel.textContent = ClockState.is24Hour ? '24-Hour' : '12-Hour';
       buildFormatters();
       renderClock();
+      updateInfoPanel();
     });
 
     elTimezoneSelect.addEventListener('change', (e) => {
       ClockState.timezone = e.target.value;
       buildFormatters();
       renderClock();
+      updateInfoPanel();
     });
+
+    /* ===== Info (ⓘ) pop-up: which time server is in use ===== */
+    const elInfoBtn = document.getElementById('syncInfoBtn');
+    const elInfoPanel = document.getElementById('syncInfoPanel');
+
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    }
+
+    function updateInfoPanel() {
+      if (!elInfoPanel || !fmtTime) return;
+      const src = TimeSync.source;
+      const last = TimeSync.lastSyncTimestamp ? formatClockTime(new Date(TimeSync.lastSyncTimestamp + TimeSync.offset)) : '';
+      let html = '<div class="info-title">Time source</div>';
+      if (src) {
+        html += `<div class="info-source">${escapeHtml(src.label)}</div><div class="info-host">${escapeHtml(src.host)}</div>`;
+        if (TimeSync.status === 'syncing') html += '<div class="info-meta">Checking for an update…</div>';
+        else if (TimeSync.status === 'offline') html += `<div class="info-meta">Servers unreachable on the last check. Still using the time from ${escapeHtml(src.label)}, last synced at ${escapeHtml(last)}.</div>`;
+        else html += `<div class="info-meta">Last synced at ${escapeHtml(last)}</div>`;
+      } else if (TimeSync.status === 'syncing') {
+        html += '<div class="info-meta" style="margin-top:0">Checking time servers…</div>';
+      } else {
+        html += '<div class="info-source">This device’s clock</div><div class="info-meta">No time server could be reached.</div>';
+      }
+      elInfoPanel.innerHTML = html;
+      if (!elInfoPanel.hidden) positionInfoPanel();
+    }
+
+    // Keep the pop-up inside the screen (it is centered over the ⓘ by default)
+    function positionInfoPanel() {
+      elInfoPanel.style.setProperty('--shift', '0px');
+      const r = elInfoPanel.getBoundingClientRect();
+      const vw = document.documentElement.clientWidth;
+      const scale = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--ui-scale')) || 1;
+      const margin = 8;
+      let dx = 0;
+      if (r.left < margin) dx = margin - r.left;
+      else if (r.right > vw - margin) dx = (vw - margin) - r.right;
+      elInfoPanel.style.setProperty('--shift', (dx / scale) + 'px');
+    }
+
+    function setInfoOpen(open) {
+      elInfoPanel.hidden = !open;
+      elInfoBtn.setAttribute('aria-expanded', String(open));
+      if (open) { updateInfoPanel(); positionInfoPanel(); }
+    }
+
+    elInfoBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      setInfoOpen(elInfoPanel.hidden);
+    });
+    document.addEventListener('pointerdown', (e) => {
+      if (!elInfoPanel.hidden && !e.target.closest('.info-wrap')) setInfoOpen(false);
+    });
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && !elInfoPanel.hidden) { setInfoOpen(false); elInfoBtn.focus(); }
+    });
+    window.addEventListener('resize', () => { if (!elInfoPanel.hidden) positionInfoPanel(); });
 
     elResyncBtn.addEventListener('click', () => {
       TimeSync.synchronize({ manual: true });
