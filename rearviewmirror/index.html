@@ -1089,6 +1089,8 @@
       return s.startsWith('-') ? s : '+' + s;
     }
 
+    const presetBrakeBtn = document.getElementById('presetBrake');
+
     function updateUI() {
       accelValDisplay.textContent = fmtSigned(state.a, 1) + " m/s²";
       velValDisplay.textContent = fmt(state.v, 1) + " m/s";
@@ -1096,6 +1098,9 @@
       const speedMph = (Math.abs(state.v) * 2.23694).toFixed(1);
       hudMph.textContent = `(${speedMph} mi/hr)`;
       hudAccel.textContent = fmtSigned(state.a, 2) + " m/s²";
+      // Heavy Brake always pushes against the motion: +6 when the car is moving left
+      const brakeLabel = state.v <= -0.05 ? "Heavy Brake (+6.0 m/s²)" : "Heavy Brake (-6.0 m/s²)";
+      if (presetBrakeBtn.textContent !== brakeLabel) presetBrakeBtn.textContent = brakeLabel;
       const thetaDeg = (state.theta * 180 / Math.PI);
       hudAngle.textContent = Math.abs(thetaDeg).toFixed(1) + "°";
     }
