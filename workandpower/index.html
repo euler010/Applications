@@ -26,6 +26,7 @@
   .reset { margin-left: 3rem; background: #dc2626; color: #fff; font-weight: 600; }
   .reset:hover { background: #b91c1c; }
   .info { margin-left: auto; background: none; border: .1rem solid #94a3b8; color: #fff; }
+  .info.default { margin-left: .5rem; }
   .info:hover { background: #334155; }
   header :focus-visible { outline-color: #93c5fd; }
 
@@ -103,7 +104,8 @@
   body.phone header h1 { margin: 0; }
   body.phone .tabs { order: 3; width: 100%; }
   body.phone .tab { flex: 1; padding: .7em .3em; font-size: .92rem; }
-  body.phone .reset { margin-left: auto; } body.phone .info { margin-left: 0; }
+  body.phone .reset { margin-left: auto; } body.phone .info, body.phone .info.default { margin-left: 0; }
+  body.phone #info span { display: none; } body.phone #info::before { content: "?"; font-weight: 700; }
   body.phone main { padding: .6rem; flex: none; }
   body.phone .race { height: auto; gap: .6rem; grid-template-columns: minmax(0,1fr) minmax(0,1fr); grid-template-areas: "mid mid" "a b"; }
   body.phone header h1 { font-size: 1.15rem; }
@@ -137,8 +139,9 @@
     <button class="tab" role="tab" data-t="lift">Lifting a Bucket</button>
     <button class="tab" role="tab" data-t="ramp">Walking Up a Ramp</button>
   </div>
-  <button class="reset" id="reset">Reset</button>
-  <button class="info" id="info">How it works</button>
+  <button class="reset" id="reset" title="Play again from the beginning with the same slider settings">Restart</button>
+  <button class="info default" id="default" title="Restore the settings the app opens with">Default</button>
+  <button class="info" id="info" aria-label="How it works"><span>How it works</span></button>
 </header>
 <main>
   <section class="race" id="race">
@@ -513,8 +516,8 @@ const HELP = {
 };
 let tab = "lift", rate = 1, dirty = true, rem = 16;
 function goLabel() { const s = S[tab]; $("go").textContent = s.run ? "Pause" : s.r.every(r => r.done) ? "Run again" : s.started ? "Resume" : "Start"; }
-function restart(defaults) { const s = S[tab]; s.r = s.r.map((r, i) => newRunner(defaults ? MODES[tab].start[i] : r.pct)); s.run = s.started = false; setupPanels(); }
-function toggle() { const s = S[tab]; if (s.r.every(r => r.done)) restart(false); s.run = !s.run; s.started = true; dirty = true; goLabel(); }
+function restart() { const s = S[tab]; s.r = s.r.map(r => newRunner(r.pct)); s.run = s.started = false; setupPanels(); }
+function toggle() { const s = S[tab]; if (s.r.every(r => r.done)) restart(); s.run = !s.run; s.started = true; dirty = true; goLabel(); }
 function show(t) {
   S[tab].run = false;
   tab = t; document.querySelectorAll(".tab").forEach(b => b.setAttribute("aria-selected", b.dataset.t === t));
@@ -527,7 +530,11 @@ $("rates").onclick = e => { if (e.target.dataset.r) setRate(+e.target.dataset.r)
 function setRate(r) { rate = r; [...$("rates").children].forEach(b => b.setAttribute("aria-pressed", +b.dataset.r === r)); }
 function setScale(m) { matched = m; [...$("scales").children].forEach(b => b.setAttribute("aria-pressed", (b.dataset.m === "1") === m)); dirty = true; }
 $("scales").onclick = e => { if (e.target.dataset.m) setScale(e.target.dataset.m === "1"); };
-$("reset").onclick = () => { restart(true); goLabel(); dirty = true; };
+$("reset").onclick = () => { restart(); toggle(); };   // play from the beginning, sliders stay put
+$("default").onclick = () => {                                              // everything as it was when the app opened
+  for (const k in S) S[k] = { run: false, started: false, r: MODES[k].start.map(newRunner) };
+  setRate(1); setScale(false); setupPanels(); goLabel();
+};
 $("info").onclick = () => { S[tab].run = false; goLabel(); $("dlgBody").innerHTML = HELP[tab] + "<p>One horsepower (hp) is about 746 W.</p>"; $("dlg").showModal(); };
 $("dlgX").onclick = () => $("dlg").close();
 addEventListener("keydown", e => { if (e.code === "Space" && !$("dlg").open && !/BUTTON|SELECT/.test(e.target.tagName)) { e.preventDefault(); toggle(); } });
