@@ -407,22 +407,31 @@
             } else if (cssHeight > cssWidth * MAX_LOGICAL_H / logicalWidth) {
                 cssHeight = cssWidth * MAX_LOGICAL_H / logicalWidth;        // very tall space: at most square
             }
-            cssWidth = Math.floor(cssWidth); cssHeight = Math.floor(cssHeight);
+            // Keep the drawing sharp: its bitmap is a whole number of screen pixels, shown at
+            // exactly that size and placed on whole screen pixels, so the browser never has to
+            // resample (soften) it. One page pixel is k screen pixels.
+            const k = dpr * stageScale;
+            const bmpW = Math.max(1, Math.floor(cssWidth * k)), bmpH = Math.max(1, Math.floor(cssHeight * k));
+            cssWidth = bmpW / k; cssHeight = bmpH / k;
             canvas.style.width = `${cssWidth}px`;
             canvas.style.height = `${cssHeight}px`;
-            canvas.style.left = `${padL + (availW - cssWidth) / 2}px`;
-            canvas.style.top = `${padT + (availH - cssHeight) / 2}px`;
+            let left = padL + (availW - cssWidth) / 2, top = padT + (availH - cssHeight) / 2;
+            canvas.style.left = `${left}px`;
+            canvas.style.top = `${top}px`;
+            const r = canvas.getBoundingClientRect();
+            const dx = Math.round(r.left * dpr) - r.left * dpr, dy = Math.round(r.top * dpr) - r.top * dpr;
+            canvas.style.left = `${left + dx / k}px`;            // nudge onto the pixel grid
+            canvas.style.top = `${top + dy / k}px`;
 
             const viewScale = cssWidth / logicalWidth;
             logicalHeight = cssHeight / viewScale;
             originY = logicalHeight - (rangeMode ? RANGE_GROUND_FROM_BOTTOM : GROUND_FROM_BOTTOM);
             if (typeof angleDeg !== 'undefined') updateView();   // fit depends on the sky's height
 
-            const k = dpr * stageScale;
-            canvas.width = Math.round(cssWidth * k);
-            canvas.height = Math.round(cssHeight * k);
+            canvas.width = bmpW;
+            canvas.height = bmpH;
             ctx.setTransform(1, 0, 0, 1, 0, 0);
-            ctx.scale(k * viewScale, k * viewScale);
+            ctx.scale(bmpW / logicalWidth, bmpW / logicalWidth);
         }
 
         const topbarInnerEl = document.getElementById('topbarInner');
@@ -934,18 +943,16 @@
                 if (tl <= 0) { nextWaiting = true; return; }
                 const T = rangeFlightTime(a), te = Math.min(tl, T);
 
-                // path so far (thin white edge underneath so each colour stands out on the sky)
+                // path so far: a clean coloured line (no white edge, which looked fuzzy on the sky)
                 const pts = [];
                 for (let tt = 0; tt < te; tt += 0.02) pts.push(rangePos(a, tt));
                 pts.push(rangePos(a, te));
                 let p = pts[pts.length - 1];
-                for (const [col, lw, alpha] of [['#ffffff', 3.6, 0.7], [colourOf(a), 1.8, 1]]) {
-                    ctx.save();
-                    ctx.strokeStyle = col; ctx.globalAlpha = alpha; ctx.lineWidth = lw; ctx.lineJoin = 'round';
-                    ctx.beginPath(); ctx.moveTo(pts[0].x, pts[0].y);
-                    for (const q of pts) ctx.lineTo(q.x, q.y);
-                    ctx.stroke(); ctx.restore();
-                }
+                ctx.save();
+                ctx.strokeStyle = colourOf(a); ctx.lineWidth = 1.8; ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+                ctx.beginPath(); ctx.moveTo(pts[0].x, pts[0].y);
+                for (const q of pts) ctx.lineTo(q.x, q.y);
+                ctx.stroke(); ctx.restore();
 
                 if (tl < T) balls.push(p);
                 else {                                                   // landing mark
@@ -998,12 +1005,10 @@
             ctx.font = '700 15px Inter, ui-sans-serif, system-ui, sans-serif';
             ctx.textAlign = 'right';
             const vText = `v₀ = ${v0} m/s`;
-            haloStroke(4); ctx.strokeText(vText, logicalWidth - 14, 24); ctx.restore();
-            ctx.fillStyle = '#0A2472';
+            ctx.fillStyle = '#0A2472';                                    // plain sky behind it: no outline needed
             ctx.fillText(vText, logicalWidth - 14, 24);
             // launch height equals landing height
             const yText = 'y₀ = y';
-            haloStroke(4); ctx.strokeText(yText, logicalWidth - 14, 44); ctx.restore();
             ctx.fillStyle = '#0A2472';
             ctx.fillText(yText, logicalWidth - 14, 44);
             ctx.textAlign = 'left';
