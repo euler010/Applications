@@ -37,7 +37,7 @@
   .card { background: #fff; border: .12rem solid #94a3b8; border-radius: .75rem; }
 
   /* ---------- layout ---------- */
-  .race { width: 100%; height: 100%; max-width: calc(var(--sw, 100vw) - 2.4rem); max-height: var(--rh, none); display: grid; gap: 1rem; grid-template-columns: 26rem minmax(0,1fr) 26rem; grid-template-areas: "a mid b"; }
+  .race { width: 100%; height: 100%; max-width: calc(var(--sw, 100vw) - 2.4rem); max-height: var(--rh, none); display: grid; gap: 1rem; grid-template-columns: minmax(0,1fr) 26rem 26rem; grid-template-areas: "mid a b"; }
   .person.a { grid-area: a; }
   .person.b { grid-area: b; }
   .mid { grid-area: mid; display: flex; flex-direction: column; gap: .75rem; min-height: 0; min-width: 0; }
@@ -159,8 +159,8 @@
   body.phone.land .tabs { order: 0; flex: none; } body.phone.land .tab { flex: none; padding: 0 11px; }
   body.phone.land .acts { flex: none; }
   body.phone.land main { padding: 6px; }
-  body.phone.land .race { height: 100%; min-height: 245px; gap: 6px; grid-template-columns: 180px minmax(0,1fr) 180px; grid-template-rows: minmax(0,1fr) auto; grid-template-areas: "a scene b" "a ctl b"; }
-  body.phone.land.more .race, body.phone.land.det .race { grid-template-columns: clamp(122px, 17.8vw, 150px) minmax(0,1fr) clamp(122px, 17.8vw, 150px) clamp(172px, 26vw, 250px); grid-template-areas: "a scene b sheet" "a ctl b sheet"; }
+  body.phone.land .race { height: 100%; min-height: 245px; gap: 6px; grid-template-columns: minmax(0,1fr) 180px 180px; grid-template-rows: minmax(0,1fr) auto; grid-template-areas: "scene a b" "ctl a b"; }
+  body.phone.land.more .race, body.phone.land.det .race { grid-template-columns: minmax(0,1fr) clamp(122px, 17.8vw, 150px) clamp(122px, 17.8vw, 150px) clamp(172px, 26vw, 250px); grid-template-areas: "scene a b sheet" "ctl a b sheet"; }
   body.phone.land .controls { flex-wrap: wrap; }
   body.phone.land.more .ph, body.phone.land.det .ph { font-size: 13px; padding: 0 3px; white-space: normal; line-height: 1.15; flex: 1 1 0; min-width: 60px; }
   body.phone.land.more .go, body.phone.land.det .go { min-width: 72px; font-size: 14px; padding: 0 5px; }
@@ -194,7 +194,6 @@
 </header>
 <main>
   <section class="race" id="race">
-    <div class="card person a" id="pa"></div>
     <div class="mid">
       <div class="card scene"><canvas id="scene" role="img"></canvas></div>
       <div class="controls">
@@ -208,6 +207,7 @@
       </div>
       <div class="card msg" id="msg" aria-live="polite"></div>
     </div>
+    <div class="card person a" id="pa"></div>
     <div class="card person b" id="pb"></div>
     <div id="sheet"><div class="card" id="moreBox"></div><div id="detBox"><div class="card more-of" id="da"><h2></h2></div><div class="card more-of" id="db"><h2></h2></div></div></div>
   </section>
@@ -228,9 +228,9 @@ const fmt = (x, d = 0) => x.toFixed(d).replace(/\B(?=(\d{3})+(?!\d))/g, ",");
    ===================================================================== */
 const MODES = {
   lift: { names: ["Marcus", "Dave"], colors: ["#2a78d6", "#eb6834"], tints: ["#dbe9fa", "#fce3d8"], m: 10, mLabel: "10 kg bucket", dist: 4, sin: 1, vmax: 1.0, acc: 2, stops: true, keD: 1,
-          start: [30, 40], bulbW: 10, bulbs: 12, wMax: 392, limit: "max" },
+          start: [30, 40], bulbW: 10, bulbs: 12, wMax: 392 },
   ramp: { names: ["Elena", "Priya"], colors: ["#0d9488", "#7c3aed"], tints: ["#d5f0ed", "#e9defd"], m: 60, mLabel: "60 kg", dist: 10, sin: 0.3, vmax: 3.0, acc: 1.5, stops: false, keD: 0,
-          start: [20, 30], bulbW: 50, bulbs: 16, wMax: 2034, limit: "max" }
+          start: [20, 30], bulbW: 50, bulbs: 16, wMax: 2034 }
 };
 const newRunner = pct => ({ pct, s: 0, v: 0, a: 0, go: null, stop: null, t: 0, P: 0, PE: 0, KE: 0, W: 0, done: false, hist: [[0, 0]], phase: 0, extra: 0, ve: 0, tailPhase: 0 });
 const S = {};
@@ -326,7 +326,7 @@ function setupPanels() {
     e.card.style.setProperty("--c", M.colors[i]); e.card.style.setProperty("--tint", M.tints[i]);
     e.box.style.setProperty("--c", M.colors[i]); e.box.style.setProperty("--tint", M.tints[i]); put(e.box.firstElementChild, M.names[i]);
     put(e.name, M.names[i]); put(e.mass, M.mLabel);
-    put(e.limit, "Speed (% of " + M.limit + ")");
+    put(e.limit, "Speed");
     put(e.bulbs, bulbSVG.repeat(M.bulbs)); e.bulbs.classList.toggle("twelve", M.bulbs === 12);
     e.slider.value = S[tab].r[i].pct;
     e.slider.setAttribute("aria-label", M.names[i] + ", speed percent");
