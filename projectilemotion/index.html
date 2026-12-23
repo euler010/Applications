@@ -902,6 +902,7 @@
             const a0 = v0 * v0 / (2 * g), b0 = v0 * v0 / (4 * g);       // apex ellipse semi-axes (m)
             const placed = [];
             const balls = [];
+            const labels = [];                                           // drawn last, on top of every path
             let nextWaiting = false;
 
             RANGE_ANGLES.forEach((a, i) => {
@@ -949,11 +950,17 @@
                     cy = Math.max(h / 2 + 3, cy);
                     placed.push(rectAt(cx, cy));
                     const x = cx - w / 2, y = cy + h / 2 - m.actualBoundingBoxDescent;
-                    haloStroke(3.5); ctx.strokeText(text, x, y); ctx.restore();
-                    ctx.fillStyle = best ? BEST : PATH;
-                    ctx.fillText(text, x, y);
+                    labels.push({ text, x, y, font: ctx.font, a });
                 }
             });
+
+            // angle labels on top of the paths
+            for (const l of labels) {
+                ctx.font = l.font;
+                haloStroke(3.5); ctx.strokeText(l.text, l.x, l.y); ctx.restore();
+                ctx.fillStyle = (l.a === 45 ? BEST : PATH);
+                ctx.fillText(l.text, l.x, l.y);
+            }
 
             // projectiles in flight, and the next one waiting at the launch point
             if (nextWaiting || rangeTime === 0) balls.push(toCanvasCoords(0, 0));
