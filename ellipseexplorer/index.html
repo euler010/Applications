@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Ellipse Explorer</title>
+<meta name="claude:search" content="An interactive ellipse explorer for math and physics students. Drag the foci, vertices and co-vertices of an ellipse on a coordinate plane and watch its equation, eccentricity and measurements update. A string-property mode shows that the distances from a point to the two foci always add up to the major axis, like the pin-and-string method of drawing an ellipse.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500;1,600&display=swap">
 <style>
@@ -26,6 +27,8 @@
   --d2: #7b3fc6;
   --trace: #d6267f;
   --chip: #eef1f7;
+  --sb-thumb: #4b5470;
+  --sb-track: #e6e9f1;
   --font-display: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --font-body: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --font-mono: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
@@ -36,7 +39,7 @@
     --grid: #1c2131; --grid-strong: #262d40; --axis: #56607c; --curve: #e8ebf5;
     --curve-fill: rgba(111, 155, 255, 0.09);
     --focus: #ff6b7a; --vertex: #79a2ff; --covertex: #4fcb8c; --d1: #ff6fb4; --d2: #b892ff;
-    --trace: #ff6fb4; --chip: #1e2333;
+    --trace: #ff6fb4; --chip: #1e2333; --sb-thumb: #4a5168; --sb-track: #10131c;
     color-scheme: dark;
   }
 }
@@ -45,7 +48,7 @@
   --grid: #1c2131; --grid-strong: #262d40; --axis: #56607c; --curve: #e8ebf5;
   --curve-fill: rgba(111, 155, 255, 0.09);
   --focus: #ff6b7a; --vertex: #79a2ff; --covertex: #4fcb8c; --d1: #ff6fb4; --d2: #b892ff;
-  --trace: #ff6fb4; --chip: #1e2333;
+  --trace: #ff6fb4; --chip: #1e2333; --sb-thumb: #4a5168; --sb-track: #10131c;
   color-scheme: dark;
 }
 
@@ -87,7 +90,6 @@ body {
 
 /* Main layout */
 .layout { display: grid; gap: 18px; grid-template-columns: minmax(0, 1fr); }
-@media (min-width: 940px) { .layout { grid-template-columns: minmax(0, 1fr) 310px; align-items: start; } }
 
 .stage {
   background: var(--surface);
@@ -128,7 +130,8 @@ body {
 .spacer { flex: 1 1 auto; }
 
 .canvas-wrap { position: relative; height: clamp(454px, calc(62vh + 94px), 714px); }
-canvas { display: block; width: 100%; height: 100%; touch-action: none; }
+/* the canvas is laid over its box, so its pixel size can never push the layout around */
+canvas { display: block; position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; }
 .overlay {
   position: absolute; top: 12px; left: 12px; z-index: 1;
   display: flex; flex-direction: column; align-items: flex-start; gap: 8px;
@@ -199,28 +202,118 @@ canvas { display: block; width: 100%; height: 100%; touch-action: none; }
 .big-sum b { color: var(--d1); }
 .muted-note { margin: 0; font-size: 13px; color: var(--muted); }
 
+
+/* ===== Screen-size layouts (the script sets one class on <html>) =====
+   m-desk  computers, SmartBoards, 4K: the page is a fixed 1240 x 720 design that is
+           scaled as a whole to fit the window or iframe, centered.
+   m-port  phones held upright: controls on top, graph below, details in a collapsible section.
+   m-land  phones on their side: graph on the left at full height, controls and details
+           in a scrolling column on the right. */
+.more > summary, .info > summary { list-style: none; }
+.more > summary::-webkit-details-marker, .info > summary::-webkit-details-marker { display: none; }
+.more-body { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; }
+.side { display: none; }
+
+html, .side, .info { scrollbar-color: var(--sb-thumb) var(--sb-track); }
+.side, .info { scrollbar-width: thin; }
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-track { background: var(--sb-track); }
+::-webkit-scrollbar-thumb { background: var(--sb-thumb); border-radius: 6px; border: 2px solid var(--sb-track); }
+
+/* computers and large screens */
+.m-desk, .m-desk body { height: 100%; overflow: hidden; }
+.m-desk .page {
+  position: absolute; top: 0; left: 0; width: 1240px; height: 720px; max-width: none; margin: 0;
+  padding-block: 8px 16px; display: block; transform-origin: 0 0;
+}
+.m-desk .layout { height: 100%; grid-template-columns: minmax(0, 1fr) 310px; align-items: start; }
+.m-desk .left { height: 100%; display: flex; flex-direction: column; gap: 14px; }
+.m-desk .stage { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.m-desk .canvas-wrap { flex: 1; height: auto; min-height: 0; }
+.m-desk .info { max-height: 100%; overflow-y: auto; }
+.m-desk .more > summary, .m-desk .info > summary { display: none; }
+
+/* phones: shared */
+.m-port .switch, .m-land .switch { min-height: 44px; }
+.m-port .btn, .m-land .btn { min-height: 44px; padding-inline: 16px; }
+.m-port .spacer, .m-land .spacer { display: none; }
+.m-port .more-body, .m-land .more-body { gap: 0 16px; }
+.m-port .more > summary, .m-land .more > summary {
+  min-height: 44px; display: flex; align-items: center; gap: 8px; cursor: pointer;
+  font-weight: 600; color: var(--muted); user-select: none;
+}
+.m-port .info > summary, .m-land .info > summary {
+  min-height: 48px; display: flex; align-items: center; gap: 8px; padding: 0 16px; cursor: pointer;
+  font-weight: 600; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; user-select: none;
+}
+.more > summary::before, .info > summary::before {
+  content: ""; width: 7px; height: 7px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor;
+  transform: rotate(-45deg); transition: transform .15s; flex: none; margin-right: 2px;
+}
+.more[open] > summary::before, .info[open] > summary::before { transform: rotate(45deg); }
+.m-port .info[open] > summary, .m-land .info[open] > summary { margin-bottom: 12px; }
+.m-port summary:focus-visible, .m-land summary:focus-visible { outline: 2px solid var(--vertex); outline-offset: 2px; }
+
+/* phones held upright */
+.m-port .page { gap: 12px; padding-block: 8px 24px; }
+.m-port .layout { display: flex; flex-direction: column; gap: 12px; }
+.m-port .toolbar { gap: 0 14px; padding: 6px 12px; }
+.m-port .more { order: 5; flex-basis: 100%; border-top: 1px solid var(--line); }
+.m-port .readout { gap: 12px; }
+
+/* phones on their side */
+.m-land, .m-land body { height: 100%; overflow: hidden; }
+.m-land .page { height: 100%; max-width: none; padding-block: 8px; display: block; }
+.m-land .layout { height: 100%; grid-template-columns: minmax(0, 1fr) 270px; gap: 12px; }
+.m-land .left { height: 100%; min-height: 0; display: flex; flex-direction: column; }
+.m-land .stage { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.m-land .canvas-wrap { flex: 1; height: auto; min-height: 0; }
+.m-land .side { display: flex; flex-direction: column; gap: 10px; min-height: 0; height: 100%; overflow-y: auto; padding-right: 4px; }
+.m-land .toolbar {
+  flex-direction: column; flex-wrap: nowrap; align-items: stretch; gap: 0; padding: 4px 12px 10px;
+  background: var(--surface); border: 1px solid var(--line); border-radius: 14px;
+}
+.m-land .toolbar .btn { align-self: flex-start; margin-top: 4px; }
+.m-land #resetBtn { order: 6; }
+.m-land .more { order: 5; border-top: 1px solid var(--line); }
+.m-land .more-body { flex-direction: column; align-items: stretch; }
+.m-land .readout { gap: 10px; }
+
 @media (prefers-reduced-motion: reduce) {
-  .switch .track, .switch .track::after { transition: none; }
+  .switch .track, .switch .track::after, .more > summary::before, .info > summary::before { transition: none; }
 }
 </style>
 </head>
 <body>
+<script>
+/* Pick the layout before the page first draws (the main script keeps it up to date). */
+(function () {
+  var w = window.innerWidth, h = window.innerHeight, fit = Math.min(w / 1240, h / 720);
+  var phone = w < 760 || (h < 500 && w > h) || fit < 0.6;
+  document.documentElement.classList.add(phone ? (w > h ? 'm-land' : 'm-port') : 'm-desk');
+})();
+</script>
 
 <div class="page">
   <main class="layout">
     <div class="left">
     <section class="stage" aria-label="Interactive ellipse">
-      <div class="toolbar">
-        <label class="switch minor">
-          <input type="checkbox" id="gridToggle">
-          <span class="track" aria-hidden="true"></span>
-          Grid
-        </label>
-        <label class="switch minor">
-          <input type="checkbox" id="triToggle">
-          <span class="track" aria-hidden="true"></span>
-          Show a, b, c
-        </label>
+      <div class="toolbar" id="toolbar">
+        <details class="more" id="moreBox" open>
+          <summary>More controls</summary>
+          <div class="more-body">
+            <label class="switch minor">
+              <input type="checkbox" id="gridToggle">
+              <span class="track" aria-hidden="true"></span>
+              Grid
+            </label>
+            <label class="switch minor">
+              <input type="checkbox" id="triToggle">
+              <span class="track" aria-hidden="true"></span>
+              Show a, b, c
+            </label>
+          </div>
+        </details>
         <span class="spacer"></span>
         <label class="switch">
           <input type="checkbox" id="stringToggle">
@@ -243,7 +336,7 @@ canvas { display: block; width: 100%; height: 100%; touch-action: none; }
       </div>
     </section>
 
-      <div class="card">
+      <div class="card" id="measCard">
         <h2>Measurements</h2>
         <dl class="rows measure">
           <div class="row"><dt>Semi-major axis <i>a</i></dt><dd id="oa">5.00</dd></div>
@@ -254,13 +347,15 @@ canvas { display: block; width: 100%; height: 100%; touch-action: none; }
       </div>
     </div>
 
-    <aside class="readout">
+    <details class="info" id="infoBox" open>
+    <summary>Show details</summary>
+    <aside class="readout" id="readout">
       <div class="card">
         <h2>Definition</h2>
         <h1 class="definition">An ellipse is the set of points in a plane whose <em>total distance</em> from two fixed points is constant.</h1>
       </div>
 
-      <div class="card">
+      <div class="card" id="eqCard">
         <h2>Equation</h2>
         <div class="equation">
           <span class="frac"><span><i>x</i>²</span><span id="denX">25.00</span></span>
@@ -299,6 +394,8 @@ canvas { display: block; width: 100%; height: 100%; touch-action: none; }
         </dl>
       </div>
     </aside>
+    </details>
+    <div class="side" id="side"></div>
   </main>
 </div>
 
@@ -378,15 +475,95 @@ canvas { display: block; width: 100%; height: 100%; touch-action: none; }
   }
 
   // ----- sizing -----
+  // S.W and S.H are the graph's size in layout pixels (before the page is scaled).
+  // The canvas backing store also covers the page scale FS and the screen's pixel ratio,
+  // so the drawing stays sharp on SmartBoards, 4K screens and phones.
   function resize() {
-    const r = wrap.getBoundingClientRect();
-    const dpr = window.devicePixelRatio || 1;
-    S.W = r.width; S.H = r.height;
-    cv.width = Math.round(r.width * dpr);
-    cv.height = Math.round(r.height * dpr);
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const w = wrap.clientWidth, h = wrap.clientHeight;
+    if (!w || !h) return;
+    const k = (window.devicePixelRatio || 1) * FS;
+    S.W = w; S.H = h;
+    cv.width = Math.max(1, Math.round(w * k));
+    cv.height = Math.max(1, Math.round(h * k));
+    ctx.setTransform(k, 0, 0, k, 0, 0);
     S.s = fitScale();        // jump straight to the fitted view on load or resize
     dirty = true;
+  }
+
+  // ----- screen-size layouts -----
+  const DESIGN_W = 1240, DESIGN_H = 720;   // the computer layout, at 100%
+  let FS = 1;                              // current scale of the whole page (computers only)
+  let mode = '';
+  const page = document.querySelector('.page');
+  const layoutEl = document.querySelector('.layout');
+  const leftCol = document.querySelector('.left');
+  const stage = document.querySelector('.stage');
+  const toolbar = $('toolbar'), measCard = $('measCard'), eqCard = $('eqCard');
+  const infoBox = $('infoBox'), moreBox = $('moreBox'), side = $('side');
+  const phoneOpen = { info: false, more: false };   // what the viewer chose on a phone
+  let settingOpen = false;   // true while the script itself opens or closes a section
+  let lastPort = null;   // phone-portrait graph sizing, see applyLayout
+
+  function setOpen(el, open) {
+    if (el.open !== open) { settingOpen = true; el.open = open; settingOpen = false; }
+  }
+
+  function applyLayout() {
+    const vw = window.innerWidth, vh = window.innerHeight;
+    const fit = Math.min(vw / DESIGN_W, vh / DESIGN_H);
+    const phone = vw < 760 || (vh < 500 && vw > vh) || fit < 0.6;
+    const next = phone ? (vw > vh ? 'land' : 'port') : 'desk';
+    if (next !== mode) {
+      root.classList.remove('m-desk', 'm-port', 'm-land');
+      root.classList.add('m-' + next);
+      mode = next;
+      if (mode === 'desk') {
+        stage.insertBefore(toolbar, wrap);
+        leftCol.appendChild(measCard);
+        layoutEl.insertBefore(infoBox, side);
+        setOpen(infoBox, true); setOpen(moreBox, true);
+      } else {
+        eqCard.after(measCard);
+        if (mode === 'land') { side.append(toolbar, infoBox); }
+        else { stage.insertBefore(toolbar, wrap); layoutEl.insertBefore(infoBox, side); }
+        setOpen(infoBox, phoneOpen.info); setOpen(moreBox, phoneOpen.more);
+      }
+    }
+    if (mode === 'desk') {
+      FS = fit;
+      page.style.transform = `scale(${FS})`;
+      page.style.left = Math.max(0, (vw - DESIGN_W * FS) / 2) + 'px';
+      page.style.top = Math.max(0, (vh - DESIGN_H * FS) / 2) + 'px';
+      wrap.style.height = '';
+      lastPort = null;
+    } else {
+      FS = 1;
+      page.style.transform = page.style.left = page.style.top = '';
+      if (mode === 'port') {
+        // graph as tall as the screen allows below the controls, leaving the "Show details" bar in view.
+        // A small height change at the same width is the browser's address bar sliding in or out
+        // while the page scrolls: keep the graph's height then, so it doesn't jump.
+        const tb = toolbar.getBoundingClientRect().height;
+        const key = vw + '|' + Math.round(tb);
+        if (!lastPort || lastPort.key !== key || Math.abs(vh - lastPort.vh) > 150) {
+          const avail = vh - tb - 8 - 2 - 72;
+          wrap.style.height = Math.round(Math.max(300, Math.min(avail, wrap.clientWidth * 1.35))) + 'px';
+          lastPort = { key, vh };
+        }
+      } else {
+        lastPort = null;
+        wrap.style.height = '';
+      }
+    }
+    resize();
+  }
+
+  for (const [el, key] of [[infoBox, 'info'], [moreBox, 'more']]) {
+    el.addEventListener('toggle', () => {
+      if (settingOpen || mode === 'desk') return;
+      phoneOpen[key] = el.open;
+      if (mode === 'port' && key === 'more') applyLayout();   // the controls changed height
+    });
   }
 
   // ----- auto-zoom -----
@@ -685,7 +862,11 @@ canvas { display: block; width: 100%; height: 100%; touch-action: none; }
   }
 
   // ----- pointer interaction -----
-  function local(e) { const r = cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; }
+  // pointer position in layout pixels, whatever scale the page is drawn at
+  function local(e) {
+    const r = cv.getBoundingClientRect();
+    return [(e.clientX - r.left) * S.W / r.width, (e.clientY - r.top) * S.H / r.height];
+  }
 
   cv.addEventListener('pointerdown', e => {
     const [px, py] = local(e);
@@ -720,7 +901,10 @@ canvas { display: block; width: 100%; height: 100%; touch-action: none; }
     if (k === 'hx') { S.rx = clamp(Math.abs(ux), MIN, MAXR); shapeChanged = true; }
     else if (k === 'hy') { S.ry = clamp(Math.abs(uy), MIN, MAXR); shapeChanged = true; }
     else if (k === 'f') {
-      if (horiz()) {
+      // From a circle (both foci at the center) the foci follow the drag direction,
+      // so they can be pulled up the y-axis as well as along the x-axis.
+      const alongX = S.rx === S.ry ? Math.abs(ux) >= Math.abs(uy) : horiz();
+      if (alongX) {
         let c = clamp(Math.abs(ux), 0, Math.sqrt(S.rx * S.rx - MIN * MIN));
         if (c * S.s < SNAP_PX) c = 0;   // snap the foci to the origin (a circle)
         S.ry = Math.sqrt(S.rx * S.rx - c * c);
@@ -807,11 +991,14 @@ canvas { display: block; width: 100%; height: 100%; touch-action: none; }
   // theme changes
   matchMedia('(prefers-color-scheme: dark)').addEventListener('change', readColors);
   new MutationObserver(readColors).observe(root, { attributes: true, attributeFilter: ['data-theme'] });
-  new ResizeObserver(resize).observe(wrap);
-  if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { dirty = true; });
+  const wrapObserver = new ResizeObserver(resize);
+  wrapObserver.observe(wrap);
+  window.addEventListener('resize', applyLayout);
+  window.addEventListener('orientationchange', () => setTimeout(applyLayout, 150));
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { lastPort = null; applyLayout(); });
 
   readColors();
-  resize();
+  applyLayout();
   requestAnimationFrame(frame);
 })();
 </script>
