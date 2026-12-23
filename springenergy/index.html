@@ -43,6 +43,10 @@
   button:hover{background:var(--ctl-hover);border-color:var(--ctl-hover)}
   button:disabled{background:#e3e6ec;border-color:#d7dce6;color:#9aa1ae;cursor:default}
   button:disabled:hover{background:#e3e6ec;border-color:#d7dce6}
+  button.outline{background:#fff;color:var(--ctl);border-color:var(--ctl)}
+  button.outline:hover{background:#e8ecf7;border-color:var(--ctl)}
+  button.outline.sel{background:var(--ctl);color:#fff}
+  button.outline.sel:hover{background:var(--ctl-hover)}
   button.primary{background:var(--ctl);border-color:var(--ctl);color:#fff}
   button.primary:hover{background:var(--ctl-hover)}
   button.primary:disabled{background:#e3e6ec;border-color:#d7dce6;color:#9aa1ae;cursor:default}
@@ -148,12 +152,12 @@
     <section class="more">
       <h2>Origin</h2>
       <div class="row2">
-        <button id="oDown" title="Move origin down 0.1 m">▼</button>
-        <button id="oUp" title="Move origin up 0.1 m">▲</button>
+        <button class="outline" id="oDown" title="Move origin down 0.1 m">▼</button>
+        <button class="outline" id="oUp" title="Move origin up 0.1 m">▲</button>
       </div>
-      <button id="oFloor">Floor</button>
-      <button id="oEq">Block Equilibrium</button>
-      <button id="oSeq">Spring Equilibrium</button>
+      <button class="outline" id="oFloor">Floor</button>
+      <button class="outline" id="oEq">Block Equilibrium</button>
+      <button class="outline" id="oSeq">Spring Equilibrium</button>
     </section>
   </aside>
   <div id="stats">
@@ -550,7 +554,14 @@
     const v = vNow();
     $('mV').textContent = `${fmt(v, 2)} m/s`;
   }
-  function invalidate() { rangeCache = null; updateReadout(); }
+  function invalidate() { rangeCache = null; updateReadout(); updateOriginButtons(); }
+  // Floor / Block Equilibrium / Spring Equilibrium: filled when the origin is exactly there, otherwise white
+  function updateOriginButtons() {
+    const at = h => Math.abs(y0 - h) < 1e-6;
+    $('oFloor').classList.toggle('sel', at(0));
+    $('oEq').classList.toggle('sel', at(yEq()));
+    $('oSeq').classList.toggle('sel', at(H - L0 - BH / 2));
+  }
 
   function setRunning(r) {
     running = r;
@@ -691,7 +702,7 @@
     $('detailsBtn').setAttribute('aria-expanded', on);
     if (on) requestAnimationFrame(() => $('stats').scrollIntoView({ behavior: 'smooth', block: 'nearest' }));
   });
-  resize(); updateReadout();
+  resize(); updateReadout(); updateOriginButtons();
   requestAnimationFrame(frame);
 })();
 </script>
