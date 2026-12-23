@@ -898,6 +898,17 @@
         }
 
         function drawRangeDemo() {
+            // Vertical (height) axis line through the tick marks, from the ground to the top tick
+            const topTick = Math.floor((originY - 8) / pxPerM / yTickStep) * yTickStep;
+            ctx.save();
+            ctx.strokeStyle = SCENE.axisTick;
+            ctx.lineWidth = 1.5;
+            ctx.beginPath();
+            ctx.moveTo(axisX, originY);
+            ctx.lineTo(axisX, toCanvasCoords(0, topTick).y);
+            ctx.stroke();
+            ctx.restore();
+
             // Complementary angles share a colour (rainbow, one colour per pair); 45° is navy
             const PAIR_COLOURS = { 5: '#dc2626', 10: '#ea580c', 15: '#ca8a04', 20: '#16a34a',
                                    25: '#0d9488', 30: '#0284c7', 35: '#4f46e5', 40: '#9333ea' };
