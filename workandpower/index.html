@@ -461,7 +461,8 @@ function sceneLift(c) {
   rr(c, 8, topY - 22, 744, 16, 3, "#b45309", "#78350f", 1.5);
   // ruler
   const rx = 380; line(c, [[rx, G], [rx, G - 4 * u]], "#64748b", 2);
-  for (let m = 0; m <= 4; m += .5) { const y = G - m * u, big = m % 1 === 0; line(c, [[rx - (big ? 9 : 5), y], [rx + (big ? 9 : 5), y]], "#64748b", 2); if (big && m) text(c, m + " m", rx, y - 14, 19, { a: "center", w: 600, halo: true }); }
+  for (let m = 0; m <= 4; m++) { const y = G - m * u; line(c, [[rx - 9, y], [rx + 9, y]], "#64748b", 2);
+    if (m === 4) text(c, "4 m", rx, y - 14, 19, { a: "center", w: 600, halo: true }); else if (m) text(c, m + " m", rx + 16, y, 19, { w: 600 }); }
   c.setLineDash([7, 6]); line(c, [[215, G - 4 * u], [348, G - 4 * u]], "#16a34a", 2); line(c, [[412, G - 4 * u], [545, G - 4 * u]], "#16a34a", 2); c.setLineDash([]);
   for (let i = 0; i < 2; i++) {
     const r = S.lift.r[i]; c.save(); if (i) { c.translate(760, 0); c.scale(-1, 1); }
