@@ -524,8 +524,8 @@
         let pxPerM = BASE_PX_PER_M;
         let xTickStep = 10;     // metres between distance labels
         let yTickStep = 5;      // metres between height labels
-        const originX = 45;    // Launcher offset from left (ball centered on the platform)
-        const axisX = 42;      // Height axis position (unchanged)
+        let originX = 45;    // Launcher offset from left (ball centered on the platform)
+        let axisX = 42;      // Height axis position (unchanged)
         let originY = logicalHeight - GROUND_FROM_BOTTOM;   // Ground line from top
 
         // Smallest "nice" spacing that gives at most maxTicks labels across a span
@@ -547,7 +547,7 @@
                 // Zooms in as well as out, so the paths fill the view at any speed.
                 const R = v0 * v0 / g;
                 const top = Math.pow(v0 * Math.sin(85 * Math.PI / 180), 2) / (2 * g);
-                pxPerM = Math.min(FIT_WIDTH_PX / R, (originY - FIT_TOP_MARGIN_PX - 14) / top);
+                pxPerM = Math.min((logicalWidth - 20 - originX - 50) / R, (originY - FIT_TOP_MARGIN_PX - 14) / top);
                 xTickStep = niceStep((logicalWidth - 20 - originX) / pxPerM, 9);
                 yTickStep = niceStep((originY - 8) / pxPerM, 9);
                 return;
@@ -901,7 +901,7 @@
             // Complementary angles share a colour (rainbow, one colour per pair); 45° is navy
             const PAIR_COLOURS = { 5: '#dc2626', 10: '#ea580c', 15: '#ca8a04', 20: '#16a34a',
                                    25: '#0d9488', 30: '#0284c7', 35: '#4f46e5', 40: '#9333ea' };
-            const colourOf = (a) => a === 45 ? '#0A2472' : PAIR_COLOURS[Math.min(a, 90 - a)];
+            const colourOf = (a) => a === 45 ? '#000000' : PAIR_COLOURS[Math.min(a, 90 - a)];
             const a0 = v0 * v0 / (2 * g), b0 = v0 * v0 / (4 * g);       // apex ellipse semi-axes (m)
             const placed = [];
             const balls = [];
@@ -918,7 +918,7 @@
                 for (let tt = 0; tt < te; tt += 0.02) pts.push(rangePos(a, tt));
                 pts.push(rangePos(a, te));
                 let p = pts[pts.length - 1];
-                for (const [col, lw, alpha] of [['#ffffff', best ? 5 : 3.6, 0.7], [colourOf(a), best ? 2.8 : 1.8, 1]]) {
+                for (const [col, lw, alpha] of [['#ffffff', 3.6, 0.7], [colourOf(a), 1.8, 1]]) {
                     ctx.save();
                     ctx.strokeStyle = col; ctx.globalAlpha = alpha; ctx.lineWidth = lw; ctx.lineJoin = 'round';
                     ctx.beginPath(); ctx.moveTo(pts[0].x, pts[0].y);
@@ -928,7 +928,7 @@
 
                 if (tl < T) balls.push(p);
                 else {                                                   // landing mark
-                    ctx.beginPath(); ctx.arc(p.x, p.y, best ? 4 : 3, 0, Math.PI * 2);
+                    ctx.beginPath(); ctx.arc(p.x, p.y, 3, 0, Math.PI * 2);
                     ctx.fillStyle = colourOf(a); ctx.fill();
                 }
 
@@ -965,6 +965,15 @@
                 ctx.fillText(l.text, l.x, l.y);
             }
 
+            // launch speed, top right
+            ctx.font = '700 15px Inter, ui-sans-serif, system-ui, sans-serif';
+            ctx.textAlign = 'right';
+            const vText = `v₀ = ${v0} m/s`;
+            haloStroke(4); ctx.strokeText(vText, logicalWidth - 14, 24); ctx.restore();
+            ctx.fillStyle = '#0A2472';
+            ctx.fillText(vText, logicalWidth - 14, 24);
+            ctx.textAlign = 'left';
+
             // projectiles in flight, and the next one waiting at the launch point
             if (nextWaiting || rangeTime === 0) balls.push(toCanvasCoords(0, 0));
             for (const b of balls) {
@@ -984,6 +993,10 @@
             if (on === rangeMode) return;
             if (on) { isRunning = false; isPaused = false; }             // stop any main-view flight
             rangeMode = on;
+            // Maximum Range view: launch point and height axis further right, so the paths sit
+            // more centrally (the distance axis ends near 75 m at 25 m/s)
+            originX = on ? 105 : 45;
+            axisX = on ? 102 : 42;
             rangeTime = 0; rangeRunning = false; rangePaused = false;
             document.documentElement.classList.toggle('range-mode', on);
             btnRange.classList.toggle('is-active', on);
