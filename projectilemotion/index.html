@@ -393,6 +393,7 @@
         // free space on phones), and render it at full device resolution: devicePixelRatio x the
         // page's own scaling, so it stays sharp.
         function setupHiDPI() {
+            requestRedraw();   // resizing the canvas clears it
             const dpr = window.devicePixelRatio || 1;
             const wrap = canvas.parentElement;
             const cs = getComputedStyle(wrap);
@@ -741,6 +742,7 @@
         // Per-label memory so labels move smoothly between frames
         let labelState = {};
         let lastLabelTime = null;
+        let labelsSettling = false;   // true while a vector label is still gliding or fading
         function clearLabelState() { labelState = {}; lastLabelTime = null; }
 
         // Place each arrow's label near its tip without touching any arrow, the ball,
@@ -774,6 +776,7 @@
                 return false;
             };
 
+            let settling = false;
             const seen = new Set();
             for (const arrow of arrows) {
                 seen.add(arrow.label);
@@ -857,6 +860,7 @@
                     }
                 }
                 const cur = labelState[arrow.label];
+                if (cur.vis < 1 || Math.hypot(tx - cur.ox, ty - cur.oy) > 0.25) settling = true;
                 const cx = ballPos.x + cur.ox, cy = ballPos.y + cur.oy;
 
                 // A label fades out if its vector shrinks to zero, except v_y: it is zero only for
@@ -866,6 +870,7 @@
                 drawVectorLabel(ctx, arrow.label, arrow.color, cx - w / 2 - box.l, cy - h / 2 - box.t);
                 ctx.restore();
             }
+            labelsSettling = settling;
             for (const key of Object.keys(labelState)) {
                 if (!seen.has(key)) delete labelState[key];
             }
@@ -1318,6 +1323,27 @@
             teleSpeed.textContent = totalSpeed.toFixed(1) + ' m/s';
         }
 
+        // Redraw only when something changes: a flight is running, a label is still gliding,
+        // or a control, the window or the canvas changed (requestRedraw). Otherwise the
+        // loop idles and uses almost no processing power.
+        var sceneDirty = true, drewLastFrame = false;   // var: setupHiDPI() can run before this line
+        function requestRedraw() { sceneDirty = true; }
+        for (const type of ['input', 'change', 'click', 'keydown', 'pointerup']) {
+            document.addEventListener(type, requestRedraw, true);
+        }
+        document.addEventListener('visibilitychange', requestRedraw);
+        function drawIfNeeded(moving) {
+            if (moving || sceneDirty || labelsSettling) {
+                // after an idle spell, labels resume gliding as if no time had passed
+                if (!drewLastFrame && lastLabelTime !== null) lastLabelTime = performance.now() - 1000 / 60;
+                sceneDirty = false;
+                drawScene();
+                drewLastFrame = true;
+            } else {
+                drewLastFrame = false;
+            }
+        }
+
         let lastTimestamp = null;
         function animate(timestamp) {
             if (!lastTimestamp) lastTimestamp = timestamp;
@@ -1327,17 +1353,19 @@
             lastTimestamp = timestamp;
 
             if (rangeMode) {
-                if (rangeRunning && !rangePaused) {
+                const moving = rangeRunning && !rangePaused;
+                if (moving) {
                     rangeTime += dt * (isSlowMo ? 0.25 : 1.0);
                     const end = rangeEndTime();
                     if (rangeTime >= end) { rangeTime = end; rangeRunning = false; updateLaunchButtonState(); }
                 }
-                drawScene();
+                drawIfNeeded(moving);
                 requestAnimationFrame(animate);
                 return;
             }
 
-            if (isRunning && !isPaused) {
+            const moving = isRunning && !isPaused;
+            if (moving) {
                 const timeFactor = isSlowMo ? 0.25 : 1.0;
                 t += dt * timeFactor;
 
@@ -1360,7 +1388,7 @@
                 }
             }
 
-            drawScene();
+            drawIfNeeded(moving);
             requestAnimationFrame(animate);
         }
 
