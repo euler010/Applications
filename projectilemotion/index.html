@@ -980,7 +980,7 @@
                         // offset it will have at the peak, then stops there.
                         const ball = rangePos(a, tl);
                         cx += ball.x - apex.x; cy += ball.y - apex.y;
-                        cy = Math.min(cy, originY - 3 - h / 2);           // never below the grass line
+                        cy = Math.min(cy, logicalHeight - 3 - h / 2);     // may dip into the grass, but stays on the canvas
                         cx = Math.min(logicalWidth - w / 2 - 3, Math.max(w / 2 + 3, cx));
                     }
                     const x = cx - w / 2, y = cy + h / 2 - m.actualBoundingBoxDescent;
