@@ -103,6 +103,7 @@
     .border-b { border-bottom-width: 1px; }
     .border-t { border-top-width: 1px; }
     .border-l-0 { border-left-width: 0; }
+    .border-transparent { border-color: transparent; }
     .border-slate-100 { border-color: #f1f5f9; }
     .border-slate-200 { border-color: #e2e8f0; }
     .border-slate-300 { border-color: #cbd5e1; }
@@ -377,7 +378,7 @@
         <!-- Floating Overlay for Metrics -->
         <div id="gauges" class="absolute top-3 right-3 z-10 flex flex-wrap justify-end gap-2 pointer-events-none">
           <!-- Velocity -->
-          <div class="bg-white/95 backdrop-blur-md border border-slate-200 px-3 py-2 rounded-xl shadow-sm flex items-center gap-2 pointer-events-auto">
+          <div class="border border-transparent px-3 py-2 flex items-center gap-2 pointer-events-auto">
             <span class="text-sm font-bold text-slate-500">Velocity (v):</span>
             <div class="flex items-baseline gap-0.5">
               <span id="gaugeSpeed" class="text-base font-bold mono text-purple-600">0.00</span>
@@ -385,7 +386,7 @@
             </div>
           </div>
           <!-- Height -->
-          <div class="bg-white/95 backdrop-blur-md border border-slate-200 px-3 py-2 rounded-xl shadow-sm flex items-center gap-2 pointer-events-auto">
+          <div class="border border-transparent px-3 py-2 flex items-center gap-2 pointer-events-auto">
             <span class="text-sm font-bold text-slate-500">Height (y):</span>
             <div class="flex items-baseline gap-0.5">
               <span id="gaugeHeight" class="text-base font-bold mono text-slate-900">4.00</span>
@@ -393,7 +394,7 @@
             </div>
           </div>
           <!-- Normal Force -->
-          <div id="normalForceCard" class="bg-white/95 backdrop-blur-md border border-slate-200 px-3 py-2 rounded-xl shadow-sm flex items-center gap-2 pointer-events-auto transition-colors duration-200">
+          <div id="normalForceCard" class="border border-transparent px-3 py-2 flex items-center gap-2 pointer-events-auto transition-colors duration-200">
             <span class="text-sm font-bold text-slate-500 flex items-center gap-1.5">
               <span>Normal Force (F<sub>N</sub>)</span> <span id="normIcon" class="w-2 h-2 rounded-full bg-emerald-500"></span>:
             </span>
@@ -1027,10 +1028,10 @@
       const normalForceCard = document.getElementById('normalForceCard');
       const normIcon = document.getElementById('normIcon');
       if (state.phase === 'PROJECTILE' || state.displayFn <= 0.05) {
-        normalForceCard.className = 'bg-rose-50/95 backdrop-blur-md border border-rose-300 px-3 py-2 rounded-xl shadow-sm flex items-center gap-2 pointer-events-auto transition-colors duration-200';
+        normalForceCard.className = 'border border-transparent px-3 py-2 flex items-center gap-2 pointer-events-auto transition-colors duration-200';
         normIcon.className = 'w-2 h-2 rounded-full bg-rose-600 animate-ping';
       } else {
-        normalForceCard.className = 'bg-white/95 backdrop-blur-md border border-slate-200 px-3 py-2 rounded-xl shadow-sm flex items-center gap-2 pointer-events-auto transition-colors duration-200';
+        normalForceCard.className = 'border border-transparent px-3 py-2 flex items-center gap-2 pointer-events-auto transition-colors duration-200';
         normIcon.className = 'w-2 h-2 rounded-full bg-emerald-500';
       }
     }
@@ -1140,12 +1141,15 @@
           if (dC > 0.1) { unx = dxC / dC; uny = dyC / dC; }
         }
 
-        // All forces share one scale (81 px = 9.8 N). If the normal force is too long to fit on the
-        // canvas (e.g. at the peak of a bounce), the scale shrinks for every force so lengths stay in proportion.
-        let forceScale = 81 / (mass * 9.80);
+        // All forces share one scale (81 px = 9.8 N). Forces up to twice the weight are always drawn at that
+        // scale. A larger normal force (a bounce, or a tight loop) that would run off the canvas or under the
+        // readouts shrinks the scale for every force, so lengths stay in proportion.
+        const baseScale = 81 / (mass * 9.80);
+        let forceScale = baseScale;
         if (state.displayFn > 0.1) {
-          const room = roomAlong(bx, by, unx, uny, w, h, 14, 84); // keep clear of the readout cards
-          if (state.displayFn * forceScale > room) forceScale = room / state.displayFn;
+          const padTop = document.documentElement.classList.contains('mode-phone') ? 14 : 84; // readout cards on top
+          const allowed = Math.max(2 * 81, roomAlong(bx, by, unx, uny, w, h, 14, padTop));
+          if (state.displayFn * baseScale > allowed) forceScale = allowed / state.displayFn;
         }
 
         // Gravity Vector (F_g)
