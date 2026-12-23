@@ -306,7 +306,7 @@
     // Origin reference line across the scene
     const oPx = hToPx(y0);
     ctx.save();
-    ctx.setLineDash([6, 6]); ctx.strokeStyle = 'rgba(29,78,216,.35)'; ctx.lineWidth = 1.5;
+    ctx.setLineDash([6, 6]); ctx.strokeStyle = 'rgba(10,36,114,.35)'; ctx.lineWidth = 1.5;
     ctx.beginPath(); ctx.moveTo(ax, oPx); ctx.lineTo(sceneR, oPx); ctx.stroke();
     ctx.restore();
 
@@ -443,7 +443,7 @@
 
     // origin handle
     const oPx = hToPx(y0);
-    ctx.fillStyle = '#1d4ed8'; ctx.strokeStyle = '#fff'; ctx.lineWidth = 2;
+    ctx.fillStyle = '#0A2472'; ctx.strokeStyle = '#fff';   // origin marker in the controls' navy ctx.lineWidth = 2;
     ctx.beginPath(); ctx.arc(ax, oPx, Math.max(7, F * 0.5), 0, Math.PI * 2); ctx.fill(); ctx.stroke();
     ctx.font = `700 ${F + PT2}px Inter,sans-serif`; ctx.textAlign = 'right';
     ctx.fillText('0', ax - 14, oPx);
