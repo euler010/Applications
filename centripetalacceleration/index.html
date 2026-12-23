@@ -286,6 +286,8 @@
     #overlayGroup > button.bg-white:hover { background-color: #eef1f9; }
     html.phone button#moreToggle, html.phone button#detailsToggle { background: #0A2472; border-color: #0A2472; color: #fff; }
     html.phone button#moreToggle::after, html.phone button#detailsToggle::after { border-color: #fff; }
+    /* overlay buttons keep their full (checked) size: the check mark keeps its space when hidden */
+    #overlayGroup .fa-check.hidden { display: inline-block; visibility: hidden; }
     /* overlay buttons, when on: a light tint of the colour each one shows in the animation */
     #overlayGroup > #btnToggleGhost[aria-pressed="true"]      { background-color: #fef3c7; border-color: #fbbf24; color: #92400e; }  /* past arc: amber */
     #overlayGroup > #btnToggleCarDeltaV[aria-pressed="true"]  { background-color: #ffe4e6; border-color: #fb7185; color: #9f1239; }  /* Δv: red */
