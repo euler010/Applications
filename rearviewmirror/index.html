@@ -273,19 +273,12 @@
     .label-gravity { color: var(--sky-700); border-color: var(--sky-200); }
     .label-tension { color: var(--yellow-700); border-color: var(--yellow-300); }
 
-    /* HUD readouts (fixed widths prevent jitter) */
+    /* Readouts below the animation (fixed widths prevent jitter) */
     .hud {
-      position: absolute;
-      top: 12px;
-      left: 0;
-      right: 0;
-      z-index: 20;
       display: flex;
       flex-wrap: wrap;
       justify-content: center;
       gap: 8px;
-      padding: 0 12px;
-      pointer-events: none;
     }
     .hud-card {
       flex-shrink: 0;
@@ -336,7 +329,8 @@
     .value-amber { color: var(--amber-600); }
     .value-emerald { color: var(--emerald-600); }
 
-    /* Computers: the scene and the presets bar form one rounded panel */
+    /* Computers: the animation and the readouts bar form one rounded panel;
+       the presets float across the top of the animation */
     body:not(.phone) .stage-col {
       gap: 0;
       border-radius: 16px;
@@ -347,11 +341,35 @@
       border-radius: 16px 16px 0 0;
       box-shadow: none;
     }
-    body:not(.phone) .presets {
+    body:not(.phone) .hud {
+      flex: 1 1 auto;
+      align-items: center;
+      align-content: center;
+      padding: 12px;
+      background: var(--white);
+      border: 1px solid var(--slate-200);
       border-top: 0;
       border-radius: 0 0 16px 16px;
-      box-shadow: none;
     }
+    body:not(.phone) .hud-card { box-shadow: none; }
+    body:not(.phone) .presets {
+      position: absolute;
+      top: 12px;
+      left: 12px;
+      right: 12px;
+      z-index: 20;
+      width: max-content;
+      max-width: calc(100% - 24px);
+      margin: 0 auto;
+      justify-content: center;
+      padding: 6px 8px 6px 12px;
+      background: rgba(255, 255, 255, 0.95);
+      -webkit-backdrop-filter: blur(8px);
+      backdrop-filter: blur(8px);
+      border-radius: 10px;
+      box-shadow: var(--shadow-md);
+    }
+    body:not(.phone) .presets .preset { padding: 4px 12px; }
     /* Computers: the two control panels form one rounded panel, with a divider line */
     body:not(.phone) .side-col {
       gap: 0;
@@ -367,7 +385,6 @@
     /* Both columns end at the same line: the right panel stretches to the
        left panel's height and the checkbox rows share the extra space */
     body:not(.phone) .layout { align-items: stretch; }
-    body:not(.phone) .stage-col { align-self: start; }
     body:not(.phone) #displayPanel {
       flex: 1 1 auto;
       display: flex;
@@ -824,37 +841,37 @@
         </div>
         </div>
 
-        <!-- Centered HUD Readouts with Fixed Widths to Prevent Jitter -->
-        <div class="hud">
-          <div class="hud-card hud-velocity">
-            <span class="hud-key">Velocity:</span>
-            <div class="hud-values">
-              <span id="hudVelocity" class="hud-value mono value-sky">0.0 m/s</span>
-              <span id="hudMph" class="hud-sub mono">(0.0 mi/hr)</span>
-            </div>
-          </div>
-          <div class="hud-card hud-accel">
-            <span class="hud-key">Acceleration:</span>
-            <span id="hudAccel" class="hud-value mono value-amber">+0.00 m/s²</span>
-          </div>
-          <div class="hud-card hud-angle">
-            <span class="hud-key">Angle &theta;:</span>
-            <div class="hud-values">
-              <span id="hudAngle" class="hud-value mono value-emerald">0.0°</span>
-            </div>
+        <!-- Presets: across the top of the animation -->
+        <div id="presets" class="presets collapsible">
+          <button type="button" class="presets-title collapse-head">Presets:<span class="chevron" aria-hidden="true"></span></button>
+          <div class="preset-list">
+            <button id="presetCruise" class="preset preset-cruise">Cruise (a = 0)</button>
+            <button id="presetAccel" class="preset preset-accel">Accelerate (+4.0 m/s²)</button>
+            <button id="presetBrake" class="preset preset-brake">Heavy Brake (-6.0 m/s²)</button>
+            <button id="presetFullStop" class="preset preset-stop">Full Stop (2.0s)</button>
           </div>
         </div>
 
       </div>
 
-      <!-- Classroom Presets Row -->
-      <div id="presets" class="presets collapsible">
-        <button type="button" class="presets-title collapse-head">Classroom Presets:<span class="chevron" aria-hidden="true"></span></button>
-        <div class="preset-list">
-          <button id="presetCruise" class="preset preset-cruise">1. Cruise (a = 0)</button>
-          <button id="presetAccel" class="preset preset-accel">2. Accelerate (+4.0 m/s²)</button>
-          <button id="presetBrake" class="preset preset-brake">3. Heavy Brake (-6.0 m/s²)</button>
-          <button id="presetFullStop" class="preset preset-stop">4. Full Stop (2.0s)</button>
+      <!-- Readouts: below the animation (fixed widths prevent jitter) -->
+      <div class="hud">
+        <div class="hud-card hud-velocity">
+          <span class="hud-key">Velocity:</span>
+          <div class="hud-values">
+            <span id="hudVelocity" class="hud-value mono value-sky">0.0 m/s</span>
+            <span id="hudMph" class="hud-sub mono">(0.0 mi/hr)</span>
+          </div>
+        </div>
+        <div class="hud-card hud-accel">
+          <span class="hud-key">Acceleration:</span>
+          <span id="hudAccel" class="hud-value mono value-amber">+0.00 m/s²</span>
+        </div>
+        <div class="hud-card hud-angle">
+          <span class="hud-key">Angle &theta;:</span>
+          <div class="hud-values">
+            <span id="hudAngle" class="hud-value mono value-emerald">0.0°</span>
+          </div>
         </div>
       </div>
     </div>
@@ -1085,6 +1102,7 @@
     const stageColEl = document.getElementById('stageCol');
     const sideColEl = document.getElementById('sideCol');
     const presetsEl = document.getElementById('presets');
+    const presetsHome = presetsEl.parentNode; // where the presets sit on computers
     const displayPanelEl = document.getElementById('displayPanel');
     const DESIGN_CONTENT_W = 1280; // width of the page content at normal size
     const NORMAL_UNTIL_W = 1366;   // windows up to this wide show the page at normal size
@@ -1099,7 +1117,7 @@
         sideColEl.insertBefore(presetsEl, displayPanelEl);
         document.querySelectorAll('.collapsible').forEach(setCollapsed.bind(null, true));
       } else {
-        stageColEl.appendChild(presetsEl);
+        presetsHome.appendChild(presetsEl);
         document.querySelectorAll('.collapsible').forEach(setCollapsed.bind(null, false));
       }
     }
