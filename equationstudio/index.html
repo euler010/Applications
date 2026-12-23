@@ -298,6 +298,7 @@ img,video{max-width:100%;height:auto}
 .active\:scale-\[0\.99\]:active{--sc:0.99;transform:translate(var(--tx,0),var(--ty,0)) scale(var(--sc,1))}
 .disabled\:opacity-40:disabled{opacity:0.4}
 @media (min-width:640px){
+  .sm\:grid-cols-settings{grid-template-columns:minmax(0,6fr) minmax(0,5fr)}
   .sm\:flex-nowrap{flex-wrap:nowrap}
   .sm\:grid-cols-2{grid-template-columns:repeat(2,minmax(0,1fr))}
   .sm\:grid-cols-3{grid-template-columns:repeat(3,minmax(0,1fr))}
@@ -307,6 +308,7 @@ img,video{max-width:100%;height:auto}
   .md\:text-base{font-size:1rem;line-height:1.5rem}
 }
 @media (min-width:1024px){
+  .lg\:grid-cols-editor{grid-template-columns:repeat(2,minmax(0,1fr))}
   .lg\:col-span-6{grid-column:span 6 / span 6}
   .lg\:col-span-6{grid-column:span 6 / span 6}
   .lg\:col-span-5{grid-column:span 5 / span 5}
@@ -515,6 +517,16 @@ img,video{max-width:100%;height:auto}
         body.phone #inkPalettePopover .grid button { width: 44px; height: 44px; }
         body.phone #inkPalettePopover label { min-height: 44px; }
         body.phone .ribbon-popover { max-width: calc(100vw - 24px); }
+        /* Editor vs settings: even split on small laptops (1024-1279), 656 : 580 from 1280 up;
+           inside the settings box the columns are 6 : 5 except on those small laptops */
+        @media (min-width: 1280px) {
+            .lg\:grid-cols-editor { grid-template-columns: minmax(0, 656fr) minmax(0, 580fr); }
+        }
+        @media (min-width: 1024px) and (max-width: 1279.98px) {
+            .sm\:grid-cols-settings { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        }
+        /* Image Background buttons: each as wide as its word plus a little padding */
+        #bgModeGroup > button { flex: 1 1 auto; padding-left: 8px; padding-right: 8px; white-space: nowrap; }
         .cluster-preview mjx-container {
             margin: 0 !important;
             display: inline-flex !important;
@@ -624,10 +636,10 @@ img,video{max-width:100%;height:auto}
         </section>
 
         <!-- Split Editor & Export Settings Grid -->
-        <div id="editorGrid" class="grid grid-cols-1 lg:grid-cols-12 gap-3 items-stretch">
+        <div id="editorGrid" class="grid grid-cols-1 lg:grid-cols-editor gap-3 items-stretch">
             
             <!-- Left Column: LaTeX Code Editor (7 cols) -->
-            <div id="editorBox" class="lg:col-span-6 bg-white rounded-2xl shadow-sm border border-slate-200 flex flex-col overflow-hidden h-full">
+            <div id="editorBox" class="bg-white rounded-2xl shadow-sm border border-slate-200 flex flex-col overflow-hidden h-full">
                 <div class="relative flex-1 flex flex-col h-full">
                     <textarea id="latexInput" spellcheck="false" rows="3"
                         placeholder="Write or click symbols above to build your LaTeX equation here..."
@@ -637,11 +649,11 @@ img,video{max-width:100%;height:auto}
             </div>
 
             <!-- Right Column: Appearance Controls + Compact Actions (5 cols) -->
-            <div id="settingsBox" class="lg:col-span-6 bg-white rounded-2xl shadow-sm border border-slate-200 p-2.5 flex flex-col justify-between gap-2 h-full">
+            <div id="settingsBox" class="bg-white rounded-2xl shadow-sm border border-slate-200 p-2.5 flex flex-col justify-between gap-2 h-full">
                 <!-- Top Section: Appearance & Color Settings -->
                 <div class="space-y-2 text-[14px]">
                     <!-- Adjustable Font Size & Font Family -->
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 pb-0.5">
+                    <div class="grid grid-cols-1 sm:grid-cols-settings gap-2 pb-0.5">
                         <!-- Font Family Dropdown -->
                         <div>
                             <label for="fontFamilySelect" class="font-semibold text-slate-700 block mb-1">Font Family</label>
@@ -672,11 +684,11 @@ img,video{max-width:100%;height:auto}
                     </div>
 
                     <!-- Background Mode & Padding -->
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    <div class="grid grid-cols-1 sm:grid-cols-settings gap-2">
                         <!-- Background Selection -->
                         <div>
                             <label class="font-semibold text-slate-700 block mb-1">Image Background</label>
-                            <div class="grid grid-cols-3 gap-1 bg-slate-100 p-0.5 rounded-lg border border-slate-200">
+                            <div id="bgModeGroup" class="flex gap-1 bg-slate-100 p-0.5 rounded-lg border border-slate-200">
                                 <button type="button" id="bgBtnTransparent" onclick="setBgMode('transparent')" 
                                     class="px-1.5 py-1 rounded-md font-medium text-[14px] transition bg-white text-blue-700 shadow-2xs text-center flex items-center justify-center">
                                     Transparent
