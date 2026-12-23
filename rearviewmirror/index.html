@@ -352,6 +352,18 @@
       border-radius: 0 0 16px 16px;
       box-shadow: none;
     }
+    /* Computers: the two control panels form one rounded panel, with a divider line */
+    body:not(.phone) .side-col {
+      gap: 0;
+      border-radius: 16px;
+      box-shadow: var(--shadow-sm);
+    }
+    body:not(.phone) .side-col > .panel { box-shadow: none; }
+    body:not(.phone) #controlsPanel { border-radius: 16px 16px 0 0; }
+    body:not(.phone) #displayPanel {
+      border-top: 0;
+      border-radius: 0 0 16px 16px;
+    }
 
     /* =========================================================
        Classroom presets
