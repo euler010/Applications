@@ -98,9 +98,11 @@
     .rounded-lg { border-radius: 0.5rem; }
     .rounded-xl { border-radius: 0.75rem; }
     .rounded-2xl { border-radius: 1rem; }
+    .rounded-r-xl { border-top-right-radius: 0.75rem; border-bottom-right-radius: 0.75rem; }
     .border { border-width: 1px; }
     .border-b { border-bottom-width: 1px; }
     .border-t { border-top-width: 1px; }
+    .border-l-0 { border-left-width: 0; }
     .border-slate-100 { border-color: #f1f5f9; }
     .border-slate-200 { border-color: #e2e8f0; }
     .border-slate-300 { border-color: #cbd5e1; }
@@ -420,14 +422,14 @@
     <!-- RIGHT COLUMN: Control Sidebar -->
     <div id="rightCol" class="flex flex-col gap-4 w-full">
       <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm flex flex-col gap-3">
-        <div id="mainButtons" class="grid grid-cols-3 gap-2">
-          <button id="btnPlayPause" class="py-2.5 px-1 rounded-xl font-semibold text-sm bg-navy hover:bg-navy-dark text-white shadow-md shadow-navy/20 flex items-center justify-center gap-1.5 transition active:scale-[0.98]">
+        <div id="mainButtons" class="grid grid-cols-3 rounded-xl overflow-hidden shadow-sm">
+          <button id="btnPlayPause" class="py-2.5 px-1 font-semibold text-sm bg-navy hover:bg-navy-dark text-white flex items-center justify-center gap-1.5 transition">
             <span id="iconPlay" class="icon"><svg viewBox="0 0 24 24" fill="currentColor" stroke="none" aria-hidden="true"><path d="M7 4.5v15l12.5-7.5z" stroke-linejoin="round"/></svg></span> <span id="labelPlay">Start</span>
           </button>
-          <button id="btnReset" class="py-2.5 px-1 rounded-xl font-semibold text-sm bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 flex items-center justify-center gap-1 transition active:scale-[0.98]">
+          <button id="btnReset" class="py-2.5 px-1 font-semibold text-sm bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 flex items-center justify-center gap-1 transition">
             <span class="icon text-slate-500"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg></span> Reset
           </button>
-          <button id="btnDefault" class="py-2.5 px-1 rounded-xl font-semibold text-sm bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 flex items-center justify-center gap-1 transition active:scale-[0.98]">
+          <button id="btnDefault" class="py-2.5 px-1 rounded-r-xl font-semibold text-sm bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 border-l-0 flex items-center justify-center gap-1 transition">
             <span class="icon text-slate-500"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg></span> Default
           </button>
         </div>
