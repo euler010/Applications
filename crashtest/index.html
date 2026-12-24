@@ -63,6 +63,12 @@
   .legend{display:flex;gap:12px;font-weight:600;white-space:nowrap}
   .legend i{display:inline-block;width:.85em;height:.85em;margin-right:5px;vertical-align:-.08em;background:currentColor}
   .legend .a{color:var(--blue)} .legend .b{color:var(--red)}
+  .graph{touch-action:pan-y;cursor:crosshair}
+  #tip{position:absolute;z-index:1;pointer-events:none;background:rgba(255,255,255,.96);border:1px solid #c9ced8;border-radius:9px;padding:6px 10px;
+       font-size:calc(clamp(13px,.95vw,20px) + 1px);font-weight:700;line-height:1.35;white-space:nowrap;font-variant-numeric:tabular-nums;box-shadow:0 4px 14px rgba(29,36,51,.16)}
+  #tip[hidden]{display:none}
+  #tip .t{color:var(--muted);font-weight:600} #tip .a{color:var(--blue)} #tip .b{color:var(--red)}
+  #tip div{display:flex;justify-content:space-between;gap:14px}
   #info{position:absolute;z-index:2;width:28px;height:28px;min-height:0;padding:0;border-radius:50%;background:transparent;border:2px solid var(--muted);color:var(--muted);
         font-size:16px;font-weight:700;line-height:1;display:flex;align-items:center;justify-content:center;animation:infoIn .35s ease-out}
   #info:hover,#info[aria-expanded="true"]{border-color:#0A2472;color:#0A2472;background:rgba(10,36,114,.08)}
@@ -148,6 +154,7 @@
       <div class="legend"><span class="a"><i></i>Airbag</span><span class="b"><i></i>Steering wheel</span></div>
     </div>
     <div class="graph"><canvas id="graph"></canvas>
+      <div id="tip" hidden></div>
       <button id="info" type="button" aria-label="What happened?" aria-expanded="false" aria-controls="infoBox" hidden>i</button>
       <div id="infoBox" role="status" hidden></div>
     </div>
@@ -392,6 +399,7 @@ function drawGraph(cv) {
   const yMax = mom ? niceCeil(p0 * head) : niceCeil(M.wheel.Fpk * head / 1000) * 1000;
   // the axis runs on the timer's clock: 0 is the start of the animation (tStart), impact is at t = 0
   const span = GX_MAX - tStart, gx = tt => pl + (tt - tStart) / span * gw, gyy = F => pt + gh - F / yMax * gh;
+  geo = { ctx, W, fs, pl, pt, gw, gh, gx, gyy, mom };
   // grid + axes
   ctx.textAlign = 'right'; ctx.textBaseline = 'middle'; font(500, 0.85); ctx.fillStyle = '#5d6678'; ctx.strokeStyle = '#e6e9ef'; ctx.lineWidth = 1;
   for (let i = 0; i <= 5; i++) { const F = yMax * i / 5, y = gyy(F); ctx.beginPath(); ctx.moveTo(pl, y); ctx.lineTo(pl + gw, y); ctx.stroke(); ctx.fillText(fmt3(mom ? F : F / 1000), pl - fs * 0.4, y); }
@@ -441,6 +449,25 @@ function drawGraph(cv) {
   if (t >= B.t0 + B.dt && t >= S.t0 + S.dt) { const y = gyy(B.Fpk) - fs * 0.9; label('max ' + kN(B.Fpk), xl, y - fs * 1.2, COL.bag); label('avg ' + kN(B.Favg), xl, y, COL.bag); }
 }
 
+/* ---------------- mouse / touch readout ---------------- */
+let geo = null, hoverX = null, tipHTML = '';
+function drawHover() {
+  const tip = $('tip'), g = geo, tNow = Math.min(t, GX_MAX);
+  // only the part of the curves that has been drawn so far can be read
+  if (!g || hoverX === null || hoverX < g.pl - 6 || hoverX > g.gx(tNow) + 8) { tip.hidden = true; return; }
+  const tt = clamp(tStart + (hoverX - g.pl) / g.gw * (GX_MAX - tStart), tStart, tNow), x = g.gx(tt), c = g.ctx;
+  const val = C => g.mom ? m * C.vd(tt) : C.F(tt), txt = v => g.mom ? Math.round(v).toLocaleString('en-US') + ' kg·m/s' : fmt3(v / 1000) + ' kN';
+  c.strokeStyle = '#1d2433'; c.lineWidth = 1.5; c.beginPath(); c.moveTo(x, g.pt); c.lineTo(x, g.pt + g.gh); c.stroke();
+  for (const [k, r] of [['wheel', 0.45], ['bag', 0.36]]) {
+    c.beginPath(); c.arc(x, g.gyy(val(M[k])), g.fs * r, 0, 7); c.fillStyle = COL[k]; c.fill(); c.strokeStyle = '#fff'; c.lineWidth = 1.5; c.stroke();
+  }
+  const html = `<div class="t"><span>time</span><span>${(tt - tStart).toFixed(3)} s</span></div><div class="a"><span>Airbag</span><span>${txt(val(M.bag))}</span></div><div class="b"><span>Steering wheel</span><span>${txt(val(M.wheel))}</span></div>`;
+  if (html !== tipHTML) tip.innerHTML = tipHTML = html;
+  tip.hidden = false;
+  const w = tip.offsetWidth, left = x + 14 + w < g.W - 50 ? x + 14 : x - 14 - w;
+  tip.style.left = clamp(left, 4, g.W - w - 4) + 'px'; tip.style.top = g.pt + g.gh * 0.3 + 'px';
+}
+
 /* ---------------- readouts ---------------- */
 function readouts() {
   const col = C => {
@@ -470,7 +497,7 @@ function summary() {
 let lastRead = '';
 function render() {
   drawScene($('sceneBag'), 'bag'); drawScene($('sceneWheel'), 'wheel');
-  drawGraph($('graph'));
+  drawGraph($('graph')); drawHover();
   const key = t.toFixed(4) + v0 + m;
   if (key !== lastRead) { readouts(); summary(); lastRead = key; }
   $('tl').value = t;
@@ -501,6 +528,11 @@ $('play').onclick = () => { if (t >= T_END) t = tStart; playing = !playing; setP
 $('reset').onclick = reset;
 $('tl').oninput = e => { t = clamp(parseFloat(e.target.value), tStart, T_END); playing = false; setPlay(); };
 function seg(id, cb) { $(id).querySelectorAll('button').forEach(b => b.onclick = () => { $(id).querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); cb(b.dataset.v); lastRead = ''; }); }
+{ const box = $('graph').parentNode;
+  const track = e => { hoverX = e.target.closest('#info,#infoBox') ? null : e.clientX - $('graph').getBoundingClientRect().left; };
+  box.addEventListener('pointermove', track); box.addEventListener('pointerdown', track);
+  box.addEventListener('pointerleave', e => { if (e.pointerType !== 'touch') hoverX = null; });
+  document.addEventListener('pointerdown', e => { if (!box.contains(e.target)) hoverX = null; }); }
 $('info').onclick = () => showInfo($('infoBox').hidden);
 document.addEventListener('pointerdown', e => { if (!e.target.closest('#info,#infoBox')) showInfo(false); });
 document.addEventListener('keydown', e => { if (e.key === 'Escape') showInfo(false); });
