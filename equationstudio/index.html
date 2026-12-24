@@ -233,6 +233,7 @@ img,video{max-width:100%;height:auto}
 .math-12-5{font-size:12.5px}
 .math-16{font-size:16px}
 .math-15{font-size:15px}
+.col-span-2{grid-column:span 2 / span 2}
 .math-xs{font-size:calc(0.75rem + 1pt);line-height:1rem}
 .mono-sm{font-size:0.875rem;line-height:1.25rem}
 .top-0{top:0px}
@@ -328,18 +329,20 @@ img,video{max-width:100%;height:auto}
             tex: {
                 inlineMath: [['$', '$'], ['\\(', '\\)']],
                 displayMath: [['$$', '$$'], ['\\[', '\\]']],
-                packages: {'[+]': ['ams', 'color', 'newcommand', 'cancel', 'bbox', 'mhchem', 'physics']},
+                packages: {'[+]': ['ams', 'color', 'newcommand', 'cancel', 'bbox', 'mhchem', 'physics', 'boldsymbol']},
                 macros: {
                     overrightharpoon: ['{\\overset{\\rightharpoonup}{\\smash{#1}\\vphantom{t}}}', 1],
                     harpoon: ['{\\overset{\\rightharpoonup}{\\smash{#1}\\vphantom{t}}}', 1],
-                    vect: ['{\\overset{\\rightharpoonup}{\\smash{#1}\\vphantom{t}}}', 1]
+                    vect: ['{\\overset{\\rightharpoonup}{\\smash{#1}\\vphantom{t}}}', 1],
+                    // The physics package turns \div into divergence (∇·); keep the usual ÷ meaning
+                    div: '\\mathbin{÷}'
                 }
             },
             svg: {
                 fontCache: 'none'
             },
             loader: {
-                load: ['[tex]/color', '[tex]/cancel', '[tex]/bbox', '[tex]/mhchem', '[tex]/physics']
+                load: ['[tex]/color', '[tex]/cancel', '[tex]/bbox', '[tex]/mhchem', '[tex]/physics', '[tex]/boldsymbol']
             },
             startup: {
                 pageReady: () => {
@@ -990,6 +993,9 @@ img,video{max-width:100%;height:auto}
                     { label: '\\overline{ab}', latex: '\\overline{}', name: 'Overline' },
                     { label: '\\underline{ab}', latex: '\\underline{}', name: 'Underline' },
                     { label: '\\hat{a}', latex: '\\hat{}', name: 'Hat Accent' },
+                    { label: '\\hat{\\imath}', latex: '\\hat{\\imath}', name: 'Unit Vector i-hat' },
+                    { label: '\\hat{\\jmath}', latex: '\\hat{\\jmath}', name: 'Unit Vector j-hat' },
+                    { label: '\\hat{k}', latex: '\\hat{k}', name: 'Unit Vector k-hat' },
                     { label: '\\tilde{a}', latex: '\\tilde{}', name: 'Tilde Accent' },
                     { label: '\\dot{x}', latex: '\\dot{}', name: 'First Derivative Dot' },
                     { label: '\\ddot{x}', latex: '\\ddot{}', name: 'Second Derivative Double Dot' },
@@ -1016,7 +1022,8 @@ img,video{max-width:100%;height:auto}
                     { label: '\\sum_{i=1}^{n}', latex: '\\sum_{i=1}^{n} ', name: 'Summation' },
                     { label: '\\prod_{i=1}^{n}', latex: '\\prod_{i=1}^{n} ', name: 'Product' },
                     { label: '\\coprod', latex: '\\coprod_{}^{} ', name: 'Coproduct' },
-                    { label: '\\lim_{x \\to \\infty}', latex: '\\lim_{x \\to \\infty} ', name: 'Limit' },
+                    { label: '\\lim_{x \\to \\infty}', latex: '\\lim_{x \\to \\infty} ', name: 'Limit', wide: true },
+                    { label: '\\lim_{\\Delta t \\to 0}', latex: '\\lim_{\\Delta t \\to 0} ', name: 'Limit as Delta t to 0', wide: true },
                     { label: '\\frac{d}{dx}', latex: '\\frac{d}{dx}', name: 'Derivative d/dx' },
                     { label: '\\frac{d^2y}{dx^2}', latex: '\\frac{d^2}{dx^2}', name: 'Second Derivative' },
                     { label: '\\frac{\\partial}{\\partial x}', latex: '\\frac{\\partial }{\\partial x}', name: 'Partial Derivative' },
@@ -1062,7 +1069,8 @@ img,video{max-width:100%;height:auto}
                     { label: '\\varphi', latex: '\\varphi ', name: 'Var Phi' },
                     { label: '\\chi', latex: '\\chi ', name: 'Chi' },
                     { label: '\\psi', latex: '\\psi ', name: 'Psi' },
-                    { label: '\\omega', latex: '\\omega ', name: 'Omega' }
+                    { label: '\\omega', latex: '\\omega ', name: 'Omega' },
+                    { label: '\\boldsymbol{\\omega}', latex: '\\boldsymbol{}', name: 'Bold Greek (\\boldsymbol), e.g. a vector' }
                 ]
             },
             {
@@ -1099,6 +1107,7 @@ img,video{max-width:100%;height:auto}
                     { label: '\\pm', latex: '\\pm ', name: 'Plus-Minus' },
                     { label: '\\mp', latex: '\\mp ', name: 'Minus-Plus' },
                     { label: '\\times', latex: '\\times ', name: 'Multiply Cross' },
+                    { label: '\\times 10^{n}', latex: '\\times 10^{}', name: 'Scientific Notation' },
                     { label: '\\div', latex: '\\div ', name: 'Divide' },
                     { label: '\\cdot', latex: '\\cdot ', name: 'Center Dot' },
                     { label: '\\ast', latex: '\\ast ', name: 'Asterisk' },
@@ -1510,7 +1519,7 @@ img,video{max-width:100%;height:auto}
             return `
                 <button type="button" onclick="insertSnippet('${escapedLatex}')"
                     title="${item.name} (${item.latex.trim()})"
-                    class="sym-btn group h-9 px-1 bg-slate-50/90 hover:bg-slate-100 hover:border-slate-400 border border-slate-200 rounded-lg flex items-center justify-center transition shadow-2xs active:scale-95 overflow-hidden">
+                    class="sym-btn group h-9 px-1 ${item.wide ? 'col-span-2 ' : ''}bg-slate-50/90 hover:bg-slate-100 hover:border-slate-400 border border-slate-200 rounded-lg flex items-center justify-center transition shadow-2xs active:scale-95 overflow-hidden">
                     <span class="text-slate-900 math-xs">\\(${item.label}\\)</span>
                 </button>
             `;
