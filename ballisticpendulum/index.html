@@ -474,62 +474,58 @@ function drawGraph() {
   const k1 = .5 * m() * v() * v(), kb = .5 * m() * V() * V(), sysE = .5 * (m() + M) * V() * V(), T = times(), tc = tau();
   gx.font = `${.85 * rem}px Inter, system-ui, sans-serif`;
   const lab = e => e >= 1000 ? Math.round(e).toLocaleString("en-US") : +e.toPrecision(2) + "";
-  // left panel (collision): log or linear axis; right panel (swing): its own linear axis sized to the energy left after the collision
+  // top panel (collision): log or linear axis; bottom panel (swing): its own linear axis sized to the energy left after the collision
   const lmin = Math.floor(Math.log10(kb)), lmax = Math.ceil(Math.log10(k1 * 1.01)), ymax = k1 * 1.1;
-  const yL = [];
-  if (logScale) for (let k = lmin; k <= lmax; k++) yL.push(10 ** k);
-  else { const d = nice(ymax / 5); for (let e = 0; e <= ymax + 1e-9; e += d) yL.push(e); }
-  const dR = nice(sysE / 4), rmax = Math.ceil(sysE * 1.08 / dR) * dR, yR = []; for (let e = 0; e <= rmax + 1e-9; e += dR) yR.push(e);
-  const padL = Math.max(...yL.map(e => gx.measureText(lab(e)).width)) + 1.7 * rem, padR = Math.max(...yR.map(e => gx.measureText(lab(e)).width)) + 1.7 * rem;
-  const padB = 2.4 * rem, padT = .6 * rem, W = gw - padL - padR, Hh = gh - padT - padB, bottom = padT + Hh;
-  const pyL = logScale
-    ? e => e <= 10 ** lmin ? bottom + (e <= 0 ? 4 : 0) : bottom - (Math.log10(e) - lmin) / (lmax - lmin) * Hh
-    : e => bottom - Math.min(e, ymax * 1.02) / ymax * Hh;
-  const pyR = e => bottom - Math.min(e, rmax * 1.03) / rmax * Hh;
-  // time: left panel = end of the flight and the collision (ms), right panel = the swing up to the peak (s)
-  const A0 = Math.max(0, T.c0 - .9 * tc), A1 = T.c1 + .7 * tc, B0 = T.c1, B1 = T.pk, gap = 1.4 * rem;
-  const xA = (W - gap) * .45, xB0 = xA + gap;
-  const pxL = t => padL + (Math.max(A0, Math.min(t, A1)) - A0) / (A1 - A0) * xA;
-  const pxR = t => padL + xB0 + (Math.max(B0, Math.min(t, B1)) - B0) / (B1 - B0) * (W - xB0);
-  // grids and labels
-  gx.strokeStyle = "#e2e8f0"; gx.lineWidth = 1; gx.fillStyle = "#475569"; gx.textBaseline = "middle";
-  gx.textAlign = "right"; for (const e of yL) { const y = pyL(e); gx.beginPath(); gx.moveTo(padL, y); gx.lineTo(padL + xA, y); gx.stroke(); gx.fillText(lab(e), padL - .4 * rem, y); }
-  gx.textAlign = "left"; for (const e of yR) { const y = pyR(e); gx.beginPath(); gx.moveTo(padL + xB0, y); gx.lineTo(padL + W, y); gx.stroke(); gx.fillText(lab(e), padL + W + .4 * rem, y); }
-  gx.textAlign = "center"; gx.textBaseline = "top";
-  const ms = nice((A1 - A0) * 1000 / 3), dec = Math.max(0, -Math.floor(Math.log10(ms) + 1e-9));
-  for (let t = Math.ceil(A0 * 1000 / ms) * ms; t <= A1 * 1000 + 1e-9; t += ms) { const x = pxL(t / 1000); gx.beginPath(); gx.moveTo(x, padT); gx.lineTo(x, bottom); gx.stroke(); gx.fillText(t.toFixed(dec), x, bottom + .3 * rem); }
-  const sd = nice(B1 / 3), sdec = Math.max(0, -Math.floor(Math.log10(sd) + 1e-9));
-  for (let t = sd; t <= B1 + 1e-9; t += sd) { const x = pxR(t); gx.beginPath(); gx.moveTo(x, padT); gx.lineTo(x, bottom); gx.stroke(); gx.fillText(t.toFixed(sdec), x, bottom + .3 * rem); }
-  gx.fillText("time (ms)", padL + xA / 2, bottom + 1.3 * rem);
-  gx.fillText("time (s) → peak", padL + (xB0 + W) / 2, bottom + 1.3 * rem);
-  gx.fillStyle = "rgba(220,38,38,.08)"; gx.fillRect(pxL(T.c0), padT, pxL(T.c1) - pxL(T.c0), Hh);
-  gx.fillStyle = "#b91c1c"; gx.fillText("collision", (pxL(T.c0) + pxL(T.c1)) / 2, padT + .2 * rem);
-  gx.fillStyle = "#15803d"; gx.fillText("swing", padL + (xB0 + W) / 2, padT + .2 * rem);
-  gx.fillStyle = "#475569"; gx.textBaseline = "middle";
-  gx.save(); gx.translate(.6 * rem, padT + Hh / 2); gx.rotate(-Math.PI / 2); gx.fillText(logScale ? "energy (J), log scale" : "energy (J)", 0, 0); gx.restore();
-  gx.save(); gx.translate(gw - .6 * rem, padT + Hh / 2); gx.rotate(Math.PI / 2); gx.fillText("energy (J)", 0, 0); gx.restore();
-  // lines
+  const yA = [];
+  if (logScale) for (let k = lmin; k <= lmax; k++) yA.push(10 ** k);
+  else { const d = nice(ymax / 4); for (let e = 0; e <= ymax + 1e-9; e += d) yA.push(e); }
+  const dB = nice(sysE / 4), bmax = Math.ceil(sysE * 1.08 / dB) * dB, yB = []; for (let e = 0; e <= bmax + 1e-9; e += dB) yB.push(e);
+  const padL = Math.max(...yA.concat(yB).map(e => gx.measureText(lab(e)).width)) + 1.9 * rem, padR = .9 * rem;
+  const W = gw - padL - padR, xlab = 2.3 * rem, gapV = .9 * rem, Hp = (gh - 2 * xlab - gapV - 1.2 * rem) / 2;
+  const top = [.6 * rem, .6 * rem + Hp], bot = [top[1] + xlab + gapV, top[1] + xlab + gapV + Hp];
+  const A0 = Math.max(0, T.c0 - .9 * tc), A1 = T.c1 + .7 * tc, B0 = T.c1, B1 = T.pk;
+  const P = [
+    { y0: top[0], y1: top[1], t0: A0, t1: A1, ms: true, ticks: yA, title: logScale ? "energy (J), log" : "energy (J)", tag: "collision", tagC: "#b91c1c",
+      py: logScale ? e => e <= 10 ** lmin ? top[1] + (e <= 0 ? 4 : 0) : top[1] - (Math.log10(e) - lmin) / (lmax - lmin) * Hp
+                   : e => top[1] - Math.min(e, ymax * 1.02) / ymax * Hp },
+    { y0: bot[0], y1: bot[1], t0: B0, t1: B1, ms: false, ticks: yB, title: "energy (J)", tag: "swing up to the peak", tagC: "#15803d",
+      py: e => bot[1] - Math.min(e, bmax * 1.03) / bmax * Hp }
+  ];
   const rec = st.rec;
-  const plot = (px, py, x0, x1, inT) => {
-    gx.save(); gx.beginPath(); gx.rect(x0, padT - 3, x1 - x0, Hh + 6); gx.clip();
-    const pts = rec.filter(r => inT(r[0]));
-    if (px === pxL && pts.length && rec.some(r => r[0] > A1)) pts.push([A1, ...pts[pts.length - 1].slice(1)]);   // carry the after-collision values to the panel edge
-    const line = (f, c, w, dash) => { if (!pts.length) return; gx.strokeStyle = c; gx.lineWidth = w; gx.lineJoin = "round"; gx.setLineDash(dash || []); gx.beginPath();
-      pts.forEach((r, i) => { const x = px(r[0]), y = py(f(r)); i ? gx.lineTo(x, y) : gx.moveTo(x, y); }); gx.stroke(); gx.setLineDash([]); };
-    line(r => r[3], "#16a34a", .22 * rem);
-    line(r => r[2], "#9333ea", .22 * rem);
-    line(r => r[2] + r[3], "#2563eb", .26 * rem);
-    line(r => r[1], "#ea580c", .26 * rem);
-    line(r => r[1] + r[2] + r[3], "#0f172a", .16 * rem, [.55 * rem, .4 * rem]);
-    gx.restore();
-  };
-  plot(pxL, pyL, padL, padL + xA + 2, t => t <= A1);
-  plot(pxR, pyR, padL + xB0 - 2, padL + W + 3, t => t >= B0 - 1e-9);
-  // axes
-  gx.strokeStyle = "#64748b"; gx.lineWidth = 1.5;
-  gx.beginPath(); gx.moveTo(padL, padT); gx.lineTo(padL, bottom); gx.lineTo(padL + xA, bottom); gx.stroke();
-  gx.beginPath(); gx.moveTo(padL + xB0, bottom); gx.lineTo(padL + W, bottom); gx.lineTo(padL + W, padT); gx.stroke();
-  gx.beginPath(); gx.moveTo(padL + xB0, padT); gx.lineTo(padL + xB0, bottom); gx.stroke();
+  for (const q of P) {
+    const px = t => padL + (Math.max(q.t0, Math.min(t, q.t1)) - q.t0) / (q.t1 - q.t0) * W;
+    gx.strokeStyle = "#e2e8f0"; gx.lineWidth = 1; gx.fillStyle = "#475569"; gx.textBaseline = "middle"; gx.textAlign = "right";
+    for (const e of q.ticks) { const y = q.py(e); gx.beginPath(); gx.moveTo(padL, y); gx.lineTo(padL + W, y); gx.stroke(); gx.fillText(lab(e), padL - .4 * rem, y); }
+    gx.textAlign = "center"; gx.textBaseline = "top";
+    if (q.ms) {
+      const d = nice((A1 - A0) * 1000 / 5), dec = Math.max(0, -Math.floor(Math.log10(d) + 1e-9));
+      for (let t = Math.ceil(A0 * 1000 / d) * d; t <= A1 * 1000 + 1e-9; t += d) { const x = px(t / 1000); gx.beginPath(); gx.moveTo(x, q.y0); gx.lineTo(x, q.y1); gx.stroke(); gx.fillText(t.toFixed(dec), x, q.y1 + .3 * rem); }
+      gx.fillText("time since firing (ms)", padL + W / 2, q.y1 + 1.25 * rem);
+      gx.fillStyle = "rgba(220,38,38,.08)"; gx.fillRect(px(T.c0), q.y0, px(T.c1) - px(T.c0), Hp);
+      gx.fillStyle = q.tagC; gx.fillText(q.tag, (px(T.c0) + px(T.c1)) / 2, q.y0 + .2 * rem);
+    } else {
+      const d = nice(B1 / 5), dec = Math.max(0, -Math.floor(Math.log10(d) + 1e-9));
+      for (let t = d; t <= B1 + 1e-9; t += d) { const x = px(t); gx.beginPath(); gx.moveTo(x, q.y0); gx.lineTo(x, q.y1); gx.stroke(); gx.fillText(t.toFixed(dec), x, q.y1 + .3 * rem); }
+      gx.fillText(`time since firing (s) — peak at ${B1.toFixed(2)} s`, padL + W / 2, q.y1 + 1.25 * rem);
+      gx.fillStyle = q.tagC; gx.fillText(q.tag, padL + W / 2, q.y0 + .2 * rem);
+    }
+    gx.save(); gx.fillStyle = "#475569"; gx.textBaseline = "middle"; gx.translate(.6 * rem, (q.y0 + q.y1) / 2); gx.rotate(-Math.PI / 2); gx.fillText(q.title, 0, 0); gx.restore();
+    // lines
+    const pts = rec.filter(r => r[0] >= q.t0 - 1e-9 && r[0] <= q.t1);
+    if (q.ms && pts.length && rec.some(r => r[0] > A1)) pts.push([A1, ...pts[pts.length - 1].slice(1)]);   // carry the after-collision values to the edge
+    if (pts.length) {
+      gx.save(); gx.beginPath(); gx.rect(padL, q.y0 - 3, W + 3, Hp + 6); gx.clip();
+      const line = (f, c, w, dash) => { gx.strokeStyle = c; gx.lineWidth = w; gx.lineJoin = "round"; gx.setLineDash(dash || []); gx.beginPath();
+        pts.forEach((r, i) => { const x = px(r[0]), y = q.py(f(r)); i ? gx.lineTo(x, y) : gx.moveTo(x, y); }); gx.stroke(); gx.setLineDash([]); };
+      line(r => r[3], "#16a34a", .22 * rem);
+      line(r => r[2], "#9333ea", .22 * rem);
+      line(r => r[2] + r[3], "#2563eb", .26 * rem);
+      line(r => r[1], "#ea580c", .26 * rem);
+      line(r => r[1] + r[2] + r[3], "#0f172a", .16 * rem, [.55 * rem, .4 * rem]);
+      gx.restore();
+    }
+    gx.strokeStyle = "#64748b"; gx.lineWidth = 1.5; gx.beginPath(); gx.moveTo(padL, q.y0); gx.lineTo(padL, q.y1); gx.lineTo(padL + W, q.y1); gx.stroke();
+  }
 }
 
 // ---------- controls ----------
