@@ -214,11 +214,11 @@ function finished(tt) {
   if (c.never) return (off(st.x1, c.r1) || V1 === 0) && (off(st.x2, c.r2) || V2 === 0);
   return st.phase === 'after' && off(st.x1, c.r1) && off(st.x2, c.r2);
 }
-// slow motion: ease down to 1/40 speed shortly before contact, and back up shortly after
+// slow motion: ease down to 1/40 speed over the 0.15 s before contact, and back up shortly after
 function rate(tt) {
   if (!slow) return 1;
   const d = tt < c.tc ? c.tc - tt : tt > c.tc + TAU ? tt - c.tc - TAU : 0;
-  const k = Math.min(1, d / 0.25), sm = k * k * (3 - 2 * k);
+  const k = Math.min(1, d / 0.15), sm = k * k * (3 - 2 * k);
   return SLOW + (1 - SLOW) * sm;
 }
 
