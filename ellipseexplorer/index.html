@@ -411,7 +411,7 @@ html, .side, .info { scrollbar-color: var(--sb-thumb) var(--sb-track); }
   const S = {
     rx: DEFAULTS.rx, ry: DEFAULTS.ry, t: DEFAULTS.t,
     string: false, tri: false, anim: false, grid: false, ecc: false,
-    trace: [], drag: null, hover: null,
+    trace: [], drag: null, dragId: null, hover: null,
     W: 0, H: 0, s: 30, ptr: null
   };
   let colors = {};
@@ -649,6 +649,7 @@ html, .side, .info { scrollbar-color: var(--sb-thumb) var(--sb-track); }
       else {
         if (prev && (prev.off[0] || prev.off[1])) {
           prev.homeFree = free(0, 0) ? prev.homeFree + 1 : 0;
+          if (prev.homeFree) dirty = true;      // keep drawing until it has moved back
           if (prev.homeFree >= 20) spot = free(0, 0);
           else spot = free(...prev.off);
         }
@@ -848,8 +849,9 @@ html, .side, .info { scrollbar-color: var(--sb-thumb) var(--sb-track); }
       const dist = 6 + Math.abs(nx) * w / 2 + Math.abs(ny) * h / 2;
       label(txt, mx + nx * dist, my + ny * dist, col, 'center', 'middle', 13, 600, { prio: 0, fixed: true });
     };
-    tag(p1, pP, d1.toFixed(2), colors.d1, 1);
-    tag(p2, pP, d2.toFixed(2), colors.d2, -1);
+    const [t1, t2] = stringTexts(d1, d2);
+    tag(p1, pP, t1, colors.d1, 1);
+    tag(p2, pP, t2, colors.d2, -1);
   }
 
   function drawHandle(h) {
@@ -893,10 +895,18 @@ html, .side, .info { scrollbar-color: var(--sb-thumb) var(--sb-track); }
 
   // ----- readout -----
   const f2 = n => n.toFixed(2);
+  // PF₁ and PF₂ as shown: PF₂ is the shown total minus the shown PF₁, so the two printed
+  // numbers always add up exactly (each is still correct to within 0.005)
+  function stringTexts(d1, d2) {
+    const sum = +(d1 + d2).toFixed(2), r1 = +d1.toFixed(2);
+    return [f2(r1), f2(Math.max(0, sum - r1)), f2(sum)];
+  }
   function updateReadout() {
     const a = semiMajor(), b = semiMinor(), c = focalC(), hx = horiz();
-    $('denX').textContent = f2(S.rx * S.rx);
-    $('denY').textContent = f2(S.ry * S.ry);
+    // square the values as shown (to 2 decimals), so x²/a² agrees with the a printed beside it
+    const r2 = v => +v.toFixed(2);
+    $('denX').textContent = f2(r2(S.rx) ** 2);
+    $('denY').textContent = f2(r2(S.ry) ** 2);
     $('oa').textContent = f2(a); $('ob').textContent = f2(b); $('oc').textContent = f2(c);
     // an ellipse always has e < 1, so never let rounding show 1.00
     const eTxt = f2(Math.min(c / a, 0.99));
@@ -909,12 +919,13 @@ html, .side, .info { scrollbar-color: var(--sb-thumb) var(--sb-track); }
       const [F1, F2] = foci(); const P = pointP();
       const d1 = Math.hypot(P[0] - F1[0], P[1] - F1[1]);
       const d2 = Math.hypot(P[0] - F2[0], P[1] - F2[1]);
-      $('d1').textContent = f2(d1); $('d2').textContent = f2(d2);
-      $('sumTxt').textContent = f2(d1 + d2);
+      const [t1, t2, tSum] = stringTexts(d1, d2);
+      $('d1').textContent = t1; $('d2').textContent = t2;
+      $('sumTxt').textContent = tSum;
       $('majTxt').textContent = f2(2 * a);
       $('s1').style.width = (100 * d1 / (d1 + d2)) + '%';
       $('s2').style.width = (100 * d2 / (d1 + d2)) + '%';
-      $('bigSum').innerHTML = `${f2(d1)} + ${f2(d2)} = <b>${f2(d1 + d2)}</b> = 2a`;
+      $('bigSum').innerHTML = `${t1} + ${t2} = <b>${tSum}</b> = 2a`;
     }
   }
 
@@ -949,11 +960,12 @@ html, .side, .info { scrollbar-color: var(--sb-thumb) var(--sb-track); }
 
   cv.addEventListener('pointerdown', e => {
     const [px, py] = local(e);
+    if (S.drag) return;                       // already dragging with another finger or pen
     const h = hitTest(px, py, e.pointerType !== 'mouse');
     if (!h) return;
     e.preventDefault();
     cv.setPointerCapture(e.pointerId);
-    S.drag = h;
+    S.drag = h; S.dragId = e.pointerId;
     if (h.kind === 'p' && S.anim) stopAnim();
     cv.style.cursor = 'grabbing';
     setHint(h);
@@ -962,6 +974,7 @@ html, .side, .info { scrollbar-color: var(--sb-thumb) var(--sb-track); }
 
   cv.addEventListener('pointermove', e => {
     const [px, py] = local(e);
+    if (S.drag && e.pointerId !== S.dragId) return;   // ignore a second finger while dragging
     if (!S.drag) {
       const h = hitTest(px, py, e.pointerType !== 'mouse');
       if ((h && h.id) !== (S.hover && S.hover.id)) { S.hover = h; dirty = true; }
@@ -1003,9 +1016,9 @@ html, .side, .info { scrollbar-color: var(--sb-thumb) var(--sb-track); }
     dirty = true;
   }
 
-  const endDrag = () => {
-    if (!S.drag) return;
-    S.drag = null; S.ptr = null; cv.style.cursor = 'default'; setHint(null); dirty = true;
+  const endDrag = e => {
+    if (!S.drag || e.pointerId !== S.dragId) return;
+    S.drag = null; S.dragId = null; S.ptr = null; cv.style.cursor = 'default'; setHint(null); dirty = true;
   };
   cv.addEventListener('pointerup', endDrag);
   cv.addEventListener('pointercancel', endDrag);
@@ -1025,7 +1038,12 @@ html, .side, .info { scrollbar-color: var(--sb-thumb) var(--sb-track); }
     const name = h.kind === 'f' ? 'Focus' : h.kind === 'p' ? 'Point P' : h.role === 'v' ? 'Vertex' : 'Co-vertex';
     $('kbdStatus').textContent = `${name} at (${f2(h.x)}, ${f2(h.y)}). a = ${f2(semiMajor())}, b = ${f2(semiMinor())}, c = ${f2(focalC())}.`;
   }
-  cv.addEventListener('focus', () => { S.hover = kbHandle(); dirty = true; kbAnnounce(); });
+  cv.addEventListener('focus', () => {
+    // a click or tap also focuses the graph; only show the chosen point for keyboard focus
+    let kb = true; try { kb = cv.matches(':focus-visible'); } catch (err) {}
+    if (kb) { S.hover = kbHandle(); dirty = true; }
+    kbAnnounce();
+  });
   cv.addEventListener('blur', () => { S.hover = null; dirty = true; });
   cv.addEventListener('keydown', e => {
     const keys = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] };
@@ -1111,12 +1129,14 @@ html, .side, .info { scrollbar-color: var(--sb-thumb) var(--sb-track); }
       if (S.drag && S.ptr) applyDrag(...S.ptr);
       dirty = true;
     }
-    if (dirty) { draw(); updateReadout(); dirty = false; }
+    if (dirty) { dirty = false; draw(); updateReadout(); }   // draw() may ask for one more frame
     requestAnimationFrame(frame);
   }
 
   // theme changes
-  matchMedia('(prefers-color-scheme: dark)').addEventListener('change', readColors);
+  const darkQuery = matchMedia('(prefers-color-scheme: dark)');
+  if (darkQuery.addEventListener) darkQuery.addEventListener('change', readColors);
+  else if (darkQuery.addListener) darkQuery.addListener(readColors);
   new MutationObserver(readColors).observe(root, { attributes: true, attributeFilter: ['data-theme'] });
   const wrapObserver = new ResizeObserver(resize);
   wrapObserver.observe(wrap);
