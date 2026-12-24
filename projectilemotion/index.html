@@ -66,7 +66,7 @@
         .page-title { font-size: 1.125rem; line-height: 1.75rem; font-weight: 700;   /* 18px */
                       letter-spacing: -0.025em; color: #0A2472; white-space: nowrap; }
         /* Panel = former 5/12 width minus 100px; simulation column takes the extra 100px */
-        .layout { width: 1024px; margin: 0.75rem auto 1rem; display: grid;
+        .layout { width: 1024px; margin: 0.625rem auto 1rem; display: grid;
                   grid-template-columns: minmax(0, 1fr) calc((100% - 11rem) * 5 / 12 + 4rem - 100px);
                   gap: 1rem; align-items: stretch; }
         .sim-col { display: flex; flex-direction: column; gap: 0.75rem; }
@@ -104,10 +104,27 @@
         .btn-secondary { background-color: #f1f5f9; color: #334155; border: 1px solid #cbd5e1; }
         .btn-secondary.is-active { background-color: #e7eaf4; border-color: #b6bfdb; color: #0A2472; }
         .btn-secondary:hover { background-color: #e2e8f0; border-color: #0A2472; }
-        /* Maximum Range, when on: solid navy like Launch */
-        #btnRange.is-active { background-color: #0A2472; border-color: #0A2472; color: #fff;
-                              box-shadow: 0 1px 2px 0 rgb(10 36 114 / 0.2); }
-        #btnRange.is-active:hover { background-color: #081c5a; border-color: #081c5a; }
+        /* Detonate (Airburst Round view only): red, greyed out until a round is in flight */
+        .btn-detonate { background-color: #dc2626; color: #fff; border: 1px solid #dc2626;
+                        box-shadow: 0 1px 2px 0 rgb(220 38 38 / 0.25); }
+        .btn-detonate:hover { background-color: #b91c1c; border-color: #b91c1c; }
+        .btn-detonate:disabled { background-color: #f1f5f9; color: #94a3b8; border-color: #e2e8f0;
+                                 box-shadow: none; cursor: not-allowed; transform: none; }
+        html:not(.air-mode) #btnDetonate { display: none; }
+        html.air-mode #btnSlowMo { display: none; }        /* Detonate takes its place */
+
+        /* ---------- View tabs (above the animation) ---------- */
+        .tabs-row { width: 1024px; margin: 0.75rem auto 0; }
+        .tabs { display: inline-flex; gap: 0.25rem; padding: 0.25rem; background-color: #fff;
+                border: 1px solid #e2e8f0; border-radius: 0.75rem; box-shadow: 0 1px 3px 0 rgb(15 23 42 / 0.08); }
+        .tab { display: flex; align-items: center; gap: 0.4rem; padding: 0.375rem 0.875rem; border: 0;
+               border-radius: 0.5rem; background: transparent; color: #334155; font-weight: 600;
+               font-size: 0.875rem; line-height: 1.25rem; cursor: pointer; white-space: nowrap;
+               transition: background-color 150ms, color 150ms; }
+        .tab svg { width: 1rem; height: 1rem; }
+        .tab:hover { background-color: #f1f5f9; }
+        .tab.is-active { background-color: #0A2472; color: #fff; box-shadow: 0 1px 2px 0 rgb(10 36 114 / 0.2); }
+        .tab.is-active:hover { background-color: #081c5a; }
 
         /* ---------- Control panel ---------- */
         .slider-group { margin-bottom: 0.75rem; }
@@ -157,6 +174,14 @@
         html.range-mode .layout { grid-template-columns: minmax(0, 1fr); }
         html.range-mode:not(.phone) .canvas-wrap { flex: none; height: 466px; min-height: 0; }   /* same sky, less grass */
 
+        /* Airburst Round view: sliders only (no vector checkboxes or telemetry) */
+        html.air-mode #moreControls, html.air-mode #showDetails { display: none; }
+        .air-note { display: none; margin-top: 0.75rem; padding-top: 0.75rem; border-top: 1px solid #e2e8f0;
+                    font-size: 0.875rem; line-height: 1.35rem; color: #334155; }
+        .air-note strong { color: #b91c1c; }
+        html.air-mode .air-note { display: block; }
+        .phone .air-note { margin-top: 0.25rem; padding-top: 0.5rem; font-size: 0.8125rem; line-height: 1.2rem; }
+
         .tele-value { font-family: 'Inter', ui-sans-serif, system-ui, sans-serif; font-variant-numeric: tabular-nums;
                       font-weight: 600; color: #1e293b; }
 
@@ -168,19 +193,27 @@
         .phone #topbar { position: static; transform: none; }
         .phone #scroller { position: static; flex: 1; min-height: 0; overflow: hidden; }
         .phone #scrollSizer, .phone #content { position: static; width: auto; height: 100%; transform: none; }
+        .phone #content { display: flex; flex-direction: column; gap: 6px; }
+        .phone .tabs-row { width: auto; margin: 0; flex: none; }
+        .phone .tabs { display: flex; width: 100%; }
+        .phone .tab { flex: 1; justify-content: center; min-height: 40px; padding: 0 0.25rem; font-size: 0.8125rem; }
+        .phone .tab svg { display: none; }
         .phone .page-header { margin: 0; flex: none; padding: 0.3rem 0.75rem; border: 1px solid #e2e8f0; border-radius: 0.5rem; }
         .phone .page-title { font-size: 1.125rem; line-height: 1.5rem; }   /* 18px */
-        .phone .layout { height: 100%; min-height: 0; gap: 6px; width: auto; margin: 0;
+        .phone .layout { flex: 1; height: auto; min-height: 0; gap: 6px; width: auto; margin: 0;
                          grid-template-columns: minmax(0, 1fr);
                          grid-template-rows: minmax(0, 1fr) auto auto; align-items: stretch; }
         .phone .sim-col { display: contents; }
         .phone .canvas-wrap { grid-row: 1; grid-column: 1; min-height: 0; height: 100%; padding: 4px; flex: none;
                               background: transparent; border-color: transparent; box-shadow: none; }   /* animation sits on the page */
-        .phone .controls { grid-row: 2; grid-column: 1; display: grid; grid-template-columns: 1fr 1fr;
+        .phone .controls { grid-row: 2; grid-column: 1; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr));
                            gap: 6px; padding: 6px; background-color: #fff; border: 1px solid #e2e8f0;
                            border-radius: 0.75rem; box-shadow: 0 1px 3px 0 rgb(15 23 42 / 0.08); }
         .phone .btn { min-height: 44px; justify-content: center; padding: 0 0.375rem; white-space: nowrap; }
         .phone #btnLaunch { grid-column: 1 / -1; }
+        .phone #controls .btn-secondary, .phone #btnDetonate { font-size: 0.8125rem; gap: 0.3rem; }
+        .phone #btnSlowMo svg { display: none; }   /* three buttons per row: the clock icon doesn't fit */
+        .phone #btnSlowMo { white-space: normal; line-height: 1rem; text-align: center; }   /* may wrap to two lines */
         .phone .panel { grid-row: 3; grid-column: 1; max-height: calc(var(--app-h, 100vh) * 0.44);
                         overflow-y: auto; overscroll-behavior: contain; padding: 0.625rem 0.75rem;
                         gap: 0.5rem; scrollbar-width: thin; }
@@ -217,13 +250,13 @@
         </h1>
             <!-- Playback Controls (in the title bar on computers; below the animation on phones) -->
             <div class="controls" id="controls">
-                <button id="btnRange" class="btn btn-secondary" aria-pressed="false" title="Launch from 85° down to 5° and compare the ranges">
-                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 20C6 4 12 4 15 20"></path><path d="M3 20C8 8 16 8 21 20"></path><path d="M2 20h20"></path></svg>
-                    <span>Maximum Range</span>
-                </button>
                 <button id="btnSlowMo" class="btn btn-secondary">
                     <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
                     <span class="btn-label"><span id="slowMoText">Slow Motion: Off</span><span class="ghost" aria-hidden="true">Slow Motion: Off</span><span class="ghost" aria-hidden="true">Slow Motion: On</span></span>
+                </button>
+                <button id="btnDetonate" class="btn btn-detonate" disabled title="Explode the round in mid-air">
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v4M12 18v4M2 12h4M18 12h4M4.9 4.9l2.8 2.8M16.3 16.3l2.8 2.8M4.9 19.1l2.8-2.8M16.3 7.7l2.8-2.8"></path><circle cx="12" cy="12" r="2.5"></circle></svg>
+                    Detonate
                 </button>
                 <button id="btnReset" class="btn btn-secondary">
                     <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path><path d="M3 3v5h5"></path></svg>
@@ -244,6 +277,23 @@
     <!-- Everything below the title bar scrolls in its own area (when it needs to), so a
          scroll bar never runs alongside the title bar -->
     <div id="scroller"><div id="scrollSizer"><div id="content">
+    <!-- Views -->
+    <div class="tabs-row">
+      <nav class="tabs" role="tablist" aria-label="Views">
+        <button id="tabMain" class="tab is-active" role="tab" aria-selected="true">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 20C6 6 14 4 21 10"></path><path d="M17 8l4 2-1.5 4"></path></svg>
+            Vector Analysis
+        </button>
+        <button id="btnRange" class="tab" role="tab" aria-selected="false" title="Launch from 85° down to 5° and compare the ranges">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 20C6 4 12 4 15 20"></path><path d="M3 20C8 8 16 8 21 20"></path><path d="M2 20h20"></path></svg>
+            Maximum Range
+        </button>
+        <button id="tabAir" class="tab" role="tab" aria-selected="false" title="Explode a round in flight and follow its centre of mass">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1"></path><circle cx="12" cy="12" r="2"></circle></svg>
+            Airburst Round
+        </button>
+      </nav>
+    </div>
     <main class="layout">
 
         <!-- Simulation Display Column (Scaled to fit Smart Boards without scrolling) -->
@@ -285,6 +335,9 @@
                     </div>
                     <input type="range" id="heightRange" min="0" max="35" value="15" step="0.5" class="slider">
                 </div>
+
+                <p class="air-note">Launch the round, then press <strong>Detonate</strong> while it is in the air.
+                   The pieces fly apart, but their center of mass keeps following the original path.</p>
 
                 <details class="collapsible" id="moreControls" open>
                 <summary>More controls</summary>
@@ -468,6 +521,7 @@
             isPhone = phone;
 
             for (const el of [topbarEl, scrollerEl, scrollSizerEl, contentEl]) el.removeAttribute('style');
+            canvas.parentElement.style.height = ''; canvas.parentElement.style.flex = '';
             if (phone) {
                 stageScale = 1;
             } else {
@@ -477,9 +531,17 @@
                 contentEl.style.width = `${Math.max(DESIGN_WIDTH, W)}px`;
                 const headerH = topbarEl.offsetHeight;
                 const inRange = root.classList.contains('range-mode');
-                if (inRange) root.classList.remove('range-mode');
+                const inAir = root.classList.contains('air-mode');
+                root.classList.remove('range-mode', 'air-mode');
                 const mainH = contentEl.offsetHeight;
+                const mainCanvasH = canvas.parentElement.offsetHeight;
                 if (inRange) root.classList.add('range-mode');
+                if (inAir) {
+                    root.classList.add('air-mode');
+                    // the Airburst panel is shorter (sliders only); keep the animation the main size
+                    canvas.parentElement.style.flex = 'none';
+                    canvas.parentElement.style.height = `${mainCanvasH}px`;
+                }
                 const contentH = contentEl.offsetHeight;
                 const fit = Math.min(W / DESIGN_WIDTH, H / (headerH + mainH));
                 // Never smaller than the current design on laptop-width screens
@@ -537,6 +599,9 @@
         const slowMoText = document.getElementById('slowMoText');
         const btnReset = document.getElementById('btnReset');
         const btnRange = document.getElementById('btnRange');
+        const tabMain = document.getElementById('tabMain');
+        const tabAir = document.getElementById('tabAir');
+        const btnDetonate = document.getElementById('btnDetonate');
         const toggleGrid = document.getElementById('toggleGrid');
 
         const teleTime = document.getElementById('teleTime');
@@ -562,7 +627,9 @@
         let pxPerM = BASE_PX_PER_M;
         let xTickStep = 10;     // metres between distance labels
         let yTickStep = 5;      // metres between height labels
-        let originX = 45;    // Launcher offset from left (ball centered on the platform)
+        const CLIFF_W = 26;                       // width of the cliff the projectile is launched from
+        const MAIN_ORIGIN_X = 45 + CLIFF_W;       // launch point: the cliff's top-right corner
+        let originX = MAIN_ORIGIN_X;
         let axisX = 42;      // Height axis position (unchanged)
         let originY = logicalHeight - GROUND_FROM_BOTTOM;   // Ground line from top
 
@@ -575,9 +642,9 @@
         }
 
         // Fit the view to the current launch: whole path (range and highest point) visible
-        const FIT_WIDTH_PX = 530;    // usable width right of the launch point
+        const FIT_RIGHT_PX = 575;    // the whole path ends left of this
         const FIT_TOP_MARGIN_PX = 20;   // keep the highest point this far below the top
-        const ARROW_ROOM_PX = 547;   // the v_x arrow at landing must end inside the canvas
+        const ARROW_RIGHT_PX = 592;  // the v_x arrow at landing must end left of this
         const VECTOR_PX_PER_MS = 2.1;   // velocity arrows: pixels per m/s (3.5 * 0.6)
         function updateView() {
             if (rangeMode) {
@@ -599,8 +666,8 @@
             const range = vx * getMaxTime();
             const top = Math.max(y0, y0 + (vy > 0 ? vy * vy / (2 * g) : 0));
             pxPerM = Math.min(BASE_PX_PER_M,
-                              range > 0 ? FIT_WIDTH_PX / range : Infinity,
-                              range > 0 ? (ARROW_ROOM_PX - vx * VECTOR_PX_PER_MS) / range : Infinity,
+                              range > 0 ? (FIT_RIGHT_PX - originX) / range : Infinity,
+                              range > 0 ? (ARROW_RIGHT_PX - originX - vx * VECTOR_PX_PER_MS) / range : Infinity,
                               top > 0 ? (originY - FIT_TOP_MARGIN_PX) / top : Infinity);
             xTickStep = niceStep((logicalWidth - 20 - originX) / pxPerM, 9);
             yTickStep = niceStep((originY - 8) / pxPerM, 9);
@@ -964,6 +1031,7 @@
                 launchText.textContent = 'Pause';
                 launchIcon.innerHTML = '<rect x="6" y="4" width="4" height="16"></rect><rect x="14" y="4" width="4" height="16"></rect>';
             }
+            if (typeof btnDetonate !== 'undefined') updateDetonateState();
         }
 
         // ---------- Maximum Range view ----------
@@ -1098,19 +1166,258 @@
             rangeMode = on;
             // Maximum Range view: the launch point is set in updateView() so the paths are centred;
             // the height scale stays near the left edge in both views
-            originX = 45;
+            originX = MAIN_ORIGIN_X;
             axisX = 42;
             rangeTime = 0; rangeRunning = false; rangePaused = false;
             document.documentElement.classList.toggle('range-mode', on);
-            btnRange.classList.toggle('is-active', on);
-            btnRange.setAttribute('aria-pressed', String(on));
+            updateTabs();
             updateView();
             if (!on) resetSimulation();
             layout();
             updateLaunchButtonState();
         }
 
+        // ---------- View tabs ----------
+        function updateTabs() {
+            const mode = rangeMode ? 'range' : airMode ? 'air' : 'main';
+            for (const [el, m] of [[tabMain, 'main'], [btnRange, 'range'], [tabAir, 'air']]) {
+                el.classList.toggle('is-active', m === mode);
+                el.setAttribute('aria-selected', String(m === mode));
+            }
+        }
+        function setAirMode(on) {
+            if (on === airMode) return;
+            airMode = on;
+            document.documentElement.classList.toggle('air-mode', on);
+            updateTabs();
+            resetSimulation();
+            updateView();
+            layout();
+        }
+        function setMode(mode) {
+            if (mode === 'range') { setAirMode(false); setRangeMode(true); }
+            else if (mode === 'air') { setRangeMode(false); setAirMode(true); }
+            else { setRangeMode(false); setAirMode(false); }
+            updateTabs();
+        }
+
+        // ---------- Cliff ----------
+        // A rocky cliff (like a textbook drawing): warm grey, dark outline, a rough right-hand
+        // face and a few vertical cracks. Its top-right corner is the launch point.
+        function cliffNoise(i) { const v = Math.sin(i * 127.1 + 311.7) * 43758.5453; return v - Math.floor(v); }
+        function drawCliff() {
+            if (y0 <= 0) return;
+            const top = toCanvasCoords(0, y0).y, R = originX, L = originX - CLIFF_W, B = originY;
+            if (B - top < 1) return;
+            ctx.save();
+            const pts = [[L, top + 1.6], [L + 6, top + 0.6], [L + 12, top + 1.4], [L + 19, top + 0.4], [R, top]];
+            // rough right face, stepping down (never sticking out past the launch point)
+            const steps = Math.max(2, Math.round((B - top) / 7));
+            for (let k = 1; k < steps; k++) pts.push([R - 0.6 - cliffNoise(k) * 3.2, top + (B - top) * k / steps]);
+            pts.push([R - 1.4, B]);
+            ctx.beginPath();
+            ctx.moveTo(L, B);
+            for (const [x, y] of pts) ctx.lineTo(x, y);
+            ctx.closePath();
+            ctx.fillStyle = '#c9bfb2';
+            ctx.fill();
+            // cracks: short vertical dashes, darker
+            ctx.save(); ctx.clip();
+            ctx.strokeStyle = '#8f8478'; ctx.lineWidth = 0.9; ctx.lineCap = 'round';
+            ctx.beginPath();
+            let n = 0;
+            for (let col = 0; col < 4; col++) {
+                const x0 = L + 4 + col * 5.6;
+                for (let y = top + 4 + cliffNoise(col + 50) * 6; y < B - 3; n++) {
+                    const len = 2 + cliffNoise(n * 3 + col) * 6;
+                    const x = x0 + (cliffNoise(n * 7 + 1) - 0.5) * 2;
+                    ctx.moveTo(x, y); ctx.lineTo(x + (cliffNoise(n + 9) - 0.5) * 1.2, Math.min(B - 2, y + len));
+                    y += len + 2 + cliffNoise(n * 5 + 2) * 5;
+                }
+            }
+            ctx.stroke();
+            ctx.restore();
+            // outline (left, top and the rough face; the base sits on the ground line)
+            ctx.beginPath();
+            ctx.moveTo(L, B);
+            for (const [x, y] of pts) ctx.lineTo(x, y);
+            ctx.strokeStyle = '#4a433d'; ctx.lineWidth = 1.2; ctx.lineJoin = 'round';
+            ctx.stroke();
+            ctx.restore();
+        }
+
+        // ---------- Airburst Round view ----------
+        // Launch a rocket-shaped round; Detonate (in flight) bursts it into fragments with zero
+        // total momentum relative to the round, and the action drops to slow motion. Gravity
+        // is the only force, so the fragments' centre of mass keeps following the round's path.
+        let airMode = false;
+        let burst = null;              // { td, x, y, vx, vy, frags: [{m, ux, uy, col, r, land}], comLand, endT }
+        const AIR_SLOW = 0.25;         // slow motion after detonation
+        const FRAG_COLOURS = ['#dc2626', '#ea580c', '#f59e0b', '#facc15', '#9333ea', '#db2777', '#0A2472', '#e11d48'];
+
+        function roundState(tt) {      // the undetonated round (also the centre of mass)
+            const r = angleDeg * Math.PI / 180;
+            const vx = v0 * Math.cos(r), vy = v0 * Math.sin(r) - g * tt;
+            return { x: v0 * Math.cos(r) * tt, y: y0 + v0 * Math.sin(r) * tt - 0.5 * g * tt * tt, vx, vy };
+        }
+        function landAfter(y, vy) {    // time to fall from height y with upward speed vy
+            return (vy + Math.sqrt(Math.max(0, vy * vy + 2 * g * Math.max(0, y)))) / g;
+        }
+        function airEndTime() { return burst ? burst.endT : getMaxTime(); }
+        function updateDetonateState() {
+            btnDetonate.disabled = !(airMode && isRunning && !burst && t < getMaxTime());
+        }
+        function detonate() {
+            if (!airMode || !isRunning || burst) return;
+            const s0 = roundState(t);
+            if (s0.y <= 0) return;
+            const N = 36, speed = 6 + 0.25 * v0;            // burst speed (m/s), relative to the round
+            const frags = [];
+            for (let i = 0; i < N; i++) {
+                const a = Math.random() * 2 * Math.PI, sp = speed * (0.45 + 0.55 * Math.random());
+                const m = 0.4 + 1.2 * Math.random();
+                frags.push({ m, ux: sp * Math.cos(a), uy: sp * Math.sin(a),
+                             col: FRAG_COLOURS[i % FRAG_COLOURS.length], r: 1.3 + 1.3 * Math.sqrt(m) });
+            }
+            // zero total momentum relative to the round: subtract the mass-weighted mean velocity
+            const M = frags.reduce((a, f) => a + f.m, 0);
+            const px = frags.reduce((a, f) => a + f.m * f.ux, 0) / M, py = frags.reduce((a, f) => a + f.m * f.uy, 0) / M;
+            for (const f of frags) { f.ux -= px; f.uy -= py; f.land = landAfter(s0.y, s0.vy + f.uy); }
+            const comLand = landAfter(s0.y, s0.vy);
+            burst = { td: t, x: s0.x, y: s0.y, vx: s0.vx, vy: s0.vy, frags, M, comLand,
+                      endT: t + Math.max(comLand, ...frags.map(f => f.land)) };
+            updateDetonateState();
+            requestRedraw();
+        }
+        function fragPos(f, tau) {     // a fragment tau seconds after the burst (resting once landed)
+            const k = Math.min(tau, f.land);
+            return { x: burst.x + (burst.vx + f.ux) * k, y: Math.max(0, burst.y + (burst.vy + f.uy) * k - 0.5 * g * k * k) };
+        }
+        function centreOfMass(tau) {   // mass-weighted mean of the fragments in free flight
+            let sx = 0, sy = 0;
+            for (const f of burst.frags) {
+                sx += f.m * (burst.x + (burst.vx + f.ux) * tau);
+                sy += f.m * (burst.y + (burst.vy + f.uy) * tau - 0.5 * g * tau * tau);
+            }
+            return { x: sx / burst.M, y: Math.max(0, sy / burst.M) };
+        }
+
+        function drawRocket(x, y, vx, vy) {
+            const p = toCanvasCoords(x, y);
+            ctx.save();
+            ctx.translate(p.x, p.y);
+            ctx.rotate(Math.atan2(-vy, vx));
+            ctx.lineJoin = 'round';
+            // fins
+            ctx.fillStyle = '#0A2472';
+            for (const sgn of [1, -1]) {
+                ctx.beginPath(); ctx.moveTo(-6, sgn * 3); ctx.lineTo(-12.5, sgn * 7.5); ctx.lineTo(-10, sgn * 3); ctx.closePath(); ctx.fill();
+            }
+            // body
+            ctx.beginPath();
+            ctx.moveTo(-10, -3.2); ctx.lineTo(5, -3.2); ctx.lineTo(5, 3.2); ctx.lineTo(-10, 3.2); ctx.closePath();
+            ctx.fillStyle = '#f8fafc'; ctx.fill();
+            ctx.strokeStyle = '#0A2472'; ctx.lineWidth = 1.2; ctx.stroke();
+            // nose cone
+            ctx.beginPath(); ctx.moveTo(5, -3.2); ctx.quadraticCurveTo(10, -2.6, 12.5, 0); ctx.quadraticCurveTo(10, 2.6, 5, 3.2); ctx.closePath();
+            ctx.fillStyle = '#dc2626'; ctx.fill(); ctx.stroke();
+            // window and tail band
+            ctx.beginPath(); ctx.arc(-0.5, 0, 1.6, 0, 2 * Math.PI); ctx.fillStyle = '#93c5fd'; ctx.fill();
+            ctx.lineWidth = 0.9; ctx.stroke();
+            ctx.fillStyle = '#0A2472'; ctx.fillRect(-10, -3.2, 1.8, 6.4);
+            ctx.restore();
+        }
+
+        function dottedPath(fromT, toT, posFn, style, width, dash) {
+            if (toT <= fromT) return;
+            ctx.save();
+            ctx.strokeStyle = style; ctx.lineWidth = width; ctx.setLineDash(dash); ctx.lineCap = 'butt';
+            ctx.beginPath();
+            const p0 = toCanvasCoords(posFn(fromT).x, posFn(fromT).y); ctx.moveTo(p0.x, p0.y);
+            for (let tt = fromT + 0.02; tt < toT; tt += 0.02) { const q = posFn(tt), c = toCanvasCoords(q.x, q.y); ctx.lineTo(c.x, c.y); }
+            const q = posFn(toT), c = toCanvasCoords(q.x, q.y); ctx.lineTo(c.x, c.y);
+            ctx.stroke();
+            ctx.restore();
+        }
+
+        function drawAirburst() {
+            const flightEnd = burst ? burst.td : Math.min(t, getMaxTime());
+            const roundPos = (tt) => { const s = roundState(tt); return { x: s.x, y: Math.max(0, s.y) }; };
+            // the round's path up to the burst (or so far)
+            dottedPath(0, Math.min(t, flightEnd), roundPos, SCENE.trail, 2, [3, 3]);
+
+            if (!burst) {
+                const tt = Math.min(t, getMaxTime()), s = roundState(tt);
+                drawRocket(s.x, Math.max(0, s.y), s.vx, s.vy);
+                return;
+            }
+
+            const tau = t - burst.td;
+            // centre-of-mass path after the burst: fainter dotted line
+            dottedPath(0, Math.min(tau, burst.comLand), (k) => centreOfMass(k),
+                       'rgba(10, 36, 114, 0.45)', 2, [2, 4]);
+
+            // flash at the burst point
+            if (tau < 0.4) {
+                const c = toCanvasCoords(burst.x, burst.y), k = tau / 0.4;
+                const rad = 4 + 26 * k;
+                const gr = ctx.createRadialGradient(c.x, c.y, 0, c.x, c.y, rad);
+                gr.addColorStop(0, `rgba(255, 244, 200, ${0.95 * (1 - k)})`);
+                gr.addColorStop(0.5, `rgba(250, 204, 21, ${0.6 * (1 - k)})`);
+                gr.addColorStop(1, 'rgba(250, 204, 21, 0)');
+                ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(c.x, c.y, rad, 0, 2 * Math.PI); ctx.fill();
+            }
+
+            // fragments: a short streak behind each one, then the piece itself
+            ctx.save();
+            ctx.lineCap = 'round';
+            for (const f of burst.frags) {
+                const p = fragPos(f, tau), c = toCanvasCoords(p.x, p.y);
+                if (tau < f.land) {
+                    const back = fragPos(f, Math.max(0, tau - 0.12)), cb = toCanvasCoords(back.x, back.y);
+                    ctx.globalAlpha = 0.55; ctx.strokeStyle = f.col; ctx.lineWidth = f.r * 0.9;
+                    ctx.beginPath(); ctx.moveTo(cb.x, cb.y); ctx.lineTo(c.x, c.y); ctx.stroke();
+                }
+                ctx.globalAlpha = tau < f.land ? 1 : 0.8;
+                ctx.fillStyle = f.col;
+                ctx.beginPath(); ctx.arc(c.x, c.y, f.r, 0, 2 * Math.PI); ctx.fill();
+            }
+            ctx.restore();
+
+            // centre of mass marker
+            const cm = centreOfMass(Math.min(tau, burst.comLand)), cc = toCanvasCoords(cm.x, cm.y);
+            ctx.save();
+            ctx.beginPath(); ctx.arc(cc.x, cc.y, 6, 0, 2 * Math.PI);
+            ctx.fillStyle = '#fff'; ctx.fill();
+            ctx.strokeStyle = '#0A2472'; ctx.lineWidth = 1.6; ctx.stroke();
+            ctx.beginPath();
+            ctx.moveTo(cc.x - 6, cc.y); ctx.lineTo(cc.x + 6, cc.y); ctx.moveTo(cc.x, cc.y - 6); ctx.lineTo(cc.x, cc.y + 6);
+            ctx.lineWidth = 1.2; ctx.stroke();
+            ctx.beginPath(); ctx.arc(cc.x, cc.y, 2.2, 0, 2 * Math.PI); ctx.fillStyle = '#0A2472'; ctx.fill();
+            // label centred above the marker, kept inside the animation
+            ctx.font = '700 12px Inter, ui-sans-serif, system-ui, sans-serif';
+            ctx.textAlign = 'center';
+            const lw = ctx.measureText('Center of mass').width;
+            const lx = Math.min(logicalWidth - 4 - lw / 2, Math.max(4 + lw / 2, cc.x));
+            const ly = Math.max(14, cc.y - 11);
+            haloStroke(3); ctx.strokeText('Center of mass', lx, ly); ctx.restore();
+            ctx.fillStyle = '#0A2472';
+            ctx.fillText('Center of mass', lx, ly);
+            ctx.restore();
+
+            // slow-motion note, top right (while the pieces are still moving)
+            if (t >= burst.endT) return;
+            ctx.save();
+            ctx.font = '700 13px Inter, ui-sans-serif, system-ui, sans-serif';
+            ctx.textAlign = 'right';
+            haloStroke(3); ctx.strokeText('Slow motion (¼ speed)', logicalWidth - 12, 22); ctx.restore();
+            ctx.fillStyle = '#b91c1c';
+            ctx.fillText('Slow motion (¼ speed)', logicalWidth - 12, 22);
+            ctx.restore();
+        }
+
         function resetSimulation() {
+            burst = null;
             clearLabelState();
             isRunning = false;
             isPaused = false;
@@ -1201,15 +1508,11 @@
             // Maximum Range view: launched from the ground, drawn by its own routine
             if (rangeMode) { drawRangeDemo(); return; }
 
-            // Draw launcher pedestal if initial height > 0
-            if (y0 > 0) {
-                const topPedestal = toCanvasCoords(0, y0);
-                const pg = ctx.createLinearGradient(originX - 6, 0, originX + 6, 0);
-                pg.addColorStop(0, SCENE.platform[0]);
-                pg.addColorStop(1, SCENE.platform[1]);
-                ctx.fillStyle = pg;
-                ctx.fillRect(originX - 6, topPedestal.y, 12, originY - topPedestal.y);
-            }
+            // The cliff the projectile is launched from (when the height is above 0)
+            drawCliff();
+
+            // Airburst Round view: rocket, detonation and centre of mass, drawn by its own routine
+            if (airMode) { drawAirburst(); return; }
 
             // Draw trajectory trail: computed from the equations of motion (not sampled
             // frames), so it always runs exactly from the launch point to the ball.
@@ -1348,7 +1651,7 @@
             obstacles.boxes.push({ l: 0, t: originY + 6, r: logicalWidth, b: originY + 22, axis: true });     // distance tick labels
             if (y0 > 0) {
                 const topPedestal = toCanvasCoords(0, y0);
-                obstacles.boxes.push({ l: originX - 6, t: topPedestal.y, r: originX + 6, b: originY, pedestal: true });
+                obstacles.boxes.push({ l: originX - CLIFF_W, t: topPedestal.y, r: originX + 1, b: originY, pedestal: true });
             }
             if (t === 0) {
                 // Launch-angle arc (sampled) and its degree text
@@ -1434,6 +1737,15 @@
             }
 
             const moving = isRunning && !isPaused;
+            if (moving && airMode) {
+                t += dt * (burst ? AIR_SLOW : 1.0);
+                const end = airEndTime();
+                if (t >= end) { t = end; isRunning = false; updateLaunchButtonState(); }
+                else updateDetonateState();
+                drawIfNeeded(true);
+                requestAnimationFrame(animate);
+                return;
+            }
             if (moving) {
                 const timeFactor = isSlowMo ? 0.25 : 1.0;
                 t += dt * timeFactor;
@@ -1560,7 +1872,10 @@
             resetSimulation();
         });
 
-        btnRange.addEventListener('click', () => setRangeMode(!rangeMode));
+        tabMain.addEventListener('click', () => setMode('main'));
+        btnRange.addEventListener('click', () => setMode('range'));
+        tabAir.addEventListener('click', () => setMode('air'));
+        btnDetonate.addEventListener('click', detonate);
 
         // Initialize display and adapt to window/iframe resizing and phone rotation
         updateView();
