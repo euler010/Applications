@@ -20,7 +20,6 @@
   button,input,table{font-family:inherit}
   header{width:100%;max-width:2400px;margin:0 auto;padding:8px 16px 4px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px}
   h1{margin:0;font-size:clamp(17px,1.4vw,24px);letter-spacing:.2px}
-  main{max-width:2400px;margin:0 auto;padding:10px 16px 24px}
   .fit{height:max(100vh,520px);display:flex;flex-direction:column}
   .stage{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:10px;padding:0 16px 10px;width:100%;max-width:2400px;margin:0 auto}
   .cars{display:grid;grid-template-rows:1fr 1fr;gap:10px;min-height:0}
@@ -30,7 +29,6 @@
   button:hover{border-color:#b9c0cc}
   button.primary{background:#0A2472;border-color:#0A2472;color:#fff}
   button.primary:hover{background:#143494;border-color:#143494}
-  html{scrollbar-gutter:stable}
   /* fixed sizes so nothing shifts when Play / Pause / Replay or the readouts change */
   #play,#reset{height:36px;padding-top:0;padding-bottom:0;line-height:1;white-space:nowrap;overflow:hidden}
   #play{width:112px;display:inline-flex;align-items:center;justify-content:center;gap:7px}
@@ -62,6 +60,15 @@
   .legend{display:flex;gap:12px;font-weight:600;white-space:nowrap}
   .legend i{display:inline-block;width:.85em;height:.85em;margin-right:5px;vertical-align:-.08em;background:currentColor}
   .legend .a{color:var(--blue)} .legend .b{color:var(--red)}
+  #info{position:absolute;z-index:2;width:28px;height:28px;min-height:0;padding:0;border-radius:50%;background:transparent;border:2px solid var(--muted);color:var(--muted);
+        font-size:16px;font-weight:700;line-height:1;display:flex;align-items:center;justify-content:center;animation:infoIn .35s ease-out}
+  #info:hover,#info[aria-expanded="true"]{border-color:#0A2472;color:#0A2472;background:rgba(10,36,114,.08)}
+  #info::after{content:"";position:absolute;inset:-8px;border-radius:50%}
+  #infoBox{position:absolute;z-index:3;width:min(360px,calc(100% - 40px));background:#fff8ec;border:1px solid #f1d9ae;border-radius:10px;padding:10px 14px;
+        font-size:calc(clamp(14px,1vw,18px) + 1px);line-height:1.45;box-shadow:0 6px 20px rgba(29,36,51,.18)}
+  #info[hidden],#infoBox[hidden]{display:none}
+  @keyframes infoIn{from{opacity:0;transform:scale(.6)}}
+  @media (prefers-reduced-motion:reduce){#info{animation:none}}
   .reads{width:100%;table-layout:fixed;flex:none;border-collapse:collapse;border-top:1px solid var(--line);font-size:calc(clamp(12.5px,1vw,22px) + 1px);font-variant-numeric:tabular-nums;line-height:1.25}
   .reads tr{height:calc(1.25em + 7px)}
   .reads th,.reads td{padding:0 12px;line-height:1;text-align:right;white-space:nowrap}
@@ -70,11 +77,6 @@
   .reads .a{color:var(--blue)} .reads .b{color:var(--red)}
   .reads tr.g{height:calc(1.4em + 7px)}
   .reads tr.g td{font-weight:700;font-size:1.12em}
-  .summary{background:#fff8ec;border:1px solid #f1d9ae;border-radius:10px;padding:10px 14px;font-size:calc(clamp(14px,1vw,18px) + 1px);line-height:1.5;margin-bottom:14px;display:none}
-  .summary.show{display:block}
-  .about{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 16px;font-size:calc(14px + 1px);line-height:1.55}
-  .about h2{font-size:calc(15px + 1px);margin:0 0 4px}
-  .about p{margin:0 0 6px}
   @media (max-width:1250px){
     header{row-gap:4px;justify-content:flex-start}
     header::after{content:"";order:1;flex-basis:100%;height:0}
@@ -92,7 +94,7 @@
     .timeline input{min-width:120px}
   }
   @media (max-width:520px){
-    header,main,.timeline,.stage{padding-left:10px;padding-right:10px}
+    header,.timeline,.stage{padding-left:10px;padding-right:10px}
     button{min-height:44px}
     .seg button{min-height:40px}
     .slider input{width:110px}
@@ -139,21 +141,14 @@
       </div>
       <div class="legend"><span class="a"><i></i>Airbag</span><span class="b"><i></i>Steering wheel</span></div>
     </div>
-    <div class="graph"><canvas id="graph"></canvas></div>
+    <div class="graph"><canvas id="graph"></canvas>
+      <button id="info" type="button" aria-label="What happened?" aria-expanded="false" aria-controls="infoBox" hidden>i</button>
+      <div id="infoBox" role="status" hidden></div>
+    </div>
     <table class="reads" id="reads"></table>
   </section>
 </div>
 </div>
-<main>
-  <div class="summary" id="summary"></div>
-
-  <div class="about">
-    <h2>What's going on</h2>
-    <p>When the car hits the wall, its crumple zone stops the car, but the dummy keeps moving forward at the original speed (inertia, Newton's first law) until something pushes back on it. Both dummies start with the same momentum, <i>p</i> = <i>mv</i>, and end at rest, so both receive the <b>same impulse</b>: <i>J</i> = Δ<i>p</i> = <i>F</i><sub>avg</sub>Δ<i>t</i>. That impulse is the area under each curve on the force–time graph. On the momentum–time graph, both dummies drop from the same starting momentum to zero, and the steepness of each curve is the force.</p>
-    <p>The airbag starts pushing on the dummy early and stretches the stopping time out to about 0.1 s. The steering wheel stops the dummy in about 0.015 s. Since <i>F</i><sub>avg</sub> = Δ<i>p</i>/Δ<i>t</i>, a longer stopping time means a much smaller force. "g's" compare the force to the dummy's weight: <i>g</i>'s = <i>F</i>/(<i>mg</i>).</p>
-    <p style="margin:0;color:var(--muted);font-size:calc(13px + 1px)">Model: the car's crumple zone stops it in 0.09 s; each restraint force is drawn as a smooth half-sine pulse, so the maximum force is π/2 times the average force. Seat belts are left out so that the airbag and steering wheel do all the stopping.</p>
-  </div>
-</main>
 
 <script>
 (() => {
@@ -383,7 +378,10 @@ function drawGraph(cv) {
   const fs = clamp(Math.min(W / 34, H / 20), 11, 26), font = (w, k) => ctx.font = `${w} ${fs * k + 1}px Inter, system-ui, sans-serif`;
   const pl = fs * 4.1 + 4, pr = fs * 1.4, pt = fs * 0.9, pb = fs * 2.8 + 3, gw = W - pl - pr, gh = H - pt - pb;
   const mom = graph === 'momentum', p0 = m * v0;
-  const yMax = mom ? niceCeil(p0 * 1.06) : niceCeil(M.wheel.Fpk * 1.06 / 1000) * 1000;
+  const head = M.wheel.t0 + M.wheel.dt > 0.1 ? 1.2 : 1.06;   // extra headroom when the red curve reaches the info circle's corner
+  $('info').style.right = pr + 6 + 'px'; $('info').style.top = pt + 6 + 'px';
+  $('infoBox').style.right = pr + 6 + 'px'; $('infoBox').style.top = pt + 42 + 'px';
+  const yMax = mom ? niceCeil(p0 * head) : niceCeil(M.wheel.Fpk * head / 1000) * 1000;
   const gx = tt => pl + tt / GX_MAX * gw, gyy = F => pt + gh - F / yMax * gh;
   // grid + axes
   ctx.textAlign = 'right'; ctx.textBaseline = 'middle'; font(500, 0.85); ctx.fillStyle = '#5d6678'; ctx.strokeStyle = '#e6e9ef'; ctx.lineWidth = 1;
@@ -424,7 +422,7 @@ function drawGraph(cv) {
     ctx.setLineDash([6, 4]); ctx.lineWidth = Math.max(1.5, fs * 0.11); ctx.beginPath(); ctx.moveTo(gx(C.t0), gyy(C.Favg)); ctx.lineTo(gx(C.t0 + C.dt), gyy(C.Favg)); ctx.stroke(); ctx.setLineDash([]);
   }
   // labels sit to the right of the steering-wheel spike, or to its left when there isn't room
-  font(600, 0.9); const flip = gx(M.wheel.t0 + M.wheel.dt) + fs * 0.5 + ctx.measureText('max 88.8 kN').width > W;
+  font(600, 0.9); const flip = gx(M.wheel.t0 + M.wheel.dt) + fs * 0.5 + ctx.measureText('max 88.8 kN').width > pl + gw - 38;
   const label = (txt, x, y, c) => { font(600, 0.9); ctx.textAlign = flip ? 'right' : 'left'; ctx.textBaseline = 'middle'; ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(255,255,255,.9)'; ctx.strokeText(txt, x, y); ctx.fillStyle = c; ctx.fillText(txt, x, y); };
   const B = M.bag, S = M.wheel, xl = flip ? gx(S.t0) - fs * 0.5 : gx(S.t0 + S.dt) + fs * 0.5, kN = F => fmt3(F / 1000) + ' kN';
   if (t >= S.t0 + S.dt) { label('max ' + kN(S.Fpk), xl, gyy(S.Fpk) + fs * 0.4, COL.wheel); label('avg ' + kN(S.Favg), xl, gyy(S.Favg), COL.wheel); }
@@ -447,10 +445,13 @@ function readouts() {
   $('spdWheel').textContent = `car ${M.vc(t).toFixed(1)} m/s · dummy ${M.wheel.vd(t).toFixed(1)} m/s`;
 }
 
+/* info circle: appears once both dummies have stopped; click it for the takeaway */
+function showInfo(open) { $('infoBox').hidden = !open; $('info').setAttribute('aria-expanded', open); }
 function summary() {
-  const s = $('summary'), B = M.bag, S = M.wheel, done = t >= Math.max(B.t0 + B.dt, S.t0 + S.dt), r = (B.dt / S.dt).toFixed(1);
-  s.classList.toggle('show', done);
-  if (done) s.innerHTML = `<b>Same impulse, very different forces.</b> Both dummies lose ${Math.round(B.J).toLocaleString('en-US')} kg·m/s of momentum. The airbag makes the stopping time about ${r}× longer, so the average force is about ${r}× smaller, and the peak drops from ${Math.round(S.Fpk / (m * G))} g to ${Math.round(B.Fpk / (m * G))} g.`;
+  const B = M.bag, S = M.wheel, done = t >= Math.max(B.t0 + B.dt, S.t0 + S.dt), r = (B.dt / S.dt).toFixed(1);
+  if ($('info').hidden === done) $('info').hidden = !done;
+  if (!done) { if (!$('infoBox').hidden) showInfo(false); return; }
+  $('infoBox').innerHTML = `<b>Same impulse, very different forces.</b> Both dummies lose ${Math.round(B.J).toLocaleString('en-US')} kg·m/s of momentum. The airbag makes the stopping time about ${r}× longer, so the average force is about ${r}× smaller, and the peak drops from ${Math.round(S.Fpk / (m * G))} g to ${Math.round(B.Fpk / (m * G))} g.`;
 }
 
 /* ---------------- loop & UI ---------------- */
@@ -488,6 +489,9 @@ $('play').onclick = () => { if (t >= T_END) t = tStart; playing = !playing; setP
 $('reset').onclick = reset;
 $('tl').oninput = e => { t = clamp(parseFloat(e.target.value), tStart, T_END); playing = false; setPlay(); };
 function seg(id, cb) { $(id).querySelectorAll('button').forEach(b => b.onclick = () => { $(id).querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); cb(b.dataset.v); lastRead = ''; }); }
+$('info').onclick = () => showInfo($('infoBox').hidden);
+document.addEventListener('pointerdown', e => { if (!e.target.closest('#info,#infoBox')) showInfo(false); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') showInfo(false); });
 seg('slowSeg', v => slow = +v);
 seg('graphSeg', v => { graph = v; $('graphSeg').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === v)); });
 function sliders() {
