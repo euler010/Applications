@@ -11,6 +11,7 @@
   @font-face{font-family:"Inter";font-style:normal;font-weight:100 900;font-display:swap;src:url(fonts/inter-greek-wght-normal.woff2) format("woff2");unicode-range:U+0370-0377,U+037A-037F,U+0384-038A,U+038C,U+038E-03A1,U+03A3-03FF}
   @font-face{font-family:"Inter";font-style:italic;font-weight:100 900;font-display:swap;src:url(fonts/inter-greek-wght-italic.woff2) format("woff2");unicode-range:U+0370-0377,U+037A-037F,U+0384-038A,U+038C,U+038E-03A1,U+03A3-03FF}
   :root{
+    --u:1vw; --v:1vh; --z:1;   /* set by layout() */
     --bg:#f5f6f8; --card:#ffffff; --ink:#1d2433; --muted:#5d6678; --line:#dde1e8;
     --blue:#2563eb; --blueFill:rgba(37,99,235,.18);
     --orange:#ea7a12; --red:#d63c3c; --redFill:rgba(214,60,60,.18); --green:#16a34a;
@@ -18,10 +19,12 @@
   *{box-sizing:border-box}
   html,body{margin:0;background:var(--bg);color:var(--ink);font-family:"Inter",system-ui,sans-serif}
   button,input,table{font-family:inherit}
-  header{width:100%;max-width:2400px;margin:0 auto;padding:8px 16px 4px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px}
-  h1{margin:0;font-size:clamp(17px,1.4vw,24px);letter-spacing:.2px}
-  .fit{height:max(100vh,520px);display:flex;flex-direction:column}
-  .stage{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:10px;padding:0 16px 10px;width:100%;max-width:2400px;margin:0 auto}
+  header{width:100%;margin:0 auto;padding:8px 16px 4px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px}
+  h1{margin:0;font-size:clamp(17px,calc(var(--u)*1.4),24px);letter-spacing:.2px}
+  .fit{height:max(calc(var(--v)*100),520px);display:flex;flex-direction:column;transform-origin:0 0}
+  .bar,#more{display:none}
+  * {scrollbar-color:#4b5568 #1d2433;scrollbar-width:thin}   /* dark scroll bars, if ever needed */
+  .stage{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:10px;padding:0 16px 10px;width:100%;margin:0 auto}
   .cars{display:grid;grid-template-rows:1fr 1fr;gap:0;min-height:0}
   /* the two car panels share an edge */
   .cars .card:first-child{border-bottom-left-radius:0;border-bottom-right-radius:0}
@@ -48,24 +51,24 @@
   .slider.locked input,.slider.locked{cursor:not-allowed}
   .slider.locked input{opacity:.4}
   .slider b{color:var(--ink);font-variant-numeric:tabular-nums;white-space:nowrap}
-  .timeline{display:flex;align-items:center;gap:10px;width:100%;max-width:2400px;margin:0 auto;padding:4px 16px 8px;font-size:calc(.85rem + 1px);color:var(--muted)}
+  .timeline{display:flex;align-items:center;gap:10px;width:100%;margin:0 auto;padding:4px 16px 8px;font-size:calc(.85rem + 1px);color:var(--muted)}
   .timeline input{flex:1;accent-color:var(--ink)}
   .timeline b{color:var(--ink);font-variant-numeric:tabular-nums;width:66px;flex:none;text-align:right;white-space:nowrap}
   .card{background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden;box-shadow:0 1px 2px rgba(0,0,0,.04);margin-bottom:14px}
-  .card-h{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:4px 12px;border-bottom:1px solid var(--line);font-weight:600;font-size:calc(clamp(13px,1vw,20px) + 1px)}
+  .card-h{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:4px 12px;border-bottom:1px solid var(--line);font-weight:600;font-size:calc(clamp(13px,calc(var(--u)*1),20px) + 1px)}
   .spd{font-weight:500;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
   .tag{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:8px;vertical-align:-1px}
   .scene{position:relative;flex:1;min-height:0}
   .graph{position:relative;flex:1;min-height:0}
   .scene canvas,.graph canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
-  .graph-h{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:4px 12px;padding:6px 12px 0;font-size:calc(clamp(12px,.92vw,20px) + 1px)}
+  .graph-h{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:4px 12px;padding:6px 12px 0;font-size:calc(clamp(12px,calc(var(--u)*.92),20px) + 1px)}
   .graph-h .seg button{font-size:inherit;white-space:nowrap;padding:4px 11px}
   .legend{display:flex;gap:12px;font-weight:600;white-space:nowrap}
   .legend i{display:inline-block;width:.85em;height:.85em;margin-right:5px;vertical-align:-.08em;background:currentColor}
   .legend .a{color:var(--blue)} .legend .b{color:var(--red)}
   .graph{touch-action:pan-y;cursor:crosshair}
   #tip{position:absolute;z-index:1;pointer-events:none;background:rgba(255,255,255,.96);border:1px solid #c9ced8;border-radius:9px;padding:6px 10px;
-       font-size:calc(clamp(13px,.95vw,20px) + 1px);font-weight:700;line-height:1.35;white-space:nowrap;font-variant-numeric:tabular-nums;box-shadow:0 4px 14px rgba(29,36,51,.16)}
+       font-size:calc(clamp(13px,calc(var(--u)*.95),20px) + 1px);font-weight:700;line-height:1.35;white-space:nowrap;font-variant-numeric:tabular-nums;box-shadow:0 4px 14px rgba(29,36,51,.16)}
   #tip[hidden]{display:none}
   #tip .t{color:var(--muted);font-weight:600} #tip .a{color:var(--blue)} #tip .b{color:var(--red)}
   #tip div{display:flex;justify-content:space-between;gap:14px}
@@ -74,12 +77,12 @@
   #info:hover,#info[aria-expanded="true"]{border-color:#0A2472;color:#0A2472;background:rgba(10,36,114,.08)}
   #info::after{content:"";position:absolute;inset:-8px;border-radius:50%}
   #infoBox{position:absolute;z-index:3;width:min(360px,calc(100% - 40px));background:#fff8ec;border:1px solid #f1d9ae;border-radius:10px;padding:10px 14px;
-        font-size:calc(clamp(14px,1vw,18px) + 1px);line-height:1.45;box-shadow:0 6px 20px rgba(29,36,51,.18)}
+        font-size:calc(clamp(14px,calc(var(--u)*1),18px) + 1px);line-height:1.45;box-shadow:0 6px 20px rgba(29,36,51,.18)}
   #info[hidden],#infoBox[hidden]{display:none}
   @keyframes infoIn{from{opacity:0;transform:scale(.6)}}
   @media (prefers-reduced-motion:reduce){#info{animation:none}}
   /* 16px on a 1366 x 650 laptop window, scaled up or down from there */
-  .reads{width:100%;table-layout:fixed;flex:none;border-collapse:collapse;border-top:1px solid var(--line);font-size:clamp(15px,min(1.172vw,2.465vh),28px);font-variant-numeric:tabular-nums;line-height:1.25}
+  .reads{width:100%;table-layout:fixed;flex:none;border-collapse:collapse;border-top:1px solid var(--line);font-size:clamp(15px,min(calc(var(--u)*1.172),calc(var(--v)*2.465)),28px);font-variant-numeric:tabular-nums;line-height:1.25}
   .reads tr{height:calc(1.25em + 7px)}
   .reads th,.reads td{padding:0 12px;line-height:1;text-align:right;white-space:nowrap}
   .reads th:first-child,.reads td:first-child{text-align:left;color:var(--muted);font-weight:500}
@@ -89,30 +92,49 @@
   .reads th:first-child{width:38%} .reads th:last-child{width:35%}
   .reads th:not(:first-child),.reads td:not(:first-child){padding-left:2px}
   @media (max-width:1250px){
-    header{row-gap:4px;justify-content:flex-start}
-    header::after{content:"";order:1;flex-basis:100%;height:0}
-    .controls{display:contents}
-    #btns{order:1;margin-left:auto}
-    .controls .slider{order:2}
+    html:not(.phone) header{row-gap:4px;justify-content:flex-start}
+    html:not(.phone) header::after{content:"";order:1;flex-basis:100%;height:0}
+    html:not(.phone) .controls{display:contents}
+    html:not(.phone) #btns{order:1;margin-left:auto}
+    html:not(.phone) .controls .slider{order:2}
   }
-  @media (min-width:761px) and (max-width:1000px){.reads{font-size:12.5px}}
-  @media (max-width:760px){
-    .fit{height:auto}
-    .stage{grid-template-columns:1fr}
-    .cars{grid-template-rows:auto auto}
-    .scene{flex:none;aspect-ratio:2.4/1}
-    .graph{flex:none;aspect-ratio:1.4/1}
-    .timeline{flex-wrap:wrap}
-    .timeline input{min-width:120px}
-  }
-  @media (max-width:520px){
-    header,.timeline,.stage{padding-left:10px;padding-right:10px}
-    button{min-height:44px}
-    .seg button{min-height:40px}
-    .slider input{width:110px}
-    #play,#reset{height:44px}
-    .reads th,.reads td{padding:0 8px}
-  }
+  @media (min-width:761px) and (max-width:1000px){html:not(.phone) .reads{font-size:12.5px}}
+
+  /* ---------- phones: scene + graph always visible, everything else behind two buttons ---------- */
+  .phone .fit{height:max(calc(var(--v)*100),560px)}
+  .phone header{padding:6px 10px 4px}
+  .phone h1{font-size:17px;white-space:nowrap}
+  .phone .controls{display:none}
+  .phone .stage{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) minmax(0,1fr);gap:8px;padding:0 10px}
+  .phone .cars .card{position:relative}
+  .phone .card-h{padding:3px 10px;white-space:nowrap}
+  .phone .spd{position:absolute;z-index:1;top:29px;left:10px;font-size:12px}
+  .phone .bar{display:flex;gap:8px;padding:8px 10px;background:var(--bg);position:sticky;bottom:0;z-index:5}
+  .phone .bar .grp{display:contents}
+  .phone .bar button{height:46px;min-height:46px;padding:0 6px;flex:1 1 0;font-size:14px;line-height:1.1;white-space:normal}
+  .phone .bar #play{width:auto;flex:1.25 1 0;font-size:16px;white-space:nowrap}
+  .phone .bar button[aria-expanded="true"]{background:var(--ink);border-color:var(--ink);color:#fff}
+  .phone .graph-h{padding:5px 8px 0;gap:3px 10px}
+  .phone .graph-h .seg button,.phone #more .seg button{min-height:44px}
+  .phone .reads{display:none;font-size:15px;flex:1;border-top:0}
+  .phone .reads th,.phone .reads td{padding:0 8px}
+  .phone .reads th:not(:first-child),.phone .reads td:not(:first-child){padding-left:2px}
+  .phone.show-data .graph-h,.phone.show-data .graph,.phone.show-more .graph-h,.phone.show-more .graph{display:none}
+  .phone.show-data .reads{display:table}
+  .phone.show-more #more{display:flex;flex-direction:column;justify-content:space-evenly;flex:1;min-height:0;overflow-y:auto;padding:4px 12px}
+  .phone #more .slider,.phone #more .timeline{display:flex;flex-wrap:nowrap;align-items:center;gap:10px;padding:0;min-height:44px;font-size:15px;flex:none}
+  .phone #more .timeline{flex-wrap:wrap;gap:6px 10px}
+  .phone #more .timeline .grp{flex:1 0 100%;justify-content:space-between}
+  .phone #more input[type=range]{flex:1;width:auto;min-width:0;height:44px;margin:0}
+  .phone #more .slider b{min-width:66px;text-align:right}
+  .phone #more .seg button{min-width:62px;font-size:15px}
+  /* phone on its side: cars left, graph right, title and buttons in one row on top */
+  .land .fit{height:max(calc(var(--v)*100),300px);display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)}
+  .land header{width:auto;padding:4px 4px 4px 10px}
+  .land h1{font-size:clamp(13px,calc(var(--u)*1.9),17px)}
+  .land .bar{grid-column:2;grid-row:1;padding:5px 10px;position:static;justify-content:flex-end}
+  .land .bar button{height:44px;min-height:44px;max-width:120px}
+  .land .stage{grid-column:1/-1;grid-row:2;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);grid-template-rows:minmax(0,1fr);padding:0 10px 6px}
 </style>
 </head>
 <body>
@@ -158,8 +180,13 @@
       <button id="info" type="button" aria-label="What happened?" aria-expanded="false" aria-controls="infoBox" hidden>i</button>
       <div id="infoBox" role="status" hidden></div>
     </div>
+    <div id="more"></div>
     <table class="reads" id="reads"></table>
   </section>
+</div>
+<div class="bar">
+  <button type="button" id="moreBtn" aria-expanded="false" aria-controls="more">More controls</button>
+  <button type="button" id="dataBtn" aria-expanded="false" aria-controls="reads">Show data</button>
 </div>
 </div>
 
@@ -170,6 +197,7 @@ const WALL = 7.3, VX0 = -0.3, VW = 8.3, CAR_L = 4.4, HOOD_U = 3.0;
 const APPROACH_RATE = 1/20, START_GAP = 1.2;
 const COL = { bag: '#2563eb', bagFill: 'rgba(37,99,235,.18)', wheel: '#d63c3c', wheelFill: 'rgba(214,60,60,.18)' };
 
+let scale = 1;   // how much the whole app is enlarged on big screens (see layout)
 let graph = 'force';   // which graph is showing: 'force' or 'momentum'
 let locked = false;   // speed is locked from Play until the run ends or Reset
 let GX_MAX = 0.12, T_END = 0.12;   // graph axis and time slider both end here (set in build)
@@ -203,7 +231,7 @@ function fmt3(x) { if (x === 0) return '0'; const p = Math.pow(10, Math.floor(Ma
 function fmtN(x) { return fmt3(x) + ' N'; }
 
 function prep(cv) {
-  const dpr = window.devicePixelRatio || 1, W = cv.clientWidth, H = cv.clientHeight;
+  const dpr = (window.devicePixelRatio || 1) * scale, W = cv.clientWidth, H = cv.clientHeight;
   if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
   const ctx = cv.getContext('2d'); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, W, H);
   return { ctx, W, H };
@@ -212,7 +240,9 @@ function prep(cv) {
 /* ---------------- scene ---------------- */
 function drawScene(cv, kind) {
   const { ctx, W, H } = prep(cv); if (!W) return;
-  const ppm = Math.min(H / 1.95, W / 5.6), gy = H - 0.2 * ppm;
+  const phone = document.documentElement.classList.contains('phone');
+  // on phones: whole car in view from the start, and a clear strip above the roof for the speeds and badge
+  const ppm = phone ? Math.min((H - 27) / 1.68, W / 6.15) : Math.min(H / 1.95, W / 5.6), gy = H - 0.2 * ppm;
   const X = x => W - (WALL + 0.45 - x) * ppm, Y = y => gy - y * ppm;
   const vx0 = WALL + 0.45 - W / ppm;
   const C = M[kind], fs = clamp(W / 60, 11, 26);
@@ -226,7 +256,7 @@ function drawScene(cv, kind) {
   for (let x = Math.floor(vx0) - 1; x < WALL; x += 1.2) ctx.fillRect(X(x), gy + 0.12 * ppm, 0.6 * ppm, 0.05 * ppm);
 
   // wall
-  const wx = X(WALL), wTop = Y(2.4);
+  const wx = X(WALL), wTop = phone ? Math.min(0, Y(2.4)) : Y(2.4);
   ctx.fillStyle = '#9aa1ad'; ctx.fillRect(wx, wTop, W - wx, gy - wTop);
   ctx.strokeStyle = '#80879a'; ctx.lineWidth = 1;
   for (let r = 0, y = gy; y > wTop; y -= 0.3 * ppm, r++) {
@@ -487,6 +517,37 @@ function summary() {
   $('infoBox').innerHTML = `<b>Same impulse, very different forces.</b> Both dummies lose ${Math.round(B.J).toLocaleString('en-US')} kg·m/s of momentum. The airbag makes the stopping time about ${r}× longer, so the average force is about ${r}× smaller, and the peak drops from ${Math.round(S.Fpk / (m * G))} g to ${Math.round(B.Fpk / (m * G))} g.`;
 }
 
+/* ---------------- screen fitting ---------------- */
+// Computers: fill the window at normal size; past 1600 x 900 enlarge everything together (never shrink).
+// Phones: rearrange (portrait stacks, landscape goes side by side) and move the extra controls into a panel.
+function layout() {
+  const W = window.innerWidth, H = window.innerHeight, root = document.documentElement, fit = document.querySelector('.fit');
+  const land = H <= 480 && W <= 960 && W > H * 1.2, phone = land || W < 760;
+  scale = phone ? 1 : Math.max(1, Math.min(W / 1600, H / 900));
+  root.classList.toggle('phone', phone); root.classList.toggle('land', land);
+  root.style.setProperty('--u', W / scale / 100 + 'px'); root.style.setProperty('--v', H / scale / 100 + 'px');
+  fit.style.width = scale > 1 ? W / scale + 'px' : ''; fit.style.transform = scale > 1 ? `scale(${scale})` : '';
+  document.body.style.cssText = scale > 1 ? `height:${H}px;overflow:hidden` : '';
+  const inPanel = $('more').contains($('tl'));
+  if (phone && !inPanel) {
+    $('more').append(document.querySelector('.timeline'), $('speed').parentNode, $('mass').parentNode);
+    document.querySelector('.bar').prepend($('btns'));
+  } else if (!phone && inPanel) {
+    document.querySelector('.controls').append($('speed').parentNode, $('mass').parentNode, $('btns'));
+    document.querySelector('header').after(document.querySelector('.timeline'));
+  }
+  hoverX = null;
+}
+function phonePanel(which) {   // 'more', 'data' or '' (graph)
+  const c = document.documentElement.classList;
+  c.toggle('show-more', which === 'more'); c.toggle('show-data', which === 'data');
+  $('moreBtn').setAttribute('aria-expanded', which === 'more'); $('moreBtn').textContent = which === 'more' ? 'Hide controls' : 'More controls';
+  $('dataBtn').setAttribute('aria-expanded', which === 'data'); $('dataBtn').textContent = which === 'data' ? 'Hide data' : 'Show data';
+}
+$('moreBtn').onclick = () => phonePanel(document.documentElement.classList.contains('show-more') ? '' : 'more');
+$('dataBtn').onclick = () => phonePanel(document.documentElement.classList.contains('show-data') ? '' : 'data');
+addEventListener('resize', layout); addEventListener('orientationchange', layout);
+
 /* ---------------- loop & UI ---------------- */
 let lastRead = '';
 function render() {
@@ -523,7 +584,7 @@ $('reset').onclick = reset;
 $('tl').oninput = e => { t = clamp(parseFloat(e.target.value), tStart, T_END); playing = false; setPlay(); };
 function seg(id, cb) { $(id).querySelectorAll('button').forEach(b => b.onclick = () => { $(id).querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); cb(b.dataset.v); lastRead = ''; }); }
 { const box = $('graph').parentNode;
-  const track = e => { hoverX = e.target.closest('#info,#infoBox') ? null : e.clientX - $('graph').getBoundingClientRect().left; };
+  const track = e => { hoverX = e.target.closest('#info,#infoBox') ? null : (e.clientX - $('graph').getBoundingClientRect().left) / scale; };
   box.addEventListener('pointermove', track); box.addEventListener('pointerdown', track);
   box.addEventListener('pointerleave', e => { if (e.pointerType !== 'touch') hoverX = null; });
   document.addEventListener('pointerdown', e => { if (!box.contains(e.target)) hoverX = null; }); }
@@ -539,7 +600,7 @@ function sliders() {
 }
 $('speed').oninput = () => { sliders(); reset(); };
 $('mass').oninput = () => { sliders(); const keep = t; build(); t = clamp(keep, tStart, T_END); lastRead = ''; };
-sliders(); reset(); requestAnimationFrame(frame);
+layout(); sliders(); reset(); requestAnimationFrame(frame);
 })();
 </script>
 </body>
