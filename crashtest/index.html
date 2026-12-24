@@ -446,8 +446,8 @@ function drawGraph(cv) {
   const pl = fs * 4.1 + 12, pr = fs * 1.4, pt = fs * 0.9, pb = fs * 2.8 + 7, gw = W - pl - pr, gh = H - pt - pb;
   const mom = graph === 'momentum', p0 = m * v0;
   const head = M.wheel.t0 + M.wheel.dt > 0.1 ? Math.max(1.2, 1 / (1 - Math.min(40 / gh, 0.45))) : 1.06;   // extra headroom when the red curve reaches the info circle's corner
-  $('info').style.right = pr + 6 + 'px'; $('info').style.top = pt + 6 + 'px';
-  $('infoBox').style.right = pr + 6 + 'px'; $('infoBox').style.top = pt + 42 + 'px';
+  $('info').style.right = pr + 7 + 'px'; $('info').style.top = pt + 6 + 'px';
+  $('infoBox').style.right = pr + 7 + 'px'; $('infoBox').style.top = pt + 42 + 'px';
   const yMax = mom ? niceCeil(p0 * head) : niceCeil(M.wheel.Fpk * head / 1000) * 1000;
   const gx = tt => pl + tt / GX_MAX * gw, gyy = F => pt + gh - F / yMax * gh;
   geo = { ctx, W, fs, pl, pt, gw, gh, gx, gyy, mom };
