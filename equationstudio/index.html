@@ -1492,15 +1492,60 @@ img,video{max-width:100%;height:auto}
             latexInput.addEventListener('keydown', (e) => {
                 if (e.key === 'Tab') {
                     e.preventDefault();
+                    // Jump to the next box to fill in: into the next { } (or [ ]), and when leaving a box,
+                    // straight into the one that follows, e.g. \frac{a}|{} -> \frac{a}{|}, \int_{a}^{|}
                     const val = latexInput.value;
-                    const start = latexInput.selectionStart;
-                    const nextBrace = val.indexOf('{', start);
-                    const nextClose = val.indexOf('}', start);
+                    const start = latexInput.selectionEnd;
+                    const firstOf = (chars, from) => {
+                        let best = -1;
+                        for (const ch of chars) {
+                            const i = val.indexOf(ch, from);
+                            if (i !== -1 && (best === -1 || i < best)) best = i;
+                        }
+                        return best;
+                    };
+                    const nextOpen = firstOf('{[', start);
+                    const nextClose = firstOf('}]', start);
                     let target = -1;
-                    if (nextBrace !== -1 && (nextClose === -1 || nextBrace < nextClose)) {
-                        target = nextBrace + 1;
+                    if (nextOpen !== -1 && (nextClose === -1 || nextOpen < nextClose)) {
+                        target = nextOpen + 1;              // enter the next box
                     } else if (nextClose !== -1) {
-                        target = nextClose + 1;
+                        target = nextClose + 1;             // leave the current box...
+                        if ((val[target] === '^' || val[target] === '_') && val[target + 1] === '{') {
+                            target += 2;                    // ...into a following ^{ } or _{ }
+                        } else if (val[target] === '{' || val[target] === '(') {
+                            target += 1;                    // ...or straight into the next { } or ( )
+                        }
+                    }
+                    if (target === -1) {
+                        // No more { } boxes: try an empty gap left by an auto-sizing bracket button,
+                        // such as the second slot of the bra-ket \left\langle  \middle|  \right\rangle
+                        const gap = val.indexOf('  ', start + 1);
+                        if (gap !== -1) target = gap + 1;
+                    }
+                    if (target === -1) {
+                        // Otherwise step out past the closing auto-sizing bracket: \right), \right\rangle ...
+                        const r = val.indexOf('\\right', start);
+                        if (r !== -1) {
+                            let t = r + 6;
+                            if (val[t] === '\\') {
+                                t++;
+                                if (/[a-zA-Z]/.test(val[t] || '')) {
+                                    while (/[a-zA-Z]/.test(val[t] || '')) t++;
+                                    // After a named bracket (\rangle, \rfloor ...) add a space, so a letter typed
+                                    // next doesn't join the command name
+                                    if (val[t] !== ' ') {
+                                        latexInput.setRangeText(' ', t, t, 'end');
+                                        saveHistorySnapshot(latexInput.value);
+                                        renderEquation();
+                                    }
+                                    t++;
+                                } else t++;                 // \right\| or \right\}
+                            } else if (t < val.length) {
+                                t++;                        // \right) \right] \right| \right.
+                            }
+                            target = t;
+                        }
                     }
                     if (target !== -1) {
                         latexInput.setSelectionRange(target, target);
@@ -1757,15 +1802,26 @@ img,video{max-width:100%;height:auto}
             let cursorOffset = snippet.length;
 
             const firstEmptyBraces = snippet.indexOf('{}');
-            const firstEmptyParens = snippet.indexOf('()');
+            // The first empty box to fill: { }, [ ] (e.g. the n in a root), ( ), or the gap inside
+            // auto-sizing brackets such as \left(  \right)
+            const firstBox = (text, from) => {
+                let best = -1;
+                for (const mark of ['{}', '[]', '()', '  ']) {
+                    const i = text.indexOf(mark, from);
+                    if (i !== -1 && (best === -1 || i < best)) best = i;
+                }
+                return best;
+            };
 
             if (selectedText.length > 0 && firstEmptyBraces !== -1) {
+                // Selected text goes into the first { }; the cursor then waits in the next box, if any
                 newText = snippet.substring(0, firstEmptyBraces + 1) + selectedText + snippet.substring(firstEmptyBraces + 1);
-                cursorOffset = firstEmptyBraces + 1 + selectedText.length + 1;
-            } else if (firstEmptyBraces !== -1) {
-                cursorOffset = firstEmptyBraces + 1;
-            } else if (firstEmptyParens !== -1) {
-                cursorOffset = firstEmptyParens + 1;
+                const afterGroup = firstEmptyBraces + 1 + selectedText.length + 1;
+                const next = firstBox(newText, afterGroup);
+                cursorOffset = next !== -1 ? next + 1 : afterGroup;
+            } else {
+                const box = firstBox(snippet, 0);
+                if (box !== -1) cursorOffset = box + 1;
             }
 
             latexInput.value = currentVal.substring(0, start) + newText + currentVal.substring(end);
