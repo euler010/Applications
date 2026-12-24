@@ -316,7 +316,7 @@ function drawScene(cv, kind) {
   let dx = hand0[0] - sh[0], dy = hand0[1] - sh[1], d = Math.hypot(dx, dy);
   const dd = clamp(d, 0.05, up + fo - 0.001);
   const base = Math.atan2(dy, dx), al = Math.acos(clamp((up * up + dd * dd - fo * fo) / (2 * up * dd), -1, 1));
-  const el = [sh[0] + up * Math.cos(base + al), sh[1] + up * Math.sin(base + al)];
+  const el = [sh[0] + up * Math.cos(base - al), sh[1] + up * Math.sin(base - al)];
   const hand = [sh[0] + dd * Math.cos(base), sh[1] + dd * Math.sin(base)];
   limb(sh, el, 0.075, Y_); limb(el, hand, 0.065, Y_); joint(sh, 0.03); joint(el, 0.025);
   ctx.fillStyle = K; ctx.beginPath(); ctx.arc(...P(...hand), 0.035 * ppm, 0, 7); ctx.fill();
