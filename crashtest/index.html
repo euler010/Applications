@@ -19,7 +19,7 @@
   h1{margin:0;font-size:clamp(17px,1.4vw,24px);letter-spacing:.2px}
   main{max-width:2400px;margin:0 auto;padding:10px 16px 24px}
   .fit{height:max(100vh,520px);display:flex;flex-direction:column}
-  .stage{flex:1;min-height:0;display:grid;grid-template-columns:1.55fr 1fr;gap:10px;padding:0 16px 10px;width:100%;max-width:2400px;margin:0 auto}
+  .stage{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:10px;padding:0 16px 10px;width:100%;max-width:2400px;margin:0 auto}
   .cars{display:grid;grid-template-rows:1fr 1fr;gap:10px;min-height:0}
   .stage .card{min-height:0;display:flex;flex-direction:column;margin:0}
   button{font:inherit;font-size:.95rem;font-weight:600;padding:7px 16px;border-radius:9px;cursor:pointer;
@@ -27,7 +27,11 @@
   button:hover{border-color:#b9c0cc}
   button.primary{background:#0A2472;border-color:#0A2472;color:#fff}
   button.primary:hover{background:#143494;border-color:#143494}
-  #play{width:112px}
+  html{scrollbar-gutter:stable}
+  /* fixed sizes so nothing shifts when Play / Pause / Replay or the readouts change */
+  #play,#reset{height:36px;padding-top:0;padding-bottom:0;line-height:1;white-space:nowrap;overflow:hidden}
+  #play{width:112px;display:inline-flex;align-items:center;justify-content:center;gap:7px}
+  #play svg{width:13px;height:13px;flex:none}
   .controls{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px}
   .seg{display:flex;border:1px solid var(--line);border-radius:999px;overflow:hidden}
   .seg button{min-width:52px;text-align:center;border:0;border-radius:0;padding:4px 8px;font-size:.82rem;font-weight:600;background:#fff;color:var(--muted)}
@@ -42,7 +46,7 @@
   .slider b{color:var(--ink);font-variant-numeric:tabular-nums;white-space:nowrap}
   .timeline{display:flex;align-items:center;gap:10px;width:100%;max-width:2400px;margin:0 auto;padding:4px 16px 8px;font-size:.85rem;color:var(--muted)}
   .timeline input{flex:1;accent-color:var(--ink)}
-  .timeline b{color:var(--ink);font-variant-numeric:tabular-nums;min-width:62px;text-align:right}
+  .timeline b{color:var(--ink);font-variant-numeric:tabular-nums;width:66px;flex:none;text-align:right;white-space:nowrap}
   .card{background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden;box-shadow:0 1px 2px rgba(0,0,0,.04);margin-bottom:14px}
   .card-h{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:4px 12px;border-bottom:1px solid var(--line);font-weight:600;font-size:clamp(13px,1vw,20px)}
   .spd{font-weight:500;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
@@ -50,11 +54,13 @@
   .scene{position:relative;flex:1;min-height:0}
   .graph{position:relative;flex:1;min-height:0}
   .scene canvas,.graph canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
-  .reads{width:100%;border-collapse:collapse;border-top:1px solid var(--line);font-size:clamp(12.5px,1vw,22px);font-variant-numeric:tabular-nums;line-height:1.25}
-  .reads th,.reads td{padding:3px 12px;text-align:right;white-space:nowrap}
+  .reads{width:100%;table-layout:fixed;flex:none;border-collapse:collapse;border-top:1px solid var(--line);font-size:clamp(12.5px,1vw,22px);font-variant-numeric:tabular-nums;line-height:1.25}
+  .reads tr{height:calc(1.25em + 7px)}
+  .reads th,.reads td{padding:0 12px;line-height:1;text-align:right;white-space:nowrap}
   .reads th:first-child,.reads td:first-child{text-align:left;color:var(--muted);font-weight:500}
   .reads td{font-weight:600;border-top:1px solid #eceff4}
   .reads .a{color:var(--blue)} .reads .b{color:var(--red)}
+  .reads tr.g{height:calc(1.4em + 7px)}
   .reads tr.g td{font-weight:700;font-size:1.12em}
   .summary{background:#fff8ec;border:1px solid #f1d9ae;border-radius:10px;padding:10px 14px;font-size:clamp(14px,1vw,18px);line-height:1.5;margin-bottom:14px;display:none}
   .summary.show{display:block}
@@ -82,7 +88,8 @@
     button{min-height:44px}
     .seg button{min-height:40px}
     .slider input{width:110px}
-    .reads th,.reads td{padding:4px 8px}
+    #play,#reset{height:44px}
+    .reads th,.reads td{padding:0 8px}
   }
 </style>
 </head>
@@ -94,7 +101,7 @@
     <label class="slider">Speed <input id="speed" type="range" min="5" max="25" step="0.1" value="17.9"> <b id="speedV"></b></label>
     <label class="slider">Dummy mass <input id="mass" type="range" min="40" max="100" step="1" value="75"> <b id="massV"></b></label>
     <div class="grp" id="btns">
-      <button id="play" class="primary">▶ Play</button>
+      <button id="play" class="primary">Play</button>
       <button id="reset">Reset</button>
     </div>
   </div>
@@ -440,11 +447,17 @@ function frame(ts) {
   }
   last = ts; render(); requestAnimationFrame(frame);
 }
+const ICON = {
+  Play: '<svg viewBox="0 0 14 14" aria-hidden="true"><path d="M2 1l11 6-11 6z" fill="currentColor"/></svg>',
+  Pause: '<svg viewBox="0 0 14 14" aria-hidden="true"><path d="M2 1h3.5v12H2zM8.5 1H12v12H8.5z" fill="currentColor"/></svg>',
+  Replay: '<svg viewBox="0 0 14 14" aria-hidden="true"><path d="M11.6 8.6A5 5 0 1 1 10.4 3.3" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12.8.8v4.6H8.2z" fill="currentColor"/></svg>'
+};
 function setPlay() {
   if (playing) locked = true; else if (t >= T_END) locked = false;
   $('speed').disabled = locked; $('speed').parentNode.classList.toggle('locked', locked);
   $('speed').parentNode.title = locked ? 'Press Reset to change the speed' : '';
-  $('play').textContent = playing ? '❚❚ Pause' : (t >= T_END ? '↻ Replay' : '▶ Play'); }
+  const mode = playing ? 'Pause' : t >= T_END ? 'Replay' : 'Play';
+  if ($('play').dataset.mode !== mode) { $('play').dataset.mode = mode; $('play').innerHTML = ICON[mode] + mode; } }
 function reset() { build(); t = tStart; playing = false; locked = false; setPlay(); lastRead = ''; }
 $('play').onclick = () => { if (t >= T_END) t = tStart; playing = !playing; setPlay(); };
 $('reset').onclick = reset;
