@@ -91,6 +91,7 @@
   .reads td{font-weight:600;border-top:1px solid #eceff4}
   .reads .a{color:var(--blue)} .reads .b{color:var(--red)}
   .reads tr.g td{font-weight:700}
+  .reads tr.same td{border-top:0}
   .reads th:first-child{width:38%} .reads th:last-child{width:35%}
   .reads th:not(:first-child),.reads td:not(:first-child){padding-left:2px}
   /* the two rows above the cars: 16px on a 1366 x 650 laptop window, scaled like the table */
@@ -519,19 +520,22 @@ function drawHover() {
 }
 
 /* ---------------- readouts ---------------- */
+const ROWS = ['Impulse (area)', 'Force right now', 'Stopping time', 'Average force', '', 'Max force', '', "Max g's on dummy"];
 function readouts() {
   // every row runs from the moment of impact: impulse, contact time and average are "so far", ending at the final values
   const col = C => {
-    if (t < 0) return Array(8).fill('—');
+    if (t < 0) return ROWS.map(() => '—');
     const LB = 4.44822, tau = clamp(t - C.t0, 0, C.dt);   // newtons per pound; time in contact so far
     const J = m * (v0 - C.vd(t)), avg = tau > 0 ? J / tau : 0, mx = t >= C.t0 + C.dt / 2 ? C.Fpk : C.F(t);
     const f = x => x < 999.5 ? String(Math.round(x)) : fmt3(x);
-    return [Math.round(J).toLocaleString('en-US') + ' N·s', f(C.F(t)), tau.toFixed(3) + ' s', f(avg), f(mx), f(avg / LB), f(mx / LB), Math.round(mx / (m * G)) + ' g'];
+    const N = x => f(x) + ' N', lbs = x => f(x / LB) + ' lbs';
+    return [Math.round(J).toLocaleString('en-US') + ' N·s', N(C.F(t)), tau.toFixed(3) + ' s', N(avg), lbs(avg), N(mx), lbs(mx), Math.round(mx / (m * G)) + ' g'];
   };
   const a = col(M.bag), b = col(M.wheel);
-  const names = ['Impulse (area)', 'Force right now (N)', 'Stopping time', 'Average force (N)', 'Max force (N)', 'Average force (lbs)', 'Max force (lbs)', "Max g's on dummy"];
+  // a row with no name is the same quantity as the row above it, in pounds
   $('reads').innerHTML = '<tr><th></th><th class="a">Airbag</th><th class="b">Steering wheel</th></tr>' +
-    names.map((n, i) => `<tr${i === 7 ? ' class="g"' : ''}><td>${n}</td><td class="${i === 7 ? 'a' : ''}">${a[i]}</td><td class="${i === 7 ? 'b' : ''}">${b[i]}</td></tr>`).join('');
+    ROWS.map((n, i) => { const g = i === ROWS.length - 1;
+      return `<tr class="${g ? 'g' : n ? '' : 'same'}"><td>${n}</td><td class="${g ? 'a' : ''}">${a[i]}</td><td class="${g ? 'b' : ''}">${b[i]}</td></tr>`; }).join('');
   $('spdBag').textContent = `car ${M.vc(t).toFixed(1)} m/s · dummy ${M.bag.vd(t).toFixed(1)} m/s`;
   $('spdWheel').textContent = `car ${M.vc(t).toFixed(1)} m/s · dummy ${M.wheel.vd(t).toFixed(1)} m/s`;
 }
