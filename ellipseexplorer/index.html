@@ -135,12 +135,7 @@ canvas { display: block; position: absolute; inset: 0; width: 100%; height: 100%
 canvas:focus { outline: none; }
 .canvas-wrap:has(canvas:focus-visible) { outline: 3px solid var(--vertex); outline-offset: -3px; }
 .sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
-.overlay {
-  position: absolute; top: 12px; left: 12px; z-index: 1;
-  display: flex; flex-direction: column; align-items: flex-start; gap: 8px;
-  pointer-events: none;
-}
-.overlay > * { pointer-events: auto; }
+.btns { display: flex; gap: 10px; align-items: center; }
 .ecc-out {
   position: absolute; top: 12px; right: 12px; z-index: 1;
   font-family: var(--font-mono); font-size: 20px; font-weight: 600;
@@ -276,8 +271,7 @@ html, .side, .info { scrollbar-color: var(--sb-thumb) var(--sb-track); }
   flex-direction: column; flex-wrap: nowrap; align-items: stretch; gap: 0; padding: 4px 12px 10px;
   background: var(--surface); border: 1px solid var(--line); border-radius: 14px;
 }
-.m-land .toolbar .btn { align-self: flex-start; margin-top: 4px; }
-.m-land #resetBtn { order: 6; }
+.m-land .btns { order: 6; margin-top: 4px; }
 .m-land .more { order: 5; border-top: 1px solid var(--line); }
 .m-land .more-body { flex-direction: column; align-items: stretch; }
 .m-land .readout { gap: 10px; }
@@ -319,21 +313,21 @@ html, .side, .info { scrollbar-color: var(--sb-thumb) var(--sb-track); }
         </details>
         <span class="spacer"></span>
         <label class="switch">
-          <input type="checkbox" id="stringToggle">
-          <span class="track" aria-hidden="true"></span>
-          String property
-        </label>
-        <label class="switch">
           <input type="checkbox" id="eccToggle">
           <span class="track" aria-hidden="true"></span>
           Show eccentricity
         </label>
-        <button class="btn" id="resetBtn" type="button">Reset</button>
+        <label class="switch">
+          <input type="checkbox" id="stringToggle">
+          <span class="track" aria-hidden="true"></span>
+          String property
+        </label>
+        <div class="btns">
+          <button class="btn primary" id="animateBtn" type="button" disabled title="Turn on String property first">Trace</button>
+          <button class="btn" id="resetBtn" type="button">Reset</button>
+        </div>
       </div>
       <div class="canvas-wrap" id="wrap">
-        <div class="overlay">
-          <button class="btn primary" id="animateBtn" type="button" disabled title="Turn on String property first">Trace</button>
-        </div>
         <div class="ecc-out" id="eccOut" hidden><i>e</i><span>=</span><span class="vfrac"><i>c</i><i>a</i></span><span>=</span><span id="eccVal">0.78</span></div>
         <canvas id="cv" tabindex="0" role="application" aria-roledescription="interactive graph" aria-label="Ellipse on a coordinate grid. Press Enter or Space to choose a vertex, co-vertex, focus or point P, then use the arrow keys to move it. Hold Shift for bigger steps." aria-describedby="kbdStatus"></canvas>
         <p class="sr-only" id="kbdStatus" aria-live="polite"></p>
