@@ -152,6 +152,12 @@
   .land .bar{grid-column:2;grid-row:1;padding:5px 10px;position:static;justify-content:flex-end}
   .land .bar button{height:44px;min-height:44px;max-width:120px}
   .land .stage{grid-column:1/-1;grid-row:2;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);grid-template-rows:minmax(0,1fr);padding:0 10px 6px}
+  .phone:not(.land) .reads{font-size:clamp(12px,calc(var(--u)*3.85),15px)}
+  .land .reads{font-size:clamp(10.5px,calc(var(--u)*1.82),15px)}
+  @media (max-width:700px){
+    .land #more .seg button{min-width:44px;padding:4px} .land #more .lbl,.land #more .seg button{font-size:14px}
+    .land #more .slider,.land #more .timeline{font-size:14px;gap:6px} .land #more .timeline .grp{gap:6px}
+  }
 </style>
 </head>
 <body>
@@ -235,7 +241,7 @@ function build() {
       F: t => (t >= t0 && t <= t0 + dt) ? Fpk * Math.sin(Math.PI * (t - t0) / dt) : 0,
       xd: t => { if (t < t0) return v0 * t; const tau = Math.min(t - t0, dt);
                  return v0 * t0 + v0 * tau - (v0 / 2) * (tau - dt / Math.PI * Math.sin(Math.PI * tau / dt)); },
-      vd: t => { if (t < t0) return v0; if (t > t0 + dt) return 0; return v0 - (v0 / 2) * (1 - Math.cos(Math.PI * (t - t0) / dt)); } };
+      vd: t => { if (t < t0) return v0; if (t >= t0 + dt) return 0; return Math.max(0, v0 - (v0 / 2) * (1 - Math.cos(Math.PI * (t - t0) / dt))); } };
   };
   M = { xc, vc, bag: mk(BAG_T0, BAG_DT), wheel: mk(lo, WHEEL_DT) };
   // end 0.002 s after the later of the two forces ends at this speed
@@ -438,7 +444,7 @@ function drawGraph(cv) {
   const fs = clamp(Math.min(W / 34, H / 20), 11, 26), font = (w, k) => ctx.font = `${w} ${fs * k + 1}px Inter, system-ui, sans-serif`;
   const pl = fs * 4.1 + 12, pr = fs * 1.4, pt = fs * 0.9, pb = fs * 2.8 + 7, gw = W - pl - pr, gh = H - pt - pb;
   const mom = graph === 'momentum', p0 = m * v0;
-  const head = M.wheel.t0 + M.wheel.dt > 0.1 ? 1.2 : 1.06;   // extra headroom when the red curve reaches the info circle's corner
+  const head = M.wheel.t0 + M.wheel.dt > 0.1 ? Math.max(1.2, 1 / (1 - Math.min(40 / gh, 0.45))) : 1.06;   // extra headroom when the red curve reaches the info circle's corner
   $('info').style.right = pr + 6 + 'px'; $('info').style.top = pt + 6 + 'px';
   $('infoBox').style.right = pr + 6 + 'px'; $('infoBox').style.top = pt + 42 + 'px';
   const yMax = mom ? niceCeil(p0 * head) : niceCeil(M.wheel.Fpk * head / 1000) * 1000;
@@ -487,7 +493,10 @@ function drawGraph(cv) {
   const label = (txt, x, y, c) => { font(600, 0.9); ctx.textAlign = flip ? 'right' : 'left'; ctx.textBaseline = 'middle'; ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(255,255,255,.9)'; ctx.strokeText(txt, x, y); ctx.fillStyle = c; ctx.fillText(txt, x, y); };
   const B = M.bag, S = M.wheel, xl = flip ? gx(S.t0) - fs * 0.5 : gx(S.t0 + S.dt) + fs * 0.5, kN = F => fmt3(F / 1000) + ' kN';
   if (t >= S.t0 + S.dt) { label('max ' + kN(S.Fpk), xl, gyy(S.Fpk) + fs * 0.4, COL.wheel); label('avg ' + kN(S.Favg), xl, gyy(S.Favg), COL.wheel); }
-  if (t >= B.t0 + B.dt && t >= S.t0 + S.dt) { const y = gyy(B.Fpk) - fs * 0.9; label('max ' + kN(B.Fpk), xl, y - fs * 1.2, COL.bag); label('avg ' + kN(B.Favg), xl, y, COL.bag); }
+  if (t >= B.t0 + B.dt && t >= S.t0 + S.dt) { const y = gyy(B.Fpk) - fs * 0.9; 
+    // two lines normally; one line if a short graph would push them into the red labels
+    if (flip && y - fs * 2.5 < gyy(S.Favg)) label(`max ${kN(B.Fpk)}, avg ${kN(B.Favg)}`, xl, y, COL.bag);
+    else { label('max ' + kN(B.Fpk), xl, y - fs * 1.2, COL.bag); label('avg ' + kN(B.Favg), xl, y, COL.bag); } }
 }
 
 /* ---------------- mouse / touch readout ---------------- */
@@ -516,7 +525,7 @@ function readouts() {
     if (t < 0) return Array(8).fill('—');
     const LB = 4.44822, tau = clamp(t - C.t0, 0, C.dt);   // newtons per pound; time in contact so far
     const J = m * (v0 - C.vd(t)), avg = tau > 0 ? J / tau : 0, mx = t >= C.t0 + C.dt / 2 ? C.Fpk : C.F(t);
-    const f = x => x < 1000 ? String(Math.round(x)) : fmt3(x);
+    const f = x => x < 999.5 ? String(Math.round(x)) : fmt3(x);
     return [Math.round(J).toLocaleString('en-US') + ' N·s', f(C.F(t)), tau.toFixed(3) + ' s', f(avg), f(mx), f(avg / LB), f(mx / LB), Math.round(mx / (m * G)) + ' g'];
   };
   const a = col(M.bag), b = col(M.wheel);
@@ -572,11 +581,17 @@ $('dataBtn').onclick = () => phonePanel(document.documentElement.classList.conta
 addEventListener('resize', layout); addEventListener('orientationchange', layout);
 
 /* ---------------- loop & UI ---------------- */
-let lastRead = '';
+let lastRead = '', lastDrawn = '', fontTick = 0;
+if (document.fonts) document.fonts.addEventListener('loadingdone', () => fontTick++);
 function render() {
+  // redraw only when something on screen has changed, so the page rests when nothing is moving
+  const now = [t, v0, m, slow, graph, hoverX, scale, window.devicePixelRatio, fontTick, document.documentElement.className,
+    ...['sceneBag', 'sceneWheel', 'graph'].flatMap(id => [$(id).clientWidth, $(id).clientHeight])].join();
+  if (now === lastDrawn && lastRead) return;
+  lastDrawn = now;
   drawScene($('sceneBag'), 'bag'); drawScene($('sceneWheel'), 'wheel');
   drawGraph($('graph')); drawHover();
-  const key = t.toFixed(4) + v0 + m;
+  const key = [t, v0, m].join();
   if (key !== lastRead) { readouts(); summary(); lastRead = key; }
   $('tl').value = t;
   $('tlV').textContent = (t < 0 ? '−' : '+') + Math.abs(t).toFixed(3) + ' s';
