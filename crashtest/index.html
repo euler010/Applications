@@ -57,6 +57,11 @@
   .scene{position:relative;flex:1;min-height:0}
   .graph{position:relative;flex:1;min-height:0}
   .scene canvas,.graph canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+  .graph-h{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:4px 12px;padding:6px 12px 0;font-size:clamp(12px,.92vw,20px)}
+  .graph-h .seg button{font-size:inherit;white-space:nowrap;padding:4px 11px}
+  .legend{display:flex;gap:12px;font-weight:600;white-space:nowrap}
+  .legend i{display:inline-block;width:.85em;height:.85em;margin-right:5px;vertical-align:-.08em;background:currentColor}
+  .legend .a{color:var(--blue)} .legend .b{color:var(--red)}
   .reads{width:100%;table-layout:fixed;flex:none;border-collapse:collapse;border-top:1px solid var(--line);font-size:clamp(12.5px,1vw,22px);font-variant-numeric:tabular-nums;line-height:1.25}
   .reads tr{height:calc(1.25em + 7px)}
   .reads th,.reads td{padding:0 12px;line-height:1;text-align:right;white-space:nowrap}
@@ -128,6 +133,12 @@
     </section>
   </div>
   <section class="card side">
+    <div class="graph-h">
+      <div class="seg" id="graphSeg" role="group" aria-label="Choose graph">
+        <button data-v="force" class="on" aria-pressed="true">Force vs. time</button><button data-v="momentum" aria-pressed="false">Momentum vs. time</button>
+      </div>
+      <div class="legend"><span class="a"><i></i>Airbag</span><span class="b"><i></i>Steering wheel</span></div>
+    </div>
     <div class="graph"><canvas id="graph"></canvas></div>
     <table class="reads" id="reads"></table>
   </section>
@@ -138,7 +149,7 @@
 
   <div class="about">
     <h2>What's going on</h2>
-    <p>When the car hits the wall, its crumple zone stops the car, but the dummy keeps moving forward at the original speed (inertia, Newton's first law) until something pushes back on it. Both dummies start with the same momentum, <i>p</i> = <i>mv</i>, and end at rest, so both receive the <b>same impulse</b>: <i>J</i> = Δ<i>p</i> = <i>F</i><sub>avg</sub>Δ<i>t</i>. That impulse is the area under each curve on the force–time graph.</p>
+    <p>When the car hits the wall, its crumple zone stops the car, but the dummy keeps moving forward at the original speed (inertia, Newton's first law) until something pushes back on it. Both dummies start with the same momentum, <i>p</i> = <i>mv</i>, and end at rest, so both receive the <b>same impulse</b>: <i>J</i> = Δ<i>p</i> = <i>F</i><sub>avg</sub>Δ<i>t</i>. That impulse is the area under each curve on the force–time graph. On the momentum–time graph, both dummies drop from the same starting momentum to zero, and the steepness of each curve is the force.</p>
     <p>The airbag starts pushing on the dummy early and stretches the stopping time out to about 0.1 s. The steering wheel stops the dummy in about 0.015 s. Since <i>F</i><sub>avg</sub> = Δ<i>p</i>/Δ<i>t</i>, a longer stopping time means a much smaller force. "g's" compare the force to the dummy's weight: <i>g</i>'s = <i>F</i>/(<i>mg</i>).</p>
     <p style="margin:0;color:var(--muted);font-size:13px">Model: the car's crumple zone stops it in 0.09 s; each restraint force is drawn as a smooth half-sine pulse, so the maximum force is π/2 times the average force. Seat belts are left out so that the airbag and steering wheel do all the stopping.</p>
   </div>
@@ -151,6 +162,7 @@ const WALL = 7.3, VX0 = -0.3, VW = 8.3, CAR_L = 4.4, HOOD_U = 3.0;
 const APPROACH_RATE = 1/20, START_GAP = 1.2;
 const COL = { bag: '#2563eb', bagFill: 'rgba(37,99,235,.18)', wheel: '#d63c3c', wheelFill: 'rgba(214,60,60,.18)' };
 
+let graph = 'force';   // which graph is showing: 'force' or 'momentum'
 let locked = false;   // speed is locked from Play until the run ends or Reset
 let GX_MAX = 0.12, T_END = 0.12;   // graph axis and time slider both end here (set in build)
 let v0 = 17.9, m = 75, slow = 25, playing = false, t = 0, tStart = 0, M;
@@ -369,28 +381,38 @@ function niceCeil(x) { const q = Math.pow(10, Math.floor(Math.log10(x))); for (c
 function drawGraph(cv) {
   const { ctx, W, H } = prep(cv); if (!W) return;
   const fs = clamp(Math.min(W / 34, H / 20), 11, 26), font = (w, k) => ctx.font = `${w} ${fs * k}px Inter, system-ui, sans-serif`;
-  const pl = fs * 4.1, pr = fs * 1.4, pt = fs * 2.3, pb = fs * 2.8, gw = W - pl - pr, gh = H - pt - pb;
-  const yMax = niceCeil(M.wheel.Fpk * 1.06 / 1000) * 1000;
+  const pl = fs * 4.1, pr = fs * 1.4, pt = fs * 0.9, pb = fs * 2.8, gw = W - pl - pr, gh = H - pt - pb;
+  const mom = graph === 'momentum', p0 = m * v0;
+  const yMax = mom ? niceCeil(p0 * 1.06) : niceCeil(M.wheel.Fpk * 1.06 / 1000) * 1000;
   const gx = tt => pl + tt / GX_MAX * gw, gyy = F => pt + gh - F / yMax * gh;
-  // title + legend
-  ctx.textBaseline = 'middle'; ctx.textAlign = 'left'; font(600, 0.95); ctx.fillStyle = '#1d2433'; ctx.fillText('Force vs. time', pl, fs * 1.15);
-  font(600, 0.85); let lx = pl + gw; ctx.textAlign = 'right';
-  for (const [txt, c] of [['Steering wheel', COL.wheel], ['Airbag', COL.bag]]) {
-    ctx.fillStyle = c; ctx.fillText(txt, lx, fs * 1.15); lx -= ctx.measureText(txt).width + fs * 0.4;
-    ctx.fillRect(lx - fs * 0.8, fs * 0.75, fs * 0.8, fs * 0.8); lx -= fs * 1.8;
-  }
   // grid + axes
-  font(500, 0.85); ctx.fillStyle = '#5d6678'; ctx.strokeStyle = '#e6e9ef'; ctx.lineWidth = 1;
-  for (let i = 0; i <= 5; i++) { const F = yMax * i / 5, y = gyy(F); ctx.beginPath(); ctx.moveTo(pl, y); ctx.lineTo(pl + gw, y); ctx.stroke(); ctx.fillText(fmt3(F / 1000), pl - fs * 0.4, y); }
+  ctx.textAlign = 'right'; ctx.textBaseline = 'middle'; font(500, 0.85); ctx.fillStyle = '#5d6678'; ctx.strokeStyle = '#e6e9ef'; ctx.lineWidth = 1;
+  for (let i = 0; i <= 5; i++) { const F = yMax * i / 5, y = gyy(F); ctx.beginPath(); ctx.moveTo(pl, y); ctx.lineTo(pl + gw, y); ctx.stroke(); ctx.fillText(fmt3(mom ? F : F / 1000), pl - fs * 0.4, y); }
   ctx.textAlign = 'center'; ctx.textBaseline = 'top';
   for (let i = 0; i * 0.02 <= GX_MAX + 1e-9; i++) { const tt = i * 0.02, x = gx(tt); ctx.beginPath(); ctx.moveTo(x, pt); ctx.lineTo(x, pt + gh); ctx.stroke(); ctx.fillText(tt.toFixed(2), x, pt + gh + fs * 0.35); }
   ctx.strokeStyle = '#1d2433'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(pl, pt); ctx.lineTo(pl, pt + gh); ctx.lineTo(pl + gw, pt + gh); ctx.stroke();
   ctx.fillStyle = '#1d2433'; font(600, 0.9); ctx.fillText('time after impact (s)', pl + gw / 2, pt + gh + fs * 1.5);
-  ctx.save(); ctx.translate(fs * 0.9, pt + gh / 2); ctx.rotate(-Math.PI / 2); ctx.textBaseline = 'middle'; ctx.fillText('force on dummy (kN)', 0, 0); ctx.restore();
+  ctx.save(); ctx.translate(fs * 0.9, pt + gh / 2); ctx.rotate(-Math.PI / 2); ctx.textBaseline = 'middle'; ctx.fillText(mom ? 'momentum of dummy (kg·m/s)' : 'force on dummy (kN)', 0, 0); ctx.restore();
   if (t < 0) { ctx.fillStyle = '#5d6678'; ctx.textBaseline = 'middle'; font(500, 1); ctx.fillText('Waiting for impact…', pl + gw / 2, pt + gh / 2); return; }
 
   const tNow = Math.min(t, GX_MAX);
   if (t <= GX_MAX) { ctx.strokeStyle = 'rgba(29,36,51,.35)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(gx(tNow), pt); ctx.lineTo(gx(tNow), pt + gh); ctx.stroke(); }
+  if (mom) {
+    for (const kind of ['wheel', 'bag']) {
+      const C = M[kind], px = gx(tNow), n = 240;
+      ctx.beginPath(); ctx.moveTo(gx(0), gyy(p0));
+      for (let i = 1; i <= n; i++) { const tt = tNow * i / n; ctx.lineTo(gx(tt), gyy(m * C.vd(tt))); }
+      ctx.strokeStyle = COL[kind]; ctx.lineWidth = Math.max(2, fs * 0.17) * (kind === 'wheel' ? 1.8 : 1); ctx.lineJoin = 'round'; ctx.stroke();
+      if (t < T_END) { ctx.fillStyle = COL[kind]; ctx.beginPath(); ctx.arc(px, gyy(m * C.vd(tNow)), fs * (kind === 'wheel' ? 0.45 : 0.32), 0, 7); ctx.fill(); }
+    }
+    // the space under both curves is always clear at lower left
+    const B = M.bag, S = M.wheel, bd = t >= B.t0 + B.dt, sd = t >= S.t0 + S.dt, x = pl + fs * 0.6;
+    const put = (txt, row, c) => { font(600, 0.9); ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(255,255,255,.9)'; const y = gyy(0) - fs * (0.95 + 1.3 * row); ctx.strokeText(txt, x, y); ctx.fillStyle = c; ctx.fillText(txt, x, y); };
+    if (bd) put(`stops in ${B.dt.toFixed(3)} s`, 1, COL.bag);
+    if (sd) put(`stops in ${S.dt.toFixed(3)} s`, 0, COL.wheel);
+    if (bd && sd) put(`Δp = −${Math.round(p0).toLocaleString('en-US')} kg·m/s`, 2, '#1d2433');
+    return;
+  }
   for (const kind of ['wheel', 'bag']) {
     const C = M[kind], end = Math.min(tNow, C.t0 + C.dt);
     if (end <= C.t0) continue;
@@ -467,6 +489,7 @@ $('reset').onclick = reset;
 $('tl').oninput = e => { t = clamp(parseFloat(e.target.value), tStart, T_END); playing = false; setPlay(); };
 function seg(id, cb) { $(id).querySelectorAll('button').forEach(b => b.onclick = () => { $(id).querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); cb(b.dataset.v); lastRead = ''; }); }
 seg('slowSeg', v => slow = +v);
+seg('graphSeg', v => { graph = v; $('graphSeg').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === v)); });
 function sliders() {
   v0 = +$('speed').value; m = +$('mass').value;
   $('speedV').textContent = `${v0.toFixed(1)} m/s (${Math.round(v0 * 2.23694)} mph)`;
