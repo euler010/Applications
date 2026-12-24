@@ -221,7 +221,7 @@ function energies() {
   const sp2 = (L * st.w) ** 2, y = L * (1 - Math.cos(st.th));
   return [.5 * m() * sp2 + m() * G * y, .5 * M * sp2 + M * G * y];
 }
-function sample() { if (st.t > graphEnd() + 1e-9) return; const [b, k] = energies(); st.rec.push([st.t, b, k]); }
+function sample() { if (st.t > graphEnd() + 1e-9) { if (!st.gDone) { st.gDone = true; setZoom(true); } return; } const [b, k] = energies(); st.rec.push([st.t, b, k]); }
 // graph runs from firing until 0.1 s after the highest point (undamped swing time to the peak, found numerically)
 let gKey = "", gEnd = 1;
 function graphEnd() {
@@ -276,7 +276,7 @@ function layout() {
   cv.width = Math.round(cw * dpr); cv.height = Math.round(ch * dpr);
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   const half = 2.95, y1 = FLOOR + 0.06;                    // strings hang from the center of the window
-  S = Math.min((cw - 20) / (2 * half), (ch - 10) / y1);
+  S = Math.max(.01, Math.min((cw - 20) / (2 * half), (ch - 10) / y1));
   OX = cw / 2; OY = 0;          // string tops sit on the top edge of the window
 }
 
@@ -472,13 +472,14 @@ function drawGraph() {
 function reset() { st = fresh(); panel(); dirty = true; }
 function fire() {
   if (st.phase === "flight" || st.phase === "swing") return;
-  st = fresh(); st.phase = "flight"; st.flash = .25; sample(); panel(); dirty = true;
+  st = fresh(); st.phase = "flight"; st.flash = .25; setZoom(false); sample(); panel(); dirty = true;
 }
 $("fire").onclick = fire; $("reset").onclick = reset;
 addEventListener("keydown", e => { if (e.code === "Space" && e.target.tagName !== "INPUT" && e.target.tagName !== "BUTTON") { e.preventDefault(); fire(); } });
 document.querySelectorAll("#segB button").forEach(b => b.onclick = () => { bulletRate = 1 / +b.dataset.r; press("#segB", b); });
 document.querySelectorAll("#segS button").forEach(b => b.onclick = () => { swingRate = 1 / +b.dataset.r; press("#segS", b); });
-document.querySelectorAll("#segZ button").forEach(b => b.onclick = () => { zoom = b.dataset.z === "1"; press("#segZ", b); });
+document.querySelectorAll("#segZ button").forEach(b => b.onclick = () => setZoom(b.dataset.z === "1"));
+function setZoom(z) { zoom = z; press("#segZ", document.querySelector(`#segZ button[data-z="${z ? 1 : 0}"]`)); }
 function press(sel, b) { document.querySelectorAll(sel + " button").forEach(x => x.setAttribute("aria-pressed", x === b)); rateUI(); dirty = true; }
 for (const s of [mS, vS]) s.addEventListener("input", () => { sliders(); if (st.phase !== "ready") st = fresh(); panel(); dirty = true; });
 
