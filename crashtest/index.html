@@ -22,7 +22,10 @@
   h1{margin:0;font-size:clamp(17px,1.4vw,24px);letter-spacing:.2px}
   .fit{height:max(100vh,520px);display:flex;flex-direction:column}
   .stage{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:10px;padding:0 16px 10px;width:100%;max-width:2400px;margin:0 auto}
-  .cars{display:grid;grid-template-rows:1fr 1fr;gap:10px;min-height:0}
+  .cars{display:grid;grid-template-rows:1fr 1fr;gap:0;min-height:0}
+  /* the two car panels share an edge */
+  .cars .card:first-child{border-bottom-left-radius:0;border-bottom-right-radius:0}
+  .cars .card:last-child{border-top:0;border-top-left-radius:0;border-top-right-radius:0}
   .stage .card{min-height:0;display:flex;flex-direction:column;margin:0}
   button{font:inherit;font-size:calc(.95rem + 1px);font-weight:600;padding:7px 16px;border-radius:9px;cursor:pointer;
          border:1px solid var(--line);background:#fff;color:var(--ink);transition:background .15s,border-color .15s}
