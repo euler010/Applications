@@ -248,12 +248,6 @@ function drawSpace() {
 
   // during contact the balls press into each other; flatten both at the shared contact plane
   const gap = st.x2 - st.x1 - c.r1 - c.r2, plane = gap < 0 ? st.x1 + c.r1 + gap / 2 : null;
-  if (st.phase === 'contact') {   // soft glow at the impact point
-    const a = Math.sin(Math.PI * (t - c.tc) / TAU), px = X(plane ?? (st.x1 + c.r1));
-    const g = ctx.createRadialGradient(px, cy, 0, px, cy, fs * 4);
-    g.addColorStop(0, `rgba(255,240,180,${0.75 * a})`); g.addColorStop(1, 'rgba(255,240,180,0)');
-    ctx.fillStyle = g; ctx.fillRect(px - fs * 4, cy - fs * 4, fs * 8, fs * 8);
-  }
   const ball = (x, r, col, side, m) => {
     ctx.save();
     if (plane !== null) { ctx.beginPath(); side < 0 ? ctx.rect(0, 0, X(plane), H) : ctx.rect(X(plane), 0, W, H); ctx.clip(); }
