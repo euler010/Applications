@@ -13,14 +13,14 @@
     --blue:#2563eb; --b1:#3b82f6; --b2:#e5484d; --green:#16a34a;
   }
   /* rem grows with the screen, so the app fills a SmartBoard or 4K monitor and still fits a phone */
-  html{font-size:clamp(13px, 0.45vw + 8px, 30px)}
+  html{font-size:clamp(13px, 0.5vw + 8.8px, 32px)}   /* 16px on a ~1440px laptop */
   *{box-sizing:border-box}
   body{margin:0;background:var(--bg);color:var(--ink);font-family:"Inter",system-ui,sans-serif}
   .wrap{max-width:100rem;margin:0 auto;padding:1rem 1.3rem 1.6rem}
   header{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.8rem;margin-bottom:.8rem}
-  h1{margin:0;font-size:1.3rem;letter-spacing:.2px}
+  h1{margin:0;font-size:1.125rem;letter-spacing:.2px}
   .controls{display:flex;flex-wrap:wrap;gap:.6rem;align-items:center}
-  button{font:inherit;font-size:.95rem;font-weight:600;padding:.5rem 1.1rem;border-radius:.6rem;cursor:pointer;
+  button{font:inherit;font-size:1rem;font-weight:600;padding:.5rem 1.1rem;border-radius:.6rem;cursor:pointer;
          border:1px solid var(--line);background:#fff;color:var(--ink);transition:background .15s,border-color .15s}
   button:hover{border-color:#b9c0cc}
   button.primary{background:var(--blue);border-color:var(--blue);color:#fff}
@@ -34,9 +34,9 @@
 
   .card{background:var(--card);border:1px solid var(--line);border-radius:.8rem;overflow:hidden;box-shadow:0 1px 2px rgba(0,0,0,.04);margin-bottom:1rem}
   .card-h{display:flex;justify-content:space-between;align-items:center;gap:.5rem;min-height:2.7rem;
-          padding:.5rem .9rem;border-bottom:1px solid var(--line);font-weight:600;font-size:.98rem}
+          padding:.5rem .9rem;border-bottom:1px solid var(--line);font-weight:600;font-size:1rem}
   .pills{display:flex;gap:.4rem}
-  .pill{font-weight:500;font-size:.8rem;color:var(--muted);background:#eef1f6;border-radius:999px;padding:.2rem .65rem;white-space:nowrap;font-variant-numeric:tabular-nums}
+  .pill{font-weight:500;font-size:.84rem;color:var(--muted);background:#eef1f6;border-radius:999px;padding:.2rem .65rem;white-space:nowrap;font-variant-numeric:tabular-nums}
   .pill.slow{background:#ede4fd;color:#6d28d9}
   .cv{position:relative;width:100%}
   .cv.space{aspect-ratio:16/7.5}
@@ -44,23 +44,23 @@
 
   .sliders{display:grid;grid-template-columns:1fr 1fr;gap:1.6rem;padding:.8rem 1rem .6rem;border-top:1px solid var(--line)}
   @media (max-width:640px){.sliders{grid-template-columns:1fr;gap:.6rem}}
-  .sl .row{display:flex;justify-content:space-between;font-size:.92rem}
+  .sl .row{display:flex;justify-content:space-between;font-size:1rem}
   .sl .row span{color:var(--muted)} .sl .row b{font-variant-numeric:tabular-nums}
   .sl input{width:100%;margin:.4rem 0;height:1.2rem}
   .sl.c1 input{accent-color:var(--b1)} .sl.c1 b{color:var(--b1)}
   .sl.c2 input{accent-color:var(--b2)} .sl.c2 b{color:var(--b2)}
 
   .tablewrap{overflow-x:auto}
-  table.ro{width:100%;border-collapse:collapse;font-size:.95rem;font-variant-numeric:tabular-nums}
+  table.ro{width:100%;border-collapse:collapse;font-size:1rem;font-variant-numeric:tabular-nums}
   table.ro th,table.ro td{padding:.45rem 1rem;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
   table.ro th:first-child,table.ro td:first-child{text-align:left;color:var(--muted)}
-  table.ro th{font-size:.8rem;font-weight:700;text-transform:uppercase;letter-spacing:.05em}
+  table.ro th{font-size:.84rem;font-weight:700;text-transform:uppercase;letter-spacing:.05em}
   table.ro th.c1{color:var(--b1)} table.ro th.c2{color:var(--b2)}
   table.ro tr:last-child td{border-bottom:0}
   table.ro tr.key td{font-weight:700}
   table.ro tr.key td:first-child{color:var(--ink)}
   table.ro tr.imp td{background:#f6f1ff;font-weight:700} table.ro tr.imp td:first-child{color:#6d28d9}
-  @media (max-width:600px){table.ro{font-size:.8rem} table.ro th,table.ro td{padding:.35rem .45rem}}
+  @media (max-width:600px){table.ro{font-size:.85rem} table.ro th,table.ro td{padding:.35rem .45rem}}
 
   /* animation takes ~2/3 of the width, the force-time graph the other third */
   .top{display:grid;grid-template-columns:2fr 1fr;gap:1rem;margin-bottom:1rem;align-items:stretch}
@@ -69,11 +69,11 @@
   @media (max-width:900px){.top{grid-template-columns:1fr} .ftbox{flex:none;aspect-ratio:16/10;min-height:0}}
   .pill.p1{color:var(--b1);background:#e8f0fe} .pill.p2{color:#c9353a;background:#fde8e8}
   .pill.pk{color:var(--ink);background:#eef1f6}
-  .card-h .seg button{padding:.28rem .7rem;font-size:.82rem}
+  .card-h .seg button{padding:.28rem .7rem;font-size:.86rem}
   .ftcard .card-h{flex-wrap:wrap}
   .hidden{display:none !important}
-  .about{background:var(--card);border:1px solid var(--line);border-radius:.7rem;padding:.8rem 1rem;font-size:.92rem;line-height:1.55}
-  .about h2{font-size:1rem;margin:0 0 .3rem}
+  .about{background:var(--card);border:1px solid var(--line);border-radius:.7rem;padding:.8rem 1rem;font-size:1rem;line-height:1.55}
+  .about h2{font-size:1.06rem;margin:0 0 .3rem}
   .about p{margin:.3rem 0}
 </style>
 </head>
@@ -231,6 +231,7 @@ function arrow(ctx, x1, y1, x2, y2, color, lw, head) {
   ctx.beginPath(); ctx.moveTo(x2, y2); ctx.lineTo(x2 - ux * h - uy * h * 0.5, y2 - uy * h + ux * h * 0.5);
   ctx.lineTo(x2 - ux * h + uy * h * 0.5, y2 - uy * h - ux * h * 0.5); ctx.closePath(); ctx.fill();
 }
+const remPx = () => parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
 const font = (px, w = 600) => `${w} ${px}px Inter, system-ui, sans-serif`;
 const fx = (x, d = 2) => (Math.abs(x) < 0.5 * 10 ** -d ? 0 : x).toFixed(d);
 const sg = (x, d = 2) => { const s = fx(x, d); return parseFloat(s) > 0 ? '+' + s : s; };
@@ -242,7 +243,7 @@ function shade(hex) {
 /* ---------- space view ---------- */
 function drawSpace() {
   const D = dims.space; if (!D || !stars) return;
-  const { W, H, ctx } = D, fs = Math.max(11, W / 62);
+  const { W, H, ctx } = D, fs = Math.min(remPx(), W / 30);
   ctx.drawImage(stars, 0, 0, W, H);
   const k = W / WORLD, cy = H * 0.56, st = state(t), X = x => x * k;
 
@@ -294,8 +295,9 @@ function drawSpace() {
   vecs.forEach(([x, r, v, col, sub]) => {
     const y = cy - r * k - fs * 1.4, len = v * vs;
     arrow(ctx, X(x), y, X(x) + len, y, col, Math.max(3, fs * 0.22), fs * 0.8);
-    ctx.fillStyle = col; ctx.font = font(fs * 0.9); ctx.textAlign = 'center'; ctx.textBaseline = 'bottom';
-    ctx.fillText(`v${sub} = ${fx(v)} m/s`, X(x) + len / 2, y - fs * 0.55);
+    ctx.fillStyle = col; ctx.font = font(fs); ctx.textAlign = 'center'; ctx.textBaseline = 'bottom';
+    const lbl = `v${sub} = ${fx(v)} m/s`, hw = ctx.measureText(lbl).width / 2 + fs * 0.4;
+    ctx.fillText(lbl, Math.min(W - hw, Math.max(hw, X(x) + len / 2)), y - fs * 0.55);   // keep the label on screen
   });
   if (st.phase === 'after' && type === 'perfect') {
     ctx.fillStyle = 'rgba(255,255,255,.85)'; ctx.font = font(fs * 0.85, 500); ctx.textAlign = 'center'; ctx.textBaseline = 'top';
@@ -308,7 +310,7 @@ function niceStep(x) { const p = 10 ** Math.floor(Math.log10(x)), n = x / p; ret
 // kinetic energy of each ball and the total, through the contact (same time window as the F–t graph)
 function drawKE() {
   const D = dims.ft; if (!D) return;
-  const { W, H, ctx } = D, fs = Math.max(10, Math.min(W / 30, H / 24));
+  const { W, H, ctx } = D, fs = Math.min(remPx(), W / 24, H / 18);
   ctx.clearRect(0, 0, W, H);
   const L = fs * 4.4, R = fs * 1.2, T = fs * 0.8, B = fs * 5;
   const t0 = -0.010, t1 = TAU + 0.010;
@@ -353,7 +355,7 @@ function drawKE() {
     const lw = Math.max(2, fs * 0.16);
     line(a, C1, lw); line(b, C2, lw); line(tot, TOT, lw * 1.25);
   }
-  ctx.font = font(fs * 0.85); ctx.textBaseline = 'middle'; ctx.textAlign = 'left';
+  ctx.font = font(fs); ctx.textBaseline = 'middle'; ctx.textAlign = 'left';
   const ly = H - fs * 1.1, items = [['KE₁', C1], ['KE₂', C2], ['Total KE', TOT]];
   const wTot = items.reduce((w, [txt]) => w + fs * 2 + ctx.measureText(txt).width, 0) + fs * 3;
   let lx = (L + W - R) / 2 - wTot / 2;
@@ -371,7 +373,7 @@ function drawKE() {
 }
 function drawFT() {
   const D = dims.ft; if (!D) return;
-  const { W, H, ctx } = D, fs = Math.max(10, Math.min(W / 30, H / 24));
+  const { W, H, ctx } = D, fs = Math.min(remPx(), W / 24, H / 18);
   ctx.clearRect(0, 0, W, H);
   const L = fs * 4.4, R = fs * 1.2, T = fs * 0.8, B = fs * 5;
   const t0 = -0.010, t1 = TAU + 0.010;                       // 10 ms either side of the contact
@@ -410,7 +412,7 @@ function drawFT() {
     if (now <= t1) { ctx.fillStyle = col; ctx.beginPath(); ctx.arc(pts[N][0], pts[N][1], fs * 0.3, 0, 7); ctx.fill(); }
   });
   // legend under the time axis
-  ctx.font = font(fs * 0.85); ctx.textBaseline = 'middle'; ctx.textAlign = 'left';
+  ctx.font = font(fs); ctx.textBaseline = 'middle'; ctx.textAlign = 'left';
   const ly = H - fs * 1.1, items = [['Force on ball 1', C1], ['Force on ball 2', C2]];
   const wTot = items.reduce((w, [txt]) => w + fs * 2 + ctx.measureText(txt).width, 0) + fs * 1.5;
   let lx = (L + W - R) / 2 - wTot / 2;
