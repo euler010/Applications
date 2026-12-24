@@ -25,7 +25,7 @@
   .stage{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:10px;padding:0 16px 10px;width:100%;max-width:2400px;margin:0 auto}
   .cars{display:grid;grid-template-rows:1fr 1fr;gap:10px;min-height:0}
   .stage .card{min-height:0;display:flex;flex-direction:column;margin:0}
-  button{font:inherit;font-size:.95rem;font-weight:600;padding:7px 16px;border-radius:9px;cursor:pointer;
+  button{font:inherit;font-size:calc(.95rem + 1px);font-weight:600;padding:7px 16px;border-radius:9px;cursor:pointer;
          border:1px solid var(--line);background:#fff;color:var(--ink);transition:background .15s,border-color .15s}
   button:hover{border-color:#b9c0cc}
   button.primary{background:#0A2472;border-color:#0A2472;color:#fff}
@@ -37,32 +37,32 @@
   #play svg{width:13px;height:13px;flex:none}
   .controls{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px}
   .seg{display:flex;border:1px solid var(--line);border-radius:999px;overflow:hidden}
-  .seg button{min-width:52px;text-align:center;border:0;border-radius:0;padding:4px 8px;font-size:.82rem;font-weight:600;background:#fff;color:var(--muted)}
+  .seg button{min-width:52px;text-align:center;border:0;border-radius:0;padding:4px 8px;font-size:calc(.82rem + 1px);font-weight:600;background:#fff;color:var(--muted)}
   .seg button + button{border-left:1px solid var(--line)}
   .seg button.on{background:var(--ink);color:#fff}
-  .lbl{font-size:.82rem;font-weight:500;color:var(--muted)}
+  .lbl{font-size:calc(.82rem + 1px);font-weight:500;color:var(--muted)}
   .grp{display:flex;align-items:center;gap:8px}
-  .slider{display:flex;align-items:center;gap:8px;font-size:.85rem;color:var(--muted)}
+  .slider{display:flex;align-items:center;gap:8px;font-size:calc(.85rem + 1px);color:var(--muted)}
   .slider input{width:130px;accent-color:var(--ink)}
   .slider.locked input,.slider.locked{cursor:not-allowed}
   .slider.locked input{opacity:.4}
   .slider b{color:var(--ink);font-variant-numeric:tabular-nums;white-space:nowrap}
-  .timeline{display:flex;align-items:center;gap:10px;width:100%;max-width:2400px;margin:0 auto;padding:4px 16px 8px;font-size:.85rem;color:var(--muted)}
+  .timeline{display:flex;align-items:center;gap:10px;width:100%;max-width:2400px;margin:0 auto;padding:4px 16px 8px;font-size:calc(.85rem + 1px);color:var(--muted)}
   .timeline input{flex:1;accent-color:var(--ink)}
   .timeline b{color:var(--ink);font-variant-numeric:tabular-nums;width:66px;flex:none;text-align:right;white-space:nowrap}
   .card{background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden;box-shadow:0 1px 2px rgba(0,0,0,.04);margin-bottom:14px}
-  .card-h{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:4px 12px;border-bottom:1px solid var(--line);font-weight:600;font-size:clamp(13px,1vw,20px)}
+  .card-h{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:4px 12px;border-bottom:1px solid var(--line);font-weight:600;font-size:calc(clamp(13px,1vw,20px) + 1px)}
   .spd{font-weight:500;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
   .tag{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:8px;vertical-align:-1px}
   .scene{position:relative;flex:1;min-height:0}
   .graph{position:relative;flex:1;min-height:0}
   .scene canvas,.graph canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
-  .graph-h{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:4px 12px;padding:6px 12px 0;font-size:clamp(12px,.92vw,20px)}
+  .graph-h{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:4px 12px;padding:6px 12px 0;font-size:calc(clamp(12px,.92vw,20px) + 1px)}
   .graph-h .seg button{font-size:inherit;white-space:nowrap;padding:4px 11px}
   .legend{display:flex;gap:12px;font-weight:600;white-space:nowrap}
   .legend i{display:inline-block;width:.85em;height:.85em;margin-right:5px;vertical-align:-.08em;background:currentColor}
   .legend .a{color:var(--blue)} .legend .b{color:var(--red)}
-  .reads{width:100%;table-layout:fixed;flex:none;border-collapse:collapse;border-top:1px solid var(--line);font-size:clamp(12.5px,1vw,22px);font-variant-numeric:tabular-nums;line-height:1.25}
+  .reads{width:100%;table-layout:fixed;flex:none;border-collapse:collapse;border-top:1px solid var(--line);font-size:calc(clamp(12.5px,1vw,22px) + 1px);font-variant-numeric:tabular-nums;line-height:1.25}
   .reads tr{height:calc(1.25em + 7px)}
   .reads th,.reads td{padding:0 12px;line-height:1;text-align:right;white-space:nowrap}
   .reads th:first-child,.reads td:first-child{text-align:left;color:var(--muted);font-weight:500}
@@ -70,12 +70,12 @@
   .reads .a{color:var(--blue)} .reads .b{color:var(--red)}
   .reads tr.g{height:calc(1.4em + 7px)}
   .reads tr.g td{font-weight:700;font-size:1.12em}
-  .summary{background:#fff8ec;border:1px solid #f1d9ae;border-radius:10px;padding:10px 14px;font-size:clamp(14px,1vw,18px);line-height:1.5;margin-bottom:14px;display:none}
+  .summary{background:#fff8ec;border:1px solid #f1d9ae;border-radius:10px;padding:10px 14px;font-size:calc(clamp(14px,1vw,18px) + 1px);line-height:1.5;margin-bottom:14px;display:none}
   .summary.show{display:block}
-  .about{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 16px;font-size:14px;line-height:1.55}
-  .about h2{font-size:15px;margin:0 0 4px}
+  .about{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 16px;font-size:calc(14px + 1px);line-height:1.55}
+  .about h2{font-size:calc(15px + 1px);margin:0 0 4px}
   .about p{margin:0 0 6px}
-  @media (max-width:1150px){
+  @media (max-width:1250px){
     header{row-gap:4px;justify-content:flex-start}
     header::after{content:"";order:1;flex-basis:100%;height:0}
     .controls{display:contents}
@@ -151,7 +151,7 @@
     <h2>What's going on</h2>
     <p>When the car hits the wall, its crumple zone stops the car, but the dummy keeps moving forward at the original speed (inertia, Newton's first law) until something pushes back on it. Both dummies start with the same momentum, <i>p</i> = <i>mv</i>, and end at rest, so both receive the <b>same impulse</b>: <i>J</i> = Δ<i>p</i> = <i>F</i><sub>avg</sub>Δ<i>t</i>. That impulse is the area under each curve on the force–time graph. On the momentum–time graph, both dummies drop from the same starting momentum to zero, and the steepness of each curve is the force.</p>
     <p>The airbag starts pushing on the dummy early and stretches the stopping time out to about 0.1 s. The steering wheel stops the dummy in about 0.015 s. Since <i>F</i><sub>avg</sub> = Δ<i>p</i>/Δ<i>t</i>, a longer stopping time means a much smaller force. "g's" compare the force to the dummy's weight: <i>g</i>'s = <i>F</i>/(<i>mg</i>).</p>
-    <p style="margin:0;color:var(--muted);font-size:13px">Model: the car's crumple zone stops it in 0.09 s; each restraint force is drawn as a smooth half-sine pulse, so the maximum force is π/2 times the average force. Seat belts are left out so that the airbag and steering wheel do all the stopping.</p>
+    <p style="margin:0;color:var(--muted);font-size:calc(13px + 1px)">Model: the car's crumple zone stops it in 0.09 s; each restraint force is drawn as a smooth half-sine pulse, so the maximum force is π/2 times the average force. Seat belts are left out so that the airbag and steering wheel do all the stopping.</p>
   </div>
 </main>
 
@@ -368,7 +368,7 @@ function drawScene(cv, kind) {
   // slow motion badge
   const rate = t < -0.02 ? Math.round(1 / APPROACH_RATE) : slow;
   const btxt = `SLOW MOTION ${rate}×`;
-  ctx.font = `700 ${fs * 0.85}px Inter, system-ui, sans-serif`;
+  ctx.font = `700 ${fs * 0.85 + 1}px Inter, system-ui, sans-serif`;
   const bw = ctx.measureText(btxt).width + fs * 1.2, bx = X(WALL) - bw - fs * 0.6, by = fs * 0.6;
   ctx.fillStyle = t < -0.02 ? '#eef1f6' : '#1d2433'; roundRect(ctx, bx, by, bw, fs * 1.6, fs * 0.8); ctx.fill();
   ctx.fillStyle = t < -0.02 ? '#5d6678' : '#fff'; ctx.textAlign = 'center'; ctx.fillText(btxt, bx + bw / 2, by + fs * 0.38);
@@ -380,8 +380,8 @@ function niceCeil(x) { const q = Math.pow(10, Math.floor(Math.log10(x))); for (c
 /* ---------------- graph ---------------- */
 function drawGraph(cv) {
   const { ctx, W, H } = prep(cv); if (!W) return;
-  const fs = clamp(Math.min(W / 34, H / 20), 11, 26), font = (w, k) => ctx.font = `${w} ${fs * k}px Inter, system-ui, sans-serif`;
-  const pl = fs * 4.1, pr = fs * 1.4, pt = fs * 0.9, pb = fs * 2.8, gw = W - pl - pr, gh = H - pt - pb;
+  const fs = clamp(Math.min(W / 34, H / 20), 11, 26), font = (w, k) => ctx.font = `${w} ${fs * k + 1}px Inter, system-ui, sans-serif`;
+  const pl = fs * 4.1 + 4, pr = fs * 1.4, pt = fs * 0.9, pb = fs * 2.8 + 3, gw = W - pl - pr, gh = H - pt - pb;
   const mom = graph === 'momentum', p0 = m * v0;
   const yMax = mom ? niceCeil(p0 * 1.06) : niceCeil(M.wheel.Fpk * 1.06 / 1000) * 1000;
   const gx = tt => pl + tt / GX_MAX * gw, gyy = F => pt + gh - F / yMax * gh;
@@ -391,7 +391,7 @@ function drawGraph(cv) {
   ctx.textAlign = 'center'; ctx.textBaseline = 'top';
   for (let i = 0; i * 0.02 <= GX_MAX + 1e-9; i++) { const tt = i * 0.02, x = gx(tt); ctx.beginPath(); ctx.moveTo(x, pt); ctx.lineTo(x, pt + gh); ctx.stroke(); ctx.fillText(tt.toFixed(2), x, pt + gh + fs * 0.35); }
   ctx.strokeStyle = '#1d2433'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(pl, pt); ctx.lineTo(pl, pt + gh); ctx.lineTo(pl + gw, pt + gh); ctx.stroke();
-  ctx.fillStyle = '#1d2433'; font(600, 0.9); ctx.fillText('time after impact (s)', pl + gw / 2, pt + gh + fs * 1.5);
+  ctx.fillStyle = '#1d2433'; font(600, 0.9); ctx.fillText('time after impact (s)', pl + gw / 2, pt + gh + fs * 1.5 + 2);
   ctx.save(); ctx.translate(fs * 0.9, pt + gh / 2); ctx.rotate(-Math.PI / 2); ctx.textBaseline = 'middle'; ctx.fillText(mom ? 'momentum of dummy (kg·m/s)' : 'force on dummy (kN)', 0, 0); ctx.restore();
   if (t < 0) { ctx.fillStyle = '#5d6678'; ctx.textBaseline = 'middle'; font(500, 1); ctx.fillText('Waiting for impact…', pl + gw / 2, pt + gh / 2); return; }
 
