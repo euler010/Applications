@@ -275,9 +275,8 @@ function drawScene(cv, kind) {
   const sky = ctx.createLinearGradient(0, 0, 0, gy); sky.addColorStop(0, '#eef3fa'); sky.addColorStop(1, '#f9fbfd');
   ctx.fillStyle = sky; ctx.fillRect(0, 0, W, gy);
   ctx.fillStyle = '#c9ced8'; ctx.fillRect(0, gy, W, H - gy);
-  ctx.fillStyle = '#aeb5c2'; ctx.fillRect(0, gy, W, 0.04 * ppm);
   ctx.fillStyle = '#eef1f6';
-  for (let x = Math.floor(vx0) - 1; x < WALL; x += 1.2) ctx.fillRect(X(x), gy + 0.12 * ppm, 0.6 * ppm, 0.05 * ppm);
+  for (let x = Math.floor(vx0) - 1; x < WALL; x += 1.2) ctx.fillRect(X(x), gy + 0.075 * ppm, 0.6 * ppm, 0.05 * ppm);
 
   // wall
   const wx = X(WALL), wTop = phone ? Math.min(0, Y(2.4)) : Y(2.4);
