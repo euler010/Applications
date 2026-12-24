@@ -389,7 +389,7 @@ function niceCeil(x) { const q = Math.pow(10, Math.floor(Math.log10(x))); for (c
 function drawGraph(cv) {
   const { ctx, W, H } = prep(cv); if (!W) return;
   const fs = clamp(Math.min(W / 34, H / 20), 11, 26), font = (w, k) => ctx.font = `${w} ${fs * k + 1}px Inter, system-ui, sans-serif`;
-  const pl = fs * 4.1 + 8, pr = fs * 1.4, pt = fs * 0.9, pb = fs * 2.8 + 5, gw = W - pl - pr, gh = H - pt - pb;
+  const pl = fs * 4.1 + 12, pr = fs * 1.4, pt = fs * 0.9, pb = fs * 2.8 + 7, gw = W - pl - pr, gh = H - pt - pb;
   const mom = graph === 'momentum', p0 = m * v0;
   const head = M.wheel.t0 + M.wheel.dt > 0.1 ? 1.2 : 1.06;   // extra headroom when the red curve reaches the info circle's corner
   $('info').style.right = pr + 6 + 'px'; $('info').style.top = pt + 6 + 'px';
@@ -398,12 +398,12 @@ function drawGraph(cv) {
   const gx = tt => pl + tt / GX_MAX * gw, gyy = F => pt + gh - F / yMax * gh;
   geo = { ctx, W, fs, pl, pt, gw, gh, gx, gyy, mom };
   // grid + axes
-  ctx.textAlign = 'right'; ctx.textBaseline = 'middle'; font(500, 0.85); ctx.fillStyle = '#5d6678'; ctx.strokeStyle = '#e6e9ef'; ctx.lineWidth = 1;
+  ctx.textAlign = 'right'; ctx.textBaseline = 'middle'; ctx.font = `500 ${fs * 0.85 + 1 + 4 / 3}px Inter, system-ui, sans-serif`; ctx.fillStyle = '#5d6678'; ctx.strokeStyle = '#e6e9ef'; ctx.lineWidth = 1;
   for (let i = 0; i <= 5; i++) { const F = yMax * i / 5, y = gyy(F); ctx.beginPath(); ctx.moveTo(pl, y); ctx.lineTo(pl + gw, y); ctx.stroke(); ctx.fillText(fmt3(mom ? F : F / 1000), pl - fs * 0.4, y); }
   ctx.textAlign = 'center'; ctx.textBaseline = 'top';
   for (let i = 0; i * 0.02 <= GX_MAX + 1e-9; i++) { const tt = i * 0.02, x = gx(tt); ctx.beginPath(); ctx.moveTo(x, pt); ctx.lineTo(x, pt + gh); ctx.stroke(); ctx.fillText(tt.toFixed(2), x, pt + gh + fs * 0.35); }
   ctx.strokeStyle = '#1d2433'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(pl, pt); ctx.lineTo(pl, pt + gh); ctx.lineTo(pl + gw, pt + gh); ctx.stroke();
-  ctx.fillStyle = '#1d2433'; ctx.font = `600 ${fs * 0.9 + 1 + 4 / 3}px Inter, system-ui, sans-serif`; /* axis labels: 1 pt larger */ ctx.fillText('time after impact (s)', pl + gw / 2, pt + gh + fs * 1.5 + 2);
+  ctx.fillStyle = '#1d2433'; ctx.font = `600 ${fs * 0.9 + 1 + 4 / 3}px Inter, system-ui, sans-serif`; /* axis labels: 1 pt larger */ ctx.fillText('time after impact (s)', pl + gw / 2, pt + gh + fs * 1.5 + 4);
   ctx.save(); ctx.translate(fs * 0.9, pt + gh / 2); ctx.rotate(-Math.PI / 2); ctx.textBaseline = 'middle'; ctx.fillText(mom ? 'momentum of dummy (kg·m/s)' : 'force on dummy (kN)', 0, 0); ctx.restore();
   if (t < 0) { ctx.fillStyle = '#5d6678'; ctx.textBaseline = 'middle'; font(500, 1); ctx.fillText('Waiting for impact…', pl + gw / 2, pt + gh / 2); return; }
 
