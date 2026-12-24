@@ -25,8 +25,8 @@
   button{font:inherit;font-size:.95rem;font-weight:600;padding:7px 16px;border-radius:9px;cursor:pointer;
          border:1px solid var(--line);background:#fff;color:var(--ink);transition:background .15s,border-color .15s}
   button:hover{border-color:#b9c0cc}
-  button.primary{background:var(--blue);border-color:var(--blue);color:#fff}
-  button.primary:hover{background:#1d4fd0}
+  button.primary{background:#0A2472;border-color:#0A2472;color:#fff}
+  button.primary:hover{background:#143494;border-color:#143494}
   #play{width:112px}
   .controls{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px}
   .seg{display:flex;border:1px solid var(--line);border-radius:999px;overflow:hidden}
@@ -59,6 +59,11 @@
   .about{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 16px;font-size:14px;line-height:1.55}
   .about h2{font-size:15px;margin:0 0 4px}
   .about p{margin:0 0 6px}
+  @media (max-width:1150px){
+    .controls{display:contents}
+    #btns{order:1;margin-left:auto}
+    .controls .slider{order:2}
+  }
   @media (max-width:760px){
     .fit{height:auto}
     .stage{grid-template-columns:1fr}
@@ -82,12 +87,12 @@
 <header>
   <h1>Crash Test: Impulse &amp; Momentum</h1>
   <div class="controls">
-    <div class="grp">
+    <label class="slider">Speed <input id="speed" type="range" min="5" max="25" step="0.5" value="15"> <b id="speedV"></b></label>
+    <label class="slider">Dummy mass <input id="mass" type="range" min="40" max="100" step="1" value="75"> <b id="massV"></b></label>
+    <div class="grp" id="btns">
       <button id="play" class="primary">▶ Play</button>
       <button id="reset">Reset</button>
     </div>
-    <label class="slider">Speed <input id="speed" type="range" min="5" max="25" step="0.5" value="15"> <b id="speedV"></b></label>
-    <label class="slider">Dummy mass <input id="mass" type="range" min="40" max="100" step="1" value="75"> <b id="massV"></b></label>
   </div>
 </header>
 <div class="timeline"><span>Time</span><input id="tl" type="range" min="0" max="1" step="0.0005" value="0" aria-label="Time"><b id="tlV"></b>
