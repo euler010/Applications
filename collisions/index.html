@@ -83,6 +83,7 @@
            box-shadow:0 6px 20px rgba(0,0,0,.3)}
   #infoBox p{margin:0} #infoBox p + p{margin-top:.55rem}
   #infoBox[hidden]{display:none}
+  #slowPill{position:absolute;z-index:2;top:.82rem;right:3.1rem;font-weight:600}
 </style>
 </head>
 <body>
@@ -104,8 +105,9 @@
 <div class="top">
 <section class="card anim">
   <div class="card-h"><span id="caption">Elastic collision: the balls bounce apart and no kinetic energy is lost</span>
-    <div class="pills"><span class="pill slow hidden" id="slowPill">Slow motion</span><span class="pill" id="tPill">t = 0.000 s</span></div></div>
+    <div class="pills"><span class="pill" id="tPill">t = 0.000 s</span></div></div>
   <div class="cv space"><canvas id="space"></canvas>
+    <span class="pill slow hidden" id="slowPill">Slow motion</span>
     <button id="info" type="button" aria-label="About collision types" aria-expanded="false" aria-controls="infoBox">i</button>
     <div id="infoBox" hidden>
       <p>The collision type decides how much kinetic energy survives. An <b>elastic</b> collision keeps all of it. An
@@ -297,12 +299,20 @@ function drawSpace() {
   const vs = k * 0.45, stuck = st.phase === 'after' && type === 'perfect';
   const vecs = stuck ? [[(m1 * st.x1 + m2 * st.x2) / (m1 + m2), Math.max(c.r1, c.r2), st.v1, '#ffffff', '']]
                      : [[st.x1, c.r1, st.v1, C1, '₁'], [st.x2, c.r2, st.v2, C2, '₂']];
-  vecs.forEach(([x, r, v, col, sub]) => {
-    const y = cy - r * k - fs * 1.4, len = v * vs;
-    arrow(ctx, X(x), y, X(x) + len, y, col, Math.max(3, fs * 0.22), fs * 0.8);
-    ctx.fillStyle = col; ctx.font = font(fs); ctx.textAlign = 'center'; ctx.textBaseline = 'bottom';
-    const lbl = `v${sub} = ${fx(v)} m/s`, hw = ctx.measureText(lbl).width / 2 + fs * 0.4;
-    ctx.fillText(lbl, Math.min(W - hw, Math.max(hw, X(x) + len / 2)), y - fs * 0.55);   // keep the label on screen
+  ctx.font = font(fs);
+  const labs = vecs.map(([x, r, v, col, sub]) => {
+    const y = cy - r * k - fs * 1.4, len = v * vs, txt = `v${sub} = ${fx(v)} m/s`;
+    return { x, y, len, col, txt, hw: ctx.measureText(txt).width / 2 + fs * 0.4, lx: X(x) + len / 2 };
+  });
+  // while the balls are touching, push the two labels apart so they don't overlap
+  if (labs.length === 2) {
+    const [A, Bl] = labs, need = A.hw + Bl.hw - (Bl.lx - A.lx);
+    if (need > 0) { A.lx -= need / 2; Bl.lx += need / 2; }
+  }
+  labs.forEach(o => {
+    arrow(ctx, X(o.x), o.y, X(o.x) + o.len, o.y, o.col, Math.max(3, fs * 0.22), fs * 0.8);
+    ctx.fillStyle = o.col; ctx.font = font(fs); ctx.textAlign = 'center'; ctx.textBaseline = 'bottom';
+    ctx.fillText(o.txt, Math.min(W - o.hw, Math.max(o.hw, o.lx)), o.y - fs * 0.55);   // keep the label on screen
   });
   if (st.phase === 'after' && type === 'perfect') {
     ctx.fillStyle = 'rgba(255,255,255,.85)'; ctx.font = font(fs * 0.85, 500); ctx.textAlign = 'center'; ctx.textBaseline = 'top';
