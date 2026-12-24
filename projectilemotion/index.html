@@ -1271,10 +1271,12 @@
             if (!airMode || !isRunning || burst) return;
             const s0 = roundState(t);
             if (s0.y <= 0) return;
-            const N = 36, speed = 6 + 0.25 * v0;            // burst speed (m/s), relative to the round
+            // Burst speed (m/s, relative to the round): faster than the round's own horizontal
+            // speed, so some pieces fly backwards (to the left) at any launch angle
+            const N = 36, speed = 1.4 * Math.abs(s0.vx) + 8;
             const frags = [];
             for (let i = 0; i < N; i++) {
-                const a = Math.random() * 2 * Math.PI, sp = speed * (0.45 + 0.55 * Math.random());
+                const a = Math.random() * 2 * Math.PI, sp = speed * (0.35 + 0.65 * Math.random());
                 const m = 0.4 + 1.2 * Math.random();
                 frags.push({ m, ux: sp * Math.cos(a), uy: sp * Math.sin(a),
                              col: FRAG_COLOURS[i % FRAG_COLOURS.length], r: 1.3 + 1.3 * Math.sqrt(m) });
@@ -1373,7 +1375,7 @@
             ctx.lineCap = 'round';
             for (const f of burst.frags) {
                 const p = fragPos(f, tau), c = toCanvasCoords(p.x, p.y);
-                if (tau < f.land) {
+                if (tau < f.land - 1e-6) {
                     const back = fragPos(f, Math.max(0, tau - 0.12)), cb = toCanvasCoords(back.x, back.y);
                     ctx.globalAlpha = 0.55; ctx.strokeStyle = f.col; ctx.lineWidth = f.r * 0.9;
                     ctx.beginPath(); ctx.moveTo(cb.x, cb.y); ctx.lineTo(c.x, c.y); ctx.stroke();
@@ -1386,23 +1388,20 @@
 
             // centre of mass marker
             const cm = centreOfMass(Math.min(tau, burst.comLand)), cc = toCanvasCoords(cm.x, cm.y);
+            // a small navy dot with a white rim, labelled "CM"
             ctx.save();
-            ctx.beginPath(); ctx.arc(cc.x, cc.y, 6, 0, 2 * Math.PI);
-            ctx.fillStyle = '#fff'; ctx.fill();
-            ctx.strokeStyle = '#0A2472'; ctx.lineWidth = 1.6; ctx.stroke();
-            ctx.beginPath();
-            ctx.moveTo(cc.x - 6, cc.y); ctx.lineTo(cc.x + 6, cc.y); ctx.moveTo(cc.x, cc.y - 6); ctx.lineTo(cc.x, cc.y + 6);
-            ctx.lineWidth = 1.2; ctx.stroke();
-            ctx.beginPath(); ctx.arc(cc.x, cc.y, 2.2, 0, 2 * Math.PI); ctx.fillStyle = '#0A2472'; ctx.fill();
-            // label centred above the marker, kept inside the animation
+            ctx.beginPath(); ctx.arc(cc.x, cc.y, 2.6, 0, 2 * Math.PI);
+            ctx.fillStyle = '#0A2472'; ctx.fill();
+            ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.2; ctx.stroke();
+            // label centred above the dot, kept inside the animation
             ctx.font = '700 12px Inter, ui-sans-serif, system-ui, sans-serif';
             ctx.textAlign = 'center';
-            const lw = ctx.measureText('Center of mass').width;
+            const lw = ctx.measureText('CM').width;
             const lx = Math.min(logicalWidth - 4 - lw / 2, Math.max(4 + lw / 2, cc.x));
-            const ly = Math.max(14, cc.y - 11);
-            haloStroke(3); ctx.strokeText('Center of mass', lx, ly); ctx.restore();
+            const ly = Math.max(14, cc.y - 7);
+            haloStroke(3); ctx.strokeText('CM', lx, ly); ctx.restore();
             ctx.fillStyle = '#0A2472';
-            ctx.fillText('Center of mass', lx, ly);
+            ctx.fillText('CM', lx, ly);
             ctx.restore();
 
             // slow-motion note, top right (while the pieces are still moving)
