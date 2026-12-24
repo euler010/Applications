@@ -245,11 +245,6 @@
         </h1>
             <!-- Playback Controls (in the title bar on computers; below the animation on phones) -->
             <div class="controls" id="controls">
-                <select id="viewSelect" class="view-select" aria-label="View">
-                    <option value="main" selected>Vector Analysis</option>
-                    <option value="range">Maximum Range</option>
-                    <option value="air">Airburst Round</option>
-                </select>
                 <button id="btnSlowMo" class="btn btn-secondary">
                     <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
                     <span class="btn-label"><span id="slowMoText">Slow Motion: Off</span><span class="ghost" aria-hidden="true">Slow Motion: Off</span><span class="ghost" aria-hidden="true">Slow Motion: On</span></span>
@@ -270,6 +265,11 @@
                     <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path><path d="M3 3v5h5"></path></svg>
                     Reset
                 </button>
+                <select id="viewSelect" class="view-select" aria-label="View">
+                    <option value="main" selected>Vector Analysis</option>
+                    <option value="range">Maximum Range</option>
+                    <option value="air">Airburst Round</option>
+                </select>
             </div>
       </div>
     </header>
