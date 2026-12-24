@@ -160,7 +160,7 @@
 (() => {
 const TC = 0.09, G = 9.8, GAP = 0.33, BAG_T0 = 0.015, BAG_DT = 0.10, WHEEL_DT = 0.015;
 const WALL = 7.3, VX0 = -0.3, VW = 8.3, CAR_L = 4.4, HOOD_U = 3.0;
-const APPROACH_RATE = 1/20, START_GAP = 1.2;
+const APPROACH_RATE = 1/20, T_IMPACT = 0.25;   // timer reading at impact, at every speed
 const COL = { bag: '#2563eb', bagFill: 'rgba(37,99,235,.18)', wheel: '#d63c3c', wheelFill: 'rgba(214,60,60,.18)' };
 
 let graph = 'force';   // which graph is showing: 'force' or 'momentum'
@@ -188,7 +188,7 @@ function build() {
   M = { xc, vc, bag: mk(BAG_T0, BAG_DT), wheel: mk(lo, WHEEL_DT) };
   // end 0.002 s after the later of the two forces ends at this speed
   T_END = GX_MAX = Math.ceil(Math.max(M.bag.t0 + M.bag.dt, M.wheel.t0 + M.wheel.dt) * 1000 - 1e-6) / 1000 + 0.002;
-  tStart = -START_GAP / v0;
+  tStart = -T_IMPACT;   // so the car starts v0 * 0.25 s from the wall
   $('tl').min = tStart; $('tl').max = T_END;
 }
 
@@ -206,8 +206,10 @@ function prep(cv) {
 function drawScene(cv, kind) {
   const { ctx, W, H } = prep(cv); if (!W) return;
   const ppm = Math.min(H / 1.95, W / 5.6), gy = H - 0.2 * ppm;
-  const X = x => W - (WALL + 0.45 - x) * ppm, Y = y => gy - y * ppm;
-  const vx0 = WALL + 0.45 - W / ppm;
+  // The view follows the car (keeping its rear just inside the left edge) until the wall is in frame, then holds still.
+  const room = WALL - CAR_L + M.xc(t) - 0.15 - (WALL + 0.45 - W / ppm), cam = -0.15 * Math.log1p(Math.exp(-room / 0.15));
+  const vx1 = WALL + 0.45 + cam, vx0 = vx1 - W / ppm;
+  const X = x => (x - vx0) * ppm, Y = y => gy - y * ppm;
   const C = M[kind], fs = clamp(W / 60, 11, 26);
 
   // background
@@ -216,13 +218,13 @@ function drawScene(cv, kind) {
   ctx.fillStyle = '#c9ced8'; ctx.fillRect(0, gy, W, H - gy);
   ctx.fillStyle = '#aeb5c2'; ctx.fillRect(0, gy, W, 0.04 * ppm);
   ctx.fillStyle = '#eef1f6';
-  for (let x = Math.floor(vx0) - 1; x < WALL; x += 1.2) ctx.fillRect(X(x), gy + 0.12 * ppm, 0.6 * ppm, 0.05 * ppm);
+  for (let x = Math.floor(vx0 / 1.2) * 1.2; x < vx1; x += 1.2) ctx.fillRect(X(x), gy + 0.12 * ppm, 0.6 * ppm, 0.05 * ppm);
 
   // wall
   const wx = X(WALL), wTop = Y(2.4);
   ctx.fillStyle = '#9aa1ad'; ctx.fillRect(wx, wTop, W - wx, gy - wTop);
   ctx.strokeStyle = '#80879a'; ctx.lineWidth = 1;
-  for (let r = 0, y = gy; y > wTop; y -= 0.3 * ppm, r++) {
+  if (wx < W) for (let r = 0, y = gy; y > wTop; y -= 0.3 * ppm, r++) {
     ctx.beginPath(); ctx.moveTo(wx, y); ctx.lineTo(W, y); ctx.stroke();
     for (let x = wx + (r % 2 ? 0.35 : 0) * ppm; x < W; x += 0.7 * ppm) { ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x, Math.max(wTop, y - 0.3 * ppm)); ctx.stroke(); }
   }
@@ -370,7 +372,7 @@ function drawScene(cv, kind) {
   const rate = t < -0.02 ? Math.round(1 / APPROACH_RATE) : slow;
   const btxt = `SLOW MOTION ${rate}×`;
   ctx.font = `700 ${fs * 0.85 + 1}px Inter, system-ui, sans-serif`;
-  const bw = ctx.measureText(btxt).width + fs * 1.2, bx = X(WALL) - bw - fs * 0.6, by = fs * 0.6;
+  const bw = ctx.measureText(btxt).width + fs * 1.2, bx = W - 0.45 * ppm - bw - fs * 0.6, by = fs * 0.6;
   ctx.fillStyle = t < -0.02 ? '#eef1f6' : '#1d2433'; roundRect(ctx, bx, by, bw, fs * 1.6, fs * 0.8); ctx.fill();
   ctx.fillStyle = t < -0.02 ? '#5d6678' : '#fff'; ctx.textAlign = 'center'; ctx.fillText(btxt, bx + bw / 2, by + fs * 0.38);
 }
