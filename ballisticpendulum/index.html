@@ -199,13 +199,8 @@ function tick(dtReal) {
   if (st.flash > 0) st.flash = Math.max(0, st.flash - dtReal);
   if (st.phase === "flight") {
     const dt = dtReal * BULLET_RATE, face = -BW / 2;
-    if (st.bx < face) { st.bx += v() * dt; if (st.bx >= face) { st.depth = st.bx - face; } }
-    else {
-      // bullet slows from v to V over the penetration depth while the block picks up speed
-      const f = Math.min(1, st.depth / PEN), sp = v() - (v() - V()) * f;
-      st.depth += sp * dt;
-      if (st.depth >= PEN) { st.depth = PEN; st.phase = "swing"; st.w = V() / L; panel(); }
-    }
+    st.bx += v() * dt;
+    if (st.bx >= face) { st.depth = PEN; st.phase = "swing"; st.w = V() / L; panel(); }   // embeds and starts swinging at once
   } else if (st.phase === "swing") {
     let t = dtReal * SWING_RATE; const h = 1 / 1200;
     while (t > 1e-9) {
@@ -223,14 +218,15 @@ function tick(dtReal) {
 // ---------- drawing ----------
 let S = 1, OX = 0, OY = 0, cw = 0, ch = 0;
 const X = x => OX + x * S, Y = y => OY + y * S;
+const FY = () => Math.max(Y(FLOOR), ch - .06 * S);     // floor sits near the bottom of the window
 function layout() {
   const r = cv.getBoundingClientRect(), dpr = devicePixelRatio || 1;
   cw = r.width; ch = r.height;
   cv.width = Math.round(cw * dpr); cv.height = Math.round(ch * dpr);
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  const x0 = MUZZLE_X - 1.25, x1 = L + BW / 2 + 0.75, y0 = -0.28, y1 = FLOOR + 0.06;
-  S = Math.min((cw - 20) / (x1 - x0), (ch - 20) / (y1 - y0));
-  OX = (cw - (x1 - x0) * S) / 2 - x0 * S; OY = (ch - (y1 - y0) * S) / 2 - y0 * S;
+  const x0 = MUZZLE_X - 1.25, x1 = L + BW / 2 + 0.75, y1 = FLOOR + 0.06;
+  S = Math.min((cw - 20) / (x1 - x0), (ch - 10) / y1);
+  OX = (cw - (x1 - x0) * S) / 2 - x0 * S; OY = 0;          // string tops sit on the top edge of the window
 }
 
 function blockPos(th) { return { x: L * Math.sin(th), y: L * Math.cos(th) }; }
@@ -284,8 +280,8 @@ function drawRifle() {
   const mx = X(MUZZLE_X), my = Y(AIM_Y), u = S;
   // stand
   ctx.fillStyle = "#475569";
-  ctx.fillRect(X(MUZZLE_X - .62) - .02 * u, my + .03 * u, .04 * u, Y(FLOOR) - my - .03 * u);
-  ctx.fillRect(X(MUZZLE_X - .62) - .22 * u, Y(FLOOR) - .03 * u, .44 * u, .03 * u);
+  ctx.fillRect(X(MUZZLE_X - .62) - .02 * u, my + .03 * u, .04 * u, FY() - my - .03 * u);
+  ctx.fillRect(X(MUZZLE_X - .62) - .22 * u, FY() - .03 * u, .44 * u, .03 * u);
   ctx.fillStyle = "#334155"; ctx.beginPath();
   ctx.moveTo(X(MUZZLE_X - .62) - .07 * u, my + .03 * u); ctx.lineTo(X(MUZZLE_X - .62) + .07 * u, my + .03 * u);
   ctx.lineTo(X(MUZZLE_X - .62) + .04 * u, my + .07 * u); ctx.lineTo(X(MUZZLE_X - .62) - .04 * u, my + .07 * u); ctx.fill();
@@ -356,13 +352,8 @@ function drawHeight(thp) {
 function draw() {
   ctx.clearRect(0, 0, cw, ch);
   // floor
-  ctx.fillStyle = "#e2e8f0"; ctx.fillRect(0, Y(FLOOR), cw, ch - Y(FLOOR));
-  ctx.strokeStyle = "#94a3b8"; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(0, Y(FLOOR)); ctx.lineTo(cw, Y(FLOOR)); ctx.stroke();
-  // ceiling beam
-  const bx0 = X(-.75), bx1 = X(.75), by = Y(0);
-  ctx.fillStyle = "#64748b"; ctx.fillRect(bx0, by - .1 * S, bx1 - bx0, .1 * S);
-  ctx.strokeStyle = "#cbd5e1"; ctx.lineWidth = 1;
-  for (let x = bx0 + 8; x < bx1; x += 12) { ctx.beginPath(); ctx.moveTo(x, by - .1 * S); ctx.lineTo(x - 8, by); ctx.stroke(); }
+  ctx.fillStyle = "#e2e8f0"; ctx.fillRect(0, FY(), cw, ch - FY());
+  ctx.strokeStyle = "#94a3b8"; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(0, FY()); ctx.lineTo(cw, FY()); ctx.stroke();
   if (st.ghost !== null) { drawBlock(st.ghost, .3, true); drawHeight(st.ghost); }
   drawRifle();
   drawBlock(st.th, 1, false);
