@@ -134,11 +134,12 @@
 
 <script>
 (() => {
-const TC = 0.09, G = 9.8, GAP = 0.33, BAG_T0 = 0.015, BAG_DT = 0.10, WHEEL_DT = 0.015, T_END = 0.34;
-const WALL = 7.3, VX0 = -0.3, VW = 8.3, CAR_L = 4.4, HOOD_U = 3.0, GX_MAX = 0.20;
+const TC = 0.09, G = 9.8, GAP = 0.33, BAG_T0 = 0.015, BAG_DT = 0.10, WHEEL_DT = 0.015;
+const WALL = 7.3, VX0 = -0.3, VW = 8.3, CAR_L = 4.4, HOOD_U = 3.0;
 const APPROACH_RATE = 1/20, START_GAP = 1.2;
 const COL = { bag: '#2563eb', bagFill: 'rgba(37,99,235,.18)', wheel: '#d63c3c', wheelFill: 'rgba(214,60,60,.18)' };
 
+let GX_MAX = 0.12, T_END = 0.12;   // graph axis and time slider both end here (set in build)
 let v0 = 15, m = 75, slow = 25, playing = false, t = 0, tStart = 0, M;
 const $ = id => document.getElementById(id);
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
@@ -159,6 +160,8 @@ function build() {
       vd: t => { if (t < t0) return v0; if (t > t0 + dt) return 0; return v0 - (v0 / 2) * (1 - Math.cos(Math.PI * (t - t0) / dt)); } };
   };
   M = { xc, vc, bag: mk(BAG_T0, BAG_DT), wheel: mk(lo, WHEEL_DT) };
+  // stop just after the later of the two forces ends, on a 0.02 s gridline
+  T_END = GX_MAX = Math.ceil(Math.max(M.bag.t0 + M.bag.dt, M.wheel.t0 + M.wheel.dt) / 0.02 - 1e-9) * 0.02;
   tStart = -START_GAP / v0;
   $('tl').min = tStart; $('tl').max = T_END;
 }
@@ -329,8 +332,8 @@ function drawScene(cv, kind) {
     ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.restore();
   }
   // debris at the wall
-  if (t > 0 && t < 0.25) {
-    const k = t / 0.25; ctx.fillStyle = `rgba(90,96,110,${1 - k})`;
+  if (t > 0 && t < 0.1) {
+    const k = t / 0.1; ctx.fillStyle = `rgba(90,96,110,${1 - k})`;
     for (let i = 0; i < 14; i++) { const a = Math.PI * (0.55 + 0.9 * ((i * 37) % 14) / 14), sp = 1.5 + (i * 53 % 7) * 0.5;
       const px = WALL + Math.cos(a) * sp * t * 3, py = 0.4 + (i * 29 % 9) * 0.07 + Math.sin(a) * sp * t * 3 - 4 * t * t;
       if (py > 0) { ctx.fillRect(X(px), Y(py), 0.04 * ppm, 0.04 * ppm); } }
@@ -367,7 +370,7 @@ function drawGraph(cv) {
   font(500, 0.85); ctx.fillStyle = '#5d6678'; ctx.strokeStyle = '#e6e9ef'; ctx.lineWidth = 1;
   for (let i = 0; i <= 5; i++) { const F = yMax * i / 5, y = gyy(F); ctx.beginPath(); ctx.moveTo(pl, y); ctx.lineTo(pl + gw, y); ctx.stroke(); ctx.fillText(fmt3(F / 1000), pl - fs * 0.4, y); }
   ctx.textAlign = 'center'; ctx.textBaseline = 'top';
-  for (let i = 0; i <= 4; i++) { const tt = i * 0.05, x = gx(tt); ctx.beginPath(); ctx.moveTo(x, pt); ctx.lineTo(x, pt + gh); ctx.stroke(); ctx.fillText(tt.toFixed(2), x, pt + gh + fs * 0.35); }
+  for (let i = 0; i <= Math.round(GX_MAX / 0.02); i++) { const tt = i * 0.02, x = gx(tt); ctx.beginPath(); ctx.moveTo(x, pt); ctx.lineTo(x, pt + gh); ctx.stroke(); ctx.fillText(tt.toFixed(2), x, pt + gh + fs * 0.35); }
   ctx.strokeStyle = '#1d2433'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(pl, pt); ctx.lineTo(pl, pt + gh); ctx.lineTo(pl + gw, pt + gh); ctx.stroke();
   ctx.fillStyle = '#1d2433'; font(600, 0.9); ctx.fillText('time after impact (s)', pl + gw / 2, pt + gh + fs * 1.5);
   ctx.save(); ctx.translate(fs * 0.9, pt + gh / 2); ctx.rotate(-Math.PI / 2); ctx.textBaseline = 'middle'; ctx.fillText('force on dummy (kN)', 0, 0); ctx.restore();
@@ -385,9 +388,10 @@ function drawGraph(cv) {
     if (t < C.t0 + C.dt) { ctx.fillStyle = COL[kind]; ctx.beginPath(); ctx.arc(gx(tNow), gyy(C.F(tNow)), fs * 0.32, 0, 7); ctx.fill(); continue; }
     ctx.setLineDash([6, 4]); ctx.lineWidth = Math.max(1.5, fs * 0.11); ctx.beginPath(); ctx.moveTo(gx(C.t0), gyy(C.Favg)); ctx.lineTo(gx(C.t0 + C.dt), gyy(C.Favg)); ctx.stroke(); ctx.setLineDash([]);
   }
-  // labels sit to the right of the steering-wheel spike, clear of both curves
-  const label = (txt, x, y, c) => { font(600, 0.9); ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(255,255,255,.9)'; ctx.strokeText(txt, x, y); ctx.fillStyle = c; ctx.fillText(txt, x, y); };
-  const B = M.bag, S = M.wheel, xl = gx(S.t0 + S.dt) + fs * 0.5, kN = F => fmt3(F / 1000) + ' kN';
+  // labels sit to the right of the steering-wheel spike, or to its left when there isn't room
+  font(600, 0.9); const flip = gx(M.wheel.t0 + M.wheel.dt) + fs * 0.5 + ctx.measureText('max 88.8 kN').width > W;
+  const label = (txt, x, y, c) => { font(600, 0.9); ctx.textAlign = flip ? 'right' : 'left'; ctx.textBaseline = 'middle'; ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(255,255,255,.9)'; ctx.strokeText(txt, x, y); ctx.fillStyle = c; ctx.fillText(txt, x, y); };
+  const B = M.bag, S = M.wheel, xl = flip ? gx(S.t0) - fs * 0.5 : gx(S.t0 + S.dt) + fs * 0.5, kN = F => fmt3(F / 1000) + ' kN';
   if (t >= S.t0 + S.dt) { label('max ' + kN(S.Fpk), xl, gyy(S.Fpk) + fs * 0.4, COL.wheel); label('avg ' + kN(S.Favg), xl, gyy(S.Favg), COL.wheel); }
   if (t >= B.t0 + B.dt && t >= S.t0 + S.dt) { const y = gyy(B.Fpk) - fs * 0.9; label('max ' + kN(B.Fpk), xl, y - fs * 1.2, COL.bag); label('avg ' + kN(B.Favg), xl, y, COL.bag); }
 }
