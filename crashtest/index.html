@@ -167,7 +167,7 @@
 (() => {
 const TC = 0.09, G = 9.8, GAP = 0.33, BAG_T0 = 0.015, BAG_DT = 0.10, WHEEL_DT = 0.015;
 const WALL = 7.3, VX0 = -0.3, VW = 8.3, CAR_L = 4.4, HOOD_U = 3.0;
-const APPROACH_RATE = 1/20, T_IMPACT = 0.25;   // timer reading at impact, at every speed
+const T_IMPACT = 0.025;   // timer reading at impact, at every speed
 const COL = { bag: '#2563eb', bagFill: 'rgba(37,99,235,.18)', wheel: '#d63c3c', wheelFill: 'rgba(214,60,60,.18)' };
 
 let graph = 'force';   // which graph is showing: 'force' or 'momentum'
@@ -195,7 +195,7 @@ function build() {
   M = { xc, vc, bag: mk(BAG_T0, BAG_DT), wheel: mk(lo, WHEEL_DT) };
   // end 0.002 s after the later of the two forces ends at this speed
   T_END = GX_MAX = Math.ceil(Math.max(M.bag.t0 + M.bag.dt, M.wheel.t0 + M.wheel.dt) * 1000 - 1e-6) / 1000 + 0.002;
-  tStart = -T_IMPACT;   // so the car starts v0 * 0.25 s from the wall
+  tStart = -T_IMPACT;   // so the car starts v0 * T_IMPACT from the wall
   $('tl').min = tStart; $('tl').max = T_END;
 }
 
@@ -376,12 +376,11 @@ function drawScene(cv, kind) {
 
   ctx.textBaseline = 'top';
   // slow motion badge
-  const rate = t < -0.02 ? Math.round(1 / APPROACH_RATE) : slow;
-  const btxt = `SLOW MOTION ${rate}×`;
+  const btxt = `SLOW MOTION ${slow}×`;
   ctx.font = `700 ${fs * 0.85 + 1}px Inter, system-ui, sans-serif`;
   const bw = ctx.measureText(btxt).width + fs * 1.2, bx = W - 0.45 * ppm - bw - fs * 0.6, by = fs * 0.6;
-  ctx.fillStyle = t < -0.02 ? '#eef1f6' : '#1d2433'; roundRect(ctx, bx, by, bw, fs * 1.6, fs * 0.8); ctx.fill();
-  ctx.fillStyle = t < -0.02 ? '#5d6678' : '#fff'; ctx.textAlign = 'center'; ctx.fillText(btxt, bx + bw / 2, by + fs * 0.38);
+  ctx.fillStyle = '#1d2433'; roundRect(ctx, bx, by, bw, fs * 1.6, fs * 0.8); ctx.fill();
+  ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.fillText(btxt, bx + bw / 2, by + fs * 0.38);
 }
 function poly(ctx, p) { ctx.beginPath(); p.forEach((q, i) => i ? ctx.lineTo(q[0], q[1]) : ctx.moveTo(q[0], q[1])); ctx.closePath(); ctx.fill(); }
 function roundRect(ctx, x, y, w, h, r) { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
@@ -507,7 +506,7 @@ let last = null;
 function frame(ts) {
   if (playing && last != null) {
     const dt = Math.min(0.05, (ts - last) / 1000);
-    t += dt * (t < -0.02 ? APPROACH_RATE : 1 / slow);
+    t += dt / slow;
     if (t >= T_END) { t = T_END; playing = false; setPlay(); }
   }
   last = ts; render(); requestAnimationFrame(frame);
