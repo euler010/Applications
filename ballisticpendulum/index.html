@@ -102,9 +102,9 @@
     <div class="controls">
       <div class="rate">Running at: <b id="now">—</b></div>
       <div class="seg" id="segB">Bullet flight <div>
-        <button data-r="1000">1/1000</button><button data-r="400" aria-pressed="true">1/400</button><button data-r="100">1/100</button></div></div>
+        <button data-r="1000">1/1000</button><button data-r="400">1/400</button><button data-r="100" aria-pressed="true">1/100</button></div></div>
       <div class="seg" id="segS">Swing <div>
-        <button data-r="4">1/4</button><button data-r="2" aria-pressed="true">1/2</button><button data-r="1">Real time</button></div></div>
+        <button data-r="4">1/4</button><button data-r="2">1/2</button><button data-r="1" aria-pressed="true">Real time</button></div></div>
     </div>
     <div class="card msg" id="msg"></div>
   </div>
@@ -147,7 +147,7 @@ const cv = $("cv"), ctx = cv.getContext("2d");
 const M = 4.0, L = 2.0, G = 9.8;
 const BW = 0.36, BH = 0.22, SP = 0.28;          // block width/height, string spacing (m)
 const GAP = 0.9;                                 // muzzle to block face (m)
-let bulletRate = 1 / 400, swingRate = 1 / 2;     // slow-motion factors (selectable)
+let bulletRate = 1 / 100, swingRate = 1;     // slow-motion factors (selectable)
 let zoom = false;
 const DAMP = 1.5;                                // damping (1/s) switched on after the peak
 const FLOOR = L + BH + 0.8;
