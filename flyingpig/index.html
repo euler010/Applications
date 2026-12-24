@@ -1634,10 +1634,43 @@
       return sprite;
     }
 
+    // A force arrow with a solid shaft (a rod) and cone tip. Same controls as THREE.ArrowHelper, whose
+    // shaft is a 1-pixel line on every screen.
+    const ARROW_SHAFT_RADIUS = 0.016; // metres
+    class ThickArrow extends THREE.Object3D {
+      constructor(dir, origin, length, color, headLength, headWidth) {
+        super();
+        this.position.copy(origin);
+        const mat = new THREE.MeshBasicMaterial({ color });
+        const shaftGeo = new THREE.CylinderGeometry(1, 1, 1, 16);
+        shaftGeo.translate(0, 0.5, 0);          // base at the tail
+        const coneGeo = new THREE.ConeGeometry(0.5, 1, 24);
+        coneGeo.translate(0, -0.5, 0);          // tip at the origin, base below it
+        this.shaft = new THREE.Mesh(shaftGeo, mat);
+        this.cone = new THREE.Mesh(coneGeo, mat);
+        this.add(this.shaft, this.cone);
+        this.setDirection(dir);
+        this.setLength(length, headLength, headWidth);
+      }
+      setDirection(dir) {
+        this.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.clone().normalize());
+      }
+      setLength(length, headLength = 0.2 * length, headWidth = 0.2 * headLength) {
+        const r = ARROW_SHAFT_RADIUS;
+        const coneWidth = Math.max(headWidth, r * 6); // the tip stays clearly wider than the shaft
+        this.shaft.scale.set(r, Math.max(1e-4, length - headLength), r);
+        this.cone.scale.set(coneWidth, headLength, coneWidth);
+        this.cone.position.y = length;
+      }
+      setColor(color) {
+        this.shaft.material.color.set(color);
+      }
+    }
+
     function createVectorHelpers() {
       vectorGroup = new THREE.Group();
 
-      arrowTension = new THREE.ArrowHelper(
+      arrowTension = new ThickArrow(
         new THREE.Vector3(0, 1, 0),
         new THREE.Vector3(0, 0, 0),
         1.5,
@@ -1649,7 +1682,7 @@
       labelTension = createVectorLabel('F', 'T', '#1d4ed8');
       vectorGroup.add(labelTension);
 
-      arrowGravity = new THREE.ArrowHelper(
+      arrowGravity = new ThickArrow(
         new THREE.Vector3(0, -1, 0),
         new THREE.Vector3(0, 0, 0),
         1.5,
@@ -1665,7 +1698,7 @@
       labelCentripetal = createVectorLabel('F', 'c', '#d97706');
       vectorGroup.add(labelCentripetal);
 
-      arrowTensionY = new THREE.ArrowHelper(
+      arrowTensionY = new ThickArrow(
         new THREE.Vector3(0, 1, 0),
         new THREE.Vector3(0, 0, 0),
         1.2,
@@ -1678,7 +1711,7 @@
       labelTensionY.visible = false;
       vectorGroup.add(labelTensionY);
 
-      arrowTensionX = new THREE.ArrowHelper(
+      arrowTensionX = new ThickArrow(
         new THREE.Vector3(-1, 0, 0),
         new THREE.Vector3(0, 0, 0),
         1.2,
