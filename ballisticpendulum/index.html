@@ -221,14 +221,17 @@ function energies() {
   const sp2 = (L * st.w) ** 2, y = L * (1 - Math.cos(st.th));
   return [.5 * m() * sp2 + m() * G * y, .5 * M * sp2 + M * G * y];
 }
-function sample() { if (st.t > graphEnd() + 1e-9) { if (!st.gDone) { st.gDone = true; setZoom(true); } return; } const [b, k] = energies(); st.rec.push([st.t, b, k]); }
-// graph runs from firing until 0.1 s after the highest point (undamped swing time to the peak, found numerically)
+function sample() {                     // the graph stops at the highest point, then rescales
+  if (st.gDone) return; const [b, k] = energies(); st.rec.push([st.t, b, k]);
+  if (st.peak) { st.gDone = true; setZoom(true); }
+}
+// graph runs from firing until the highest point (undamped swing time to the peak, found numerically)
 let gKey = "", gEnd = 1;
 function graphEnd() {
   const key = mS.value + "," + vS.value; if (key === gKey) return gEnd;
   let th = 0, w = V() / L, t = 0; const h = 1e-4;
   while (w > 0) { const a = -(G / L) * Math.sin(th); th += w * h + .5 * a * h * h; const a2 = -(G / L) * Math.sin(th); w += .5 * (a + a2) * h; t += h; }
-  gKey = key; gEnd = GAP / v() + t + 0.1; return gEnd;
+  gKey = key; gEnd = GAP / v() + t; return gEnd;
 }
 
 // ---------- physics ----------
@@ -441,8 +444,8 @@ function drawGraph() {
   if (!gw) return;
   gx.clearRect(0, 0, gw, gh);
   const k1 = .5 * m() * v() * v(), sys = .5 * (m() + M) * V() * V();
-  const ymax = zoom ? sys * 1.25 : k1 * 1.1;
-  const tmax = graphEnd();
+  const ymax = zoom ? sys * 1.15 : k1 * 1.1;
+  const tmax = Math.max(graphEnd(), st.rec.length ? st.rec[st.rec.length - 1][0] : 0);
   gx.font = `${.85 * rem}px Inter, system-ui, sans-serif`;
   const yStep = nice(ymax / 5), yLab = v => v >= 1000 ? v.toLocaleString("en-US") : +v.toPrecision(3) + "";
   const padL = gx.measureText(yLab(Math.floor(ymax / yStep) * yStep)).width + 1.6 * rem, padB = 2.3 * rem, padT = .6 * rem, padR = .8 * rem;
