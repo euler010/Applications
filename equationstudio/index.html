@@ -693,7 +693,8 @@ img,video{max-width:100%;height:auto}
                                 <label for="fontSizeNumber" class="font-semibold text-slate-700">Font Size</label>
                                 <div class="flex items-center gap-1">
                                     <input type="number" id="fontSizeNumber" min="10" max="120" value="30" 
-                                        oninput="syncFontSize(this.value)"
+                                        oninput="fontSizeTyped(this.value)" onchange="syncFontSize(this.value)"
+                                        onkeydown="if (event.key === 'Enter') syncFontSize(this.value)"
                                         class="w-12 px-1 py-0.5 text-center font-semibold border border-slate-300 rounded-md focus:outline-none focus:ring-1 focus:ring-blue-500">
                                     <span class="text-slate-400">px</span>
                                 </div>
@@ -1845,6 +1846,20 @@ img,video{max-width:100%;height:auto}
             showToast('Loaded preset formula');
         }
 
+        // While typing in the box, follow along without correcting it (so "4" on the way to "40"
+        // isn't turned into 10). The value is checked when you press Enter or leave the box.
+        function fontSizeTyped(val) {
+            const n = parseInt(val, 10);
+            if (!Number.isFinite(n) || n < 10 || n > 120) return;
+            document.getElementById('fontSizeSlider').value = n;
+            renderEquation();
+        }
+
+        function currentFontSize() {
+            const n = parseInt(document.getElementById('fontSizeNumber').value, 10);
+            return Number.isFinite(n) ? Math.max(10, Math.min(120, n)) : 30;
+        }
+
         function syncFontSize(val) {
             const clamped = Math.max(10, Math.min(120, parseInt(val, 10) || 30));
             document.getElementById('fontSizeSlider').value = clamped;
@@ -1992,7 +2007,7 @@ img,video{max-width:100%;height:auto}
 
                 if (!svgEl) return;
 
-                const fontSizePx = parseInt(document.getElementById('fontSizeNumber').value, 10) || 30;
+                const fontSizePx = currentFontSize();
                 const fgColor = document.getElementById('fgColorPicker').value || '#0f172a';
                 const paddingPx = parseInt(document.getElementById('paddingSelect').value, 10) ?? 4;
 
