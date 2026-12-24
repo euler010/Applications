@@ -104,7 +104,8 @@
   html:not(.phone) .controls .slider input{width:calc(var(--row)*8.13)}
   html:not(.phone) .timeline .seg button{min-width:3.4em}
   html:not(.phone) .timeline b{width:4.7em}
-  @media (max-width:1250px){
+  html #massV,.phone #more #massV{min-width:8.6em}   /* room for "100 kg (220 lbs)", so the slider doesn't shift while dragging */
+  @media (max-width:1279px){
     html:not(.phone) header{row-gap:4px;justify-content:flex-start}
     html:not(.phone) header::after{content:"";order:1;flex-basis:100%;height:0}
     html:not(.phone) .controls{display:contents}
@@ -610,7 +611,7 @@ seg('graphSeg', v => { graph = v; $('graphSeg').querySelectorAll('button').forEa
 function sliders() {
   v0 = +$('speed').value; m = +$('mass').value;
   $('speedV').textContent = `${v0.toFixed(1)} m/s (${Math.round(v0 * 2.23694)} mph)`;
-  $('massV').textContent = `${m} kg`;
+  $('massV').textContent = `${m} kg (${Math.round(m * G / 4.44822)} lbs)`;
 }
 $('speed').oninput = () => { sliders(); reset(); };
 $('mass').oninput = () => { sliders(); const keep = t; build(); t = clamp(keep, tStart, T_END); lastRead = ''; };
