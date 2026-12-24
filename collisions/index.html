@@ -99,10 +99,10 @@
     <div class="pills"><span class="pill slow hidden" id="slowPill">Slow motion</span><span class="pill" id="tPill">t = 0.000 s</span></div></div>
   <div class="cv space"><canvas id="space"></canvas></div>
   <div class="sliders">
-    <div class="sl c1"><div class="row"><span>Mass of ball 1 (m₁)</span><b id="m1v">2.0 kg</b></div>
-      <input type="range" id="m1" min="0.5" max="10" step="0.5" value="2"></div>
-    <div class="sl c2"><div class="row"><span>Mass of ball 2 (m₂)</span><b id="m2v">4.0 kg</b></div>
-      <input type="range" id="m2" min="0.5" max="10" step="0.5" value="4"></div>
+    <div class="sl c1"><div class="row"><span>Mass of ball 1 (m₁)</span><b id="m1v">5.0 kg</b></div>
+      <input type="range" id="m1" min="0.5" max="10" step="0.5" value="5"></div>
+    <div class="sl c2"><div class="row"><span>Mass of ball 2 (m₂)</span><b id="m2v">8.0 kg</b></div>
+      <input type="range" id="m2" min="0.5" max="10" step="0.5" value="8"></div>
   </div>
 </section>
   <section class="card ftcard">
@@ -145,7 +145,7 @@ const V1 = 3, V2 = -3;     // starting velocities (m/s): ball 1 moves right, bal
 const TAU = 0.040;         // contact time (s)
 const E_INELASTIC = 0.5;   // coefficient of restitution for the inelastic button
 const SLOW = 1 / 40;       // slow-motion rate during the contact
-let m1 = 2, m2 = 4, type = 'elastic', slow = false, graph = 'ft';
+let m1 = 5, m2 = 8, type = 'elastic', slow = false, graph = 'ft';
 let t = 0, running = false, c;   // c holds the precomputed collision
 
 const radius = m => 0.5 * Math.cbrt(m);   // same density: volume ∝ mass, so radius ∝ ∛m
@@ -264,8 +264,34 @@ function drawSpace() {
     ctx.fillStyle = '#fff'; ctx.font = font(Math.min(fs, R * 0.42)); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     ctx.fillText(`${fx(m, 1)} kg`, X(x), cy);
   };
-  ball(st.x1, c.r1, C1, -1, m1);
-  ball(st.x2, c.r2, C2, +1, m2);
+  /* Completely inelastic: draw the balls like clay. The squish is exaggerated for visibility (the physics is unchanged):
+     each ball flattens against the other, bulges outward to keep its size, and wobbles a little as it settles. */
+  const clayBall = (x, r, col, side, m, sq, P) => {
+    const rx = r * (1 - 0.14 * sq), ry = r * (1 + 0.17 * sq), d = 0.32 * r * sq;   // d = how far it is pushed flat
+    const cxm = side < 0 ? P - rx + d : P + rx - d;                                  // keep the flat face on the contact plane
+    const RX = rx * k, RY = ry * k, CX = X(cxm);
+    ctx.save();
+    ctx.beginPath(); side < 0 ? ctx.rect(0, 0, X(P), H) : ctx.rect(X(P), 0, W, H); ctx.clip();
+    ctx.translate(CX, cy); ctx.scale(RX / RY, 1);
+    const hx = side < 0 ? -RY * 0.38 : -RY * 0.05;   // keep the highlight on the visible part
+    const gr = ctx.createRadialGradient(hx, -RY * 0.4, RY * 0.1, 0, 0, RY);
+    gr.addColorStop(0, 'rgba(255,255,255,.75)'); gr.addColorStop(0.25, col); gr.addColorStop(1, shade(col));
+    ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(0, 0, RY, 0, 7); ctx.fill();
+    ctx.restore();
+    ctx.fillStyle = '#fff'; ctx.font = font(Math.min(fs, RX * 0.36)); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    const far = side < 0 ? CX - RX : CX + RX;
+    ctx.fillText(`${fx(m, 1)} kg`, (far + X(P)) / 2, cy);
+  };
+  if (type === 'perfect' && st.phase !== 'before') {
+    const s0 = t - c.tc, u = s0 - TAU;
+    let sq = s0 < TAU ? impulseSoFar(s0) / c.J : 1 + 0.09 * Math.sin(2 * Math.PI * u / 0.07) * Math.exp(-u / 0.05);
+    const P = st.x1 + c.r1 + Math.min(0, gap) / 2;
+    clayBall(st.x1, c.r1, C1, -1, m1, sq, P);
+    clayBall(st.x2, c.r2, C2, +1, m2, sq, P);
+  } else {
+    ball(st.x1, c.r1, C1, -1, m1);
+    ball(st.x2, c.r2, C2, +1, m2);
+  }
 
   // velocity vectors above each ball
   const vs = k * 0.45, stuck = st.phase === 'after' && type === 'perfect';
