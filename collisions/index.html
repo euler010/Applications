@@ -3,14 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Collisions in Space</title>
+<title>Collision Simulator</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
   :root{
     --bg:#f5f6f8; --card:#ffffff; --ink:#1d2433; --muted:#5d6678; --line:#dde1e8;
-    --blue:#2563eb; --b1:#3b82f6; --b2:#f08a24; --green:#16a34a;
+    --blue:#2563eb; --b1:#3b82f6; --b2:#e5484d; --green:#16a34a;
   }
   /* rem grows with the screen, so the app fills a SmartBoard or 4K monitor and still fits a phone */
   html{font-size:clamp(13px, 0.45vw + 8px, 30px)}
@@ -67,7 +67,10 @@
   .top .card{margin-bottom:0;display:flex;flex-direction:column;min-width:0}
   .ftbox{position:relative;flex:1;min-height:18rem}
   @media (max-width:900px){.top{grid-template-columns:1fr} .ftbox{flex:none;aspect-ratio:16/10;min-height:0}}
-  .pill.p1{color:var(--b1);background:#e8f0fe} .pill.p2{color:#c96a0e;background:#fdf0e3}
+  .pill.p1{color:var(--b1);background:#e8f0fe} .pill.p2{color:#c9353a;background:#fde8e8}
+  .pill.pk{color:var(--ink);background:#eef1f6}
+  .card-h .seg button{padding:.28rem .7rem;font-size:.82rem}
+  .ftcard .card-h{flex-wrap:wrap}
   .hidden{display:none !important}
   .about{background:var(--card);border:1px solid var(--line);border-radius:.7rem;padding:.8rem 1rem;font-size:.92rem;line-height:1.55}
   .about h2{font-size:1rem;margin:0 0 .3rem}
@@ -77,7 +80,7 @@
 <body>
 <div class="wrap">
 <header>
-  <h1>Collisions in Space</h1>
+  <h1>Collision Simulator</h1>
   <div class="controls">
     <div class="seg" id="types" role="group" aria-label="Collision type">
       <button data-type="elastic" class="on">Elastic</button>
@@ -103,8 +106,10 @@
   </div>
 </section>
   <section class="card ftcard">
-    <div class="card-h"><span>Force vs. time</span>
-      <div class="pills"><span class="pill p1" id="j1Pill">J₁ = 0.00 N·s</span><span class="pill p2" id="j2Pill">J₂ = 0.00 N·s</span></div></div>
+    <div class="card-h">
+      <div class="seg" id="gsel" role="group" aria-label="Graph"><button data-g="ft" class="on">Force vs. time</button><button data-g="ke">KE vs. time</button></div>
+      <div class="pills" id="ftPills"><span class="pill p1" id="j1Pill">J₁ = 0.00 N·s</span><span class="pill p2" id="j2Pill">J₂ = 0.00 N·s</span></div>
+      <div class="pills hidden" id="kePills"><span class="pill pk" id="kePill">ΣKE = 0.00 J</span></div></div>
     <div class="ftbox"><canvas id="ft"></canvas></div>
   </section>
 </div>
@@ -132,7 +137,7 @@
 <script>
 (() => {
 const $ = id => document.getElementById(id);
-const C1 = '#3b82f6', C2 = '#f08a24', MUTED = '#5d6678';
+const C1 = '#3b82f6', C2 = '#e5484d', TOT = '#1d2433', MUTED = '#5d6678';
 
 /* ---------- settings ---------- */
 const WORLD = 14;          // width of the view in meters
@@ -140,7 +145,7 @@ const V1 = 3, V2 = -3;     // starting velocities (m/s): ball 1 moves right, bal
 const TAU = 0.040;         // contact time (s)
 const E_INELASTIC = 0.5;   // coefficient of restitution for the inelastic button
 const SLOW = 1 / 40;       // slow-motion rate during the contact
-let m1 = 2, m2 = 4, type = 'elastic', slow = false;
+let m1 = 2, m2 = 4, type = 'elastic', slow = false, graph = 'ft';
 let t = 0, running = false, c;   // c holds the precomputed collision
 
 const radius = m => 0.5 * Math.cbrt(m);   // same density: volume ∝ mass, so radius ∝ ∛m
@@ -280,6 +285,70 @@ function drawSpace() {
 
 /* ---------- force–time graphs ---------- */
 function niceStep(x) { const p = 10 ** Math.floor(Math.log10(x)), n = x / p; return (n < 1.5 ? 1 : n < 3.5 ? 2 : n < 7.5 ? 5 : 10) * p; }
+// kinetic energy of each ball and the total, through the contact (same time window as the F–t graph)
+function drawKE() {
+  const D = dims.ft; if (!D) return;
+  const { W, H, ctx } = D, fs = Math.max(10, Math.min(W / 30, H / 24));
+  ctx.clearRect(0, 0, W, H);
+  const L = fs * 4.4, R = fs * 1.2, T = fs * 0.8, B = fs * 5;
+  const t0 = -0.010, t1 = TAU + 0.010;
+  const K0 = 0.5 * m1 * V1 * V1 + 0.5 * m2 * V2 * V2, Km = K0 * 1.15;
+  const X = s => L + (s - t0) / (t1 - t0) * (W - L - R);
+  const Y = K => H - B - K / Km * (H - T - B);
+  const KE = s => { const st = state(c.tc + s); return [0.5 * m1 * st.v1 * st.v1, 0.5 * m2 * st.v2 * st.v2]; };
+
+  ctx.strokeStyle = '#e6e9ef'; ctx.lineWidth = 1; ctx.font = font(fs * 0.8, 500); ctx.fillStyle = MUTED;
+  ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+  for (let s = -0.010; s <= t1 + 1e-9; s += 0.010) {
+    ctx.beginPath(); ctx.moveTo(X(s), T); ctx.lineTo(X(s), H - B); ctx.stroke();
+    ctx.fillText(`${Math.round(s * 1000)}`, X(s), H - B + fs * 0.35);
+  }
+  ctx.fillText('time since contact (ms)', (L + W - R) / 2, H - B + fs * 1.6);
+  const nk = niceStep(Km / 4);
+  ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+  for (let K = 0; K <= Km; K += nk) {
+    ctx.beginPath(); ctx.moveTo(L, Y(K)); ctx.lineTo(W - R, Y(K)); ctx.stroke();
+    ctx.fillText(`${+K.toFixed(2)}`, L - fs * 0.35, Y(K));
+  }
+  ctx.save(); ctx.translate(fs * 0.9, (T + H - B) / 2); ctx.rotate(-Math.PI / 2); ctx.textAlign = 'center';
+  ctx.fillText('kinetic energy (J)', 0, 0); ctx.restore();
+  ctx.strokeStyle = '#8f98a8'; ctx.lineWidth = 1.5;
+  ctx.beginPath(); ctx.moveTo(L, H - B); ctx.lineTo(W - R, H - B); ctx.moveTo(L, T); ctx.lineTo(L, H - B); ctx.stroke();
+  // dashed line: total KE before the collision
+  ctx.setLineDash([6, 4]); ctx.strokeStyle = '#9aa3b2'; ctx.lineWidth = 1.2;
+  ctx.beginPath(); ctx.moveTo(L, Y(K0)); ctx.lineTo(W - R, Y(K0)); ctx.stroke(); ctx.setLineDash([]);
+
+  const now = t - c.tc, end = Math.min(now, t1);
+  if (end > t0) {
+    const N = 200, a = [], b = [], tot = [];
+    for (let i = 0; i <= N; i++) {
+      const s = t0 + (end - t0) * i / N, [k1, k2] = KE(s), x = X(s);
+      a.push([x, Y(k1)]); b.push([x, Y(k2)]); tot.push([x, Y(k1 + k2)]);
+    }
+    const line = (pts, col, w) => {
+      ctx.strokeStyle = col; ctx.lineWidth = w; ctx.beginPath();
+      pts.forEach((p, i) => i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])); ctx.stroke();
+      if (now <= t1) { ctx.fillStyle = col; ctx.beginPath(); ctx.arc(pts[N][0], pts[N][1], fs * 0.28, 0, 7); ctx.fill(); }
+    };
+    const lw = Math.max(2, fs * 0.16);
+    line(a, C1, lw); line(b, C2, lw); line(tot, TOT, lw * 1.25);
+  }
+  ctx.font = font(fs * 0.85); ctx.textBaseline = 'middle'; ctx.textAlign = 'left';
+  const ly = H - fs * 1.1, items = [['KE₁', C1], ['KE₂', C2], ['Total KE', TOT]];
+  const wTot = items.reduce((w, [txt]) => w + fs * 2 + ctx.measureText(txt).width, 0) + fs * 3;
+  let lx = (L + W - R) / 2 - wTot / 2;
+  items.forEach(([txt, col]) => {
+    ctx.fillStyle = col; ctx.fillRect(lx, ly - fs * 0.14, fs * 1.3, fs * 0.28);
+    ctx.fillText(txt, lx + fs * 1.7, ly); lx += fs * 2 + ctx.measureText(txt).width + fs * 1.5;
+  });
+  ctx.fillStyle = MUTED; ctx.font = font(fs * 0.75, 500); ctx.textAlign = 'right'; ctx.textBaseline = 'bottom';
+  ctx.fillText('total before', W - R - fs * 0.3, Y(K0) - fs * 0.2);
+  const [k1, k2] = KE(now);
+  const lost = K0 - k1 - k2;
+  $('kePill').textContent = now >= TAU
+    ? `ΣKE ${fx(K0)} J → ${fx(k1 + k2)} J (${fx(100 * lost / K0, 0)}% lost)`
+    : `ΣKE = ${fx(k1 + k2)} J`;
+}
 function drawFT() {
   const D = dims.ft; if (!D) return;
   const { W, H, ctx } = D, fs = Math.max(10, Math.min(W / 30, H / 24));
@@ -359,7 +428,7 @@ function status() {
   $('slowPill').classList.toggle('hidden', !(slow && rate(t) < 0.5 && t > 0));
   $('play').textContent = running ? '❚❚ Pause' : (t > 0 && finished(t)) ? '↻ Replay' : '▶ Play';
 }
-function draw() { if (!c) return; drawSpace(); drawFT(); readouts(); status(); }
+function draw() { if (!c) return; drawSpace(); graph === 'ft' ? drawFT() : drawKE(); readouts(); status(); }
 function reset() { running = false; t = 0; setup(); draw(); }
 
 /* ---------- controls ---------- */
@@ -384,6 +453,12 @@ $('play').addEventListener('click', () => {
   running = true; last = performance.now(); status();
 });
 $('reset').addEventListener('click', reset);
+$('gsel').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  graph = b.dataset.g; [...$('gsel').children].forEach(x => x.classList.toggle('on', x === b));
+  $('ftPills').classList.toggle('hidden', graph !== 'ft'); $('kePills').classList.toggle('hidden', graph !== 'ke');
+  draw();
+});
 [['m1', v => m1 = v], ['m2', v => m2 = v]].forEach(([id, set]) => $(id).addEventListener('input', e => {
   set(+e.target.value); $(id + 'v').textContent = `${(+e.target.value).toFixed(1)} kg`; reset();
 }));
