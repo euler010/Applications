@@ -252,6 +252,7 @@ img,video{max-width:100%;height:auto}
 .w-12{width:3rem}
 .w-3{width:0.75rem}
 .w-3\.5{width:0.875rem}
+.w-5{width:1.25rem}
 .w-4{width:1rem}
 .w-52{width:13rem}
 .w-6{width:1.5rem}
@@ -512,6 +513,7 @@ img,video{max-width:100%;height:auto}
         body.phone .ribbon-cluster > div:first-child { min-height: 44px; }
         body.phone input[type="range"] { height: 44px; }
         body.phone #inkTriggerBtn { min-height: 44px; }
+        body.phone #customBgPickerWrap { min-height: 44px; }
         body.phone #customBgPickerWrap input[type="color"] { width: 32px; height: 32px; }
         body.phone #inkPalettePopover { width: 300px; }
         body.phone #inkPalettePopover .grid button { width: 44px; height: 44px; }
@@ -525,6 +527,11 @@ img,video{max-width:100%;height:auto}
         @media (min-width: 1024px) and (max-width: 1279.98px) {
             .sm\:grid-cols-settings { grid-template-columns: repeat(2, minmax(0, 1fr)); }
         }
+        /* Pad: the dropdown is stretched over the whole box, so clicking "Pad:" opens it too.
+           Its left padding (set from JS) keeps the chosen value just after the label. */
+        #padLabel { pointer-events: none; }
+        #paddingSelect { position: absolute; top: 0; bottom: 0; left: 0; right: 8px; width: auto; height: 100%; cursor: pointer; }
+        body.phone #padWrap { min-height: 44px; }
         /* Image Background buttons: each as wide as its word plus a little padding */
         #bgModeGroup > button { flex: 1 1 auto; padding-left: 8px; padding-right: 8px; white-space: nowrap; }
         .cluster-preview mjx-container {
@@ -688,7 +695,8 @@ img,video{max-width:100%;height:auto}
                         <!-- Background Selection -->
                         <div>
                             <label class="font-semibold text-slate-700 block mb-1">Image Background</label>
-                            <div id="bgModeGroup" class="flex gap-1 bg-slate-100 p-0.5 rounded-lg border border-slate-200">
+                            <div class="flex flex-wrap items-stretch gap-1.5">
+                            <div id="bgModeGroup" class="flex flex-1 gap-1 bg-slate-100 p-0.5 rounded-lg border border-slate-200">
                                 <button type="button" id="bgBtnTransparent" onclick="setBgMode('transparent')" 
                                     class="px-1.5 py-1 rounded-md font-medium text-[14px] transition bg-white text-blue-700 shadow-2xs text-center flex items-center justify-center">
                                     Transparent
@@ -701,6 +709,11 @@ img,video{max-width:100%;height:auto}
                                     class="px-1.5 py-1 rounded-md font-medium text-[14px] transition text-slate-600 hover:text-slate-900 text-center flex items-center justify-center">
                                     Custom
                                 </button>
+                            </div>
+                            <!-- Custom background color: shown next to the Custom button when it is selected -->
+                            <label id="customBgPickerWrap" for="bgColorPicker" class="hidden flex items-center justify-center bg-slate-50 border border-slate-200 px-1.5 rounded-lg cursor-pointer" title="Custom Background Color">
+                                <input type="color" id="bgColorPicker" value="#fef9c3" onchange="renderEquation()" class="w-5 h-5 rounded cursor-pointer border-0 bg-transparent" aria-label="Custom background color">
+                            </label>
                             </div>
                         </div>
 
@@ -740,13 +753,8 @@ img,video{max-width:100%;height:auto}
                                     </div>
                                 </div>
 
-                                <div id="customBgPickerWrap" class="hidden flex items-center gap-1.5 bg-slate-50 border border-slate-200 px-2 py-1 rounded-lg" title="Custom Background Color">
-                                    <span class="text-[14px] text-slate-500">BG:</span>
-                                    <input type="color" id="bgColorPicker" value="#fef9c3" onchange="renderEquation()" class="w-4 h-4 rounded cursor-pointer border-0 bg-transparent">
-                                </div>
-
-                                <div class="flex items-center gap-1 bg-slate-50 border border-slate-200 px-2 py-1 rounded-lg flex-1" title="Border Padding around exported image">
-                                    <span class="text-[14px] text-slate-500">Pad:</span>
+                                <div id="padWrap" class="relative flex items-center gap-1 bg-slate-50 border border-slate-200 px-2 py-1 rounded-lg flex-1" title="Border Padding around exported image">
+                                    <span id="padLabel" class="text-[14px] text-slate-500">Pad:</span>
                                     <select id="paddingSelect" onchange="renderEquation()" class="bg-transparent font-medium text-slate-700 focus:outline-none w-full">
                                         <option value="1">Tight (1px)</option>
                                         <option value="4" selected>Snug (4px)</option>
@@ -1297,6 +1305,24 @@ img,video{max-width:100%;height:auto}
                 if (!first && typeof renderEquation === 'function') renderEquation();
             }
         }
+
+        function layoutPadSelect() {
+            const label = document.getElementById('padLabel');
+            const select = document.getElementById('paddingSelect');
+            if (!label || !select || !select.offsetWidth) return; // hidden (e.g. collapsed on a phone)
+            // Start the value where it sat before: just after "Pad:" plus the 4px gap
+            // (measured exactly, and converted back from any page zoom)
+            select.style.paddingLeft = '0px';
+            const sr = select.getBoundingClientRect();
+            const scale = select.offsetWidth ? sr.width / select.offsetWidth : 1;
+            const gap = (label.getBoundingClientRect().right - sr.left) / scale + 4;
+            select.style.paddingLeft = `${gap.toFixed(3)}px`;
+        }
+        layoutPadSelect();
+        if (document.fonts && document.fonts.ready) document.fonts.ready.then(layoutPadSelect);
+        window.addEventListener('resize', () => requestAnimationFrame(layoutPadSelect));
+        // Also re-measure whenever the box changes size or first becomes visible
+        if (window.ResizeObserver) new ResizeObserver(() => layoutPadSelect()).observe(document.getElementById('padWrap'));
 
         function togglePhoneSection(name) {
             const cls = name === 'symbols' ? 'show-symbols' : 'show-settings';
