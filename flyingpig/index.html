@@ -2023,22 +2023,44 @@
       return `${rpm.toFixed(1)} rpm (${w.toFixed(2)} rad/s)`;
     }
 
-    function updateCameraMode() {
-      if (state.camMode === 'follow') {
-        const phi = state.azimuthAngle;
-        const totalRadius = state.armRadius + state.length * Math.sin(state.currentAngle);
-        const bobY = state.poleHeight - state.length * Math.cos(state.currentAngle);
-        const bobX = Math.cos(phi) * totalRadius;
-        const bobZ = -Math.sin(phi) * totalRadius;
+    // Follow Pig: a chase camera just behind the pig, a little above it and slightly outside the circle,
+    // looking a short way ahead along its path. Distances are in metres in the pig's own frame:
+    // back = behind along its direction of travel, up = above, out = away from the pole.
+    const FOLLOW_VIEW = { back: 3.4, up: 1.15, out: 0.7, lookAhead: 1.4, lookUp: 0.05 };
+    let followOffset = null; // where the camera is now, in the pig's frame; glides to FOLLOW_VIEW
 
-        const followCamOffset = 3.6;
-        const camX = bobX - Math.sin(phi) * followCamOffset + Math.cos(phi) * 1.5;
-        const camZ = bobZ - Math.cos(phi) * followCamOffset - Math.sin(phi) * 1.5;
-        const camY = bobY + 1.2;
+    function pigFrame() {
+      const phi = state.azimuthAngle;
+      const r = state.armRadius + state.length * Math.sin(state.currentAngle);
+      return {
+        pos: new THREE.Vector3(Math.cos(phi) * r, state.poleHeight - state.length * Math.cos(state.currentAngle), -Math.sin(phi) * r),
+        fwd: new THREE.Vector3(-Math.sin(phi), 0, -Math.cos(phi)), // direction of travel (azimuth increases)
+        out: new THREE.Vector3(Math.cos(phi), 0, -Math.sin(phi))
+      };
+    }
 
-        camera.position.lerp(new THREE.Vector3(camX, camY, camZ), 0.06);
-        controls.target.lerp(new THREE.Vector3(bobX, bobY + 0.3, bobZ), 0.1);
+    function updateCameraMode(deltaTime) {
+      if (state.camMode !== 'follow') {
+        followOffset = null;
+        return;
       }
+      const f = pigFrame();
+      if (!followOffset) {
+        // Start from wherever the camera is now, so switching views glides instead of jumping
+        const rel = camera.position.clone().sub(f.pos);
+        followOffset = { back: -rel.dot(f.fwd), up: rel.y, out: rel.dot(f.out) };
+      }
+      const k = 1 - Math.exp(-deltaTime * 6); // reaches the chase position in about half a second
+      for (const key of ['back', 'up', 'out']) followOffset[key] += (FOLLOW_VIEW[key] - followOffset[key]) * k;
+
+      // Placed relative to the pig every frame, so the camera keeps pace however fast it flies
+      camera.position.copy(f.pos)
+        .addScaledVector(f.fwd, -followOffset.back)
+        .addScaledVector(f.out, followOffset.out)
+        .add(new THREE.Vector3(0, followOffset.up, 0));
+      controls.target.copy(f.pos)
+        .addScaledVector(f.fwd, FOLLOW_VIEW.lookAhead)
+        .add(new THREE.Vector3(0, FOLLOW_VIEW.lookUp, 0));
     }
 
     function formatRpm(w) {
@@ -2275,7 +2297,7 @@
 
       updatePhysics(deltaTime);
       updateTransforms();
-      updateCameraMode();
+      updateCameraMode(deltaTime);
       controls.update();
       renderer.render(scene, camera);
     }
