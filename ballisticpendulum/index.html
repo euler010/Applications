@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ballistic Pendulum</title>
+<style>
+  * { box-sizing: border-box; }
+  /* Everything is sized in rem; resize() sets 1rem so the page scales as one piece (16px at about 1500 x 850). */
+  html { font-size: 16px; }
+  html, body { margin: 0; height: 100%; }
+  body { display: flex; flex-direction: column; background: #e9edf2; color: #1f2937;
+    font-family: Inter, system-ui, sans-serif; font-variant-numeric: tabular-nums; overflow: auto; }
+  button, input { font: inherit; color: inherit; }
+  button { cursor: pointer; touch-action: manipulation; }
+  :focus-visible { outline: .19rem solid #2563eb; outline-offset: .12rem; }
+
+  header { display: flex; gap: 1rem; align-items: center; justify-content: space-between; padding: .56rem 1.2rem;
+    background: linear-gradient(90deg, #020617, #0A2472, #0f172a); color: #fff; flex: none; }
+  header h1 { font-size: 1.45rem; margin: 0; font-weight: 600; letter-spacing: .02em; white-space: nowrap; }
+  .acts { display: flex; gap: .55rem; }
+  .act { font-size: 1.15rem; border-radius: .5em; padding: .42em 1.2em; white-space: nowrap; border: .1rem solid #94a3b8; background: none; color: #fff; }
+  .act:hover:enabled { background: #334155; }
+  .act:disabled { opacity: .45; cursor: default; }
+  #fire { background: #dc2626; border-color: #fca5a5; font-weight: 700; min-width: 7.5rem; }
+  #fire:hover:enabled { background: #b91c1c; }
+  header :focus-visible { outline-color: #93c5fd; }
+
+  main { flex: 1; min-height: 0; padding: .9rem 1.2rem; display: grid; gap: 1rem; grid-template-columns: minmax(0,1fr) 28rem; }
+  .card { background: #fff; border: .12rem solid #94a3b8; border-radius: .75rem; }
+  .left { display: flex; flex-direction: column; gap: .8rem; min-height: 0; min-width: 0; }
+  .scene { flex: 1; min-height: 0; position: relative; overflow: hidden; }
+  .scene canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .msg { min-height: 5.6rem; padding: .7rem 1.1rem; display: flex; align-items: center; justify-content: center; text-align: center; line-height: 1.4; font-size: 1.2rem; color: #334155; }
+
+  .side { display: flex; flex-direction: column; gap: .8rem; min-height: 0; overflow: auto; }
+  .ctl { padding: .7rem 1.1rem; display: flex; flex-direction: column; gap: .2rem; }
+  .ctl h2, .en h2 { font-size: 1.2rem; margin: 0 0 .2rem; color: #0f172a; }
+  .row { display: flex; justify-content: space-between; align-items: baseline; font-size: 1.12rem; color: #334155; }
+  .row b { color: #0f172a; font-size: 1.2rem; }
+  .fixed { font-size: .95rem; color: #475569; margin-top: .3rem; }
+  input[type=range] { --sz: 2.1rem; display: block; width: 100%; height: var(--sz); margin: 0 0 .25rem; background: none; -webkit-appearance: none; appearance: none; cursor: pointer; touch-action: pan-y;
+    --track: linear-gradient(var(--c), var(--c)) 0 / var(--fill, 0%) 100% no-repeat #cbd5e1; }
+  input[type=range]::-webkit-slider-runnable-track { height: .7rem; border-radius: .35rem; background: var(--track); }
+  input[type=range]::-moz-range-track { height: .7rem; border-radius: .35rem; background: var(--track); }
+  input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; box-sizing: border-box; margin-top: calc((.7rem - var(--sz)) / 2); width: var(--sz); height: var(--sz); border-radius: .4rem; background: var(--c); border: .12rem solid #1e293b; box-shadow: 0 .1rem .25rem rgba(15,23,42,.35); }
+  input[type=range]::-moz-range-thumb { box-sizing: border-box; width: var(--sz); height: var(--sz); border-radius: .4rem; background: var(--c); border: .12rem solid #1e293b; }
+  input[type=range]:disabled { opacity: .45; cursor: default; }
+
+  .en { padding: .7rem 1.1rem; display: flex; flex-direction: column; gap: .5rem; }
+  .stage { border-left: .4rem solid var(--c); padding: .2rem 0 .2rem .7rem; opacity: .4; transition: opacity .3s; }
+  .stage.on { opacity: 1; }
+  .stage .t { font-weight: 600; font-size: 1.08rem; color: #0f172a; }
+  .stage .f { font-size: .95rem; color: #475569; margin: .15rem 0; }
+  .stage .v { display: flex; justify-content: space-between; align-items: baseline; font-size: 1.05rem; }
+  .stage .v b { font-size: 1.3rem; color: var(--c); }
+  .bar { height: .7rem; border-radius: .35rem; background: #e2e8f0; margin-top: .3rem; overflow: hidden; }
+  .bar i { display: block; height: 100%; width: 0; min-width: 0; background: var(--c); transition: width .5s; }
+  .stage.on .bar i { min-width: .2rem; }
+  .lost { font-size: .95rem; color: #7f1d1d; background: #fef2f2; border: .1rem solid #fecaca; border-radius: .5rem; padding: .5rem .7rem; line-height: 1.35; opacity: .4; }
+  .lost.on { opacity: 1; }
+
+  body.phone main { display: flex; flex-direction: column; flex: none; padding: .7rem; }
+  body.phone .left { flex: none; }
+  body.phone .scene { flex: none; height: min(62vw, 55vh); }
+  body.phone header { padding: .5rem .7rem; } body.phone header h1 { font-size: 1.2rem; }
+  body.phone .act { font-size: 1rem; padding: .4em .9em; } body.phone #fire { min-width: 0; }
+  body.phone .side { overflow: visible; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Ballistic Pendulum</h1>
+  <div class="acts">
+    <button class="act" id="fire">Fire</button>
+    <button class="act" id="reset">Reset</button>
+  </div>
+</header>
+<main>
+  <div class="left">
+    <div class="card scene" id="scene"><canvas id="cv"></canvas></div>
+    <div class="card msg" id="msg"></div>
+  </div>
+  <div class="side">
+    <div class="card ctl">
+      <h2>Bullet</h2>
+      <div class="row"><span>Mass, m</span><b id="mv">20 g</b></div>
+      <input type="range" id="m" min="5" max="30" step="1" value="20" style="--c:#ea580c" aria-label="Bullet mass in grams">
+      <div class="row"><span>Speed, v</span><b id="vv">400 m/s</b></div>
+      <input type="range" id="v" min="100" max="600" step="10" value="400" style="--c:#ea580c" aria-label="Bullet speed in meters per second">
+      <div class="fixed">Block mass M = 4.00 kg &nbsp;·&nbsp; string length L = 2.00 m &nbsp;·&nbsp; g = 9.80 m/s²</div>
+    </div>
+    <div class="card en">
+      <h2>Mechanical Energy</h2>
+      <div class="stage" id="s1" style="--c:#ea580c">
+        <div class="t">① Bullet leaving the rifle</div>
+        <div class="f" id="f1">KE = ½mv²</div>
+        <div class="v"><span>ME = KE</span><b id="e1">—</b></div>
+        <div class="bar"><i id="b1"></i></div>
+      </div>
+      <div class="stage" id="s2" style="--c:#2563eb">
+        <div class="t">② Block + bullet just after the collision</div>
+        <div class="f" id="f2">V = mv / (m + M)</div>
+        <div class="f" id="g2">KE = ½(m + M)V²</div>
+        <div class="v"><span>ME = KE</span><b id="e2">—</b></div>
+        <div class="bar"><i id="b2"></i></div>
+      </div>
+      <div class="stage" id="s3" style="--c:#16a34a">
+        <div class="t">③ Block + bullet at the highest point</div>
+        <div class="f" id="f3">KE = 0, &nbsp;U<sub>g</sub> = (m + M)gh</div>
+        <div class="v"><span>ME = U<sub>g</sub></span><b id="e3">—</b></div>
+        <div class="bar"><i id="b3"></i></div>
+      </div>
+      <div class="lost" id="lost">Energy lost in the collision: —</div>
+    </div>
+  </div>
+</main>
+<script>
+(() => {
+const $ = id => document.getElementById(id);
+const cv = $("cv"), ctx = cv.getContext("2d");
+const M = 4.0, L = 2.0, G = 9.8;
+const BW = 0.36, BH = 0.22, SP = 0.28;          // block width/height, string spacing (m)
+const GAP = 0.9;                                 // muzzle to block face (m)
+const BULLET_RATE = 1 / 400, SWING_RATE = 1 / 2; // slow-motion factors
+const DAMP = 1.1;                                // damping (1/s) switched on after the peak
+const FLOOR = L + BH + 0.8;
+const MUZZLE_X = -BW / 2 - GAP, AIM_Y = L + BH / 2;
+
+let rem = 16, dirty = true;
+let st;   // state
+function fresh() {
+  return { phase: "ready", bx: MUZZLE_X, depth: 0, th: 0, w: 0, peak: false, ghost: null, flash: 0, t: 0 };
+}
+st = fresh();
+
+const mS = $("m"), vS = $("v");
+const m = () => +mS.value / 1000, v = () => +vS.value;
+const V = () => m() * v() / (m() + M);
+const H = () => V() * V() / (2 * G);
+
+// ---------- formatting ----------
+function num(x) {
+  if (x >= 100) return Math.round(x).toLocaleString("en-US");
+  if (x === 0) return "0";
+  return x.toPrecision(3);
+}
+const sig3 = x => x >= 100 ? Math.round(x).toLocaleString("en-US") : x.toPrecision(3);
+function len(h) { return h >= 1 ? sig3(h) + " m" : h >= 0.01 ? sig3(h * 100) + " cm" : sig3(h * 1000) + " mm"; }
+
+function fill(s) { s.style.setProperty("--fill", (s.value - s.min) / (s.max - s.min) * 100 + "%"); }
+function sliders() {
+  $("mv").textContent = mS.value + " g"; $("vv").textContent = vS.value + " m/s"; fill(mS); fill(vS);
+}
+
+// ---------- panel ----------
+function panel() {
+  const ph = st.phase, k1 = .5 * m() * v() * v(), k2 = .5 * (m() + M) * V() * V(), u3 = (m() + M) * G * H();
+  const on1 = ph !== "ready", on2 = ph === "swing" || ph === "rest", on3 = st.peak;
+  $("s1").classList.toggle("on", on1); $("s2").classList.toggle("on", on2); $("s3").classList.toggle("on", on3);
+  $("f1").innerHTML = `KE = ½mv² = ½(${num(m())} kg)(${v()} m/s)²`;
+  $("e1").textContent = on1 ? num(k1) + " J" : "—";
+  $("b1").style.width = on1 ? "100%" : "0";
+  $("f2").innerHTML = `V = mv / (m + M) = ${num(m() * v())} kg·m/s ÷ ${num(m() + M)} kg = ${on2 ? num(V()) + " m/s" : "?"}`;
+  $("g2").innerHTML = `KE = ½(m + M)V²` + (on2 ? ` = ½(${num(m() + M)} kg)(${num(V())} m/s)²` : "");
+  $("e2").textContent = on2 ? num(k2) + " J" : "—";
+  $("b2").style.width = on2 ? k2 / k1 * 100 + "%" : "0";
+  $("f3").innerHTML = `KE = 0, &nbsp;U<sub>g</sub> = (m + M)gh` + (on3 ? ` = (${num(m() + M)} kg)(9.80 m/s²)(${num(H())} m)` : "");
+  $("e3").textContent = on3 ? num(u3) + " J" : "—";
+  $("b3").style.width = on3 ? u3 / k1 * 100 + "%" : "0";
+  $("lost").classList.toggle("on", on2);
+  $("lost").innerHTML = on2
+    ? `Lost in the collision: <b>${num(k1 - k2)} J</b> (${num((k1 - k2) / k1 * 100)}% of the bullet's KE) — it became thermal energy, deformation of the wood and sound.`
+    : "Energy lost in the collision: —";
+  const msg = {
+    ready: "Set the bullet's mass and speed, then press <b>Fire</b>.",
+    flight: `The bullet leaves the rifle with KE = <b>${num(k1)} J</b>. &nbsp;(Slow motion: 1/400 speed)`,
+    swing: st.peak
+      ? `At the highest point the block is momentarily at rest: KE = 0 and U<sub>g</sub> = <b>${num(u3)} J</b>, a rise of h = <b>${len(H())}</b>. After the peak, extra damping is turned on so the pendulum settles.`
+      : `The bullet is stuck in the block. Momentum is conserved in the collision (${num(m() * v())} kg·m/s before and after), but most of the kinetic energy is not. &nbsp;(Slow motion: 1/2 speed)`,
+    rest: `Mechanical energy is conserved during the swing (② = ③), but not during the collision (① → ②). Press <b>Fire</b> to shoot again.`
+  };
+  $("msg").innerHTML = "<span>" + msg[ph] + "</span>";
+  const busy = ph === "flight" || ph === "swing";
+  $("fire").disabled = busy; mS.disabled = busy; vS.disabled = busy;
+}
+
+// ---------- physics ----------
+function deriv(th, w, b) { return [w, -(G / L) * Math.sin(th) - b * w]; }
+function rk4(dt) {
+  const b = st.peak ? DAMP : 0, { th, w } = st;
+  const a = deriv(th, w, b), c = deriv(th + a[0] * dt / 2, w + a[1] * dt / 2, b),
+        d = deriv(th + c[0] * dt / 2, w + c[1] * dt / 2, b), e = deriv(th + d[0] * dt, w + d[1] * dt, b);
+  st.th += dt / 6 * (a[0] + 2 * c[0] + 2 * d[0] + e[0]);
+  st.w += dt / 6 * (a[1] + 2 * c[1] + 2 * d[1] + e[1]);
+}
+const PEN = 0.12;   // bullet penetration depth (m)
+function tick(dtReal) {
+  if (st.flash > 0) st.flash = Math.max(0, st.flash - dtReal);
+  if (st.phase === "flight") {
+    const dt = dtReal * BULLET_RATE, face = -BW / 2;
+    if (st.bx < face) { st.bx += v() * dt; if (st.bx >= face) { st.depth = st.bx - face; } }
+    else {
+      // bullet slows from v to V over the penetration depth while the block picks up speed
+      const f = Math.min(1, st.depth / PEN), sp = v() - (v() - V()) * f;
+      st.depth += sp * dt;
+      if (st.depth >= PEN) { st.depth = PEN; st.phase = "swing"; st.w = V() / L; panel(); }
+    }
+  } else if (st.phase === "swing") {
+    let t = dtReal * SWING_RATE; const h = 1 / 1200;
+    while (t > 1e-9) {
+      const dt = Math.min(h, t); t -= dt;
+      const before = st.w; rk4(dt);
+      if (!st.peak && before > 0 && st.w <= 0) {
+        st.peak = true;
+        const thp = Math.acos(1 - H() / L); st.ghost = thp; st.th = thp; st.w = 0; panel();
+      }
+    }
+    if (st.peak && Math.abs(st.th) < 4e-4 && Math.abs(st.w) < 2e-3) { st.th = 0; st.w = 0; st.phase = "rest"; panel(); }
+  }
+}
+
+// ---------- drawing ----------
+let S = 1, OX = 0, OY = 0, cw = 0, ch = 0;
+const X = x => OX + x * S, Y = y => OY + y * S;
+function layout() {
+  const r = cv.getBoundingClientRect(), dpr = devicePixelRatio || 1;
+  cw = r.width; ch = r.height;
+  cv.width = Math.round(cw * dpr); cv.height = Math.round(ch * dpr);
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const x0 = MUZZLE_X - 1.25, x1 = L + BW / 2 + 0.75, y0 = -0.28, y1 = FLOOR + 0.06;
+  S = Math.min((cw - 20) / (x1 - x0), (ch - 20) / (y1 - y0));
+  OX = (cw - (x1 - x0) * S) / 2 - x0 * S; OY = (ch - (y1 - y0) * S) / 2 - y0 * S;
+}
+
+function blockPos(th) { return { x: L * Math.sin(th), y: L * Math.cos(th) }; }
+
+function drawBlock(th, alpha, ghost) {
+  const p = blockPos(th);
+  ctx.save(); ctx.globalAlpha = alpha;
+  // strings
+  ctx.strokeStyle = ghost ? "#64748b" : "#475569"; ctx.lineWidth = Math.max(1.2, .006 * S);
+  if (ghost) ctx.setLineDash([6, 5]);
+  for (const s of [-SP / 2, SP / 2]) { ctx.beginPath(); ctx.moveTo(X(s), Y(0)); ctx.lineTo(X(p.x + s), Y(p.y)); ctx.stroke(); }
+  ctx.setLineDash([]);
+  // block
+  const x = X(p.x - BW / 2), y = Y(p.y), w = BW * S, h = BH * S;
+  const g = ctx.createLinearGradient(x, y, x, y + h);
+  g.addColorStop(0, "#d6a36a"); g.addColorStop(1, "#a86f3c");
+  ctx.fillStyle = g; ctx.fillRect(x, y, w, h);
+  ctx.strokeStyle = "rgba(110,64,28,.55)"; ctx.lineWidth = Math.max(1, .003 * S);
+  for (let i = 1; i < 6; i++) {
+    const yy = y + h * i / 6; ctx.beginPath(); ctx.moveTo(x, yy);
+    ctx.bezierCurveTo(x + w * .3, yy + h * .05 * Math.sin(i * 2.1), x + w * .65, yy - h * .05 * Math.cos(i * 1.3), x + w, yy + h * .02 * Math.sin(i));
+    ctx.stroke();
+  }
+  ctx.strokeStyle = "#5b3716"; ctx.lineWidth = Math.max(1.5, .006 * S); ctx.strokeRect(x, y, w, h);
+  // hooks
+  ctx.fillStyle = "#334155";
+  for (const s of [-SP / 2, SP / 2]) { ctx.beginPath(); ctx.arc(X(p.x + s), Y(p.y), Math.max(2.5, .012 * S), 0, 7); ctx.fill(); }
+  // embedded bullet
+  if (st.depth > 0 && !ghost) {
+    const by = y + h / 2, face = X(p.x - BW / 2);
+    ctx.fillStyle = "#3b2410"; ctx.beginPath(); ctx.ellipse(face, by, Math.max(1.5, .006 * S), Math.max(3, .014 * S), 0, 0, 7); ctx.fill();
+    ctx.globalAlpha = alpha * .55; bulletShape(face + st.depth * S, by);
+  } else if (ghost) {
+    ctx.fillStyle = "#3b2410"; ctx.beginPath(); ctx.ellipse(x, y + h / 2, Math.max(1.5, .006 * S), Math.max(3, .014 * S), 0, 0, 7); ctx.fill();
+  }
+  ctx.restore();
+  return p;
+}
+
+function bulletShape(tipX, y) {
+  const l = Math.max(12, .045 * S), r = Math.max(2.6, .009 * S);
+  ctx.fillStyle = "#b45309";
+  ctx.beginPath(); ctx.moveTo(tipX, y);
+  ctx.quadraticCurveTo(tipX - l * .25, y - r, tipX - l * .45, y - r);
+  ctx.lineTo(tipX - l, y - r); ctx.lineTo(tipX - l, y + r); ctx.lineTo(tipX - l * .45, y + r);
+  ctx.quadraticCurveTo(tipX - l * .25, y + r, tipX, y); ctx.fill();
+  ctx.fillStyle = "#78350f"; ctx.fillRect(tipX - l, y - r, l * .45, r * 2);
+}
+
+function drawRifle() {
+  const mx = X(MUZZLE_X), my = Y(AIM_Y), u = S;
+  // stand
+  ctx.fillStyle = "#475569";
+  ctx.fillRect(X(MUZZLE_X - .62) - .02 * u, my + .03 * u, .04 * u, Y(FLOOR) - my - .03 * u);
+  ctx.fillRect(X(MUZZLE_X - .62) - .22 * u, Y(FLOOR) - .03 * u, .44 * u, .03 * u);
+  ctx.fillStyle = "#334155"; ctx.beginPath();
+  ctx.moveTo(X(MUZZLE_X - .62) - .07 * u, my + .03 * u); ctx.lineTo(X(MUZZLE_X - .62) + .07 * u, my + .03 * u);
+  ctx.lineTo(X(MUZZLE_X - .62) + .04 * u, my + .07 * u); ctx.lineTo(X(MUZZLE_X - .62) - .04 * u, my + .07 * u); ctx.fill();
+  // barrel
+  ctx.fillStyle = "#1f2937";
+  ctx.fillRect(mx - .62 * u, my - .014 * u, .62 * u, .028 * u);
+  ctx.fillRect(mx - .035 * u, my - .019 * u, .035 * u, .038 * u);
+  // stock / receiver
+  const sx = mx - .62 * u;
+  const g = ctx.createLinearGradient(0, my - .05 * u, 0, my + .12 * u);
+  g.addColorStop(0, "#8b5a2b"); g.addColorStop(1, "#5c3a1a");
+  ctx.fillStyle = g; ctx.beginPath();
+  ctx.moveTo(mx - .3 * u, my + .015 * u); ctx.lineTo(sx, my + .03 * u);
+  ctx.lineTo(sx - .25 * u, my + .04 * u); ctx.quadraticCurveTo(sx - .32 * u, my + .05 * u, sx - .45 * u, my + .12 * u);
+  ctx.lineTo(sx - .62 * u, my + .14 * u); ctx.lineTo(sx - .62 * u, my - .03 * u);
+  ctx.quadraticCurveTo(sx - .4 * u, my - .035 * u, sx - .2 * u, my - .02 * u);
+  ctx.lineTo(sx, my - .025 * u); ctx.lineTo(mx - .3 * u, my - .015 * u); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = "#111827"; ctx.fillRect(sx - .62 * u, my - .03 * u, .02 * u, .17 * u);   // butt pad
+  ctx.fillStyle = "#374151"; ctx.fillRect(sx - .02 * u, my - .035 * u, .16 * u, .06 * u);   // receiver
+  // trigger guard
+  ctx.strokeStyle = "#111827"; ctx.lineWidth = Math.max(1.5, .008 * u);
+  ctx.beginPath(); ctx.arc(sx - .06 * u, my + .05 * u, .03 * u, 0, Math.PI); ctx.stroke();
+  // scope
+  ctx.fillStyle = "#111827";
+  ctx.fillRect(sx - .02 * u, my - .075 * u, .3 * u, .028 * u);
+  ctx.fillRect(sx - .04 * u, my - .083 * u, .04 * u, .044 * u);
+  ctx.fillRect(sx + .26 * u, my - .085 * u, .05 * u, .048 * u);
+  ctx.fillRect(sx + .05 * u, my - .05 * u, .02 * u, .02 * u); ctx.fillRect(sx + .2 * u, my - .05 * u, .02 * u, .02 * u);
+  // muzzle flash
+  if (st.flash > 0) {
+    const a = st.flash / .25, r = .12 * u * (0.6 + a);
+    const fg = ctx.createRadialGradient(mx, my, 0, mx, my, r);
+    fg.addColorStop(0, `rgba(255,255,220,${a})`); fg.addColorStop(.4, `rgba(253,186,66,${a * .85})`); fg.addColorStop(1, "rgba(234,88,12,0)");
+    ctx.fillStyle = fg; ctx.beginPath(); ctx.arc(mx + r * .4, my, r, 0, 7); ctx.fill();
+  }
+}
+
+function arrowHead(x, y, dir) {
+  const s = Math.max(6, .5 * rem);
+  ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x - s * .5, y - dir * s); ctx.lineTo(x + s * .5, y - dir * s); ctx.closePath(); ctx.fill();
+}
+
+function drawHeight(thp) {
+  const p = blockPos(thp), yRest = Y(L + BH), yPk = Y(p.y + BH);
+  const xr = X(p.x + BW / 2 + .22), x0 = X(-BW / 2);
+  ctx.save();
+  ctx.strokeStyle = "#16a34a"; ctx.fillStyle = "#16a34a"; ctx.lineWidth = Math.max(1.5, .12 * rem);
+  ctx.setLineDash([7, 6]);
+  ctx.beginPath(); ctx.moveTo(x0, yRest); ctx.lineTo(xr + .5 * rem, yRest); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(X(p.x - BW / 2), yPk); ctx.lineTo(xr + .5 * rem, yPk); ctx.stroke();
+  ctx.setLineDash([]);
+  const d = yRest - yPk;
+  if (d > 2.2 * rem) {
+    ctx.beginPath(); ctx.moveTo(xr, yRest); ctx.lineTo(xr, yPk); ctx.stroke();
+    arrowHead(xr, yPk, -1); arrowHead(xr, yRest, 1);
+  } else {        // too small for inside arrows: point in from outside
+    const s = 1.6 * rem;
+    ctx.beginPath(); ctx.moveTo(xr, yPk - s); ctx.lineTo(xr, yRest + s); ctx.stroke();
+    arrowHead(xr, yPk, 1); arrowHead(xr, yRest, -1);
+  }
+  ctx.font = `700 ${1.25 * rem}px Inter, system-ui, sans-serif`; ctx.textBaseline = "middle";
+  ctx.fillStyle = "#14532d";
+  const label = "h = " + len(H());
+  ctx.fillText(label, xr + .7 * rem, (yRest + yPk) / 2);
+  ctx.restore();
+}
+
+function draw() {
+  ctx.clearRect(0, 0, cw, ch);
+  // floor
+  ctx.fillStyle = "#e2e8f0"; ctx.fillRect(0, Y(FLOOR), cw, ch - Y(FLOOR));
+  ctx.strokeStyle = "#94a3b8"; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(0, Y(FLOOR)); ctx.lineTo(cw, Y(FLOOR)); ctx.stroke();
+  // ceiling beam
+  const bx0 = X(-.75), bx1 = X(.75), by = Y(0);
+  ctx.fillStyle = "#64748b"; ctx.fillRect(bx0, by - .1 * S, bx1 - bx0, .1 * S);
+  ctx.strokeStyle = "#cbd5e1"; ctx.lineWidth = 1;
+  for (let x = bx0 + 8; x < bx1; x += 12) { ctx.beginPath(); ctx.moveTo(x, by - .1 * S); ctx.lineTo(x - 8, by); ctx.stroke(); }
+  if (st.ghost !== null) { drawBlock(st.ghost, .3, true); drawHeight(st.ghost); }
+  drawRifle();
+  drawBlock(st.th, 1, false);
+  // bullet in flight
+  if (st.phase === "flight" && st.depth === 0) {
+    const y = Y(AIM_Y), tip = X(st.bx);
+    const tr = Math.min(tip - X(MUZZLE_X), .35 * S);
+    if (tr > 0) {
+      const g = ctx.createLinearGradient(tip - tr, 0, tip, 0);
+      g.addColorStop(0, "rgba(148,163,184,0)"); g.addColorStop(1, "rgba(148,163,184,.75)");
+      ctx.strokeStyle = g; ctx.lineWidth = Math.max(2, .012 * S);
+      ctx.beginPath(); ctx.moveTo(tip - tr, y); ctx.lineTo(tip - .03 * S, y); ctx.stroke();
+    }
+    bulletShape(tip, y);
+  }
+  // rate badge
+  const label = st.phase === "flight" ? "Slow motion: 1/400 speed" : st.phase === "swing" ? "Slow motion: 1/2 speed" : "";
+  if (label) {
+    ctx.font = `600 ${1.05 * rem}px Inter, system-ui, sans-serif`; ctx.textBaseline = "middle";
+    const w = ctx.measureText(label).width + 1.4 * rem, h = 2 * rem;
+    ctx.fillStyle = "rgba(15,23,42,.82)"; ctx.beginPath(); ctx.roundRect(.8 * rem, .8 * rem, w, h, .5 * rem); ctx.fill();
+    ctx.fillStyle = "#fff"; ctx.fillText(label, 1.5 * rem, .8 * rem + h / 2);
+  }
+}
+
+// ---------- controls ----------
+function reset() { st = fresh(); panel(); dirty = true; }
+function fire() {
+  if (st.phase === "flight" || st.phase === "swing") return;
+  st = fresh(); st.phase = "flight"; st.flash = .25; panel(); dirty = true;
+}
+$("fire").onclick = fire; $("reset").onclick = reset;
+addEventListener("keydown", e => { if (e.code === "Space" && e.target.tagName !== "INPUT" && e.target.tagName !== "BUTTON") { e.preventDefault(); fire(); } });
+for (const s of [mS, vS]) s.addEventListener("input", () => { sliders(); if (st.phase !== "ready") st = fresh(); panel(); dirty = true; });
+
+function resize() {
+  const W = innerWidth, Hh = innerHeight, phone = W < 900;
+  document.body.classList.toggle("phone", phone);
+  rem = phone ? 14 : Math.max(8, 16 * Math.min(W / 1500, Hh / 850));
+  document.documentElement.style.fontSize = rem + "px";
+  dirty = true;
+}
+new ResizeObserver(() => { layout(); dirty = true; }).observe($("scene"));
+addEventListener("resize", resize);
+
+let last = performance.now();
+function frame(now) {
+  const dt = Math.min(.05, (now - last) / 1000); last = now;
+  if (st.phase === "flight" || st.phase === "swing" || st.flash > 0) { tick(dt); dirty = true; }
+  if (dirty) { dirty = false; draw(); }
+  requestAnimationFrame(frame);
+}
+window.bpApp = { get st() { return st; }, tick, fire, reset };   // for testing
+resize(); sliders(); layout(); panel(); requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
