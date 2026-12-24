@@ -66,7 +66,7 @@
         .page-title { font-size: 1.125rem; line-height: 1.75rem; font-weight: 700;   /* 18px */
                       letter-spacing: -0.025em; color: #0A2472; white-space: nowrap; }
         /* Panel = former 5/12 width minus 100px; simulation column takes the extra 100px */
-        .layout { width: 1024px; margin: 0.625rem auto 1rem; display: grid;
+        .layout { width: 1024px; margin: 0.75rem auto 1rem; display: grid;
                   grid-template-columns: minmax(0, 1fr) calc((100% - 11rem) * 5 / 12 + 4rem - 100px);
                   gap: 1rem; align-items: stretch; }
         .sim-col { display: flex; flex-direction: column; gap: 0.75rem; }
@@ -113,18 +113,16 @@
         html:not(.air-mode) #btnDetonate { display: none; }
         html.air-mode #btnSlowMo { display: none; }        /* Detonate takes its place */
 
-        /* ---------- View tabs (above the animation) ---------- */
-        .tabs-row { width: 1024px; margin: 0.75rem auto 0; }
-        .tabs { display: inline-flex; gap: 0.25rem; padding: 0.25rem; background-color: #fff;
-                border: 1px solid #e2e8f0; border-radius: 0.75rem; box-shadow: 0 1px 3px 0 rgb(15 23 42 / 0.08); }
-        .tab { display: flex; align-items: center; gap: 0.4rem; padding: 0.375rem 0.875rem; border: 0;
-               border-radius: 0.5rem; background: transparent; color: #334155; font-weight: 600;
-               font-size: 0.875rem; line-height: 1.25rem; cursor: pointer; white-space: nowrap;
-               transition: background-color 150ms, color 150ms; }
-        .tab svg { width: 1rem; height: 1rem; }
-        .tab:hover { background-color: #f1f5f9; }
-        .tab.is-active { background-color: #0A2472; color: #fff; box-shadow: 0 1px 2px 0 rgb(10 36 114 / 0.2); }
-        .tab.is-active:hover { background-color: #081c5a; }
+        /* ---------- View menu (title bar): down arrow on the left ---------- */
+        .view-select { -webkit-appearance: none; appearance: none; cursor: pointer;
+                       padding: 0.3125rem 0.875rem 0.3125rem 2rem; font-weight: 600; font-size: 0.875rem;
+                       line-height: 1.25rem; color: #0A2472; background-color: #fff;
+                       border: 1px solid #cbd5e1; border-radius: 0.5rem; font-family: inherit;
+                       background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%230A2472' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
+                       background-repeat: no-repeat; background-position: left 0.625rem center; background-size: 0.875rem;
+                       transition: border-color 150ms, background-color 150ms; }
+        .view-select:hover { border-color: #0A2472; background-color: #f8fafc; }
+        .view-select:focus-visible { outline: 2px solid #0A2472; outline-offset: 2px; }
 
         /* ---------- Control panel ---------- */
         .slider-group { margin-bottom: 0.75rem; }
@@ -193,11 +191,8 @@
         .phone #topbar { position: static; transform: none; }
         .phone #scroller { position: static; flex: 1; min-height: 0; overflow: hidden; }
         .phone #scrollSizer, .phone #content { position: static; width: auto; height: 100%; transform: none; }
-        .phone #content { display: flex; flex-direction: column; gap: 6px; }
-        .phone .tabs-row { width: auto; margin: 0; flex: none; }
-        .phone .tabs { display: flex; width: 100%; }
-        .phone .tab { flex: 1; justify-content: center; min-height: 40px; padding: 0 0.25rem; font-size: 0.8125rem; }
-        .phone .tab svg { display: none; }
+        .phone #content { display: flex; flex-direction: column; }
+        .phone .view-select { grid-column: 1 / -1; order: -1; min-height: 44px; font-size: 0.9375rem; }   /* full width, above the buttons */
         .phone .page-header { margin: 0; flex: none; padding: 0.3rem 0.75rem; border: 1px solid #e2e8f0; border-radius: 0.5rem; }
         .phone .page-title { font-size: 1.125rem; line-height: 1.5rem; }   /* 18px */
         .phone .layout { flex: 1; height: auto; min-height: 0; gap: 6px; width: auto; margin: 0;
@@ -250,6 +245,11 @@
         </h1>
             <!-- Playback Controls (in the title bar on computers; below the animation on phones) -->
             <div class="controls" id="controls">
+                <select id="viewSelect" class="view-select" aria-label="View">
+                    <option value="main" selected>Vector Analysis</option>
+                    <option value="range">Maximum Range</option>
+                    <option value="air">Airburst Round</option>
+                </select>
                 <button id="btnSlowMo" class="btn btn-secondary">
                     <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
                     <span class="btn-label"><span id="slowMoText">Slow Motion: Off</span><span class="ghost" aria-hidden="true">Slow Motion: Off</span><span class="ghost" aria-hidden="true">Slow Motion: On</span></span>
@@ -277,23 +277,6 @@
     <!-- Everything below the title bar scrolls in its own area (when it needs to), so a
          scroll bar never runs alongside the title bar -->
     <div id="scroller"><div id="scrollSizer"><div id="content">
-    <!-- Views -->
-    <div class="tabs-row">
-      <nav class="tabs" role="tablist" aria-label="Views">
-        <button id="tabMain" class="tab is-active" role="tab" aria-selected="true">
-            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 20C6 6 14 4 21 10"></path><path d="M17 8l4 2-1.5 4"></path></svg>
-            Vector Analysis
-        </button>
-        <button id="btnRange" class="tab" role="tab" aria-selected="false" title="Launch from 85° down to 5° and compare the ranges">
-            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 20C6 4 12 4 15 20"></path><path d="M3 20C8 8 16 8 21 20"></path><path d="M2 20h20"></path></svg>
-            Maximum Range
-        </button>
-        <button id="tabAir" class="tab" role="tab" aria-selected="false" title="Explode a round in flight and follow its centre of mass">
-            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1"></path><circle cx="12" cy="12" r="2"></circle></svg>
-            Airburst Round
-        </button>
-      </nav>
-    </div>
     <main class="layout">
 
         <!-- Simulation Display Column (Scaled to fit Smart Boards without scrolling) -->
@@ -598,9 +581,7 @@
         const btnSlowMo = document.getElementById('btnSlowMo');
         const slowMoText = document.getElementById('slowMoText');
         const btnReset = document.getElementById('btnReset');
-        const btnRange = document.getElementById('btnRange');
-        const tabMain = document.getElementById('tabMain');
-        const tabAir = document.getElementById('tabAir');
+        const viewSelect = document.getElementById('viewSelect');
         const btnDetonate = document.getElementById('btnDetonate');
         const toggleGrid = document.getElementById('toggleGrid');
 
@@ -1179,11 +1160,7 @@
 
         // ---------- View tabs ----------
         function updateTabs() {
-            const mode = rangeMode ? 'range' : airMode ? 'air' : 'main';
-            for (const [el, m] of [[tabMain, 'main'], [btnRange, 'range'], [tabAir, 'air']]) {
-                el.classList.toggle('is-active', m === mode);
-                el.setAttribute('aria-selected', String(m === mode));
-            }
+            viewSelect.value = rangeMode ? 'range' : airMode ? 'air' : 'main';
         }
         function setAirMode(on) {
             if (on === airMode) return;
@@ -1871,9 +1848,7 @@
             resetSimulation();
         });
 
-        tabMain.addEventListener('click', () => setMode('main'));
-        btnRange.addEventListener('click', () => setMode('range'));
-        tabAir.addEventListener('click', () => setMode('air'));
+        viewSelect.addEventListener('change', () => setMode(viewSelect.value));
         btnDetonate.addEventListener('click', detonate);
 
         // Initialize display and adapt to window/iframe resizing and phone rotation
