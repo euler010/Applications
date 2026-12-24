@@ -1,0 +1,478 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Crash Test: Impulse and Momentum</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#f5f6f8; --card:#ffffff; --ink:#1d2433; --muted:#5d6678; --line:#dde1e8;
+    --blue:#2563eb; --blueFill:rgba(37,99,235,.18);
+    --orange:#ea7a12; --red:#d63c3c; --redFill:rgba(214,60,60,.18); --green:#16a34a;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;background:var(--bg);color:var(--ink);font-family:"Inter",system-ui,sans-serif}
+  header{max-width:1500px;margin:0 auto;padding:14px 20px 4px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px}
+  h1{margin:0;font-size:clamp(17px,1.4vw,24px);letter-spacing:.2px}
+  main{max-width:1500px;margin:0 auto;padding:8px 20px 24px}
+  button{font:inherit;font-size:.95rem;font-weight:600;padding:7px 16px;border-radius:9px;cursor:pointer;
+         border:1px solid var(--line);background:#fff;color:var(--ink);transition:background .15s,border-color .15s}
+  button:hover{border-color:#b9c0cc}
+  button.primary{background:var(--blue);border-color:var(--blue);color:#fff}
+  button.primary:hover{background:#1d4fd0}
+  #play{width:112px}
+  .controls{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px}
+  .seg{display:flex;border:1px solid var(--line);border-radius:999px;overflow:hidden}
+  .seg button{min-width:52px;text-align:center;border:0;border-radius:0;padding:4px 8px;font-size:.82rem;font-weight:600;background:#fff;color:var(--muted)}
+  .seg button + button{border-left:1px solid var(--line)}
+  .seg button.on{background:var(--ink);color:#fff}
+  .lbl{font-size:.82rem;font-weight:500;color:var(--muted)}
+  .grp{display:flex;align-items:center;gap:8px}
+  .slider{display:flex;align-items:center;gap:8px;font-size:.85rem;color:var(--muted)}
+  .slider input{width:130px;accent-color:var(--ink)}
+  .slider b{color:var(--ink);font-variant-numeric:tabular-nums;white-space:nowrap}
+  .timeline{display:flex;align-items:center;gap:10px;margin:6px 0 12px;font-size:.85rem;color:var(--muted)}
+  .timeline input{flex:1;accent-color:var(--ink)}
+  .timeline b{color:var(--ink);font-variant-numeric:tabular-nums;min-width:92px;text-align:right}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden;box-shadow:0 1px 2px rgba(0,0,0,.04);margin-bottom:14px}
+  .card-h{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:9px 14px;border-bottom:1px solid var(--line);font-weight:600;font-size:clamp(14px,1vw,18px);min-height:42px}
+  .tag{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:8px;vertical-align:-1px}
+  .pill{font-weight:500;font-size:.78rem;color:var(--muted);background:#eef1f6;border-radius:999px;padding:3px 10px;white-space:nowrap}
+  .row{display:grid;grid-template-columns:1.75fr 1fr;gap:0}
+  .scene{border-right:1px solid var(--line)}
+  .graph canvas{display:block;width:100%}
+  .scene{position:relative;min-height:240px}
+  .scene canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+  .graph canvas{aspect-ratio:1.75/1}
+  .side{display:flex;flex-direction:column;transition:opacity .4s}
+  .side.waiting{opacity:.35}
+  .reads{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:8px 12px 12px}
+  .rd{background:#f6f8fb;border:1px solid #e8ebf0;border-radius:9px;padding:6px 9px}
+  .rd .k{font-size:clamp(11px,.75vw,14px);color:var(--muted);font-weight:500}
+  .rd .v{font-size:clamp(15px,1.15vw,22px);font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+  .rd .s{font-size:clamp(10px,.7vw,13px);color:var(--muted);font-variant-numeric:tabular-nums}
+  .rd.big{grid-column:span 1}
+  .rd.g.bag .v{color:var(--blue)} .rd.g.wheel .v{color:var(--red)}
+  .summary{background:#fff8ec;border:1px solid #f1d9ae;border-radius:10px;padding:10px 14px;font-size:clamp(14px,1vw,18px);line-height:1.5;margin-bottom:14px;display:none}
+  .summary.show{display:block}
+  .about{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 16px;font-size:14px;line-height:1.55}
+  .about h2{font-size:15px;margin:0 0 4px}
+  .about p{margin:0 0 6px}
+  @media (max-width:900px){
+    .row{grid-template-columns:1fr}
+    .scene{border-right:0;border-bottom:1px solid var(--line);min-height:0;aspect-ratio:2/1}
+    .reads{grid-template-columns:repeat(2,1fr)}
+  }
+  @media (max-width:520px){
+    header,main{padding-left:10px;padding-right:10px}
+    button{min-height:44px}
+    .seg button{min-height:40px}
+    .slider input{width:110px}
+    .card-h .pill{display:none}
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>Crash Test: Impulse &amp; Momentum</h1>
+  <div class="controls">
+    <div class="grp">
+      <button id="play" class="primary">▶ Play</button>
+      <button id="reset">Reset</button>
+    </div>
+    <div class="grp"><span class="lbl">Slow motion</span>
+      <div class="seg" id="slowSeg">
+        <button data-v="10">10×</button><button data-v="25" class="on">25×</button><button data-v="50">50×</button>
+      </div>
+    </div>
+    <div class="grp"><span class="lbl">Force scale</span>
+      <div class="seg" id="scaleSeg">
+        <button data-v="same" class="on">Same</button><button data-v="own">Separate</button>
+      </div>
+    </div>
+    <label class="slider">Speed <input id="speed" type="range" min="5" max="25" step="0.5" value="15"> <b id="speedV"></b></label>
+    <label class="slider">Dummy mass <input id="mass" type="range" min="40" max="100" step="1" value="75"> <b id="massV"></b></label>
+  </div>
+</header>
+<main>
+  <div class="timeline"><span>Time</span><input id="tl" type="range" min="0" max="1" step="0.0005" value="0"><b id="tlV"></b></div>
+
+  <section class="card">
+    <div class="card-h"><span><span class="tag" style="background:var(--blue)"></span>Car A: with an airbag</span><span class="pill">airbag stretches out the stopping time</span></div>
+    <div class="row">
+      <div class="scene"><canvas id="sceneBag"></canvas></div>
+      <div class="side waiting" id="sideBag">
+        <div class="graph"><canvas id="graphBag"></canvas></div>
+        <div class="reads" id="readsBag"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="card-h"><span><span class="tag" style="background:var(--red)"></span>Car B: no airbag (dummy hits the steering wheel)</span><span class="pill">hard surface stops the dummy quickly</span></div>
+    <div class="row">
+      <div class="scene"><canvas id="sceneWheel"></canvas></div>
+      <div class="side waiting" id="sideWheel">
+        <div class="graph"><canvas id="graphWheel"></canvas></div>
+        <div class="reads" id="readsWheel"></div>
+      </div>
+    </div>
+  </section>
+
+  <div class="summary" id="summary"></div>
+
+  <div class="about">
+    <h2>What's going on</h2>
+    <p>When the car hits the wall, its crumple zone stops the car, but the dummy keeps moving forward at the original speed (inertia, Newton's first law) until something pushes back on it. Both dummies start with the same momentum, <i>p</i> = <i>mv</i>, and end at rest, so both receive the <b>same impulse</b>: <i>J</i> = Δ<i>p</i> = <i>F</i><sub>avg</sub>Δ<i>t</i>. That impulse is the area under each force–time graph.</p>
+    <p>The airbag starts pushing on the dummy early and stretches the stopping time out to about 0.1 s. The steering wheel stops the dummy in about 0.015 s. Since <i>F</i><sub>avg</sub> = Δ<i>p</i>/Δ<i>t</i>, a longer stopping time means a much smaller force. "g's" compare the force to the dummy's weight: <i>g</i>'s = <i>F</i>/(<i>mg</i>).</p>
+    <p style="margin:0;color:var(--muted);font-size:13px">Model: the car's crumple zone stops it in 0.09 s; each restraint force is drawn as a smooth half-sine pulse, so the maximum force is π/2 times the average force. Seat belts are left out so that the airbag and steering wheel do all the stopping.</p>
+  </div>
+</main>
+
+<script>
+(() => {
+const TC = 0.09, G = 9.8, GAP = 0.33, BAG_T0 = 0.015, BAG_DT = 0.10, WHEEL_DT = 0.015, T_END = 0.34;
+const WALL = 7.3, VX0 = -0.3, VW = 8.3, CAR_L = 4.4, HOOD_U = 3.0, GX_MAX = 0.20;
+const APPROACH_RATE = 1/20, START_GAP = 1.2;
+const COL = { bag: '#2563eb', bagFill: 'rgba(37,99,235,.18)', wheel: '#d63c3c', wheelFill: 'rgba(214,60,60,.18)' };
+
+let v0 = 15, m = 75, slow = 25, sameScale = true, playing = false, t = 0, tStart = 0, M;
+const $ = id => document.getElementById(id);
+const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
+const ease = x => x * x * (3 - 2 * x);
+
+function build() {
+  const a = v0 / TC;
+  const xc = t => t < 0 ? v0 * t : (t < TC ? v0 * t - 0.5 * a * t * t : 0.5 * v0 * TC);
+  const vc = t => t < 0 ? v0 : (t < TC ? v0 - a * t : 0);
+  let lo = 0, hi = 3;
+  for (let i = 0; i < 60; i++) { const mid = (lo + hi) / 2; (v0 * mid - xc(mid) < GAP) ? lo = mid : hi = mid; }
+  const mk = (t0, dt) => {
+    const Fpk = Math.PI * m * v0 / (2 * dt), Favg = m * v0 / dt;
+    return { t0, dt, Fpk, Favg, J: m * v0,
+      F: t => (t >= t0 && t <= t0 + dt) ? Fpk * Math.sin(Math.PI * (t - t0) / dt) : 0,
+      xd: t => { if (t < t0) return v0 * t; const tau = Math.min(t - t0, dt);
+                 return v0 * t0 + v0 * tau - (v0 / 2) * (tau - dt / Math.PI * Math.sin(Math.PI * tau / dt)); },
+      vd: t => { if (t < t0) return v0; if (t > t0 + dt) return 0; return v0 - (v0 / 2) * (1 - Math.cos(Math.PI * (t - t0) / dt)); } };
+  };
+  M = { xc, vc, bag: mk(BAG_T0, BAG_DT), wheel: mk(lo, WHEEL_DT) };
+  tStart = -START_GAP / v0;
+  $('tl').min = tStart; $('tl').max = T_END;
+}
+
+function fmt3(x) { if (x === 0) return '0'; const p = Math.pow(10, Math.floor(Math.log10(Math.abs(x))) - 2); return (Math.round(x / p) * p).toLocaleString('en-US', { maximumFractionDigits: 3 }); }
+function fmtN(x) { return fmt3(x) + ' N'; }
+
+function prep(cv) {
+  const dpr = window.devicePixelRatio || 1, W = cv.clientWidth, H = cv.clientHeight;
+  if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
+  const ctx = cv.getContext('2d'); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, W, H);
+  return { ctx, W, H };
+}
+
+/* ---------------- scene ---------------- */
+function drawScene(cv, kind) {
+  const { ctx, W, H } = prep(cv); if (!W) return;
+  const ppm = Math.min(H / 2.75, W / 5.4), gy = H - 0.22 * ppm;
+  const X = x => W - (WALL + 0.45 - x) * ppm, Y = y => gy - y * ppm;
+  const vx0 = WALL + 0.45 - W / ppm;
+  const C = M[kind], fs = clamp(W / 55, 11, 26);
+
+  // background
+  const sky = ctx.createLinearGradient(0, 0, 0, gy); sky.addColorStop(0, '#eef3fa'); sky.addColorStop(1, '#f9fbfd');
+  ctx.fillStyle = sky; ctx.fillRect(0, 0, W, gy);
+  ctx.fillStyle = '#c9ced8'; ctx.fillRect(0, gy, W, H - gy);
+  ctx.fillStyle = '#aeb5c2'; ctx.fillRect(0, gy, W, 0.04 * ppm);
+  ctx.fillStyle = '#eef1f6';
+  for (let x = Math.floor(vx0) - 1; x < WALL; x += 1.2) ctx.fillRect(X(x), gy + 0.12 * ppm, 0.6 * ppm, 0.05 * ppm);
+
+  // wall
+  const wx = X(WALL), wTop = Y(2.4);
+  ctx.fillStyle = '#9aa1ad'; ctx.fillRect(wx, wTop, W - wx, gy - wTop);
+  ctx.strokeStyle = '#80879a'; ctx.lineWidth = 1;
+  for (let r = 0, y = gy; y > wTop; y -= 0.3 * ppm, r++) {
+    ctx.beginPath(); ctx.moveTo(wx, y); ctx.lineTo(W, y); ctx.stroke();
+    for (let x = wx + (r % 2 ? 0.35 : 0) * ppm; x < W; x += 0.7 * ppm) { ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x, Math.max(wTop, y - 0.3 * ppm)); ctx.stroke(); }
+  }
+  // yellow/black barrier face
+  const stripeW = 0.08 * ppm;
+  ctx.save(); ctx.beginPath(); ctx.rect(wx, wTop, stripeW, gy - wTop); ctx.clip();
+  ctx.fillStyle = '#f4c430'; ctx.fillRect(wx, wTop, stripeW, gy - wTop); ctx.fillStyle = '#1d2433';
+  for (let y = wTop; y < gy; y += 0.3 * ppm) { ctx.beginPath(); ctx.moveTo(wx, y); ctx.lineTo(wx + stripeW, y + 0.12 * ppm); ctx.lineTo(wx + stripeW, y + 0.22 * ppm); ctx.lineTo(wx, y + 0.1 * ppm); ctx.fill(); }
+  ctx.restore();
+
+  // car geometry
+  const xc = M.xc(t), X0 = WALL - CAR_L + xc;
+  const cabF = X0 + HOOD_U, frontEnd = Math.min(X0 + CAR_L, WALL), s = (frontEnd - cabF) / (CAR_L - HOOD_U);
+  const cu = u => u <= HOOD_U ? X0 + u : cabF + (u - HOOD_U) * s;
+  const P = (u, y) => [X(cu(u)), Y(y)];
+  const amp = (1 - s) * 0.11;
+
+  // wheels
+  const drawWheel = (u) => {
+    const [cx, cy] = P(u, 0.33), r = 0.33 * ppm, ang = xc / 0.33;
+    ctx.fillStyle = '#23272f'; ctx.beginPath(); ctx.arc(cx, cy, r, 0, 7); ctx.fill();
+    ctx.fillStyle = '#b8bec9'; ctx.beginPath(); ctx.arc(cx, cy, r * 0.55, 0, 7); ctx.fill();
+    ctx.strokeStyle = '#6b7280'; ctx.lineWidth = Math.max(1.5, r * 0.08);
+    for (let k = 0; k < 5; k++) { const a = ang + k * 2 * Math.PI / 5; ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + Math.cos(a) * r * 0.5, cy + Math.sin(a) * r * 0.5); ctx.stroke(); }
+  };
+
+  // body
+  const pts = [[0.05, 0.32], [0.0, 0.75], [0.12, 1.0], [0.85, 1.05], [1.15, 1.42], [2.15, 1.45], [2.95, 0.98], [3.0, 0.97]];
+  const n = 9;
+  for (let i = 1; i <= n; i++) { const f = i / n, u = 3.0 + f * 1.25, y = 0.97 - f * 0.11 + (i < n ? (i % 2 ? amp : -amp * 0.6) : 0); pts.push([u, y]); }
+  pts.push([4.4, 0.70], [4.38, 0.35]);
+  for (let i = n - 1; i >= 1; i--) { const f = i / n, u = 3.0 + f * 1.38, y = 0.34 + (i % 2 ? -amp * 0.5 : amp * 0.5); pts.push([u, y]); }
+  ctx.beginPath(); pts.forEach(([u, y], i) => { const [px, py] = P(u, y); i ? ctx.lineTo(px, py) : ctx.moveTo(px, py); }); ctx.closePath();
+  const bodyG = ctx.createLinearGradient(0, Y(1.45), 0, Y(0.3)); bodyG.addColorStop(0, '#5b8fd9'); bodyG.addColorStop(1, '#2f5fa8');
+  ctx.fillStyle = bodyG; ctx.fill(); ctx.strokeStyle = '#1e3f73'; ctx.lineWidth = Math.max(1.5, 0.02 * ppm); ctx.stroke();
+  // crumple creases
+  if (amp > 0.005) { ctx.strokeStyle = 'rgba(15,30,60,.45)'; ctx.lineWidth = Math.max(1, 0.012 * ppm);
+    for (let i = 1; i < n; i += 1) { const f = i / n; const [a1, b1] = P(3.0 + f * 1.25, 0.95 - f * 0.11); const [a2, b2] = P(3.0 + f * 1.3, 0.4); ctx.beginPath(); ctx.moveTo(a1, b1); ctx.lineTo(a2 + (i % 2 ? 4 : -4) * amp * ppm / 10, (b1 + b2) / 2); ctx.lineTo(a2, b2); ctx.stroke(); } }
+  // headlight / bumper
+  { const [hx, hy] = P(4.33, 0.66); ctx.fillStyle = '#fff6c9'; ctx.fillRect(hx - 0.06 * ppm, hy - 0.05 * ppm, 0.07 * ppm, 0.08 * ppm); }
+
+  // door opening (no door) with interior
+  const open = [[1.2, 0.42], [1.2, 1.0], [1.26, 1.37], [2.12, 1.40], [2.86, 0.98], [2.9, 0.42]];
+  ctx.beginPath(); open.forEach(([u, y], i) => { const [px, py] = P(u, y); i ? ctx.lineTo(px, py) : ctx.moveTo(px, py); }); ctx.closePath();
+  ctx.fillStyle = '#e8edf4'; ctx.fill(); ctx.strokeStyle = '#1e3f73'; ctx.lineWidth = Math.max(1.5, 0.025 * ppm); ctx.stroke();
+  // windshield (glass edge) + rear window
+  ctx.strokeStyle = 'rgba(120,170,230,.9)'; ctx.lineWidth = 0.05 * ppm; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(...P(2.12, 1.40)); ctx.lineTo(...P(2.86, 0.98)); ctx.stroke();
+
+  drawWheel(0.8); drawWheel(3.55);
+
+  // seat
+  ctx.fillStyle = '#4a5160';
+  poly(ctx, [P(1.68, 0.48), P(2.24, 0.50), P(2.24, 0.60), P(1.72, 0.60)]);
+  poly(ctx, [P(1.62, 0.56), P(1.78, 0.58), P(1.62, 1.22), P(1.48, 1.20)]);
+  poly(ctx, [P(1.46, 1.22), P(1.62, 1.24), P(1.60, 1.38), P(1.47, 1.37)]);
+  // floor
+  ctx.fillStyle = '#c3cad6'; poly(ctx, [P(1.2, 0.42), P(2.9, 0.42), P(2.9, 0.48), P(1.2, 0.48)]);
+  // dashboard
+  ctx.fillStyle = '#3a404c'; poly(ctx, [P(2.84, 0.99), P(2.98, 0.96), P(2.98, 0.56), P(2.74, 0.62), P(2.6, 0.90)]);
+  // steering column + wheel rim
+  ctx.strokeStyle = '#2a2f38'; ctx.lineWidth = 0.05 * ppm;
+  ctx.beginPath(); ctx.moveTo(...P(2.72, 0.86)); ctx.lineTo(...P(2.33, 1.10)); ctx.stroke();
+  ctx.lineWidth = 0.055 * ppm; ctx.strokeStyle = '#1f232a';
+  ctx.beginPath(); ctx.moveTo(...P(2.26, 1.27)); ctx.lineTo(...P(2.40, 0.93)); ctx.stroke();
+
+  // dummy kinematics
+  let rel = Math.max(0, C.xd(t) - xc);
+  const tEndC = C.t0 + C.dt;
+  if (t > tEndC) rel *= 1 - 0.3 * ease(clamp((t - tEndC) / 0.12, 0, 1));
+  rel = Math.min(rel, GAP + 0.03);
+  const L = 0.52, th0 = -15 * Math.PI / 180;
+  const th = Math.asin(clamp(Math.sin(th0) + rel / L, -1, 0.9));
+  const phi = th + 0.22 * (th - th0);
+  const hip = [2.0, 0.62];
+  const ch = [hip[0] + L * Math.sin(th), hip[1] + L * Math.cos(th)];
+  const sh = [hip[0] + 0.44 * Math.sin(th), hip[1] + 0.44 * Math.cos(th)];
+  const hd = [ch[0] + 0.2 * Math.sin(phi), ch[1] + 0.2 * Math.cos(phi)];
+  const front = Math.max(ch[0] + 0.09, hd[0] + 0.11);
+
+  // airbag
+  if (kind === 'bag' && t > 0) {
+    let f = clamp(t / 0.012, 0, 1); f = ease(f);
+    if (t > tEndC) f *= 1 - 0.45 * ease(clamp((t - tEndC) / 0.15, 0, 1));
+    const cx = 2.2, cy = 1.12, rx = 0.19 * f, ry = 0.25 * f;
+    const right = 2.30 + 0.22 * f; let left = cx - rx;
+    if (front - 0.03 > left) left = Math.min(front - 0.03, right - 0.22 * f);
+    const rx2 = Math.max(0.02, (right - left) / 2), squash = clamp(1 - rx2 / Math.max(rx, 0.01), 0, 1);
+    const ry2 = ry * (1 + 0.25 * squash);
+    const [ex, ey] = P((left + right) / 2, cy);
+    ctx.beginPath(); ctx.ellipse(ex, ey, rx2 * ppm, ry2 * ppm, 0, 0, 7);
+    const bg = ctx.createRadialGradient(ex + rx2 * ppm * .3, ey - ry2 * ppm * .3, 1, ex, ey, ry2 * ppm);
+    bg.addColorStop(0, '#ffffff'); bg.addColorStop(1, '#dfe3ea');
+    ctx.fillStyle = bg; ctx.fill(); ctx.strokeStyle = '#a9b0bd'; ctx.lineWidth = Math.max(1, 0.012 * ppm); ctx.stroke();
+  }
+
+  // dummy drawing
+  const Y_ = '#f4c430', K = '#1d2433';
+  const limb = (a, b, w, col) => { ctx.strokeStyle = col; ctx.lineWidth = w * ppm; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(...P(...a)); ctx.lineTo(...P(...b)); ctx.stroke(); };
+  const joint = (a, r) => { ctx.fillStyle = K; ctx.beginPath(); ctx.arc(...P(...a), r * ppm, 0, 7); ctx.fill(); };
+  const knee = [2.42, 0.68], ankle = [2.63, 0.36], toe = [2.76, 0.36];
+  limb(hip, knee, 0.13, Y_); limb(knee, ankle, 0.10, Y_); limb(ankle, toe, 0.07, K);
+  joint(knee, 0.03);
+  limb(hip, ch, 0.18, Y_);
+  // chest plate stripe
+  { const a = [hip[0] + 0.30 * Math.sin(th), hip[1] + 0.30 * Math.cos(th)], nx = Math.cos(th) * 0.085, ny = -Math.sin(th) * 0.085;
+    limb([a[0] - nx, a[1] - ny], [a[0] + nx, a[1] + ny], 0.025, K); }
+  limb(ch, hd, 0.06, K); // neck
+  const [hx, hy] = P(...hd), hr = 0.11 * ppm;
+  ctx.fillStyle = Y_; ctx.beginPath(); ctx.arc(hx, hy, hr, 0, 7); ctx.fill();
+  ctx.strokeStyle = K; ctx.lineWidth = Math.max(1, 0.012 * ppm); ctx.stroke();
+  // calibration target on the side of the head
+  const tr = hr * 0.48;
+  for (let q = 0; q < 4; q++) { ctx.fillStyle = q % 2 ? Y_ : K; ctx.beginPath(); ctx.moveTo(hx, hy); ctx.arc(hx, hy, tr, -phi + q * Math.PI / 2, -phi + (q + 1) * Math.PI / 2); ctx.closePath(); ctx.fill(); }
+  ctx.beginPath(); ctx.arc(hx, hy, tr, 0, 7); ctx.strokeStyle = K; ctx.stroke();
+  joint(hip, 0.035);
+  // arm (two-link IK to the wheel rim)
+  const hand0 = [2.29, 1.19];
+  const up = 0.28, fo = 0.28;
+  let dx = hand0[0] - sh[0], dy = hand0[1] - sh[1], d = Math.hypot(dx, dy);
+  const dd = clamp(d, 0.05, up + fo - 0.001);
+  const base = Math.atan2(dy, dx), al = Math.acos(clamp((up * up + dd * dd - fo * fo) / (2 * up * dd), -1, 1));
+  const el = [sh[0] + up * Math.cos(base + al), sh[1] + up * Math.sin(base + al)];
+  const hand = [sh[0] + dd * Math.cos(base), sh[1] + dd * Math.sin(base)];
+  limb(sh, el, 0.075, Y_); limb(el, hand, 0.065, Y_); joint(sh, 0.03); joint(el, 0.025);
+  ctx.fillStyle = K; ctx.beginPath(); ctx.arc(...P(...hand), 0.035 * ppm, 0, 7); ctx.fill();
+
+  // impact star for the steering wheel
+  if (kind === 'wheel' && t >= C.t0 && t < C.t0 + 0.03) {
+    const k = (t - C.t0) / 0.03, [sx, sy] = P(2.27, 1.2), R = (0.12 + 0.1 * k) * ppm;
+    ctx.save(); ctx.globalAlpha = 1 - k; ctx.fillStyle = '#ffd34d'; ctx.strokeStyle = '#d63c3c'; ctx.lineWidth = 2;
+    ctx.beginPath(); for (let i = 0; i < 16; i++) { const a = i * Math.PI / 8, r = i % 2 ? R * 0.45 : R; ctx.lineTo(sx + Math.cos(a) * r, sy + Math.sin(a) * r); }
+    ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.restore();
+  }
+  // debris at the wall
+  if (t > 0 && t < 0.25) {
+    const k = t / 0.25; ctx.fillStyle = `rgba(90,96,110,${1 - k})`;
+    for (let i = 0; i < 14; i++) { const a = Math.PI * (0.55 + 0.9 * ((i * 37) % 14) / 14), sp = 1.5 + (i * 53 % 7) * 0.5;
+      const px = WALL + Math.cos(a) * sp * t * 3, py = 0.4 + (i * 29 % 9) * 0.07 + Math.sin(a) * sp * t * 3 - 4 * t * t;
+      if (py > 0) { ctx.fillRect(X(px), Y(py), 0.04 * ppm, 0.04 * ppm); } }
+  }
+
+  // overlay text
+  ctx.font = `600 ${fs}px Inter, system-ui, sans-serif`; ctx.textBaseline = 'top'; ctx.fillStyle = K; ctx.textAlign = 'left';
+  const ts = t < 0 ? `t = −${Math.abs(t).toFixed(3)} s` : `t = ${t.toFixed(3)} s`;
+  ctx.fillText(ts + (t < 0 ? '  (before impact)' : '  after impact'), fs * 0.8, fs * 0.7);
+  ctx.font = `500 ${fs * 0.92}px Inter, system-ui, sans-serif`; ctx.fillStyle = '#5d6678';
+  const vcar = M.vc(t), vd = C.vd(t);
+  ctx.fillText(`car: ${vcar.toFixed(1)} m/s     dummy: ${vd.toFixed(1)} m/s`, fs * 0.8, fs * 2.1);
+  // slow motion badge
+  const rate = t < -0.02 ? Math.round(1 / APPROACH_RATE) : slow;
+  const btxt = `SLOW MOTION ${rate}×`;
+  ctx.font = `700 ${fs * 0.85}px Inter, system-ui, sans-serif`;
+  const bw = ctx.measureText(btxt).width + fs * 1.2, bx = X(WALL) - bw - fs * 0.6, by = fs * 0.6;
+  ctx.fillStyle = t < -0.02 ? '#eef1f6' : '#1d2433'; roundRect(ctx, bx, by, bw, fs * 1.6, fs * 0.8); ctx.fill();
+  ctx.fillStyle = t < -0.02 ? '#5d6678' : '#fff'; ctx.textAlign = 'center'; ctx.fillText(btxt, bx + bw / 2, by + fs * 0.38);
+}
+function poly(ctx, p) { ctx.beginPath(); p.forEach((q, i) => i ? ctx.lineTo(q[0], q[1]) : ctx.moveTo(q[0], q[1])); ctx.closePath(); ctx.fill(); }
+function roundRect(ctx, x, y, w, h, r) { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
+function niceCeil(x) { const p = Math.pow(10, Math.floor(Math.log10(x))), f = x / p; return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 2.5 ? 2.5 : f <= 5 ? 5 : 10) * p; }
+
+/* ---------------- graph ---------------- */
+function drawGraph(cv, kind) {
+  const { ctx, W, H } = prep(cv); if (!W) return;
+  const C = M[kind], col = COL[kind], fill = COL[kind + 'Fill'];
+  const fs = clamp(W / 34, 10, 20);
+  const pl = fs * 4.2, pr = fs * 1.0, pt = fs * 1.6, pb = fs * 2.8;
+  const gw = W - pl - pr, gh = H - pt - pb;
+  const yMaxN = niceCeil((sameScale ? Math.max(M.bag.Fpk, M.wheel.Fpk) : C.Fpk) * 1.08 / 1000) * 1000;
+  const gx = tt => pl + tt / GX_MAX * gw, gyy = F => pt + gh - F / yMaxN * gh;
+  ctx.font = `500 ${fs * 0.85}px Inter, system-ui, sans-serif`; ctx.fillStyle = '#5d6678';
+  ctx.strokeStyle = '#e6e9ef'; ctx.lineWidth = 1; ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+  for (let i = 0; i <= 5; i++) { const F = yMaxN * i / 5, y = gyy(F); ctx.beginPath(); ctx.moveTo(pl, y); ctx.lineTo(pl + gw, y); ctx.stroke(); ctx.fillText(fmt3(F / 1000), pl - fs * 0.4, y); }
+  ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+  for (let i = 0; i <= 4; i++) { const tt = i * 0.05, x = gx(tt); ctx.beginPath(); ctx.moveTo(x, pt); ctx.lineTo(x, pt + gh); ctx.stroke(); ctx.fillText(tt.toFixed(2), x, pt + gh + fs * 0.35); }
+  ctx.strokeStyle = '#1d2433'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(pl, pt); ctx.lineTo(pl, pt + gh); ctx.lineTo(pl + gw, pt + gh); ctx.stroke();
+  ctx.fillStyle = '#1d2433'; ctx.font = `600 ${fs * 0.9}px Inter, system-ui, sans-serif`;
+  ctx.fillText('time after impact (s)', pl + gw / 2, pt + gh + fs * 1.5);
+  ctx.save(); ctx.translate(fs * 0.9, pt + gh / 2); ctx.rotate(-Math.PI / 2); ctx.textBaseline = 'middle'; ctx.fillText('force on dummy (kN)', 0, 0); ctx.restore();
+  ctx.textAlign = 'left'; ctx.textBaseline = 'top'; ctx.fillText('Force vs. time', pl, fs * 0.3);
+
+  if (t < 0) {
+    ctx.fillStyle = '#5d6678'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.font = `500 ${fs}px Inter, system-ui, sans-serif`;
+    ctx.fillText('Waiting for impact…', pl + gw / 2, pt + gh / 2); return;
+  }
+  const tNow = Math.min(t, GX_MAX), step = 0.0002;
+  ctx.beginPath(); ctx.moveTo(gx(0), gyy(0));
+  for (let tt = 0; tt <= tNow; tt += step) ctx.lineTo(gx(tt), gyy(C.F(tt)));
+  ctx.lineTo(gx(tNow), gyy(C.F(tNow))); const pathEnd = gx(tNow);
+  ctx.save(); ctx.lineTo(pathEnd, gyy(0)); ctx.closePath(); ctx.fillStyle = fill; ctx.fill(); ctx.restore();
+  ctx.beginPath(); ctx.moveTo(gx(0), gyy(0));
+  for (let tt = 0; tt <= tNow; tt += step) ctx.lineTo(gx(tt), gyy(C.F(tt)));
+  ctx.lineTo(gx(tNow), gyy(C.F(tNow)));
+  ctx.strokeStyle = col; ctx.lineWidth = Math.max(2, fs * 0.16); ctx.lineJoin = 'round'; ctx.stroke();
+
+  const done = t >= C.t0 + C.dt;
+  if (done) {
+    const ya = gyy(C.Favg);
+    ctx.setLineDash([6, 5]); ctx.strokeStyle = '#1d2433'; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.moveTo(gx(C.t0), ya); ctx.lineTo(gx(C.t0 + C.dt), ya); ctx.stroke(); ctx.setLineDash([]);
+    ctx.font = `600 ${fs * 0.85}px Inter, system-ui, sans-serif`; ctx.fillStyle = '#1d2433'; ctx.textBaseline = 'bottom';
+    const lx = gx(C.t0 + C.dt) + fs * 0.4; ctx.textAlign = 'left';
+    ctx.fillText(`F_avg`, Math.min(lx, pl + gw - fs * 3), ya - 2);
+    // peak marker
+    const tp = C.t0 + C.dt / 2, px = gx(tp), py = gyy(C.Fpk);
+    ctx.fillStyle = col; ctx.beginPath(); ctx.arc(px, py, fs * 0.28, 0, 7); ctx.fill();
+    ctx.fillStyle = '#1d2433'; ctx.textAlign = px > pl + gw * 0.6 ? 'right' : 'left';
+    ctx.fillText('F_max', px + (ctx.textAlign === 'left' ? fs * 0.5 : -fs * 0.5), Math.max(py, pt + fs) + fs * 0.3);
+    // area label
+    ctx.textAlign = 'right'; ctx.textBaseline = 'top'; ctx.fillStyle = col; ctx.font = `700 ${fs * 0.85}px Inter, system-ui, sans-serif`;
+    ctx.fillText(`area = impulse = ${Math.round(C.J).toLocaleString('en-US')} N·s`, pl + gw - fs * 0.3, pt + fs * 0.2);
+  }
+  if (t <= GX_MAX) { ctx.strokeStyle = 'rgba(29,36,51,.35)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(gx(tNow), pt); ctx.lineTo(gx(tNow), pt + gh); ctx.stroke(); }
+}
+
+/* ---------------- readouts ---------------- */
+function readouts(kind) {
+  const C = M[kind], el = $(kind === 'bag' ? 'readsBag' : 'readsWheel');
+  const started = t >= C.t0, done = t >= C.t0 + C.dt;
+  const Fnow = C.F(t);
+  const maxSoFar = !started ? 0 : (t >= C.t0 + C.dt / 2 ? C.Fpk : Fnow);
+  const gMax = maxSoFar / (m * G);
+  const dash = '—';
+  el.innerHTML =
+    `<div class="rd"><div class="k">Impulse J = Δp = mv</div><div class="v">${t >= 0 ? Math.round(C.J).toLocaleString('en-US') + ' N·s' : dash}</div><div class="s">${m} kg × ${v0.toFixed(1)} m/s</div></div>` +
+    `<div class="rd"><div class="k">Stopping time Δt</div><div class="v">${done ? C.dt.toFixed(3) + ' s' : dash}</div><div class="s">${done ? 'contact with ' + (kind === 'bag' ? 'airbag' : 'wheel') : started ? 'stopping…' : '&nbsp;'}</div></div>` +
+    `<div class="rd"><div class="k">Average force</div><div class="v">${done ? fmtN(C.Favg) : dash}</div><div class="s">${done ? 'F_avg = J / Δt  (' + fmt3(C.Favg / (m * G)) + ' g)' : '&nbsp;'}</div></div>` +
+    `<div class="rd"><div class="k">Force right now</div><div class="v">${t >= 0 ? fmtN(Fnow) : dash}</div><div class="s">${t >= 0 ? fmt3(Fnow / (m * G)) + ' g' : '&nbsp;'}</div></div>` +
+    `<div class="rd"><div class="k">Max force</div><div class="v">${started ? fmtN(maxSoFar) : dash}</div><div class="s">&nbsp;</div></div>` +
+    `<div class="rd g ${kind}"><div class="k">Max g's on dummy</div><div class="v">${started ? Math.round(gMax) + ' g' : dash}</div><div class="s">F_max / (mg)</div></div>`;
+  $(kind === 'bag' ? 'sideBag' : 'sideWheel').classList.toggle('waiting', t < 0);
+}
+
+function summary() {
+  const s = $('summary'), B = M.bag, Wh = M.wheel;
+  const done = t >= Math.max(B.t0 + B.dt, Wh.t0 + Wh.dt);
+  s.classList.toggle('show', done);
+  if (done) {
+    const r = B.dt / Wh.dt;
+    s.innerHTML = `<b>Same impulse, very different forces.</b> Both dummies lose ${Math.round(B.J).toLocaleString('en-US')} kg·m/s of momentum. The airbag stretches the stopping time to ${B.dt.toFixed(3)} s, about ${r.toFixed(1)}× longer than the ${Wh.dt.toFixed(3)} s hit on the steering wheel, so its average force is about ${r.toFixed(1)}× smaller (${fmtN(B.Favg)} vs. ${fmtN(Wh.Favg)}), and the peak drops from ${Math.round(Wh.Fpk / (m * G))} g to ${Math.round(B.Fpk / (m * G))} g.`;
+  }
+}
+
+/* ---------------- loop & UI ---------------- */
+let lastRead = '';
+function render() {
+  drawScene($('sceneBag'), 'bag'); drawScene($('sceneWheel'), 'wheel');
+  drawGraph($('graphBag'), 'bag'); drawGraph($('graphWheel'), 'wheel');
+  const key = t.toFixed(4) + v0 + m;
+  if (key !== lastRead) { readouts('bag'); readouts('wheel'); summary(); lastRead = key; }
+  $('tl').value = t;
+  $('tlV').textContent = (t < 0 ? '−' : '+') + Math.abs(t).toFixed(3) + ' s';
+}
+let last = null;
+function frame(ts) {
+  if (playing && last != null) {
+    const dt = Math.min(0.05, (ts - last) / 1000);
+    t += dt * (t < -0.02 ? APPROACH_RATE : 1 / slow);
+    if (t >= T_END) { t = T_END; playing = false; setPlay(); }
+  }
+  last = ts; render(); requestAnimationFrame(frame);
+}
+function setPlay() { $('play').textContent = playing ? '❚❚ Pause' : (t >= T_END ? '↻ Replay' : '▶ Play'); }
+function reset() { build(); t = tStart; playing = false; setPlay(); lastRead = ''; }
+$('play').onclick = () => { if (t >= T_END) t = tStart; playing = !playing; setPlay(); };
+$('reset').onclick = reset;
+$('tl').oninput = e => { t = parseFloat(e.target.value); playing = false; setPlay(); };
+function seg(id, cb) { $(id).querySelectorAll('button').forEach(b => b.onclick = () => { $(id).querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); cb(b.dataset.v); lastRead = ''; }); }
+seg('slowSeg', v => slow = +v);
+seg('scaleSeg', v => sameScale = v === 'same');
+function sliders() {
+  v0 = +$('speed').value; m = +$('mass').value;
+  $('speedV').textContent = `${v0.toFixed(1)} m/s (${Math.round(v0 * 2.23694)} mph)`;
+  $('massV').textContent = `${m} kg`;
+}
+$('speed').oninput = () => { sliders(); reset(); };
+$('mass').oninput = () => { sliders(); const keep = t; build(); t = clamp(keep, tStart, T_END); lastRead = ''; };
+sliders(); reset(); requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
