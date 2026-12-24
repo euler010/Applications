@@ -37,6 +37,8 @@
   .grp{display:flex;align-items:center;gap:8px}
   .slider{display:flex;align-items:center;gap:8px;font-size:.85rem;color:var(--muted)}
   .slider input{width:130px;accent-color:var(--ink)}
+  .slider.locked input,.slider.locked{cursor:not-allowed}
+  .slider.locked input{opacity:.4}
   .slider b{color:var(--ink);font-variant-numeric:tabular-nums;white-space:nowrap}
   .timeline{display:flex;align-items:center;gap:10px;width:100%;max-width:2400px;margin:0 auto;padding:4px 16px 8px;font-size:.85rem;color:var(--muted)}
   .timeline input{flex:1;accent-color:var(--ink)}
@@ -97,7 +99,7 @@
     </div>
   </div>
 </header>
-<div class="timeline"><span>Time</span><input id="tl" type="range" min="0" max="1" step="0.0005" value="0" aria-label="Time"><b id="tlV"></b>
+<div class="timeline"><span>Time</span><input id="tl" type="range" min="0" max="1" step="any" value="0" aria-label="Time"><b id="tlV"></b>
     <div class="grp"><span class="lbl">Slow motion</span>
       <div class="seg" id="slowSeg">
         <button data-v="10">10×</button><button data-v="25" class="on">25×</button><button data-v="50">50×</button>
@@ -139,6 +141,7 @@ const WALL = 7.3, VX0 = -0.3, VW = 8.3, CAR_L = 4.4, HOOD_U = 3.0;
 const APPROACH_RATE = 1/20, START_GAP = 1.2;
 const COL = { bag: '#2563eb', bagFill: 'rgba(37,99,235,.18)', wheel: '#d63c3c', wheelFill: 'rgba(214,60,60,.18)' };
 
+let locked = false;   // speed is locked from Play until the run ends or Reset
 let GX_MAX = 0.12, T_END = 0.12;   // graph axis and time slider both end here (set in build)
 let v0 = 15, m = 75, slow = 25, playing = false, t = 0, tStart = 0, M;
 const $ = id => document.getElementById(id);
@@ -160,8 +163,8 @@ function build() {
       vd: t => { if (t < t0) return v0; if (t > t0 + dt) return 0; return v0 - (v0 / 2) * (1 - Math.cos(Math.PI * (t - t0) / dt)); } };
   };
   M = { xc, vc, bag: mk(BAG_T0, BAG_DT), wheel: mk(lo, WHEEL_DT) };
-  // stop just after the later of the two forces ends, on a 0.02 s gridline
-  T_END = GX_MAX = Math.ceil(Math.max(M.bag.t0 + M.bag.dt, M.wheel.t0 + M.wheel.dt) / 0.02 - 1e-9) * 0.02;
+  // end 0.002 s after the later of the two forces ends at this speed
+  T_END = GX_MAX = Math.ceil(Math.max(M.bag.t0 + M.bag.dt, M.wheel.t0 + M.wheel.dt) * 1000 - 1e-6) / 1000 + 0.002;
   tStart = -START_GAP / v0;
   $('tl').min = tStart; $('tl').max = T_END;
 }
@@ -370,7 +373,7 @@ function drawGraph(cv) {
   font(500, 0.85); ctx.fillStyle = '#5d6678'; ctx.strokeStyle = '#e6e9ef'; ctx.lineWidth = 1;
   for (let i = 0; i <= 5; i++) { const F = yMax * i / 5, y = gyy(F); ctx.beginPath(); ctx.moveTo(pl, y); ctx.lineTo(pl + gw, y); ctx.stroke(); ctx.fillText(fmt3(F / 1000), pl - fs * 0.4, y); }
   ctx.textAlign = 'center'; ctx.textBaseline = 'top';
-  for (let i = 0; i <= Math.round(GX_MAX / 0.02); i++) { const tt = i * 0.02, x = gx(tt); ctx.beginPath(); ctx.moveTo(x, pt); ctx.lineTo(x, pt + gh); ctx.stroke(); ctx.fillText(tt.toFixed(2), x, pt + gh + fs * 0.35); }
+  for (let i = 0; i * 0.02 <= GX_MAX + 1e-9; i++) { const tt = i * 0.02, x = gx(tt); ctx.beginPath(); ctx.moveTo(x, pt); ctx.lineTo(x, pt + gh); ctx.stroke(); ctx.fillText(tt.toFixed(2), x, pt + gh + fs * 0.35); }
   ctx.strokeStyle = '#1d2433'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(pl, pt); ctx.lineTo(pl, pt + gh); ctx.lineTo(pl + gw, pt + gh); ctx.stroke();
   ctx.fillStyle = '#1d2433'; font(600, 0.9); ctx.fillText('time after impact (s)', pl + gw / 2, pt + gh + fs * 1.5);
   ctx.save(); ctx.translate(fs * 0.9, pt + gh / 2); ctx.rotate(-Math.PI / 2); ctx.textBaseline = 'middle'; ctx.fillText('force on dummy (kN)', 0, 0); ctx.restore();
@@ -437,11 +440,15 @@ function frame(ts) {
   }
   last = ts; render(); requestAnimationFrame(frame);
 }
-function setPlay() { $('play').textContent = playing ? '❚❚ Pause' : (t >= T_END ? '↻ Replay' : '▶ Play'); }
-function reset() { build(); t = tStart; playing = false; setPlay(); lastRead = ''; }
+function setPlay() {
+  if (playing) locked = true; else if (t >= T_END) locked = false;
+  $('speed').disabled = locked; $('speed').parentNode.classList.toggle('locked', locked);
+  $('speed').parentNode.title = locked ? 'Press Reset to change the speed' : '';
+  $('play').textContent = playing ? '❚❚ Pause' : (t >= T_END ? '↻ Replay' : '▶ Play'); }
+function reset() { build(); t = tStart; playing = false; locked = false; setPlay(); lastRead = ''; }
 $('play').onclick = () => { if (t >= T_END) t = tStart; playing = !playing; setPlay(); };
 $('reset').onclick = reset;
-$('tl').oninput = e => { t = parseFloat(e.target.value); playing = false; setPlay(); };
+$('tl').oninput = e => { t = clamp(parseFloat(e.target.value), tStart, T_END); playing = false; setPlay(); };
 function seg(id, cb) { $(id).querySelectorAll('button').forEach(b => b.onclick = () => { $(id).querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); cb(b.dataset.v); lastRead = ''; }); }
 seg('slowSeg', v => slow = +v);
 function sliders() {
