@@ -586,6 +586,9 @@ img,video{max-width:100%;height:auto}
                         <button type="button" onclick="insertSnippet('\\frac{}{}')" title="Fraction (\frac{}{})" class="sym-btn frequent-btn bg-white hover:bg-blue-50 hover:border-blue-400 border border-slate-300 rounded-lg shadow-2xs transition active:scale-95">
                             <span class="math-15 text-slate-800 flex items-center justify-center">\(\frac{a}{b}\)</span>
                         </button>
+                        <button type="button" onclick="insertSnippet('\\tfrac{}{}')" title="Small Inline Fraction (\tfrac{}{})" class="sym-btn frequent-btn bg-white hover:bg-blue-50 hover:border-blue-400 border border-slate-300 rounded-lg shadow-2xs transition active:scale-95">
+                            <span class="math-15 text-slate-800 flex items-center justify-center">\({\scriptstyle \frac{a}{b}}\)</span>
+                        </button>
                         <button type="button" onclick="insertSnippet('\\left(  \\right)')" title="Auto-sizing Parentheses (\left( \right))" class="sym-btn frequent-btn bg-white hover:bg-blue-50 hover:border-blue-400 border border-slate-300 rounded-lg shadow-2xs transition active:scale-95">
                             <span class="math-15 text-slate-800 flex items-center justify-center">\((x)\)</span>
                         </button>
@@ -612,9 +615,6 @@ img,video{max-width:100%;height:auto}
                         </button>
                         <button type="button" onclick="insertSnippet('\\cdot ')" title="Multiplication Dot (\cdot)" class="sym-btn frequent-btn bg-white hover:bg-blue-50 hover:border-blue-400 border border-slate-300 rounded-lg shadow-2xs transition active:scale-95">
                             <span class="math-15 text-slate-800 flex items-center justify-center">\(\cdot\)</span>
-                        </button>
-                        <button type="button" onclick="insertSnippet('\\times ')" title="Multiplication Cross (\times)" class="sym-btn frequent-btn bg-white hover:bg-blue-50 hover:border-blue-400 border border-slate-300 rounded-lg shadow-2xs transition active:scale-95">
-                            <span class="math-15 text-slate-800 flex items-center justify-center">\(\times\)</span>
                         </button>
                         <button type="button" onclick="insertSnippet('\\div ')" title="Division Symbol (\div)" class="sym-btn frequent-btn bg-white hover:bg-blue-50 hover:border-blue-400 border border-slate-300 rounded-lg shadow-2xs transition active:scale-95">
                             <span class="math-15 font-semibold text-slate-800 leading-none flex items-center justify-center">&divide;</span>
@@ -978,6 +978,7 @@ img,video{max-width:100%;height:auto}
                 widthClass: 'w-80',
                 items: [
                     { label: '\\frac{a}{b}', latex: '\\frac{}{}', name: 'Fraction' },
+                    { label: '{\\scriptstyle \\frac{a}{b}}', latex: '\\tfrac{}{}', name: 'Small Inline Fraction' },
                     { label: 'x^{a}', latex: '^{}', name: 'Superscript / Power' },
                     { label: 'x_{a}', latex: '_{}', name: 'Subscript' },
                     { label: 'x_{b}^{a}', latex: '_{}^{}', name: 'Subscript and Superscript' },
