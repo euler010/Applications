@@ -41,6 +41,13 @@
   .seg button { border: 0; background: none; padding: .38rem .6rem; white-space: nowrap; }
   .seg button + button { border-left: .1rem solid #cbd5e1; }
   .seg button[aria-pressed=true] { background: #334155; color: #fff; font-weight: 600; }
+  [hidden] { display: none !important; }
+  .vtabs { display: flex; gap: .3rem; border-bottom: .12rem solid #cbd5e1; margin: -.1rem -.2rem .2rem; }
+  .vtabs button { flex: 1; border: 0; background: none; padding: .45rem .3rem .5rem; font-size: 1.12rem; font-weight: 600; color: #64748b; border-bottom: .3rem solid transparent; margin-bottom: -.12rem; white-space: nowrap; }
+  .vtabs button:hover { color: #0f172a; }
+  .vtabs button[aria-selected=true] { color: #0A2472; border-bottom-color: #0A2472; }
+  .view { display: flex; flex-direction: column; gap: .7rem; flex: 1; min-height: 0; }
+  #vME .stage .t { font-size: 1.12rem; } #vME .stage .f { font-size: 1.02rem; } #vME .stage .v b { font-size: 1.45rem; } #vME .lost { font-size: 1.02rem; padding: .5rem .7rem; }
   .gh { display: flex; justify-content: space-between; align-items: center; gap: .5rem; flex-wrap: wrap; }
   .gh h2 { margin: 0; }
   .gh .seg { padding: 0; font-size: .95rem; } .gh .seg button { padding: .25rem .5rem; }
@@ -118,7 +125,9 @@
       <div class="fixed">Block M = 4.00 kg · strings L = 2.00 m · g = 9.80 m/s²</div>
     </div>
     <div class="card en">
-      <h2>Mechanical Energy</h2>
+      <div class="vtabs" role="tablist">
+        <button role="tab" id="tME" aria-selected="true">Mechanical Energy</button><button role="tab" id="tG" aria-selected="false">Energy vs. Time</button></div>
+      <div class="view" id="vME">
       <div class="stage" id="s1" style="--c:#ea580c">
         <div class="v"><span class="t">① Bullet leaving the rifle</span><b id="e1">—</b></div>
         <div class="f" id="f1">KE = ½mv²</div>
@@ -133,10 +142,13 @@
         <div class="f" id="f3">U<sub>g</sub> = (m + M)gh</div>
       </div>
       <div class="lost" id="lost">Lost in the collision: —</div>
-      <div class="gh"><h2>Energy vs. Time</h2>
+      </div>
+      <div class="view" id="vG" hidden>
+      <div class="gh"><span></span>
         <div class="seg" id="segZ">Energy axis <div><button data-z="1" aria-pressed="true">Log</button><button data-z="0">Linear</button></div></div></div>
       <div class="legend"><span style="--c:#ea580c">Bullet ME</span><span style="--c:#2563eb">Block ME</span><span style="--c:#9333ea">Block KE</span><span style="--c:#16a34a">Block U<sub>g</sub></span><span class="dash" style="--c:#0f172a">Total ME</span></div>
       <div class="graph" id="graph"><canvas id="gc"></canvas></div>
+      </div>
     </div>
   </div>
 </main>
@@ -530,6 +542,8 @@ $("fire").onclick = fire; $("reset").onclick = reset;
 addEventListener("keydown", e => { if (e.code === "Space" && e.target.tagName !== "INPUT" && e.target.tagName !== "BUTTON") { e.preventDefault(); fire(); } });
 document.querySelectorAll("#segB button").forEach(b => b.onclick = () => { bulletRate = 1 / +b.dataset.r; press("#segB", b); });
 document.querySelectorAll("#segS button").forEach(b => b.onclick = () => { swingRate = 1 / +b.dataset.r; press("#segS", b); });
+function view(g) { $("vME").hidden = g; $("vG").hidden = !g; $("tME").setAttribute("aria-selected", !g); $("tG").setAttribute("aria-selected", g); glayout(); dirty = true; }
+$("tME").onclick = () => view(false); $("tG").onclick = () => view(true);
 document.querySelectorAll("#segZ button").forEach(b => b.onclick = () => { logScale = b.dataset.z === "1"; press("#segZ", b); });
 function press(sel, b) { document.querySelectorAll(sel + " button").forEach(x => x.setAttribute("aria-pressed", x === b)); rateUI(); dirty = true; }
 for (const s of [mS, vS]) s.addEventListener("input", () => { sliders(); if (st.phase !== "ready") st = fresh(); panel(); dirty = true; });
