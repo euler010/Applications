@@ -529,9 +529,20 @@ img,video{max-width:100%;height:auto}
         }
         /* Pad: the dropdown is stretched over the whole box, so clicking "Pad:" opens it too.
            Its left padding (set from JS) keeps the chosen value just after the label. */
-        #padLabel { pointer-events: none; }
-        #paddingSelect { position: absolute; top: 0; bottom: 0; left: 0; right: 8px; width: auto; height: 100%; cursor: pointer; }
+        #padButton { cursor: pointer; padding-left: 4px; }
+        #padList {
+            position: absolute; top: calc(100% + 4px); right: -1px; z-index: 60;
+            margin: 0; padding: 4px 0; list-style: none; background: #ffffff;
+            border: 1px solid #cbd5e1; border-radius: 0.5rem;
+            box-shadow: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);
+            font-size: 14px; line-height: 1.25rem;
+        }
+        #padList li { padding: 4px 8px 4px 4px; color: #334155; cursor: pointer; white-space: nowrap; }
+        #padList li[aria-selected="true"] { font-weight: 600; }
+        #padList li.active { background: #0A2472; color: #ffffff; }
         body.phone #padWrap { min-height: 44px; }
+        body.phone #padButton { min-height: 0; align-self: stretch; }
+        body.phone #padList li { min-height: 44px; display: flex; align-items: center; }
         /* Image Background buttons: each as wide as its word plus a little padding */
         #bgModeGroup > button { flex: 1 1 auto; padding-left: 8px; padding-right: 8px; white-space: nowrap; }
         .cluster-preview mjx-container {
@@ -753,9 +764,17 @@ img,video{max-width:100%;height:auto}
                                     </div>
                                 </div>
 
-                                <div id="padWrap" class="relative flex items-center gap-1 bg-slate-50 border border-slate-200 px-2 py-1 rounded-lg flex-1" title="Border Padding around exported image">
+                                <div id="padWrap" class="relative flex items-center gap-1 bg-slate-50 border border-slate-200 px-2 py-1 rounded-lg flex-1 cursor-pointer" title="Border Padding around exported image">
                                     <span id="padLabel" class="text-[14px] text-slate-500">Pad:</span>
-                                    <select id="paddingSelect" onchange="renderEquation()" class="bg-transparent font-medium text-slate-700 focus:outline-none w-full">
+                                    <!-- Custom dropdown: the whole box (label included) opens it, and its list lines up with the value text -->
+                                    <button type="button" id="padButton" aria-haspopup="listbox" aria-expanded="false" aria-controls="padList" aria-labelledby="padLabel padValue"
+                                        class="flex-1 min-w-0 flex items-center justify-between gap-1 text-left font-medium text-slate-700 focus:outline-none">
+                                        <span id="padValue" class="truncate">Snug (4px)</span>
+                                        <svg aria-hidden="true" viewBox="0 0 10 6" width="10" height="6" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;flex-shrink:0;margin-right:3.5px"><path d="M1.25 1 5 4.75 8.75 1"/></svg>
+                                    </button>
+                                    <ul id="padList" role="listbox" aria-labelledby="padLabel" class="hidden"></ul>
+                                    <!-- The value itself stays in this (hidden) list, which the renderer reads -->
+                                    <select id="paddingSelect" onchange="renderEquation()" class="hidden" tabindex="-1" aria-hidden="true">
                                         <option value="1">Tight (1px)</option>
                                         <option value="4" selected>Snug (4px)</option>
                                         <option value="10">Normal (10px)</option>
@@ -1306,23 +1325,100 @@ img,video{max-width:100%;height:auto}
             }
         }
 
-        function layoutPadSelect() {
-            const label = document.getElementById('padLabel');
-            const select = document.getElementById('paddingSelect');
-            if (!label || !select || !select.offsetWidth) return; // hidden (e.g. collapsed on a phone)
-            // Start the value where it sat before: just after "Pad:" plus the 4px gap
-            // (measured exactly, and converted back from any page zoom)
-            select.style.paddingLeft = '0px';
-            const sr = select.getBoundingClientRect();
-            const scale = select.offsetWidth ? sr.width / select.offsetWidth : 1;
-            const gap = (label.getBoundingClientRect().right - sr.left) / scale + 4;
-            select.style.paddingLeft = `${gap.toFixed(3)}px`;
+        // ---------- Pad dropdown ----------
+        const padWrap = document.getElementById('padWrap');
+        const padButton = document.getElementById('padButton');
+        const padList = document.getElementById('padList');
+        const padSelect = document.getElementById('paddingSelect');
+        const padValue = document.getElementById('padValue');
+        let padActive = -1;
+
+        function buildPadList() {
+            padList.innerHTML = '';
+            [...padSelect.options].forEach((opt, i) => {
+                const li = document.createElement('li');
+                li.id = `padOption${i}`;
+                li.setAttribute('role', 'option');
+                li.dataset.index = i;
+                li.textContent = opt.text;
+                padList.appendChild(li);
+            });
         }
-        layoutPadSelect();
-        if (document.fonts && document.fonts.ready) document.fonts.ready.then(layoutPadSelect);
-        window.addEventListener('resize', () => requestAnimationFrame(layoutPadSelect));
-        // Also re-measure whenever the box changes size or first becomes visible
-        if (window.ResizeObserver) new ResizeObserver(() => layoutPadSelect()).observe(document.getElementById('padWrap'));
+        function syncPadDisplay() {
+            padValue.textContent = padSelect.options[padSelect.selectedIndex].text;
+            [...padList.children].forEach((li, i) => li.setAttribute('aria-selected', i === padSelect.selectedIndex ? 'true' : 'false'));
+        }
+        function setPadActive(i) {
+            padActive = Math.max(0, Math.min(padSelect.options.length - 1, i));
+            [...padList.children].forEach((li, k) => li.classList.toggle('active', k === padActive));
+            padButton.setAttribute('aria-activedescendant', `padOption${padActive}`);
+        }
+        function openPad() {
+            // The list starts exactly where the value text starts and runs to the box's right edge
+            padList.style.left = `${padButton.offsetLeft + 4}px`;
+            padList.style.top = ''; padList.style.bottom = '';
+            padList.classList.remove('hidden');
+            // Open upward if the list would run off the bottom of the window and there is more room above
+            const box = padWrap.getBoundingClientRect(), list = padList.getBoundingClientRect();
+            if (list.bottom > window.innerHeight - 4 && box.top > window.innerHeight - box.bottom) {
+                padList.style.top = 'auto';
+                padList.style.bottom = 'calc(100% + 4px)';
+            }
+            // If it still doesn't fit (e.g. a short landscape phone), scroll just enough to show it
+            const shown = padList.getBoundingClientRect();
+            if (shown.bottom > window.innerHeight || shown.top < 0) padList.scrollIntoView({ block: 'nearest' });
+            padButton.setAttribute('aria-expanded', 'true');
+            setPadActive(padSelect.selectedIndex);
+        }
+        function closePad() {
+            padList.classList.add('hidden');
+            padButton.setAttribute('aria-expanded', 'false');
+            padButton.removeAttribute('aria-activedescendant');
+        }
+        function choosePad(i) {
+            if (i !== padSelect.selectedIndex) {
+                padSelect.selectedIndex = i;
+                syncPadDisplay();
+                padSelect.dispatchEvent(new Event('change'));
+            }
+            closePad();
+            padButton.focus();
+        }
+        buildPadList();
+        syncPadDisplay();
+
+        padWrap.addEventListener('click', (e) => {
+            const li = e.target.closest('#padList li');
+            if (li) { choosePad(Number(li.dataset.index)); return; }
+            if (padList.classList.contains('hidden')) openPad(); else closePad();
+            padButton.focus();
+        });
+        padList.addEventListener('pointermove', (e) => {
+            const li = e.target.closest('li');
+            if (li) setPadActive(Number(li.dataset.index));
+        });
+        padButton.addEventListener('keydown', (e) => {
+            const open = !padList.classList.contains('hidden');
+            if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+                e.preventDefault();
+                const step = e.key === 'ArrowDown' ? 1 : -1;
+                if (open) setPadActive(padActive + step);
+                else { // like a normal dropdown: arrows change the value directly while closed
+                    const next = Math.max(0, Math.min(padSelect.options.length - 1, padSelect.selectedIndex + step));
+                    if (next !== padSelect.selectedIndex) { padSelect.selectedIndex = next; syncPadDisplay(); padSelect.dispatchEvent(new Event('change')); }
+                }
+            } else if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                if (open) choosePad(padActive); else openPad();
+            } else if (e.key === 'Escape') {
+                if (open) { e.preventDefault(); closePad(); }
+            } else if (e.key === 'Tab') {
+                closePad();
+            }
+        });
+        document.addEventListener('pointerdown', (e) => {
+            if (!padWrap.contains(e.target)) closePad();
+        });
 
         function togglePhoneSection(name) {
             const cls = name === 'symbols' ? 'show-symbols' : 'show-settings';
