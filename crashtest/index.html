@@ -167,7 +167,7 @@
 (() => {
 const TC = 0.09, G = 9.8, GAP = 0.33, BAG_T0 = 0.015, BAG_DT = 0.10, WHEEL_DT = 0.015;
 const WALL = 7.3, VX0 = -0.3, VW = 8.3, CAR_L = 4.4, HOOD_U = 3.0;
-const T_IMPACT = 0.025;   // timer reading at impact, at every speed
+const APPROACH_RATE = 1/20, START_GAP = 1.2;
 const COL = { bag: '#2563eb', bagFill: 'rgba(37,99,235,.18)', wheel: '#d63c3c', wheelFill: 'rgba(214,60,60,.18)' };
 
 let graph = 'force';   // which graph is showing: 'force' or 'momentum'
@@ -195,7 +195,7 @@ function build() {
   M = { xc, vc, bag: mk(BAG_T0, BAG_DT), wheel: mk(lo, WHEEL_DT) };
   // end 0.002 s after the later of the two forces ends at this speed
   T_END = GX_MAX = Math.ceil(Math.max(M.bag.t0 + M.bag.dt, M.wheel.t0 + M.wheel.dt) * 1000 - 1e-6) / 1000 + 0.002;
-  tStart = -T_IMPACT;   // so the car starts v0 * T_IMPACT from the wall
+  tStart = -START_GAP / v0;
   $('tl').min = tStart; $('tl').max = T_END;
 }
 
@@ -213,10 +213,8 @@ function prep(cv) {
 function drawScene(cv, kind) {
   const { ctx, W, H } = prep(cv); if (!W) return;
   const ppm = Math.min(H / 1.95, W / 5.6), gy = H - 0.2 * ppm;
-  // The view follows the car (keeping its rear just inside the left edge) until the wall is in frame, then holds still.
-  const room = WALL - CAR_L + M.xc(t) - 0.15 - (WALL + 0.45 - W / ppm), cam = -0.15 * Math.log1p(Math.exp(-room / 0.15));
-  const vx1 = WALL + 0.45 + cam, vx0 = vx1 - W / ppm;
-  const X = x => (x - vx0) * ppm, Y = y => gy - y * ppm;
+  const X = x => W - (WALL + 0.45 - x) * ppm, Y = y => gy - y * ppm;
+  const vx0 = WALL + 0.45 - W / ppm;
   const C = M[kind], fs = clamp(W / 60, 11, 26);
 
   // background
@@ -225,13 +223,13 @@ function drawScene(cv, kind) {
   ctx.fillStyle = '#c9ced8'; ctx.fillRect(0, gy, W, H - gy);
   ctx.fillStyle = '#aeb5c2'; ctx.fillRect(0, gy, W, 0.04 * ppm);
   ctx.fillStyle = '#eef1f6';
-  for (let x = Math.floor(vx0 / 1.2) * 1.2; x < vx1; x += 1.2) ctx.fillRect(X(x), gy + 0.12 * ppm, 0.6 * ppm, 0.05 * ppm);
+  for (let x = Math.floor(vx0) - 1; x < WALL; x += 1.2) ctx.fillRect(X(x), gy + 0.12 * ppm, 0.6 * ppm, 0.05 * ppm);
 
   // wall
   const wx = X(WALL), wTop = Y(2.4);
   ctx.fillStyle = '#9aa1ad'; ctx.fillRect(wx, wTop, W - wx, gy - wTop);
   ctx.strokeStyle = '#80879a'; ctx.lineWidth = 1;
-  if (wx < W) for (let r = 0, y = gy; y > wTop; y -= 0.3 * ppm, r++) {
+  for (let r = 0, y = gy; y > wTop; y -= 0.3 * ppm, r++) {
     ctx.beginPath(); ctx.moveTo(wx, y); ctx.lineTo(W, y); ctx.stroke();
     for (let x = wx + (r % 2 ? 0.35 : 0) * ppm; x < W; x += 0.7 * ppm) { ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x, Math.max(wTop, y - 0.3 * ppm)); ctx.stroke(); }
   }
@@ -376,11 +374,12 @@ function drawScene(cv, kind) {
 
   ctx.textBaseline = 'top';
   // slow motion badge
-  const btxt = `SLOW MOTION ${slow}×`;
+  const rate = t < -0.02 ? Math.round(1 / APPROACH_RATE) : slow;
+  const btxt = `SLOW MOTION ${rate}×`;
   ctx.font = `700 ${fs * 0.85 + 1}px Inter, system-ui, sans-serif`;
-  const bw = ctx.measureText(btxt).width + fs * 1.2, bx = W - 0.45 * ppm - bw - fs * 0.6, by = fs * 0.6;
-  ctx.fillStyle = '#1d2433'; roundRect(ctx, bx, by, bw, fs * 1.6, fs * 0.8); ctx.fill();
-  ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.fillText(btxt, bx + bw / 2, by + fs * 0.38);
+  const bw = ctx.measureText(btxt).width + fs * 1.2, bx = X(WALL) - bw - fs * 0.6, by = fs * 0.6;
+  ctx.fillStyle = t < -0.02 ? '#eef1f6' : '#1d2433'; roundRect(ctx, bx, by, bw, fs * 1.6, fs * 0.8); ctx.fill();
+  ctx.fillStyle = t < -0.02 ? '#5d6678' : '#fff'; ctx.textAlign = 'center'; ctx.fillText(btxt, bx + bw / 2, by + fs * 0.38);
 }
 function poly(ctx, p) { ctx.beginPath(); p.forEach((q, i) => i ? ctx.lineTo(q[0], q[1]) : ctx.moveTo(q[0], q[1])); ctx.closePath(); ctx.fill(); }
 function roundRect(ctx, x, y, w, h, r) { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
@@ -392,33 +391,29 @@ function drawGraph(cv) {
   const fs = clamp(Math.min(W / 34, H / 20), 11, 26), font = (w, k) => ctx.font = `${w} ${fs * k + 1}px Inter, system-ui, sans-serif`;
   const pl = fs * 4.1 + 4, pr = fs * 1.4, pt = fs * 0.9, pb = fs * 2.8 + 3, gw = W - pl - pr, gh = H - pt - pb;
   const mom = graph === 'momentum', p0 = m * v0;
-  const head = M.wheel.t0 + M.wheel.dt > GX_MAX - 0.14 * (GX_MAX - tStart) ? 1.2 : 1.06;   // extra headroom when the red curve reaches the info circle's corner
+  const head = M.wheel.t0 + M.wheel.dt > 0.1 ? 1.2 : 1.06;   // extra headroom when the red curve reaches the info circle's corner
   $('info').style.right = pr + 6 + 'px'; $('info').style.top = pt + 6 + 'px';
   $('infoBox').style.right = pr + 6 + 'px'; $('infoBox').style.top = pt + 42 + 'px';
   const yMax = mom ? niceCeil(p0 * head) : niceCeil(M.wheel.Fpk * head / 1000) * 1000;
-  // the axis runs on the timer's clock: 0 is the start of the animation (tStart), impact is at t = 0
-  const span = GX_MAX - tStart, gx = tt => pl + (tt - tStart) / span * gw, gyy = F => pt + gh - F / yMax * gh;
+  const gx = tt => pl + tt / GX_MAX * gw, gyy = F => pt + gh - F / yMax * gh;
   geo = { ctx, W, fs, pl, pt, gw, gh, gx, gyy, mom };
   // grid + axes
   ctx.textAlign = 'right'; ctx.textBaseline = 'middle'; font(500, 0.85); ctx.fillStyle = '#5d6678'; ctx.strokeStyle = '#e6e9ef'; ctx.lineWidth = 1;
   for (let i = 0; i <= 5; i++) { const F = yMax * i / 5, y = gyy(F); ctx.beginPath(); ctx.moveTo(pl, y); ctx.lineTo(pl + gw, y); ctx.stroke(); ctx.fillText(fmt3(mom ? F : F / 1000), pl - fs * 0.4, y); }
   ctx.textAlign = 'center'; ctx.textBaseline = 'top';
-  const step = span > 0.2 ? 0.05 : 0.02;
-  for (let i = 0; i * step <= span + 1e-9; i++) { const x = gx(tStart + i * step); ctx.beginPath(); ctx.moveTo(x, pt); ctx.lineTo(x, pt + gh); ctx.stroke(); ctx.fillText((i * step).toFixed(2), x, pt + gh + fs * 0.35); }
+  for (let i = 0; i * 0.02 <= GX_MAX + 1e-9; i++) { const tt = i * 0.02, x = gx(tt); ctx.beginPath(); ctx.moveTo(x, pt); ctx.lineTo(x, pt + gh); ctx.stroke(); ctx.fillText(tt.toFixed(2), x, pt + gh + fs * 0.35); }
   ctx.strokeStyle = '#1d2433'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(pl, pt); ctx.lineTo(pl, pt + gh); ctx.lineTo(pl + gw, pt + gh); ctx.stroke();
-  ctx.fillStyle = '#1d2433'; font(600, 0.9); ctx.fillText('time (s)', pl + gw / 2, pt + gh + fs * 1.5 + 2);
+  ctx.fillStyle = '#1d2433'; font(600, 0.9); ctx.fillText('time after impact (s)', pl + gw / 2, pt + gh + fs * 1.5 + 2);
   ctx.save(); ctx.translate(fs * 0.9, pt + gh / 2); ctx.rotate(-Math.PI / 2); ctx.textBaseline = 'middle'; ctx.fillText(mom ? 'momentum of dummy (kg·m/s)' : 'force on dummy (kN)', 0, 0); ctx.restore();
-  // marker for the moment the car reaches the wall
-  ctx.strokeStyle = '#8a93a3'; ctx.lineWidth = 1.5; ctx.setLineDash([3, 4]); ctx.beginPath(); ctx.moveTo(gx(0), pt); ctx.lineTo(gx(0), pt + gh); ctx.stroke(); ctx.setLineDash([]);
-  font(600, 0.85); ctx.fillStyle = '#5d6678'; ctx.textAlign = 'right'; ctx.textBaseline = 'middle'; ctx.fillText('impact', gx(0) - fs * 0.4, mom ? pt + gh * 0.45 : pt + fs * 0.9);
+  if (t < 0) { ctx.fillStyle = '#5d6678'; ctx.textBaseline = 'middle'; font(500, 1); ctx.fillText('Waiting for impact…', pl + gw / 2, pt + gh / 2); return; }
 
   const tNow = Math.min(t, GX_MAX);
   if (t <= GX_MAX) { ctx.strokeStyle = 'rgba(29,36,51,.35)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(gx(tNow), pt); ctx.lineTo(gx(tNow), pt + gh); ctx.stroke(); }
   if (mom) {
     for (const kind of ['wheel', 'bag']) {
-      const C = M[kind], px = gx(tNow), n = 500;
-      ctx.beginPath(); ctx.moveTo(gx(tStart), gyy(p0));
-      for (let i = 1; i <= n; i++) { const tt = tStart + (tNow - tStart) * i / n; ctx.lineTo(gx(tt), gyy(m * C.vd(tt))); }
+      const C = M[kind], px = gx(tNow), n = 240;
+      ctx.beginPath(); ctx.moveTo(gx(0), gyy(p0));
+      for (let i = 1; i <= n; i++) { const tt = tNow * i / n; ctx.lineTo(gx(tt), gyy(m * C.vd(tt))); }
       ctx.strokeStyle = COL[kind]; ctx.lineWidth = Math.max(2, fs * 0.17) * (kind === 'wheel' ? 1.8 : 1); ctx.lineJoin = 'round'; ctx.stroke();
       if (t < T_END) { ctx.fillStyle = COL[kind]; ctx.beginPath(); ctx.arc(px, gyy(m * C.vd(tNow)), fs * (kind === 'wheel' ? 0.45 : 0.32), 0, 7); ctx.fill(); }
     }
@@ -431,13 +426,13 @@ function drawGraph(cv) {
     return;
   }
   for (const kind of ['wheel', 'bag']) {
-    const C = M[kind], n = 700, done = t >= C.t0 + C.dt;
-    ctx.beginPath(); ctx.moveTo(gx(tStart), gyy(0));
-    for (let i = 1; i <= n; i++) { const tt = tStart + (tNow - tStart) * i / n; ctx.lineTo(gx(tt), gyy(C.F(tt))); }
+    const C = M[kind], end = Math.min(tNow, C.t0 + C.dt);
+    if (end <= C.t0) continue;
+    ctx.beginPath(); ctx.moveTo(gx(C.t0), gyy(0));
+    for (let i = 1; i <= 120; i++) { const tt = C.t0 + (end - C.t0) * i / 120; ctx.lineTo(gx(tt), gyy(C.F(tt))); }
     ctx.strokeStyle = COL[kind]; ctx.lineWidth = Math.max(2, fs * 0.17); ctx.lineJoin = 'round'; ctx.stroke();
-    ctx.lineTo(gx(tNow), gyy(0)); ctx.closePath(); ctx.fillStyle = COL[kind + 'Fill']; ctx.fill();
-    if (t < T_END) { ctx.fillStyle = COL[kind]; ctx.beginPath(); ctx.arc(gx(tNow), gyy(C.F(tNow)), fs * (kind === 'wheel' ? 0.45 : 0.32), 0, 7); ctx.fill(); }
-    if (!done) continue;
+    ctx.lineTo(gx(end), gyy(0)); ctx.closePath(); ctx.fillStyle = COL[kind + 'Fill']; ctx.fill();
+    if (t < C.t0 + C.dt) { ctx.fillStyle = COL[kind]; ctx.beginPath(); ctx.arc(gx(tNow), gyy(C.F(tNow)), fs * 0.32, 0, 7); ctx.fill(); continue; }
     ctx.setLineDash([6, 4]); ctx.lineWidth = Math.max(1.5, fs * 0.11); ctx.beginPath(); ctx.moveTo(gx(C.t0), gyy(C.Favg)); ctx.lineTo(gx(C.t0 + C.dt), gyy(C.Favg)); ctx.stroke(); ctx.setLineDash([]);
   }
   // labels sit to the right of the steering-wheel spike, or to its left when there isn't room
@@ -453,14 +448,14 @@ let geo = null, hoverX = null, tipHTML = '';
 function drawHover() {
   const tip = $('tip'), g = geo, tNow = Math.min(t, GX_MAX);
   // only the part of the curves that has been drawn so far can be read
-  if (!g || hoverX === null || hoverX < g.pl - 6 || hoverX > g.gx(tNow) + 8) { tip.hidden = true; return; }
-  const tt = clamp(tStart + (hoverX - g.pl) / g.gw * (GX_MAX - tStart), tStart, tNow), x = g.gx(tt), c = g.ctx;
+  if (!g || t < 0 || hoverX === null || hoverX < g.pl - 6 || hoverX > g.gx(tNow) + 8) { tip.hidden = true; return; }
+  const tt = clamp((hoverX - g.pl) / g.gw * GX_MAX, 0, tNow), x = g.gx(tt), c = g.ctx;
   const val = C => g.mom ? m * C.vd(tt) : C.F(tt), txt = v => g.mom ? Math.round(v).toLocaleString('en-US') + ' kg·m/s' : fmt3(v / 1000) + ' kN';
   c.strokeStyle = '#1d2433'; c.lineWidth = 1.5; c.beginPath(); c.moveTo(x, g.pt); c.lineTo(x, g.pt + g.gh); c.stroke();
   for (const [k, r] of [['wheel', 0.45], ['bag', 0.36]]) {
     c.beginPath(); c.arc(x, g.gyy(val(M[k])), g.fs * r, 0, 7); c.fillStyle = COL[k]; c.fill(); c.strokeStyle = '#fff'; c.lineWidth = 1.5; c.stroke();
   }
-  const html = `<div class="t"><span>time</span><span>${(tt - tStart).toFixed(3)} s</span></div><div class="a"><span>Airbag</span><span>${txt(val(M.bag))}</span></div><div class="b"><span>Steering wheel</span><span>${txt(val(M.wheel))}</span></div>`;
+  const html = `<div class="t"><span>after impact</span><span>${tt.toFixed(3)} s</span></div><div class="a"><span>Airbag</span><span>${txt(val(M.bag))}</span></div><div class="b"><span>Steering wheel</span><span>${txt(val(M.wheel))}</span></div>`;
   if (html !== tipHTML) tip.innerHTML = tipHTML = html;
   tip.hidden = false;
   const w = tip.offsetWidth, left = x + 14 + w < g.W - 50 ? x + 14 : x - 14 - w;
@@ -500,13 +495,13 @@ function render() {
   const key = t.toFixed(4) + v0 + m;
   if (key !== lastRead) { readouts(); summary(); lastRead = key; }
   $('tl').value = t;
-  $('tlV').textContent = Math.max(0, t - tStart).toFixed(3) + ' s';   // counts from the start of the animation, not from impact
+  $('tlV').textContent = (t < 0 ? '−' : '+') + Math.abs(t).toFixed(3) + ' s';
 }
 let last = null;
 function frame(ts) {
   if (playing && last != null) {
     const dt = Math.min(0.05, (ts - last) / 1000);
-    t += dt / slow;
+    t += dt * (t < -0.02 ? APPROACH_RATE : 1 / slow);
     if (t >= T_END) { t = T_END; playing = false; setPlay(); }
   }
   last = ts; render(); requestAnimationFrame(frame);
