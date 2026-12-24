@@ -42,20 +42,7 @@
   .seg button + button { border-left: .1rem solid #cbd5e1; }
   .seg button[aria-pressed=true] { background: #334155; color: #fff; font-weight: 600; }
   [hidden] { display: none !important; }
-  .vtabs { display: flex; gap: .3rem; border-bottom: .12rem solid #cbd5e1; margin: -.1rem -.2rem .2rem; }
-  .vtabs button { flex: 1; border: 0; background: none; padding: .45rem .3rem .5rem; font-size: 1.12rem; font-weight: 600; color: #64748b; border-bottom: .3rem solid transparent; margin-bottom: -.12rem; white-space: nowrap; }
-  .vtabs button:hover { color: #0f172a; }
-  .vtabs button[aria-selected=true] { color: #0A2472; border-bottom-color: #0A2472; }
-  .view { display: flex; flex-direction: column; gap: .7rem; flex: 1; min-height: 0; }
-  #vME .stage .t { font-size: 1.12rem; } #vME .stage .f { font-size: 1.02rem; } #vME .stage .v b { font-size: 1.45rem; } #vME .lost { font-size: 1.02rem; padding: .5rem .7rem; }
-  .gh { display: flex; justify-content: space-between; align-items: center; gap: .5rem; flex-wrap: wrap; }
-  .gh h2 { margin: 0; }
-  .gh .seg { padding: 0; font-size: max(14px, .95rem); } .gh .seg button { padding: .25rem .5rem; }
-  .legend { display: flex; gap: .25rem .8rem; font-size: max(14px, .92rem); color: #334155; flex-wrap: wrap; }
-  .legend span::before { content: ""; display: inline-block; width: 1.4em; height: .25em; border-radius: .2em; background: var(--c); vertical-align: middle; margin-right: .35em; }
-  .legend .dash::before { background: repeating-linear-gradient(90deg, var(--c) 0 .45em, transparent .45em .7em); }
-  .graph { position: relative; flex: 1; min-height: 11rem; }
-  .graph canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .en .stage .t { font-size: 1.12rem; } .en .stage .f { font-size: 1.02rem; } .en .stage .v b { font-size: 1.45rem; } .en .lost { font-size: 1.02rem; padding: .5rem .7rem; }
   .side { display: flex; flex-direction: column; gap: .8rem; min-height: 0; overflow: auto; }
   .ctl { padding: .7rem 1.1rem; display: flex; flex-direction: column; gap: .2rem; }
   .ctl h2, .en h2 { font-size: 1.2rem; margin: 0 0 .2rem; color: #0f172a; }
@@ -92,7 +79,6 @@
   body.phone header { padding: .5rem .7rem; } body.phone header h1 { font-size: 1.2rem; }
   body.phone .act { font-size: 1rem; padding: .4em .9em; } body.phone #fire { min-width: 0; }
   body.phone .side { overflow: visible; }
-  body.phone .graph { flex: none; height: 15rem; }
 </style>
 </head>
 <body>
@@ -128,9 +114,7 @@
       <div class="fixed">strings L = 2.00 m · g = 9.80 m/s²</div>
     </div>
     <div class="card en">
-      <div class="vtabs" role="tablist">
-        <button role="tab" id="tME" aria-selected="true">Mechanical Energy</button><button role="tab" id="tG" aria-selected="false">Energy vs. Time</button></div>
-      <div class="view" id="vME">
+      <h2>Mechanical Energy</h2>
       <div class="stage" id="s1" style="--c:#ea580c">
         <div class="v"><span class="t">① Bullet leaving the rifle</span><b id="e1">—</b></div>
         <div class="f" id="f1">KE = ½mv²</div>
@@ -145,13 +129,6 @@
         <div class="f" id="f3">U<sub>g</sub> = (m + M)gh</div>
       </div>
       <div class="lost" id="lost">Lost in the collision: —</div>
-      </div>
-      <div class="view" id="vG" hidden>
-      <div class="gh"><span></span>
-        <div class="seg" id="segZ">Energy axis <div><button data-z="1" aria-pressed="true">Log</button><button data-z="0">Linear</button></div></div></div>
-      <div class="legend"><span style="--c:#ea580c">Bullet ME</span><span style="--c:#2563eb">Block ME</span><span style="--c:#9333ea">Block KE</span><span style="--c:#16a34a">Block U<sub>g</sub></span><span class="dash" style="--c:#0f172a">Total ME</span></div>
-      <div class="graph" id="graph"><canvas id="gc"></canvas></div>
-      </div>
     </div>
   </div>
 </main>
@@ -164,7 +141,6 @@ const BW = 0.36, BH = 0.22, SP = 0.28;          // block width/height, string sp
 const GAP = 0.9;
 const PEN = 0.12;                                // bullet penetration depth (m)                                 // muzzle to block face (m)
 let bulletRate = 1 / 100, swingRate = 1;     // slow-motion factors (selectable)
-let logScale = true;
 const DAMP = 1.5;                                // damping (1/s) switched on after the peak
 const FLOOR = L + BH + 0.8;
 const MUZZLE_X = -BW / 2 - GAP, AIM_Y = L + BH / 2;
@@ -217,12 +193,12 @@ function panel() {
     flight: `The bullet leaves the rifle with KE = <b>${num(k1)} J</b>.`,
     collide: `Inside the block, friction slows the bullet down and speeds the block up. Kinetic energy is being turned into thermal energy and deformation.`,
     swing: st.peak
-      ? `At the highest point the block is momentarily at rest: KE = 0 and U<sub>g</sub> = <b>${num(u3)} J</b>, a rise of h = <b>${len(H())}</b>. After the peak, extra damping is turned on so the pendulum settles, which is why the total on the graph then drops.`
+      ? `At the highest point the block is momentarily at rest: KE = 0 and U<sub>g</sub> = <b>${num(u3)} J</b>, a rise of h = <b>${len(H())}</b>. After the peak, extra damping is turned on so the pendulum settles.`
       : `The bullet is stuck in the block. Momentum is conserved in the collision (${num(m() * v())} kg·m/s before and after), but most of the kinetic energy is not.`,
     rest: `Mechanical energy is conserved during the swing (② = ③), but not during the collision (① → ②). Press <b>Fire</b> to shoot again.`
   };
-  $("msg").innerHTML = "<span>" + msg[ph] + "</span>";
-  const busy = moving();
+  $("msg").innerHTML = "<span>" + msg[st.back ? "rest" : ph] + "</span>";
+  const busy = moving() && !st.back;
   $("fire").disabled = busy; mS.disabled = busy; vS.disabled = busy; bS.disabled = busy;
   rateUI();
 }
@@ -234,29 +210,8 @@ function rateUI() {
 }
 const frac = r => "1/" + Math.round(1 / r);
 
-// ---------- energy record (physical time) ----------
-function energies() {
-  if (st.phase === "flight" || st.phase === "ready") return [.5 * m() * v() * v(), 0, 0];
-  if (st.phase === "collide") return [.5 * m() * st.vb ** 2, .5 * M * st.VB ** 2, 0];
-  const sp2 = (L * st.w) ** 2, y = L * (1 - Math.cos(st.th));
-  return [.5 * m() * sp2 + m() * G * y, .5 * M * sp2, M * G * y];   // bullet ME, block KE, block U_g
-}
-function sample() {                     // the graph stops at the highest point
-  if (st.gDone) return; const [b, k, u] = energies(); st.rec.push([st.t, b, k, u]);
-  if (st.peak) st.gDone = true;
-}
-// key times (s after firing): impact, end of collision, highest point (undamped swing time found numerically)
-const tau = () => 2 * PEN / v();          // collision time: relative speed falls steadily from v to 0 over depth PEN
-let gKey = "", gT = null;
-function times() {
-  const key = mS.value + "," + vS.value + "," + bS.value; if (key === gKey) return gT;
-  let th = 0, w = V() / L, t = 0; const h = 1e-4;
-  while (w > 0) { const a = -(G / L) * Math.sin(th); th += w * h + .5 * a * h * h; const a2 = -(G / L) * Math.sin(th); w += .5 * (a + a2) * h; t += h; }
-  const c0 = GAP / v(), c1 = c0 + tau();
-  gKey = key; gT = { c0, c1, pk: c1 + t }; return gT;
-}
-
 // ---------- physics ----------
+const tau = () => 2 * PEN / v();          // collision time: relative speed falls steadily from v to 0 over depth PEN
 function deriv(th, w, b) { return [w, -(G / L) * Math.sin(th) - b * w]; }
 function rk4(dt) {
   const b = st.peak ? DAMP : 0, { th, w } = st;
@@ -271,9 +226,9 @@ function tick(dtReal) {
   if (st.phase === "flight") {
     const dt = dtReal * bulletRate, face = -BW / 2;
     const left = (face - st.bx) / v();
-    if (dt < left) { st.bx += v() * dt; st.t += dt; sample(); }
+    if (dt < left) { st.bx += v() * dt; st.t += dt; }
     else {                                   // bullet reaches the block: the collision begins
-      st.bx = face; st.t += left; sample();
+      st.bx = face; st.t += left;
       st.phase = "collide"; st.tc = 0; st.vb = v(); st.VB = 0; panel();
     }
   } else if (st.phase === "collide") {
@@ -284,7 +239,6 @@ function tick(dtReal) {
       st.vb = v() - aB * st.tc; st.VB = aK * st.tc;
       st.depth = v() * st.tc - .5 * (v() / T) * st.tc ** 2; st.w = st.VB / L; st.th += st.w * dt;
       if (st.tc >= T - 1e-12) { st.vb = st.VB = V(); st.depth = PEN; st.w = V() / L; st.phase = "swing"; panel(); }
-      sample();
     }
   } else if (st.phase === "swing") {
     let t = dtReal * swingRate; const h = 1 / 1200;
@@ -293,11 +247,11 @@ function tick(dtReal) {
       const before = st.w; rk4(dt); st.t += dt;
       if (!st.peak && before > 0 && st.w <= 0) {
         st.peak = true;
-        const thp = Math.acos(1 - H() / L); st.ghost = thp; st.th = thp; st.w = 0; sample(); panel();
+        const thp = Math.acos(1 - H() / L); st.ghost = thp; st.th = thp; st.w = 0; panel();
       }
+      if (st.peak && !st.back && st.th <= 0) { st.back = true; panel(); }   // back at the starting position: Fire is ready again
     }
-    if (st.peak && Math.abs(st.th) < 3e-3 && Math.abs(st.w) < 8e-3) { st.th = 0; st.w = 0; st.phase = "rest"; sample(); panel(); return; }
-    sample();
+    if (st.peak && Math.abs(st.th) < 3e-3 && Math.abs(st.w) < 8e-3) { st.th = 0; st.w = 0; st.phase = "rest"; panel(); return; }
   }
 }
 
@@ -467,88 +421,16 @@ function draw() {
   }
 }
 
-// ---------- energy graph ----------
-const gc = $("gc"), gx = gc.getContext("2d"); let gw = 0, gh = 0;
-function glayout() {
-  const r = gc.getBoundingClientRect(), dpr = devicePixelRatio || 1;
-  gw = r.width; gh = r.height; gc.width = Math.round(gw * dpr); gc.height = Math.round(gh * dpr); gx.setTransform(dpr, 0, 0, dpr, 0, 0);
-}
-function nice(x) { const p = 10 ** Math.floor(Math.log10(x)), f = x / p; return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 5 ? 5 : 10) * p; }
-const GF = () => Math.max(14, .85 * rem);   // graph text size (px), never below 14
-function drawGraph() {
-  if (!gw) return;
-  const rem = GF() / .85;                     // graph spacing follows its text size
-  gx.clearRect(0, 0, gw, gh);
-  const k1 = .5 * m() * v() * v(), kb = .5 * m() * V() * V(), sysE = .5 * (m() + M) * V() * V(), T = times(), tc = tau();
-  gx.font = `${GF()}px Inter, system-ui, sans-serif`;
-  const lab = e => e >= 1000 ? Math.round(e).toLocaleString("en-US") : +e.toPrecision(2) + "";
-  // top panel (collision): log or linear axis; bottom panel (swing): its own linear axis sized to the energy left after the collision
-  const lmin = Math.floor(Math.log10(kb)), lmax = Math.ceil(Math.log10(k1 * 1.01)), ymax = k1 * 1.1;
-  const yA = [];
-  if (logScale) for (let k = lmin; k <= lmax; k++) yA.push(10 ** k);
-  else { const d = nice(ymax / 4); for (let e = 0; e <= ymax + 1e-9; e += d) yA.push(e); }
-  const dB = nice(sysE / 4), bmax = Math.ceil(sysE * 1.3 / dB) * dB, yB = []; for (let e = 0; e <= bmax + 1e-9; e += dB) yB.push(e);
-  const padL = Math.max(...yA.concat(yB).map(e => gx.measureText(lab(e)).width)) + 1.9 * rem, padR = .9 * rem;
-  const W = gw - padL - padR, xlab = 2.3 * rem, gapV = .9 * rem, Hp = (gh - 2 * xlab - gapV - 1.2 * rem) / 2;
-  const top = [.6 * rem, .6 * rem + Hp], bot = [top[1] + xlab + gapV, top[1] + xlab + gapV + Hp];
-  const A0 = Math.max(0, T.c0 - .9 * tc), A1 = T.c1 + .7 * tc, B0 = T.c1, B1 = T.pk;
-  const P = [
-    { y0: top[0], y1: top[1], t0: A0, t1: A1, ms: true, ticks: yA, title: logScale ? "energy (J), log" : "energy (J)", tag: "collision", tagC: "#b91c1c",
-      py: logScale ? e => e <= 10 ** lmin ? top[1] + (e <= 0 ? 4 : 0) : top[1] - (Math.log10(e) - lmin) / (lmax - lmin) * Hp
-                   : e => top[1] - Math.min(e, ymax * 1.02) / ymax * Hp },
-    { y0: bot[0], y1: bot[1], t0: B0, t1: B1, ms: false, ticks: yB, title: "energy (J)", tag: "swing up to the peak", tagC: "#15803d",
-      py: e => bot[1] - Math.min(e, bmax * 1.03) / bmax * Hp }
-  ];
-  const rec = st.rec;
-  for (const q of P) {
-    const px = t => padL + (Math.max(q.t0, Math.min(t, q.t1)) - q.t0) / (q.t1 - q.t0) * W;
-    gx.strokeStyle = "#e2e8f0"; gx.lineWidth = 1; gx.fillStyle = "#475569"; gx.textBaseline = "middle"; gx.textAlign = "right";
-    for (const e of q.ticks) { const y = q.py(e); gx.beginPath(); gx.moveTo(padL, y); gx.lineTo(padL + W, y); gx.stroke(); gx.fillText(lab(e), padL - .4 * rem, y); }
-    gx.textAlign = "center"; gx.textBaseline = "top";
-    if (q.ms) {
-      const d = nice((A1 - A0) * 1000 / 5), dec = Math.max(0, -Math.floor(Math.log10(d) + 1e-9));
-      for (let t = Math.ceil(A0 * 1000 / d) * d; t <= A1 * 1000 + 1e-9; t += d) { const x = px(t / 1000); gx.beginPath(); gx.moveTo(x, q.y0); gx.lineTo(x, q.y1); gx.stroke(); gx.fillText(t.toFixed(dec), x, q.y1 + .3 * rem); }
-      gx.fillText("time since firing (ms)", padL + W / 2, q.y1 + 1.25 * rem);
-      gx.fillStyle = "rgba(220,38,38,.08)"; gx.fillRect(px(T.c0), q.y0, px(T.c1) - px(T.c0), Hp);
-      gx.fillStyle = q.tagC; gx.fillText(q.tag, (px(T.c0) + px(T.c1)) / 2, q.y0 + .2 * rem);
-    } else {
-      const d = nice(B1 / 5), dec = Math.max(0, -Math.floor(Math.log10(d) + 1e-9));
-      for (let t = d; t <= B1 + 1e-9; t += d) { const x = px(t); gx.beginPath(); gx.moveTo(x, q.y0); gx.lineTo(x, q.y1); gx.stroke(); gx.fillText(t.toFixed(dec), x, q.y1 + .3 * rem); }
-      gx.fillText(`time since firing (s) — peak at ${B1.toFixed(2)} s`, padL + W / 2, q.y1 + 1.25 * rem);
-      gx.fillStyle = q.tagC; gx.fillText(q.tag, padL + W / 2, q.y0 + .2 * rem);
-    }
-    gx.save(); gx.fillStyle = "#475569"; gx.textBaseline = "middle"; gx.translate(.6 * rem, (q.y0 + q.y1) / 2); gx.rotate(-Math.PI / 2); gx.fillText(q.title, 0, 0); gx.restore();
-    // lines
-    const pts = rec.filter(r => r[0] >= q.t0 - 1e-9 && r[0] <= q.t1);
-    if (q.ms && pts.length && rec.some(r => r[0] > A1)) pts.push([A1, ...pts[pts.length - 1].slice(1)]);   // carry the after-collision values to the edge
-    if (pts.length) {
-      gx.save(); gx.beginPath(); gx.rect(padL, q.y0 - 3, W + 3, Hp + 6); gx.clip();
-      const line = (f, c, w, dash) => { gx.strokeStyle = c; gx.lineWidth = w; gx.lineJoin = "round"; gx.setLineDash(dash || []); gx.beginPath();
-        pts.forEach((r, i) => { const x = px(r[0]), y = q.py(f(r)); i ? gx.lineTo(x, y) : gx.moveTo(x, y); }); gx.stroke(); gx.setLineDash([]); };
-      line(r => r[3], "#16a34a", .22 * rem);
-      line(r => r[2], "#9333ea", .22 * rem);
-      line(r => r[2] + r[3], "#2563eb", .26 * rem);
-      line(r => r[1], "#ea580c", .26 * rem);
-      line(r => r[1] + r[2] + r[3], "#0f172a", .16 * rem, [.55 * rem, .4 * rem]);
-      gx.restore();
-    }
-    gx.strokeStyle = "#64748b"; gx.lineWidth = 1.5; gx.beginPath(); gx.moveTo(padL, q.y0); gx.lineTo(padL, q.y1); gx.lineTo(padL + W, q.y1); gx.stroke();
-  }
-}
-
 // ---------- controls ----------
 function reset() { st = fresh(); panel(); dirty = true; }
 function fire() {
-  if (moving()) return;
-  st = fresh(); st.phase = "flight"; st.flash = .25; sample(); panel(); dirty = true;
+  if (moving() && !st.back) return;
+  st = fresh(); st.phase = "flight"; st.flash = .25; panel(); dirty = true;
 }
 $("fire").onclick = fire; $("reset").onclick = reset;
 addEventListener("keydown", e => { if (e.code === "Space" && e.target.tagName !== "INPUT" && e.target.tagName !== "BUTTON") { e.preventDefault(); fire(); } });
 document.querySelectorAll("#segB button").forEach(b => b.onclick = () => { bulletRate = 1 / +b.dataset.r; press("#segB", b); });
 document.querySelectorAll("#segS button").forEach(b => b.onclick = () => { swingRate = 1 / +b.dataset.r; press("#segS", b); });
-function view(g) { $("vME").hidden = g; $("vG").hidden = !g; $("tME").setAttribute("aria-selected", !g); $("tG").setAttribute("aria-selected", g); glayout(); dirty = true; }
-$("tME").onclick = () => view(false); $("tG").onclick = () => view(true);
-document.querySelectorAll("#segZ button").forEach(b => b.onclick = () => { logScale = b.dataset.z === "1"; press("#segZ", b); });
 function press(sel, b) { document.querySelectorAll(sel + " button").forEach(x => x.setAttribute("aria-pressed", x === b)); rateUI(); dirty = true; }
 for (const s of [mS, vS, bS]) s.addEventListener("input", () => { sliders(); if (st.phase !== "ready") st = fresh(); panel(); dirty = true; });
 
@@ -560,18 +442,17 @@ function resize() {
   dirty = true;
 }
 new ResizeObserver(() => { layout(); dirty = true; }).observe($("scene"));
-new ResizeObserver(() => { glayout(); dirty = true; }).observe($("graph"));
 addEventListener("resize", resize);
 
 let last = performance.now();
 function frame(now) {
   const dt = Math.min(.05, (now - last) / 1000); last = now;
   if (moving() || st.flash > 0) { tick(dt); dirty = true; }
-  if (dirty) { dirty = false; draw(); drawGraph(); }
+  if (dirty) { dirty = false; draw(); }
   requestAnimationFrame(frame);
 }
 window.bpApp = { get st() { return st; }, tick, fire, reset };   // for testing
-resize(); sliders(); layout(); glayout(); panel(); requestAnimationFrame(frame);
+resize(); sliders(); layout(); panel(); requestAnimationFrame(frame);
 })();
 </script>
 </body>
