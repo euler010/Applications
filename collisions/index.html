@@ -39,8 +39,7 @@
   .pill{font-weight:500;font-size:.8rem;color:var(--muted);background:#eef1f6;border-radius:999px;padding:.2rem .65rem;white-space:nowrap;font-variant-numeric:tabular-nums}
   .pill.slow{background:#ede4fd;color:#6d28d9}
   .cv{position:relative;width:100%}
-  .cv.space{aspect-ratio:16/6}
-  .cv.ft{aspect-ratio:16/8}
+  .cv.space{aspect-ratio:16/7.5}
   canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 
   .sliders{display:grid;grid-template-columns:1fr 1fr;gap:1.6rem;padding:.8rem 1rem .6rem;border-top:1px solid var(--line)}
@@ -63,10 +62,12 @@
   table.ro tr.imp td{background:#f6f1ff;font-weight:700} table.ro tr.imp td:first-child{color:#6d28d9}
   @media (max-width:600px){table.ro{font-size:.8rem} table.ro th,table.ro td{padding:.35rem .45rem}}
 
-  .graphs{display:grid;grid-template-columns:1fr 1fr;gap:1rem}
-  @media (max-width:760px){.graphs{grid-template-columns:1fr}}
-  .graphs .card{margin-bottom:0}
-  .ftwrap{margin-bottom:1rem}
+  /* animation takes ~2/3 of the width, the force-time graph the other third */
+  .top{display:grid;grid-template-columns:2fr 1fr;gap:1rem;margin-bottom:1rem;align-items:stretch}
+  .top .card{margin-bottom:0;display:flex;flex-direction:column;min-width:0}
+  .ftbox{position:relative;flex:1;min-height:18rem}
+  @media (max-width:900px){.top{grid-template-columns:1fr} .ftbox{flex:none;aspect-ratio:16/10;min-height:0}}
+  .pill.p1{color:var(--b1);background:#e8f0fe} .pill.p2{color:#c96a0e;background:#fdf0e3}
   .hidden{display:none !important}
   .about{background:var(--card);border:1px solid var(--line);border-radius:.7rem;padding:.8rem 1rem;font-size:.92rem;line-height:1.55}
   .about h2{font-size:1rem;margin:0 0 .3rem}
@@ -89,7 +90,8 @@
   </div>
 </header>
 
-<section class="card">
+<div class="top">
+<section class="card anim">
   <div class="card-h"><span id="caption">Elastic collision: the balls bounce apart and no kinetic energy is lost</span>
     <div class="pills"><span class="pill slow hidden" id="slowPill">Slow motion</span><span class="pill" id="tPill">t = 0.000 s</span></div></div>
   <div class="cv space"><canvas id="space"></canvas></div>
@@ -100,18 +102,11 @@
       <input type="range" id="m2" min="0.5" max="10" step="0.5" value="4"></div>
   </div>
 </section>
-
-<div class="ftwrap hidden" id="ftwrap">
-  <div class="graphs">
-    <section class="card">
-      <div class="card-h"><span style="color:var(--b1)">Force on ball 1 vs. time</span><span class="pill" id="j1Pill">J₁ = 0.00 N·s</span></div>
-      <div class="cv ft"><canvas id="ft1"></canvas></div>
-    </section>
-    <section class="card">
-      <div class="card-h"><span style="color:var(--b2)">Force on ball 2 vs. time</span><span class="pill" id="j2Pill">J₂ = 0.00 N·s</span></div>
-      <div class="cv ft"><canvas id="ft2"></canvas></div>
-    </section>
-  </div>
+  <section class="card ftcard">
+    <div class="card-h"><span>Force vs. time</span>
+      <div class="pills"><span class="pill p1" id="j1Pill">J₁ = 0.00 N·s</span><span class="pill p2" id="j2Pill">J₂ = 0.00 N·s</span></div></div>
+    <div class="ftbox"><canvas id="ft"></canvas></div>
+  </section>
 </div>
 
 <section class="card">
@@ -129,7 +124,7 @@
   <p>The collision type decides how much kinetic energy survives. An <b>elastic</b> collision keeps all of it. An
   <b>inelastic</b> collision (here, with a coefficient of restitution of 0.5) loses some, and the balls separate more
   slowly than they approached. In a <b>completely inelastic</b> collision the balls stick together, losing the most
-  kinetic energy possible. Turn on <b>Slow Motion</b> to see that the area under each force–time graph, the impulse,
+  kinetic energy possible. Turn on <b>Slow Motion</b> to watch the force–time graph draw and see that the area under each force–time graph, the impulse,
   equals that ball's change in momentum.</p>
 </section>
 </div>
@@ -195,7 +190,7 @@ function rate(tt) {
 }
 
 /* ---------- canvases ---------- */
-const cvs = { space: $('space'), ft1: $('ft1'), ft2: $('ft2') }, dims = {};
+const cvs = { space: $('space'), ft: $('ft') }, dims = {};
 let stars = null;
 function fit(name) {
   const cv = cvs[name], dpr = window.devicePixelRatio || 1, r = cv.getBoundingClientRect();
@@ -285,13 +280,13 @@ function drawSpace() {
 
 /* ---------- force–time graphs ---------- */
 function niceStep(x) { const p = 10 ** Math.floor(Math.log10(x)), n = x / p; return (n < 1.5 ? 1 : n < 3.5 ? 2 : n < 7.5 ? 5 : 10) * p; }
-function drawFT(name, sign, col) {
-  const D = dims[name]; if (!D || !slow) return;
-  const { W, H, ctx } = D, fs = Math.max(10, W / 48);
+function drawFT() {
+  const D = dims.ft; if (!D) return;
+  const { W, H, ctx } = D, fs = Math.max(10, Math.min(W / 30, H / 24));
   ctx.clearRect(0, 0, W, H);
-  const L = fs * 4.2, R = fs * 1.2, T = fs * 1.2, B = fs * 3.2;
+  const L = fs * 4.4, R = fs * 1.2, T = fs * 0.8, B = fs * 5;
   const t0 = -0.010, t1 = TAU + 0.010;                       // 10 ms either side of the contact
-  const Fm = c.FmaxElastic * 1.12;                           // same scale for all three types
+  const Fm = c.FmaxElastic * 1.25;                           // same scale for all three types
   const X = s => L + (s - t0) / (t1 - t0) * (W - L - R);
   const Y = F => T + (H - T - B) / 2 - F / Fm * (H - T - B) / 2;
 
@@ -301,7 +296,7 @@ function drawFT(name, sign, col) {
     ctx.beginPath(); ctx.moveTo(X(s), T); ctx.lineTo(X(s), H - B); ctx.stroke();
     ctx.fillText(`${Math.round(s * 1000)}`, X(s), H - B + fs * 0.35);
   }
-  ctx.fillText('time since contact (ms)', (L + W - R) / 2, H - B + fs * 1.55);
+  ctx.fillText('time since contact (ms)', (L + W - R) / 2, H - B + fs * 1.6);
   const nf = niceStep(Fm / 2);
   ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
   for (let F = -Math.floor(Fm / nf) * nf; F <= Fm; F += nf) {
@@ -313,9 +308,10 @@ function drawFT(name, sign, col) {
   ctx.strokeStyle = '#8f98a8'; ctx.lineWidth = 1.5;
   ctx.beginPath(); ctx.moveTo(L, Y(0)); ctx.lineTo(W - R, Y(0)); ctx.moveTo(L, T); ctx.lineTo(L, H - B); ctx.stroke();
 
-  // curve drawn up to the current moment, with the area (impulse) shaded
+  // both curves on the same axes, drawn up to the current moment with the impulse shaded
   const now = t - c.tc, end = Math.min(now, t1);
-  if (end > t0) {
+  [[-1, C1], [+1, C2]].forEach(([sign, col]) => {
+    if (end <= t0) return;
     const N = 160, pts = [];
     for (let i = 0; i <= N; i++) { const s = t0 + (end - t0) * i / N; pts.push([X(s), Y(sign * force(s))]); }
     ctx.fillStyle = col + '40'; ctx.beginPath(); ctx.moveTo(pts[0][0], Y(0));
@@ -323,17 +319,20 @@ function drawFT(name, sign, col) {
     ctx.strokeStyle = col; ctx.lineWidth = Math.max(2, fs * 0.16); ctx.beginPath();
     pts.forEach((p, i) => i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])); ctx.stroke();
     if (now <= t1) { ctx.fillStyle = col; ctx.beginPath(); ctx.arc(pts[N][0], pts[N][1], fs * 0.3, 0, 7); ctx.fill(); }
-  }
-  const J = sign * impulseSoFar(now);
-  if (Math.abs(J) > 1e-6) {
-    ctx.fillStyle = col; ctx.font = font(fs * 0.95); ctx.textAlign = 'right';
-    ctx.textBaseline = sign > 0 ? 'top' : 'bottom';
-    ctx.fillText(`area = J = ${sg(J)} N·s`, W - R - fs * 0.4, sign > 0 ? T + fs * 0.3 : H - B - fs * 0.3);
-  }
+  });
+  // legend under the time axis
+  ctx.font = font(fs * 0.85); ctx.textBaseline = 'middle'; ctx.textAlign = 'left';
+  const ly = H - fs * 1.1, items = [['Force on ball 1', C1], ['Force on ball 2', C2]];
+  const wTot = items.reduce((w, [txt]) => w + fs * 2 + ctx.measureText(txt).width, 0) + fs * 1.5;
+  let lx = (L + W - R) / 2 - wTot / 2;
+  items.forEach(([txt, col]) => {
+    ctx.fillStyle = col; ctx.fillRect(lx, ly - fs * 0.14, fs * 1.3, fs * 0.28);
+    ctx.fillText(txt, lx + fs * 1.7, ly); lx += fs * 2 + ctx.measureText(txt).width + fs * 1.5;
+  });
   if (now > TAU / 2) {
-    ctx.fillStyle = MUTED; ctx.font = font(fs * 0.8, 500); ctx.textAlign = 'left';
-    ctx.textBaseline = sign > 0 ? 'bottom' : 'top';
-    ctx.fillText(`peak ${Math.round(c.Fmax)} N`, X(TAU / 2) + fs * 0.6, Y(sign * c.Fmax) + (sign > 0 ? -fs * 0.2 : fs * 0.2));
+    ctx.fillStyle = MUTED; ctx.font = font(fs * 0.78, 500); ctx.textAlign = 'center';
+    ctx.textBaseline = 'bottom'; ctx.fillText(`peak +${Math.round(c.Fmax)} N`, X(TAU / 2), Y(c.Fmax) - fs * 0.25);
+    ctx.textBaseline = 'top'; ctx.fillText(`peak −${Math.round(c.Fmax)} N`, X(TAU / 2), Y(-c.Fmax) + fs * 0.25);
   }
 }
 
@@ -350,7 +349,7 @@ function readouts() {
     ['Change in momentum, Δp', done ? cell(p1f - p1i, 'kg·m/s') : dash, done ? cell(p2f - p2i, 'kg·m/s') : dash, done ? cell(p1f - p1i + p2f - p2i, 'kg·m/s') : dash, 'key']
   ];
   const I = impulseSoFar(t - c.tc);
-  if (slow) rows.push(['Impulse from the other ball, J', cell(-I, 'N·s'), cell(I, 'N·s'), I > 0 ? cell(0, 'N·s') : '—', 'imp']);
+  rows.push(['Impulse from the other ball, J', cell(-I, 'N·s'), cell(I, 'N·s'), I > 0 ? cell(0, 'N·s') : '—', 'imp']);
   $('ro').innerHTML = rows.map(r => `<tr class="${r[4] || ''}"><td>${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td><td>${r[3]}</td></tr>`).join('');
   $('j1Pill').textContent = `J₁ = ${sg(-I)} N·s`; $('j2Pill').textContent = `J₂ = ${sg(I)} N·s`;
 }
@@ -360,7 +359,7 @@ function status() {
   $('slowPill').classList.toggle('hidden', !(slow && rate(t) < 0.5 && t > 0));
   $('play').textContent = running ? '❚❚ Pause' : (t > 0 && finished(t)) ? '↻ Replay' : '▶ Play';
 }
-function draw() { if (!c) return; drawSpace(); drawFT('ft1', -1, C1); drawFT('ft2', +1, C2); readouts(); status(); }
+function draw() { if (!c) return; drawSpace(); drawFT(); readouts(); status(); }
 function reset() { running = false; t = 0; setup(); draw(); }
 
 /* ---------- controls ---------- */
@@ -376,7 +375,6 @@ $('types').addEventListener('click', e => {
 });
 $('slow').addEventListener('click', () => {
   slow = !slow; $('slow').setAttribute('aria-pressed', slow);
-  $('ftwrap').classList.toggle('hidden', !slow);
   reset();
 });
 let last = performance.now();
