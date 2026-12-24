@@ -639,8 +639,8 @@
       if (b.F > 1) {
         const len = b.F / Fpk * w * 0.30;
         const x0 = mx + Rp + 6;                // start just right of the ball so it doesn't cover it
-        arrow(c, x0, by, x0 + len, by, COL.red, 4);
-        c.fillStyle = COL.red; c.textAlign = 'left'; c.textBaseline = 'bottom';
+        arrow(c, x0, by, x0 + len, by, COL.blue, 4);
+        c.fillStyle = COL.blue; c.textAlign = 'left'; c.textBaseline = 'bottom';
         c.fillText(`F = ${b.F.toFixed(0)} N`, Math.min(x0 + len, w - 80), by - 8);
       }
     }
