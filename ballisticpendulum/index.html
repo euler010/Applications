@@ -221,7 +221,15 @@ function energies() {
   const sp2 = (L * st.w) ** 2, y = L * (1 - Math.cos(st.th));
   return [.5 * m() * sp2 + m() * G * y, .5 * M * sp2 + M * G * y];
 }
-function sample() { const [b, k] = energies(); st.rec.push([st.t, b, k]); }
+function sample() { if (st.t > graphEnd() + 1e-9) return; const [b, k] = energies(); st.rec.push([st.t, b, k]); }
+// graph runs from firing until 0.1 s after the highest point (undamped swing time to the peak, found numerically)
+let gKey = "", gEnd = 1;
+function graphEnd() {
+  const key = mS.value + "," + vS.value; if (key === gKey) return gEnd;
+  let th = 0, w = V() / L, t = 0; const h = 1e-4;
+  while (w > 0) { const a = -(G / L) * Math.sin(th); th += w * h + .5 * a * h * h; const a2 = -(G / L) * Math.sin(th); w += .5 * (a + a2) * h; t += h; }
+  gKey = key; gEnd = GAP / v() + t + 0.1; return gEnd;
+}
 
 // ---------- physics ----------
 function deriv(th, w, b) { return [w, -(G / L) * Math.sin(th) - b * w]; }
@@ -434,7 +442,7 @@ function drawGraph() {
   gx.clearRect(0, 0, gw, gh);
   const k1 = .5 * m() * v() * v(), sys = .5 * (m() + M) * V() * V();
   const ymax = zoom ? sys * 1.25 : k1 * 1.1;
-  const tEnd = st.rec.length ? st.rec[st.rec.length - 1][0] : 0, tmax = Math.max(6, Math.ceil(tEnd + .5));
+  const tmax = graphEnd();
   gx.font = `${.85 * rem}px Inter, system-ui, sans-serif`;
   const yStep = nice(ymax / 5), yLab = v => v >= 1000 ? v.toLocaleString("en-US") : +v.toPrecision(3) + "";
   const padL = gx.measureText(yLab(Math.floor(ymax / yStep) * yStep)).width + 1.6 * rem, padB = 2.3 * rem, padT = .6 * rem, padR = .8 * rem;
@@ -443,8 +451,8 @@ function drawGraph() {
   // grid
   gx.strokeStyle = "#e2e8f0"; gx.lineWidth = 1; gx.fillStyle = "#475569"; gx.textBaseline = "middle"; gx.textAlign = "right";
   for (let e = 0; e <= ymax + 1e-9; e += yStep) { const y = py(e); gx.beginPath(); gx.moveTo(padL, y); gx.lineTo(padL + W, y); gx.stroke(); gx.fillText(yLab(e), padL - .4 * rem, y); }
-  const tStep = tmax <= 8 ? 1 : 2; gx.textAlign = "center"; gx.textBaseline = "top";
-  for (let t = 0; t <= tmax; t += tStep) { const x = px(t); gx.beginPath(); gx.moveTo(x, padT); gx.lineTo(x, padT + Hh); gx.stroke(); gx.fillText(t, x, padT + Hh + .3 * rem); }
+  const tStep = nice(tmax / 6), dec = Math.max(0, -Math.floor(Math.log10(tStep) + 1e-9)); gx.textAlign = "center"; gx.textBaseline = "top";
+  for (let i = 0; i * tStep <= tmax + 1e-9; i++) { const t = i * tStep, x = px(t); gx.beginPath(); gx.moveTo(x, padT); gx.lineTo(x, padT + Hh); gx.stroke(); gx.fillText(t.toFixed(dec), x, padT + Hh + .3 * rem); }
   gx.fillText("time (s)", padL + W / 2, padT + Hh + 1.25 * rem);
   gx.save(); gx.translate(.6 * rem, padT + Hh / 2); gx.rotate(-Math.PI / 2); gx.textBaseline = "middle"; gx.fillText("ME (J)", 0, 0); gx.restore();
   gx.strokeStyle = "#64748b"; gx.lineWidth = 1.5; gx.beginPath(); gx.moveTo(padL, padT); gx.lineTo(padL, padT + Hh); gx.lineTo(padL + W, padT + Hh); gx.stroke();
