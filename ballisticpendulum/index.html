@@ -50,8 +50,8 @@
   #vME .stage .t { font-size: 1.12rem; } #vME .stage .f { font-size: 1.02rem; } #vME .stage .v b { font-size: 1.45rem; } #vME .lost { font-size: 1.02rem; padding: .5rem .7rem; }
   .gh { display: flex; justify-content: space-between; align-items: center; gap: .5rem; flex-wrap: wrap; }
   .gh h2 { margin: 0; }
-  .gh .seg { padding: 0; font-size: .95rem; } .gh .seg button { padding: .25rem .5rem; }
-  .legend { display: flex; gap: .25rem .8rem; font-size: .92rem; color: #334155; flex-wrap: wrap; }
+  .gh .seg { padding: 0; font-size: max(14px, .95rem); } .gh .seg button { padding: .25rem .5rem; }
+  .legend { display: flex; gap: .25rem .8rem; font-size: max(14px, .92rem); color: #334155; flex-wrap: wrap; }
   .legend span::before { content: ""; display: inline-block; width: 1.4em; height: .25em; border-radius: .2em; background: var(--c); vertical-align: middle; margin-right: .35em; }
   .legend .dash::before { background: repeating-linear-gradient(90deg, var(--c) 0 .45em, transparent .45em .7em); }
   .graph { position: relative; flex: 1; min-height: 11rem; }
@@ -122,7 +122,10 @@
         <input type="range" id="m" min="5" max="30" step="1" value="20" style="--c:#ea580c" aria-label="Bullet mass in grams"><b id="mv">20 g</b></div>
       <div class="sl"><span>Speed, v</span>
         <input type="range" id="v" min="100" max="600" step="10" value="400" style="--c:#ea580c" aria-label="Bullet speed in meters per second"><b id="vv">400 m/s</b></div>
-      <div class="fixed">Block M = 4.00 kg · strings L = 2.00 m · g = 9.80 m/s²</div>
+      <h2 style="margin-top:.35rem">Block</h2>
+      <div class="sl"><span>Mass, M</span>
+        <input type="range" id="bm" min="3" max="10" step="0.5" value="4" style="--c:#2563eb" aria-label="Block mass in kilograms"><b id="bmv">4.0 kg</b></div>
+      <div class="fixed">strings L = 2.00 m · g = 9.80 m/s²</div>
     </div>
     <div class="card en">
       <div class="vtabs" role="tablist">
@@ -156,7 +159,7 @@
 (() => {
 const $ = id => document.getElementById(id);
 const cv = $("cv"), ctx = cv.getContext("2d");
-const M = 4.0, L = 2.0, G = 9.8;
+let M = 4.0; const L = 2.0, G = 9.8;
 const BW = 0.36, BH = 0.22, SP = 0.28;          // block width/height, string spacing (m)
 const GAP = 0.9;
 const PEN = 0.12;                                // bullet penetration depth (m)                                 // muzzle to block face (m)
@@ -173,7 +176,7 @@ function fresh() {
 }
 st = fresh();
 
-const mS = $("m"), vS = $("v");
+const mS = $("m"), vS = $("v"), bS = $("bm");
 const m = () => +mS.value / 1000, v = () => +vS.value;
 const V = () => m() * v() / (m() + M);
 const H = () => V() * V() / (2 * G);
@@ -189,7 +192,8 @@ function len(h) { return h >= 1 ? sig3(h) + " m" : h >= 0.01 ? sig3(h * 100) + "
 
 function fill(s) { s.style.setProperty("--fill", (s.value - s.min) / (s.max - s.min) * 100 + "%"); }
 function sliders() {
-  $("mv").textContent = mS.value + " g"; $("vv").textContent = vS.value + " m/s"; fill(mS); fill(vS);
+  M = +bS.value;
+  $("mv").textContent = mS.value + " g"; $("vv").textContent = vS.value + " m/s"; $("bmv").textContent = M.toFixed(1) + " kg"; fill(mS); fill(vS); fill(bS);
 }
 
 // ---------- panel ----------
@@ -219,7 +223,7 @@ function panel() {
   };
   $("msg").innerHTML = "<span>" + msg[ph] + "</span>";
   const busy = moving();
-  $("fire").disabled = busy; mS.disabled = busy; vS.disabled = busy;
+  $("fire").disabled = busy; mS.disabled = busy; vS.disabled = busy; bS.disabled = busy;
   rateUI();
 }
 function moving() { return st.phase === "flight" || st.phase === "collide" || st.phase === "swing"; }
@@ -245,7 +249,7 @@ function sample() {                     // the graph stops at the highest point
 const tau = () => 2 * PEN / v();          // collision time: relative speed falls steadily from v to 0 over depth PEN
 let gKey = "", gT = null;
 function times() {
-  const key = mS.value + "," + vS.value; if (key === gKey) return gT;
+  const key = mS.value + "," + vS.value + "," + bS.value; if (key === gKey) return gT;
   let th = 0, w = V() / L, t = 0; const h = 1e-4;
   while (w > 0) { const a = -(G / L) * Math.sin(th); th += w * h + .5 * a * h * h; const a2 = -(G / L) * Math.sin(th); w += .5 * (a + a2) * h; t += h; }
   const c0 = GAP / v(), c1 = c0 + tau();
@@ -427,7 +431,9 @@ function drawHeight(thp) {
   ctx.font = `700 ${1.25 * rem}px Inter, system-ui, sans-serif`; ctx.textBaseline = "middle";
   ctx.fillStyle = "#14532d";
   const label = "h = " + len(H());
-  ctx.fillText(label, xr + .7 * rem, (yRest + yPk) / 2);
+  const lw = ctx.measureText(label).width;
+  if (xr + .7 * rem + lw > cw - .5 * rem) { ctx.textAlign = "right"; ctx.fillText(label, xr - .7 * rem, (yRest + yPk) / 2); }   // no room on the right
+  else ctx.fillText(label, xr + .7 * rem, (yRest + yPk) / 2);
   ctx.restore();
 }
 
@@ -468,18 +474,20 @@ function glayout() {
   gw = r.width; gh = r.height; gc.width = Math.round(gw * dpr); gc.height = Math.round(gh * dpr); gx.setTransform(dpr, 0, 0, dpr, 0, 0);
 }
 function nice(x) { const p = 10 ** Math.floor(Math.log10(x)), f = x / p; return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 5 ? 5 : 10) * p; }
+const GF = () => Math.max(14, .85 * rem);   // graph text size (px), never below 14
 function drawGraph() {
   if (!gw) return;
+  const rem = GF() / .85;                     // graph spacing follows its text size
   gx.clearRect(0, 0, gw, gh);
   const k1 = .5 * m() * v() * v(), kb = .5 * m() * V() * V(), sysE = .5 * (m() + M) * V() * V(), T = times(), tc = tau();
-  gx.font = `${.85 * rem}px Inter, system-ui, sans-serif`;
+  gx.font = `${GF()}px Inter, system-ui, sans-serif`;
   const lab = e => e >= 1000 ? Math.round(e).toLocaleString("en-US") : +e.toPrecision(2) + "";
   // top panel (collision): log or linear axis; bottom panel (swing): its own linear axis sized to the energy left after the collision
   const lmin = Math.floor(Math.log10(kb)), lmax = Math.ceil(Math.log10(k1 * 1.01)), ymax = k1 * 1.1;
   const yA = [];
   if (logScale) for (let k = lmin; k <= lmax; k++) yA.push(10 ** k);
   else { const d = nice(ymax / 4); for (let e = 0; e <= ymax + 1e-9; e += d) yA.push(e); }
-  const dB = nice(sysE / 4), bmax = Math.ceil(sysE * 1.08 / dB) * dB, yB = []; for (let e = 0; e <= bmax + 1e-9; e += dB) yB.push(e);
+  const dB = nice(sysE / 4), bmax = Math.ceil(sysE * 1.3 / dB) * dB, yB = []; for (let e = 0; e <= bmax + 1e-9; e += dB) yB.push(e);
   const padL = Math.max(...yA.concat(yB).map(e => gx.measureText(lab(e)).width)) + 1.9 * rem, padR = .9 * rem;
   const W = gw - padL - padR, xlab = 2.3 * rem, gapV = .9 * rem, Hp = (gh - 2 * xlab - gapV - 1.2 * rem) / 2;
   const top = [.6 * rem, .6 * rem + Hp], bot = [top[1] + xlab + gapV, top[1] + xlab + gapV + Hp];
@@ -542,7 +550,7 @@ function view(g) { $("vME").hidden = g; $("vG").hidden = !g; $("tME").setAttribu
 $("tME").onclick = () => view(false); $("tG").onclick = () => view(true);
 document.querySelectorAll("#segZ button").forEach(b => b.onclick = () => { logScale = b.dataset.z === "1"; press("#segZ", b); });
 function press(sel, b) { document.querySelectorAll(sel + " button").forEach(x => x.setAttribute("aria-pressed", x === b)); rateUI(); dirty = true; }
-for (const s of [mS, vS]) s.addEventListener("input", () => { sliders(); if (st.phase !== "ready") st = fresh(); panel(); dirty = true; });
+for (const s of [mS, vS, bS]) s.addEventListener("input", () => { sliders(); if (st.phase !== "ready") st = fresh(); panel(); dirty = true; });
 
 function resize() {
   const W = innerWidth, Hh = innerHeight, phone = W < 900;
