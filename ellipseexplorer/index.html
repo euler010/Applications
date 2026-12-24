@@ -602,12 +602,16 @@ html, .side, .info { scrollbar-color: var(--sb-thumb) var(--sb-track); }
   //   prio      lower numbers are placed first and keep their spot (0 = most important)
   //   nudge     [dx, dy] direction to slide the label if its spot is taken
   //   optional  skip the label rather than let it overlap (used for axis numbers)
+  //   fixed     never slide: the label follows its line smoothly and may pass over a point
+  //             (the string lengths and P, which move during Trace)
+  //   key       remember where this label last went, so it stays there instead of flickering
   //   font, halo  as for an axis number: another font, and no outline
   let labelQueue = [];
   function label(text, x, y, color, align = 'center', base = 'middle', size = 14, weight = 600, opts = {}) {
     labelQueue.push({ text, x, y, color, align, base, size, weight,
       font: opts.font || colors.body, halo: opts.halo !== false, prio: opts.prio ?? 1,
-      nudge: opts.nudge || null, optional: !!opts.optional, n: labelQueue.length });
+      nudge: opts.nudge || null, optional: !!opts.optional, fixed: !!opts.fixed, key: opts.key || null,
+      n: labelQueue.length });
   }
 
   function labelBox(L, dx, dy) {
@@ -619,13 +623,16 @@ html, .side, .info { scrollbar-color: var(--sb-thumb) var(--sb-track); }
   }
   const overlaps = (a, b) => a[0] < b[2] && b[0] < a[2] && a[1] < b[3] && b[1] < a[3];
 
+  const lastSpot = new Map();   // key -> offset the label used last frame
   function placeLabels() {
     const taken = handles().map(h => { const [px, py] = toPx(h.x, h.y); return [px - 10, py - 10, px + 10, py + 10]; });
     const queue = labelQueue.sort((p, q) => p.prio - q.prio || p.n - q.n);
     labelQueue = [];
     for (const L of queue) {
       const tries = [[0, 0]];
-      if (L.nudge) {
+      if (L.fixed) {
+        // no sliding
+      } else if (L.nudge) {
         // nearest free spot: slide along the preferred direction first, then sideways, then back
         const m = Math.hypot(...L.nudge) || 1, ux = L.nudge[0] / m, uy = L.nudge[1] / m;
         const dirs = [[ux, uy], [-uy, ux], [uy, -ux], [-ux, -uy]];
@@ -633,12 +640,25 @@ html, .side, .info { scrollbar-color: var(--sb-thumb) var(--sb-track); }
       } else if (!L.optional) {
         for (let k = 1; k <= 6; k++) tries.push([0, -6 * k], [0, 6 * k]);
       }
+      // A label that had to move aside stays there until its home spot has been clear for
+      // about a third of a second, so it never flickers back and forth.
+      const free = (dx, dy) => { const box = labelBox(L, dx, dy); return taken.some(t => overlaps(t, box)) ? null : [dx, dy, box]; };
+      const prev = L.key && lastSpot.get(L.key);
       let spot = null;
-      for (const [dx, dy] of tries) {
-        const box = labelBox(L, dx, dy);
-        if (!taken.some(t => overlaps(t, box))) { spot = [dx, dy, box]; break; }
+      if (L.fixed) spot = free(0, 0);
+      else {
+        if (prev && (prev.off[0] || prev.off[1])) {
+          prev.homeFree = free(0, 0) ? prev.homeFree + 1 : 0;
+          if (prev.homeFree >= 20) spot = free(0, 0);
+          else spot = free(...prev.off);
+        }
+        if (!spot) for (const [dx, dy] of tries) { spot = free(dx, dy); if (spot) break; }
       }
       if (!spot) { if (L.optional) continue; spot = [0, 0, labelBox(L, 0, 0)]; }
+      if (L.key) {
+        const same = prev && prev.off[0] === spot[0] && prev.off[1] === spot[1];
+        lastSpot.set(L.key, { off: [spot[0], spot[1]], homeFree: same ? prev.homeFree : 0 });
+      }
       taken.push(spot[2]);
       ctx.font = `${L.weight} ${L.size}px ${L.font}`;
       ctx.textAlign = L.align; ctx.textBaseline = L.base;
@@ -769,12 +789,12 @@ html, .side, .info { scrollbar-color: var(--sb-thumb) var(--sb-track); }
     const a = semiMajor(), b = semiMinor();
     if (c > 0.3) {
       const mOF = mid(O, F);
-      label(`c = ${c.toFixed(2)}`, mOF[0] + (hx ? 0 : 10), mOF[1] + (hx ? 14 : 0), colors.focus, hx ? 'center' : 'left', 'middle', 13, 600, { prio: 2, nudge: hx ? [0, 1] : [1, 0] });
+      label(`c = ${c.toFixed(2)}`, mOF[0] + (hx ? 0 : 10), mOF[1] + (hx ? 14 : 0), colors.focus, hx ? 'center' : 'left', 'middle', 13, 600, { prio: 2, nudge: hx ? [0, 1] : [1, 0], key: 'tri-c' });
     }
     const mOB = mid(O, B);
-    label(`b = ${b.toFixed(2)}`, mOB[0] + (hx ? -8 : 0), mOB[1] + (hx ? 0 : -12), colors.covertex, hx ? 'right' : 'center', 'middle', 13, 600, { prio: 2, nudge: hx ? [-1, 0] : [0, -1] });
+    label(`b = ${b.toFixed(2)}`, mOB[0] + (hx ? -8 : 0), mOB[1] + (hx ? 0 : -12), colors.covertex, hx ? 'right' : 'center', 'middle', 13, 600, { prio: 2, nudge: hx ? [-1, 0] : [0, -1], key: 'tri-b' });
     const mFB = mid(F, B);
-    label(`a = ${a.toFixed(2)}`, mFB[0] + 10, mFB[1] - 10, colors.vertex, 'left', 'middle', 13, 600, { prio: 2, nudge: [1, -1] });
+    label(`a = ${a.toFixed(2)}`, mFB[0] + 10, mFB[1] - 10, colors.vertex, 'left', 'middle', 13, 600, { prio: 2, nudge: [1, -1], key: 'tri-a' });
   }
 
   function drawEcc() {
@@ -795,11 +815,11 @@ html, .side, .info { scrollbar-color: var(--sb-thumb) var(--sb-track); }
     };
     seg(O, V, aOff, colors.vertex);
     const am = [(O[0] + V[0]) / 2 + aLab[0], (O[1] + V[1]) / 2 + aLab[1]];
-    label('a', am[0], am[1], colors.vertex, hx ? 'center' : 'right', 'middle', 17, 700, { prio: 1, nudge: hx ? [0, -1] : [-1, 0] });
+    label('a', am[0], am[1], colors.vertex, hx ? 'center' : 'right', 'middle', 17, 700, { prio: 1, nudge: hx ? [0, -1] : [-1, 0], key: 'ecc-a' });
     if (c > 0.02) {
       seg(O, F, cOff, colors.focus);
       const cm = [(O[0] + F[0]) / 2 + cLab[0], (O[1] + F[1]) / 2 + cLab[1]];
-      label('c', cm[0], cm[1], colors.focus, hx ? 'center' : 'left', 'middle', 17, 700, { prio: 1, nudge: hx ? [0, 1] : [1, 0] });
+      label('c', cm[0], cm[1], colors.focus, hx ? 'center' : 'left', 'middle', 17, 700, { prio: 1, nudge: hx ? [0, 1] : [1, 0], key: 'ecc-c' });
     }
   }
 
@@ -826,7 +846,7 @@ html, .side, .info { scrollbar-color: var(--sb-thumb) var(--sb-track); }
       const w = ctx.measureText(txt).width, h = 14;
       // distance needed so the text box clears the line, plus a small gap
       const dist = 6 + Math.abs(nx) * w / 2 + Math.abs(ny) * h / 2;
-      label(txt, mx + nx * dist, my + ny * dist, col, 'center', 'middle', 13, 600, { prio: 1, nudge: [nx, ny] });
+      label(txt, mx + nx * dist, my + ny * dist, col, 'center', 'middle', 13, 600, { prio: 0, fixed: true });
     };
     tag(p1, pP, d1.toFixed(2), colors.d1, 1);
     tag(p2, pP, d2.toFixed(2), colors.d2, -1);
@@ -855,7 +875,7 @@ html, .side, .info { scrollbar-color: var(--sb-thumb) var(--sb-track); }
     if (S.string) {
       const P = pointP(); const pp = toPx(...P);
       const L = Math.hypot(P[0], P[1]) || 1;
-      label('P', pp[0] + (P[0] / L) * 18, pp[1] - (P[1] / L) * 18, colors.ink, 'center', 'middle', 15, 700, { prio: 0, nudge: [P[0] / L, -P[1] / L] });
+      label('P', pp[0] + (P[0] / L) * 18, pp[1] - (P[1] / L) * 18, colors.ink, 'center', 'middle', 15, 700, { prio: 0, fixed: true });
     }
   }
 
