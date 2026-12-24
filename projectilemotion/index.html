@@ -1184,10 +1184,12 @@
         function cliffNoise(i) { const v = Math.sin(i * 127.1 + 311.7) * 43758.5453; return v - Math.floor(v); }
         function drawCliff() {
             if (y0 <= 0) return;
-            const top = toCanvasCoords(0, y0).y, R = originX, L = originX - CLIFF_W, B = originY;
+            const top = toCanvasCoords(0, y0).y, R = originX, L = -4, B = originY;   // runs off the left edge
             if (B - top < 1) return;
             ctx.save();
-            const pts = [[L, top + 1.6], [L + 6, top + 0.6], [L + 12, top + 1.4], [L + 19, top + 0.4], [R, top]];
+            const pts = [];
+            for (let x = L, k = 0; x < R - 4; x += 6, k++) pts.push([x, top + 0.3 + cliffNoise(k + 200) * 1.4]);   // slightly uneven top
+            pts.push([R, top]);
             // rough right face, stepping down (never sticking out past the launch point)
             const steps = Math.max(2, Math.round((B - top) / 7));
             for (let k = 1; k < steps; k++) pts.push([R - 0.6 - cliffNoise(k) * 3.2, top + (B - top) * k / steps]);
@@ -1203,8 +1205,9 @@
             ctx.strokeStyle = '#8f8478'; ctx.lineWidth = 0.9; ctx.lineCap = 'round';
             ctx.beginPath();
             let n = 0;
-            for (let col = 0; col < 4; col++) {
+            for (let col = 0; col < Math.floor((R - L - 4) / 5.6); col++) {
                 const x0 = L + 4 + col * 5.6;
+                if (x0 < axisX + 3) continue;          // keep the height numbers' strip plain
                 for (let y = top + 4 + cliffNoise(col + 50) * 6; y < B - 3; n++) {
                     const len = 2 + cliffNoise(n * 3 + col) * 6;
                     const x = x0 + (cliffNoise(n * 7 + 1) - 0.5) * 2;
@@ -1447,6 +1450,10 @@
             ctx.lineWidth = 1;
             ctx.strokeStyle = SCENE.xTick;
 
+            // The cliff the projectile is launched from (when the height is above 0), drawn
+            // before the axes so the height numbers stay readable on top of it
+            if (!rangeMode) drawCliff();
+
             // Ground ticks (every xTickStep metres; 10 m in the normal view)
             ctx.fillStyle = SCENE.xLabel;
             ctx.font = '600 12.33px Inter, ui-sans-serif, system-ui, sans-serif'; // 11px + 1pt
@@ -1475,6 +1482,10 @@
                     ctx.lineTo(axisX, pt.y);
                     ctx.stroke();
                     ctx.textAlign = 'right';
+                    // thin white outline, so the numbers read over the cliff as well as the sky
+                    if (!rangeMode && y0 > 0 && pt.y > toCanvasCoords(0, y0).y - 8) {
+                        haloStroke(3); ctx.strokeText(m + 'm', axisX - 8, pt.y + 4); ctx.restore();
+                    }
                     ctx.fillText(m + 'm', axisX - 8, pt.y + 4);
                     ctx.textAlign = 'left';
 
@@ -1483,9 +1494,6 @@
 
             // Maximum Range view: launched from the ground, drawn by its own routine
             if (rangeMode) { drawRangeDemo(); return; }
-
-            // The cliff the projectile is launched from (when the height is above 0)
-            drawCliff();
 
             // Airburst Round view: rocket, detonation and centre of mass, drawn by its own routine
             if (airMode) { drawAirburst(); return; }
@@ -1627,7 +1635,7 @@
             obstacles.boxes.push({ l: 0, t: originY + 6, r: logicalWidth, b: originY + 22, axis: true });     // distance tick labels
             if (y0 > 0) {
                 const topPedestal = toCanvasCoords(0, y0);
-                obstacles.boxes.push({ l: originX - CLIFF_W, t: topPedestal.y, r: originX + 1, b: originY, pedestal: true });
+                obstacles.boxes.push({ l: 0, t: topPedestal.y, r: originX + 1, b: originY, pedestal: true });
             }
             if (t === 0) {
                 // Launch-angle arc (sampled) and its degree text
