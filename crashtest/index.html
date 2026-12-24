@@ -33,8 +33,10 @@
   button{font:inherit;font-size:calc(.95rem + 1px);font-weight:600;padding:7px 16px;border-radius:9px;cursor:pointer;
          border:1px solid var(--line);background:#fff;color:var(--ink);transition:background .15s,border-color .15s}
   button:hover{border-color:#b9c0cc}
-  button.primary{background:#0A2472;border-color:#0A2472;color:#fff}
-  button.primary:hover{background:#143494;border-color:#143494}
+  button.primary{background:#15803d;border-color:#15803d;color:#fff}   /* Play and Replay green, Pause red */
+  button.primary:hover{background:#166534;border-color:#166534}
+  #play[data-mode="Pause"]{background:#c62f2f;border-color:#c62f2f}
+  #play[data-mode="Pause"]:hover{background:#a52424;border-color:#a52424}
   /* fixed sizes so nothing shifts when Play / Pause / Replay or the readouts change */
   #play,#reset{height:36px;padding-top:0;padding-bottom:0;line-height:1;white-space:nowrap;overflow:hidden}
   #play{width:112px;display:inline-flex;align-items:center;justify-content:center;gap:7px}
