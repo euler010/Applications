@@ -776,6 +776,12 @@
             const snap = t === 0 || dtReal > 0.3;
             const ease = 1 - Math.exp(-dtReal / 0.07);
 
+            // The smooth rules may overlap the axis numbers and the pedestal (they never jump away)
+            const ruleBlocked = (rect) =>
+                rect.l < 2 || rect.t < 2 || rect.r > logicalWidth - 2 || rect.b > logicalHeight - 2 ||
+                obstacles.segments.some(sg => rectHitsSegment(expandRect(rect, sg.pad), sg.x1, sg.y1, sg.x2, sg.y2)) ||
+                obstacles.boxes.some(bx => !bx.axis && !bx.pedestal && rectsOverlap(expandRect(rect, 2), bx)) ||
+                placed.some(bx => rectsOverlap(expandRect(rect, 2), bx));
             const collides = (rect) => {
                 if (rect.l < 2 || rect.t < 2 || rect.r > logicalWidth - 2 || rect.b > logicalHeight - 2) return true;
                 for (const sgm of obstacles.segments) {
@@ -792,6 +798,7 @@
 
             let settling = false;
             const seen = new Set();
+            let vxRect = null;   // where the v_x label went (the v label steers around it)
             for (const arrow of arrows) {
                 seen.add(arrow.label);
                 const box = measureVectorLabel(ctx, arrow.label);
@@ -839,6 +846,43 @@
                         placed.some(bx => rectsOverlap(expandRect(rule, 2), bx));
                     if (!blocked) { best = rule; choice = 'side'; }
                 }
+                // v_x and v labels: continuous rules too, so they glide instead of hopping.
+                // v_x sits just past its tip. v sits just past its own tip along its direction;
+                // near the peak, where v lines up with v_x, it slides smoothly out to the right
+                // of the v_x label (and back as v turns downward), so the two never overlap.
+                if (arrow.label === 'vx' || arrow.label === 'v') {
+                    const ux = len > 0.01 ? (arrow.toX - arrow.fromX) / len : 1;
+                    const uy = len > 0.01 ? (arrow.toY - arrow.fromY) / len : 0;
+                    const reach = 5 + (Math.abs(ux) * w + Math.abs(uy) * h) / 2;
+                    let cx = arrow.toX + ux * reach, cy = arrow.toY + uy * reach;
+                    if (arrow.label === 'v' && vxRect) {
+                        const vxCy = (vxRect.t + vxRect.b) / 2, vxH = vxRect.b - vxRect.t;
+                        const need = (h + vxH) / 2 + 2;                    // vertical gap that clears v_x
+                        const sLin = Math.max(0, Math.min(1, (Math.abs(cy - vxCy) - need) / 8));
+                        const b = 1 - sLin * sLin * (3 - 2 * sLin);        // 1 = fully beside v_x
+                        const besideL = vxRect.r + 4 + w / 2;              // centre that clears v_x on the right
+                        cx = Math.max(cx, cx + (besideL - cx) * b);
+                    }
+                    // stay on the canvas; if the right edge squeezes the v_x label back over its
+                    // arrowhead, it rises smoothly above the arrow instead
+                    const maxCx = logicalWidth - 3 - w / 2;
+                    if (arrow.label === 'vx') {
+                        // starts rising 24 px before the edge, so it is clear by the time it's squeezed
+                        const r = Math.max(0, Math.min(1, (cx - (maxCx - 24)) / 24));
+                        cy -= r * r * (3 - 2 * r) * (h / 2 + 9);
+                    }
+                    if (arrow.label === 'v') {
+                        // likewise, as v runs toward the top or bottom edge, its label eases off to the
+                        // right of the arrow so it's clear when the edge stops it
+                        const maxCy = logicalHeight - 3 - h / 2, minCy = 3 + h / 2;
+                        const r = Math.max(0, Math.min(1, Math.max(cy - (maxCy - 24), (minCy + 24) - cy) / 24));
+                        cx += r * r * (3 - 2 * r) * (w / 2 + 9);
+                    }
+                    cx = Math.min(maxCx, Math.max(3 + w / 2, cx));
+                    cy = Math.min(logicalHeight - 3 - h / 2, Math.max(3 + h / 2, cy));
+                    const rule = { l: cx - w / 2, t: cy - h / 2, r: cx + w / 2, b: cy + h / 2 };
+                    if (!ruleBlocked(rule)) { best = rule; choice = 'side'; }
+                }
                 for (let ai = 0; ai < anchors.length && choice !== 'side'; ai++) {
                     for (const d of distances) {
                         for (const k of angleOffsets) {
@@ -848,6 +892,7 @@
                 }
                 if (!best) best = candidate(0, 5, 0); // fallback: straight past the tip
                 placed.push(best);
+                if (arrow.label === 'vx') vxRect = best;
 
                 // Move the label smoothly: short moves glide (eased); long moves cross-fade
                 // (fade out, reposition while invisible, fade back in) so a label never
@@ -856,9 +901,16 @@
                 const ty = (best.t + best.b) / 2 - ballPos.y;
                 const dist = st ? Math.hypot(tx - st.ox, ty - st.oy) : 0;
                 if (!st || snap) {
-                    labelState[arrow.label] = { ox: tx, oy: ty, vis: 1, choice };
+                    labelState[arrow.label] = { ox: tx, oy: ty, vis: 1, choice, launchGlide: t === 0 };
+                } else if (st.launchGlide && st.vis >= 1) {
+                    // Just launched: the angle arc has gone, so labels glide to their in-flight spots
+                    // (a short slide rather than a fade), then follow their rules as usual
+                    st.ox += (tx - st.ox) * ease;
+                    st.oy += (ty - st.oy) * ease;
+                    st.choice = choice;
+                    if (Math.hypot(tx - st.ox, ty - st.oy) < 0.5) st.launchGlide = false;
                 } else if (choice === 'side' && st.choice === 'side' && st.vis >= 1 && dist <= 4) {
-                    // v_y on its smooth path: its target is already continuous, so follow it exactly
+                    // a label on its smooth path: its target is already continuous, so follow it exactly
                     // (a bigger gap, e.g. just back from a fallback spot, glides via the branch below)
                     st.ox = tx; st.oy = ty;
                 } else {
