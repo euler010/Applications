@@ -513,16 +513,16 @@ function drawHover() {
 function readouts() {
   // every row runs from the moment of impact: impulse, contact time and average are "so far", ending at the final values
   const col = C => {
-    if (t < 0) return Array(7).fill('—');
+    if (t < 0) return Array(8).fill('—');
     const LB = 4.44822, tau = clamp(t - C.t0, 0, C.dt);   // newtons per pound; time in contact so far
     const J = m * (v0 - C.vd(t)), avg = tau > 0 ? J / tau : 0, mx = t >= C.t0 + C.dt / 2 ? C.Fpk : C.F(t);
     const f = x => x < 1000 ? String(Math.round(x)) : fmt3(x);
-    return [Math.round(J).toLocaleString('en-US') + ' N·s', tau.toFixed(3) + ' s', f(avg), f(mx), f(avg / LB), f(mx / LB), Math.round(mx / (m * G)) + ' g'];
+    return [Math.round(J).toLocaleString('en-US') + ' N·s', f(C.F(t)), tau.toFixed(3) + ' s', f(avg), f(mx), f(avg / LB), f(mx / LB), Math.round(mx / (m * G)) + ' g'];
   };
   const a = col(M.bag), b = col(M.wheel);
-  const names = ['Impulse (area)', 'Stopping time', 'Average force (N)', 'Max force (N)', 'Average force (lbs)', 'Max force (lbs)', "Max g's on dummy"];
+  const names = ['Impulse (area)', 'Force right now (N)', 'Stopping time', 'Average force (N)', 'Max force (N)', 'Average force (lbs)', 'Max force (lbs)', "Max g's on dummy"];
   $('reads').innerHTML = '<tr><th></th><th class="a">Airbag</th><th class="b">Steering wheel</th></tr>' +
-    names.map((n, i) => `<tr${i === 6 ? ' class="g"' : ''}><td>${n}</td><td class="${i === 6 ? 'a' : ''}">${a[i]}</td><td class="${i === 6 ? 'b' : ''}">${b[i]}</td></tr>`).join('');
+    names.map((n, i) => `<tr${i === 7 ? ' class="g"' : ''}><td>${n}</td><td class="${i === 7 ? 'a' : ''}">${a[i]}</td><td class="${i === 7 ? 'b' : ''}">${b[i]}</td></tr>`).join('');
   $('spdBag').textContent = `car ${M.vc(t).toFixed(1)} m/s · dummy ${M.bag.vd(t).toFixed(1)} m/s`;
   $('spdWheel').textContent = `car ${M.vc(t).toFixed(1)} m/s · dummy ${M.wheel.vd(t).toFixed(1)} m/s`;
 }
