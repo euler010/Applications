@@ -402,15 +402,15 @@ function drawGraph(cv) {
 /* ---------------- readouts ---------------- */
 function readouts() {
   const col = C => {
-    const started = t >= C.t0, done = t >= C.t0 + C.dt, w = m * G;
+    const started = t >= C.t0, done = t >= C.t0 + C.dt, w = m * G, LB = 4.44822;   // newtons per pound
     const mx = t >= C.t0 + C.dt / 2 ? C.Fpk : C.F(t);
     return [t >= 0 ? Math.round(C.J).toLocaleString('en-US') + ' N·s' : '—', done ? C.dt.toFixed(3) + ' s' : '—',
-      t >= 0 ? fmtN(C.F(t)) : '—', done ? fmtN(C.Favg) : '—', started ? fmtN(mx) : '—', started ? Math.round(mx / w) + ' g' : '—'];
+      done ? fmt3(C.Favg) : '—', started ? fmt3(mx) : '—', done ? fmt3(C.Favg / LB) : '—', started ? fmt3(mx / LB) : '—', started ? Math.round(mx / w) + ' g' : '—'];
   };
   const a = col(M.bag), b = col(M.wheel);
-  const names = ['Impulse (area)', 'Stopping time', 'Force right now', 'Average force', 'Max force', "Max g's on dummy"];
+  const names = ['Impulse (area)', 'Stopping time', 'Average force (N)', 'Max force (N)', 'Average force (lbs)', 'Max force (lbs)', "Max g's on dummy"];
   $('reads').innerHTML = '<tr><th></th><th class="a">Airbag</th><th class="b">Steering wheel</th></tr>' +
-    names.map((n, i) => `<tr${i === 5 ? ' class="g"' : ''}><td>${n}</td><td class="${i === 5 ? 'a' : ''}">${a[i]}</td><td class="${i === 5 ? 'b' : ''}">${b[i]}</td></tr>`).join('');
+    names.map((n, i) => `<tr${i === 6 ? ' class="g"' : ''}><td>${n}</td><td class="${i === 6 ? 'a' : ''}">${a[i]}</td><td class="${i === 6 ? 'b' : ''}">${b[i]}</td></tr>`).join('');
   $('spdBag').textContent = `car ${M.vc(t).toFixed(1)} m/s · dummy ${M.bag.vd(t).toFixed(1)} m/s`;
   $('spdWheel').textContent = `car ${M.vc(t).toFixed(1)} m/s · dummy ${M.wheel.vd(t).toFixed(1)} m/s`;
 }
