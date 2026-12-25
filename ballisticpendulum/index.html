@@ -573,7 +573,7 @@ function checkQuiz() {
   if (!quiz || quiz.done) return;
   const raw = $("qIn").value.trim(), a = parseFloat(raw), fb = $("qFb");
   if (raw === "" || !isFinite(a)) { fb.className = "qfb no"; fb.textContent = "Enter a number for v in m/s."; return; }
-  if (Math.abs(a - v()) <= 0.02 * v()) {          // within 2% (the height is shown to 3 significant figures)
+  if (Math.abs(a - v()) <= 0.01 * v()) {          // within 1% (the height is shown to 3 significant figures)
     fb.className = "qfb ok"; fb.textContent = `Correct! The bullet left the barrel at ${v()} m/s.`;
     finishQuiz(false);
   } else {
