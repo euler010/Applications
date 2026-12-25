@@ -34,6 +34,13 @@
   .msg { min-height: 5.6rem; padding: .7rem 1.1rem; display: flex; align-items: center; justify-content: center; text-align: center; line-height: 1.4; font-size: 1.2rem; color: #334155; }
 
   .controls { display: flex; gap: .6rem 1.4rem; align-items: center; justify-content: center; flex-wrap: wrap; flex: none; }
+  [hidden] { display: none !important; }
+  .enh { display: flex; justify-content: space-between; align-items: center; gap: .6rem; }
+  .enh h2 { margin: 0; }
+  .chk { display: flex; align-items: center; gap: .45rem; font-size: 1.05rem; color: #334155; cursor: pointer; user-select: none; }
+  .chk input { width: 1.35rem; height: 1.35rem; margin: 0; accent-color: #0A2472; cursor: pointer; }
+  .hint { font-size: 1rem; color: #64748b; line-height: 1.4; }
+  #enBody { display: flex; flex-direction: column; gap: .7rem; }
   .speeds { padding: .7rem 1rem; display: flex; flex-direction: column; gap: .5rem; flex: none; }
   .speeds .seg { justify-content: space-between; }
   .seg { display: flex; align-items: center; gap: .5rem; color: #334155; font-size: 1.05rem; padding: .15rem .35rem; border-radius: .6rem; border: .14rem solid transparent; }
@@ -107,7 +114,10 @@
       <div class="fixed">strings L = 2.00 m · g = 9.80 m/s²</div>
     </div>
     <div class="card en">
-      <h2>Mechanical Energy</h2>
+      <div class="enh"><h2>Mechanical Energy</h2>
+        <label class="chk"><input type="checkbox" id="showE"> Show values</label></div>
+      <div class="hint" id="enHint">Values are hidden. Check <b>Show values</b> when you're ready to see the numbers.</div>
+      <div id="enBody" hidden>
       <div class="stage" id="s1" style="--c:#ea580c">
         <div class="v"><span class="t">① Bullet leaving the rifle</span><b id="e1">—</b></div>
         <div class="f" id="f1">KE = ½mv²</div>
@@ -122,6 +132,7 @@
         <div class="f" id="f3">U<sub>g</sub> = (m + M)gh</div>
       </div>
       <div class="lost" id="lost">Lost in the collision: —</div>
+      </div>
     </div>
     <div class="card speeds">
       <div class="seg" id="segB">Bullet flight <div>
@@ -196,7 +207,16 @@ function panel() {
       : `The bullet is stuck in the block. Momentum is conserved in the collision (${num(m() * v())} kg·m/s before and after), but most of the kinetic energy is not.`,
     rest: `Mechanical energy is conserved during the swing (② = ③), but not during the collision (① → ②). Press <b>Fire</b> to shoot again.`
   };
-  $("msg").innerHTML = "<span>" + msg[st.back ? "rest" : ph] + "</span>";
+  const plain = {                         // same story without the numbers, for discussion before revealing them
+    ready: msg.ready,
+    flight: "The bullet leaves the rifle with kinetic energy.",
+    collide: msg.collide,
+    swing: st.peak
+      ? "At the highest point the block is momentarily at rest: its kinetic energy has become gravitational potential energy. After the peak, extra damping is turned on so the pendulum settles."
+      : "The bullet is stuck in the block. Momentum is conserved in the collision. Is kinetic energy?",
+    rest: "Was mechanical energy conserved during the collision? During the swing? Press <b>Fire</b> to shoot again."
+  };
+  $("msg").innerHTML = "<span>" + ($("showE").checked ? msg : plain)[st.back ? "rest" : ph] + "</span>";
   const busy = moving() && !st.back;
   $("fire").disabled = busy; mS.disabled = busy; vS.disabled = busy; bS.disabled = busy;
 }
@@ -422,6 +442,7 @@ function fire() {
   if (moving() && !st.back) return;
   st = fresh(); st.phase = "flight"; st.flash = .25; panel(); dirty = true;
 }
+$("showE").onchange = () => { $("enBody").hidden = !$("showE").checked; $("enHint").hidden = $("showE").checked; panel(); };
 $("fire").onclick = fire; $("reset").onclick = reset;
 addEventListener("keydown", e => { if (e.code === "Space" && e.target.tagName !== "INPUT" && e.target.tagName !== "BUTTON") { e.preventDefault(); fire(); } });
 document.querySelectorAll("#segB button").forEach(b => b.onclick = () => { bulletRate = 1 / +b.dataset.r; press("#segB", b); });
