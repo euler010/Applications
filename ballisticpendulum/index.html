@@ -582,7 +582,13 @@ function quizUI() {
   $("qIn").disabled = !ready; $("qChk").disabled = !ready; $("qAns").disabled = !ready;   // usable once the height is known
   if (ready && wasOff && !phoneUI()) $("qIn").focus({ preventScroll: true });
 }
-const quizAnswer = () => (m() + M) * Math.sqrt(2 * G * H()) / m();   // from unrounded values
+// the quiz answer uses exactly the three numbers on screen: m (g), M (kg, 1 decimal) and h (3 significant figures)
+function shownH() {
+  const h = H();
+  return h >= 1 ? +h.toPrecision(3) : h >= 0.01 ? +(h * 100).toPrecision(3) / 100 : +(h * 1000).toPrecision(3) / 1000;
+}
+const shownM = () => +(+bS.value).toFixed(1), shownm = () => +mS.value / 1000;
+const quizAnswer = () => (shownm() + shownM()) * Math.sqrt(2 * G * shownH()) / shownm();
 const ans1 = () => quizAnswer().toFixed(1);
 const phoneUI = () => document.body.classList.contains("phone");
 function checkQuiz() {
@@ -601,10 +607,10 @@ function checkQuiz() {
 function showAnswer() { if (!quiz || quiz.done) return; $("qFb").className = "qfb"; $("qFb").textContent = `The bullet left the barrel at ${ans1()} m/s.`; finishQuiz(true); }
 function finishQuiz() {   // correct answer or answer shown: reveal v and the worked solution
   quiz.done = true;
-  const mk = m(), Mk = M, h = H(), Vb = Math.sqrt(2 * G * h);
+  const mk = shownm(), Mk = shownM(), h = shownH(), Vb = Math.sqrt(2 * G * h), tot = +(mk + Mk).toFixed(3);
   $("qSol").classList.remove("qoff");
-  $("qSol").innerHTML = `Swing (energy conserved): ½(m + M)V² = (m + M)gh → V = √(2gh) = √(2 · 9.80 · ${num(h)}) = ${num(Vb)}&nbsp;m/s<br>
-    Collision (momentum conserved): mv = (m + M)V → v = (m + M)V / m = (${num(mk + Mk)} · ${num(Vb)}) / ${num(mk)} = <b>${ans1()}&nbsp;m/s</b>`;
+  $("qSol").innerHTML = `Swing (energy conserved): ½(m + M)V² = (m + M)gh → V = √(2gh) = √(2 · 9.80 · ${h.toPrecision(3)}) ≈ ${Vb.toPrecision(4)}&nbsp;m/s<br>
+    Collision (momentum conserved): mv = (m + M)V → v = (m + M)V / m = (${tot} · ${Vb.toPrecision(4)}…) / ${mk} = <b>${ans1()}&nbsp;m/s</b>`;
   $("qChk").disabled = true; $("qIn").disabled = true;
   $("qAns").disabled = true;
   sliders(); panel();
