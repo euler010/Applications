@@ -29,6 +29,9 @@
   #play[data-mode="pause"]{background:#991b1b;border-color:#991b1b}
   #play[data-mode="pause"]:hover{background:#7f1d1d;border-color:#7f1d1d}
   #play{width:7.6rem;text-align:center}
+  #reset,#replay{margin-right:-.6rem}   /* Reset, Replay and Play sit right next to each other */
+  #reset,#replay,#play{border-radius:0} #reset{border-radius:.6rem 0 0 .6rem} #play{border-radius:0 .6rem .6rem 0}
+  #replay{border-left-color:rgba(255,255,255,.35);border-right-color:rgba(255,255,255,.35)}
   .seg{display:flex;border:1px solid var(--line);border-radius:.6rem;overflow:hidden;background:#fff}
   .seg button{border:0;border-radius:0;padding:.5rem 1rem;color:var(--muted)}
   .seg button + button{border-left:1px solid var(--line)}
@@ -138,6 +141,8 @@
   .phone .bar{display:flex;gap:8px;flex:none}
   .phone .bar button{flex:1 1 0;min-height:46px;padding:0 6px;font-size:15px;line-height:1.1}
   .phone .bar #play{width:auto;flex:1.2 1 0}
+  .phone .bar #reset,.phone .bar #replay,.phone .bar #play{margin-right:0;border-radius:.6rem}
+  .phone:not(.land) .bar{gap:6px} .phone:not(.land) .bar button{font-size:14px;padding:0 4px}
   .phone #dataBtn[aria-expanded="true"]{background:var(--ink);border-color:var(--ink);color:#fff}
   /* phone on its side: animation left, graph middle, buttons in a column on the right */
   .land .fit{min-height:300px}
@@ -167,6 +172,7 @@
     </div>
     <button id="slow" aria-pressed="false">Slow Motion</button>
     <button id="reset">↺ Reset</button>
+    <button id="replay" class="primary">↻ Replay</button>
     <button id="play" class="primary">▶ Play</button>
   </div>
 </header>
@@ -629,7 +635,7 @@ function readouts() {
 
 function status() {
   $('slowPill').classList.toggle('hidden', !(slow && rate(t) < 0.5 && t > 0));
-  $('play').textContent = running ? '❚❚ Pause' : (t > 0 && finished(t)) ? '↻ Replay' : '▶ Play';
+  $('play').textContent = running ? '❚❚ Pause' : '▶ Play';   // never Replay: that is its own button
   $('play').dataset.mode = running ? 'pause' : 'play';
 }
 function draw() { if (!c) return; drawSpace(); graph === 'ft' ? drawFT() : graph === 'ke' ? drawKE() : drawP(); readouts(); status(); }
@@ -652,6 +658,7 @@ $('play').addEventListener('click', () => {
   running = true; last = performance.now(); status();
 });
 $('reset').addEventListener('click', reset);
+$('replay').addEventListener('click', () => { t = 0; running = true; last = performance.now(); draw(); });   // start over and play
 const showInfo = open => { $('infoBox').hidden = !open; $('info').setAttribute('aria-expanded', open); };
 $('info').addEventListener('click', () => showInfo($('infoBox').hidden));
 document.addEventListener('pointerdown', e => { if (!e.target.closest('#info,#infoBox')) showInfo(false); });
@@ -705,8 +712,8 @@ function layout() {
   document.body.style.cssText = scale > 1 ? `height:${H}px;overflow:hidden` : '';
   // the three main buttons live in the header on computers and in the bottom bar on phones
   const bar = $('bar'), ctl = document.querySelector('.controls');
-  if (phone && !bar.contains($('play'))) bar.prepend($('play'), $('slow'), $('reset'));
-  if (!phone && bar.contains($('play'))) ctl.append($('slow'), $('reset'), $('play'));
+  if (phone && !bar.contains($('play'))) bar.prepend($('slow'), $('reset'), $('replay'), $('play'));
+  if (!phone && bar.contains($('play'))) ctl.append($('slow'), $('reset'), $('replay'), $('play'));
   if (!phone) root.classList.remove('show-data');
   // computers: if the page is taller than its frame, take the difference out of the animation's height only
   spaceBox.style.maxHeight = '';
