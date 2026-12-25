@@ -654,10 +654,13 @@
             const vx = v0 * Math.cos(rad), vy = v0 * Math.sin(rad);
             const range = vx * getMaxTime();
             const top = Math.max(y0, y0 + (vy > 0 ? vy * vy / (2 * g) : 0));
+            // Airburst Round: the round's path uses less of the view (72% of the width, 80% of the
+            // height), leaving room for the pieces to spread out around it
+            const fw = airMode ? 0.72 : 1, fh = airMode ? 0.8 : 1;
             pxPerM = Math.min(BASE_PX_PER_M,
-                              range > 0 ? (FIT_RIGHT_PX - originX) / range : Infinity,
-                              range > 0 ? (ARROW_RIGHT_PX - originX - vx * VECTOR_PX_PER_MS) / range : Infinity,
-                              top > 0 ? (originY - FIT_TOP_MARGIN_PX) / top : Infinity);
+                              range > 0 ? fw * (FIT_RIGHT_PX - originX) / range : Infinity,
+                              range > 0 ? fw * (ARROW_RIGHT_PX - originX - vx * VECTOR_PX_PER_MS) / range : Infinity,
+                              top > 0 ? fh * (originY - FIT_TOP_MARGIN_PX) / top : Infinity);
             xTickStep = niceStep((logicalWidth - 20 - originX) / pxPerM, 9);
             yTickStep = niceStep((originY - 8) / pxPerM, 9);
         }
@@ -1261,7 +1264,7 @@
             if (s0.y <= 0) return;
             // Burst speed (m/s, relative to the round): faster than the round's own horizontal
             // speed, so some pieces fly backwards (to the left) at any launch angle
-            const N = 36, speed = 1.4 * Math.abs(s0.vx) + 8;
+            const N = 36, speed = 1.15 * Math.abs(s0.vx) + 5;
             const frags = [];
             for (let i = 0; i < N; i++) {
                 const a = Math.random() * 2 * Math.PI, sp = speed * (0.35 + 0.65 * Math.random());
