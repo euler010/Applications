@@ -92,8 +92,9 @@
   /* ---------- phones and narrow/portrait screens ---------- */
   body.phone { height: auto; min-height: 100%; }
   body.phone header { position: sticky; top: 0; z-index: 5; padding: .35rem .7rem; }
-  body.phone header h1 { font-size: 1.2rem; }
-  body.phone .act { font-size: 1rem; padding: 0 1em; min-height: 44px; } body.phone #fire { min-width: 0; }
+  body.phone header h1 { font-size: 1.2rem; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+  body.phone .acts { gap: .4rem; }
+  body.phone .act { font-size: 1rem; padding: 0 .8em; min-height: 44px; } body.phone #fire { min-width: 0; }
   body.phone main { display: flex; flex-direction: column; flex: none; padding: .6rem; gap: .6rem; }
   body.phone .left { flex: none; gap: .6rem; }
   body.phone .scene { flex: none; aspect-ratio: 2.03; }
@@ -130,6 +131,7 @@
   <div class="acts">
     <button class="act" id="fire">Fire</button>
     <button class="act" id="reset">Reset</button>
+    <button class="act" id="dflt">Default</button>
   </div>
 </header>
 <main>
@@ -490,6 +492,13 @@ function fire() {
 document.querySelectorAll(".fold").forEach(b => b.onclick = () => { b.setAttribute("aria-expanded", b.getAttribute("aria-expanded") !== "true"); });
 $("showE").onchange = () => { $("enBody").hidden = !$("showE").checked; $("enHint").hidden = $("showE").checked; panel(); };
 $("fire").onclick = fire; $("reset").onclick = reset;
+$("dflt").onclick = () => {             // back to the original settings
+  mS.value = 20; vS.value = 400; bS.value = 4; sliders();
+  bulletRate = 1 / 100; press("#segB", document.querySelector('#segB button[data-r="100"]'));
+  swingRate = 1; press("#segS", document.querySelector('#segS button[data-r="1"]'));
+  $("showE").checked = false; $("showE").onchange();
+  reset();
+};
 addEventListener("keydown", e => { if (e.code === "Space" && e.target.tagName !== "INPUT" && e.target.tagName !== "BUTTON") { e.preventDefault(); fire(); } });
 document.querySelectorAll("#segB button").forEach(b => b.onclick = () => { bulletRate = 1 / +b.dataset.r; press("#segB", b); });
 document.querySelectorAll("#segS button").forEach(b => b.onclick = () => { swingRate = 1 / +b.dataset.r; press("#segS", b); });
