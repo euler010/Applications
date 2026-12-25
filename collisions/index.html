@@ -82,6 +82,13 @@
   .top{display:grid;grid-template-columns:2fr 1fr;gap:1rem;margin-bottom:1rem;align-items:stretch}
   .top .card{margin-bottom:0;display:flex;flex-direction:column;min-width:0}
   .ftbox{position:relative;flex:1;min-height:12rem}
+  /* side by side: the graph is never shorter than this, and the animation grows to match */
+  @media (min-width:901px){html:not(.phone) .ftbox{min-height:320px} html:not(.phone) .top .anim .cv.space{flex:1 0 auto}}
+  #ft{touch-action:pan-y;cursor:crosshair}
+  #tip{position:absolute;pointer-events:none;background:rgba(255,255,255,.96);border:1px solid #c9ced8;border-radius:.6rem;padding:.4rem .65rem;font-size:1rem;font-weight:700;line-height:1.35;white-space:nowrap;font-variant-numeric:tabular-nums;box-shadow:0 4px 14px rgba(29,36,51,.16)}
+  #tip[hidden]{display:none}
+  #tip div{display:flex;justify-content:space-between;gap:.9rem}
+  #tip .t{color:var(--muted);font-weight:600} #tip .a{color:var(--b1)} #tip .b{color:var(--b2)}
   @media (max-width:900px){.top{grid-template-columns:1fr} .ftbox{flex:none;aspect-ratio:16/10;min-height:0}}
   .pill.p1{color:var(--b1);background:#e8f0fe} .pill.p2{color:#c9353a;background:#fde8e8}
   .pill.pk{color:var(--ink);background:#eef1f6}
@@ -210,9 +217,8 @@
       <div class="seg" id="gsel" role="group" aria-label="Graph"><button data-g="p" class="on">Momentum<span class="vs"> vs. time</span></button><button data-g="ke">KE<span class="vs"> vs. time</span></button><button data-g="ft">Force<span class="vs"> vs. time</span></button></div>
       <button id="gear" type="button" aria-pressed="false" aria-label="Settings" title="Settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M19.14 12.94a7.4 7.4 0 0 0 .06-.94 7.4 7.4 0 0 0-.06-.94l2.03-1.58a.5.5 0 0 0 .12-.64l-1.92-3.32a.5.5 0 0 0-.6-.22l-2.39.96a7 7 0 0 0-1.62-.94l-.36-2.54a.5.5 0 0 0-.5-.42h-3.84a.5.5 0 0 0-.5.42l-.36 2.54a7 7 0 0 0-1.62.94l-2.39-.96a.5.5 0 0 0-.6.22L2.67 8.84a.5.5 0 0 0 .12.64l2.03 1.58a7.4 7.4 0 0 0 0 1.88l-2.03 1.58a.5.5 0 0 0-.12.64l1.92 3.32a.5.5 0 0 0 .6.22l2.39-.96c.5.38 1.04.7 1.62.94l.36 2.54a.5.5 0 0 0 .5.42h3.84a.5.5 0 0 0 .5-.42l.36-2.54a7 7 0 0 0 1.62-.94l2.39.96a.5.5 0 0 0 .6-.22l1.92-3.32a.5.5 0 0 0-.12-.64zM12 15.5A3.5 3.5 0 1 1 12 8.5a3.5 3.5 0 0 1 0 7z"/></svg></button>
       <div class="pills right hidden" id="ftPills"><span class="pill p1" id="j1Pill">J₁ = 0.00 N·s</span><span class="pill p2" id="j2Pill">J₂ = 0.00 N·s</span></div>
-      <div class="pills right hidden" id="kePills"><span class="pill pk" id="kePill">ΣKE = 0.00 J</span></div>
-      <div class="pills right" id="pPills"><span class="pill pk" id="pPill">Σp = 0.00 kg·m/s</span></div></div>
-    <div class="ftbox"><canvas id="ft"></canvas>
+      <div class="pills right hidden" id="kePills"><span class="pill pk" id="kePill">ΣKE = 0.00 J</span></div></div>
+    <div class="ftbox"><canvas id="ft"></canvas><div id="tip" hidden></div>
       <div id="settings" hidden>
         <div class="sl c1"><div class="row"><span>Mass of ball 1 (m₁)</span><b id="m1v">5.0 kg</b></div>
           <input type="range" id="m1" min="0.5" max="10" step="0.5" value="5"></div>
@@ -351,6 +357,12 @@ function arrow(ctx, x1, y1, x2, y2, color, lw, head) {
 const remPx = () => parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
 // graph text is 16 px on computers (large screens enlarge the whole page); phones shrink it to fit
 const graphFs = (W, H) => document.documentElement.classList.contains('phone') ? Math.min(remPx(), W / 24, H / 18) : 16;
+// rotated y-axis title: centred on the plot, but slid down (or up) as needed so none of it is cut off
+function axisTitle(ctx, text, fs, mid, H) {
+  const half = ctx.measureText(text).width / 2 + 3;
+  ctx.save(); ctx.translate(fs * 0.9, Math.max(half, Math.min(mid, H - half))); ctx.rotate(-Math.PI / 2);
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(text, 0, 0); ctx.restore();
+}
 const font = (px, w = 600) => `${w} ${px}px Inter, system-ui, sans-serif`;
 const fx = (x, d = 2) => (Math.abs(x) < 0.5 * 10 ** -d ? 0 : x).toFixed(d).replace('-', '−');   // − is a true minus sign
 const sg = (x, d = 2) => { const s = fx(x, d); return /^\d/.test(s) && parseFloat(s) > 0 ? '+' + s : s; };
@@ -468,8 +480,7 @@ function drawKE() {
     ctx.beginPath(); ctx.moveTo(L, Y(K)); ctx.lineTo(W - R, Y(K)); ctx.stroke();
     ctx.fillText(`${+K.toFixed(2)}`, L - fs * 0.35, Y(K));
   }
-  ctx.save(); ctx.translate(fs * 0.9, (T + H - B) / 2); ctx.rotate(-Math.PI / 2); ctx.textAlign = 'center';
-  ctx.fillText('kinetic energy (J)', 0, 0); ctx.restore();
+  axisTitle(ctx, 'kinetic energy (J)', fs, (T + H - B) / 2, H);
   ctx.strokeStyle = '#8f98a8'; ctx.lineWidth = 1.5;
   ctx.beginPath(); ctx.moveTo(L, H - B); ctx.lineTo(W - R, H - B); ctx.moveTo(L, T); ctx.lineTo(L, H - B); ctx.stroke();
   // dashed line: total KE before the collision
@@ -513,7 +524,6 @@ function drawP() {
   const { W, H, ctx } = D, fs = graphFs(W, H);
   ctx.clearRect(0, 0, W, H);
   const P0 = m1 * V1 + m2 * V2;
-  $('pPill').textContent = `Σp = ${sg(P0)} kg·m/s`;
   if (c.never) {
     ctx.fillStyle = MUTED; ctx.font = font(fs); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     ctx.fillText('These velocities never bring the balls together.', W / 2, H / 2 - fs * 0.7);
@@ -541,8 +551,7 @@ function drawP() {
     ctx.beginPath(); ctx.moveTo(L, Y(p)); ctx.lineTo(W - R, Y(p)); ctx.stroke();
     ctx.fillText(`${+p.toFixed(2)}`.replace("-", "−"), L - fs * 0.35, Y(p));
   }
-  ctx.save(); ctx.translate(fs * 0.9, (T + H - B) / 2); ctx.rotate(-Math.PI / 2); ctx.textAlign = 'center';
-  ctx.fillText('momentum (kg·m/s)', 0, 0); ctx.restore();
+  axisTitle(ctx, 'momentum (kg·m/s)', fs, (T + H - B) / 2, H);
   ctx.strokeStyle = '#8f98a8'; ctx.lineWidth = 1.5;
   ctx.beginPath(); ctx.moveTo(L, Y(0)); ctx.lineTo(W - R, Y(0)); ctx.moveTo(L, T); ctx.lineTo(L, H - B); ctx.stroke();
 
@@ -569,6 +578,26 @@ function drawP() {
     ctx.fillStyle = col; ctx.fillRect(lx, ly - fs * 0.14, fs * 1.3, fs * 0.28);
     ctx.fillText(txt, lx + fs * 1.7, ly); lx += fs * 2 + ctx.measureText(txt).width + fs * 1.5;
   });
+  drawReadout(ctx, { W, L, R, T, B, H, X, Y, PP, t0, t1, end, fs });
+}
+/* ---------- click / drag readout on the momentum graph (like the crash test app) ---------- */
+let hoverX = null;
+function drawReadout(ctx, g) {
+  // only the part of the curves that has been drawn so far can be read
+  if (hoverX === null || settingsOpen || g.end <= g.t0 || hoverX < g.L - 6 || hoverX > g.X(g.end) + 8) return;
+  const s = Math.max(g.t0, Math.min(g.end, g.t0 + (hoverX - g.L) / (g.W - g.L - g.R) * (g.t1 - g.t0)));
+  const x = g.X(s), [p1, p2] = g.PP(s);
+  ctx.strokeStyle = TOT; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(x, g.T); ctx.lineTo(x, g.H - g.B); ctx.stroke();
+  [[p1, C1], [p2, C2], [p1 + p2, TOT]].forEach(([p, col]) => {
+    ctx.beginPath(); ctx.arc(x, g.Y(p), g.fs * 0.36, 0, 7); ctx.fillStyle = col; ctx.fill(); ctx.strokeStyle = '#fff'; ctx.stroke();
+  });
+  const tip = $('tip'), val = p => `${sg(p)} kg·m/s`;
+  const html = `<div class="t"><span>since contact</span><span>${String(Math.round(s * 1000)).replace('-', '−')} ms</span></div><div class="a"><span>p₁</span><span>${val(p1)}</span></div><div class="b"><span>p₂</span><span>${val(p2)}</span></div><div><span>Total p</span><span>${val(p1 + p2)}</span></div>`;
+  if (tip.innerHTML !== html) tip.innerHTML = html;
+  tip.hidden = false;
+  const w = tip.offsetWidth, left = x + 14 + w < g.W - 4 ? x + 14 : x - 14 - w;
+  tip.style.left = Math.max(4, Math.min(left, g.W - w - 4)) + 'px';
+  tip.style.top = Math.max(4, Math.min(g.T + (g.H - g.T - g.B) * 0.2, g.H - tip.offsetHeight - 4)) + 'px';
 }
 function drawFT() {
   const D = dims.ft; if (!D) return;
@@ -599,8 +628,7 @@ function drawFT() {
     ctx.beginPath(); ctx.moveTo(L, Y(F)); ctx.lineTo(W - R, Y(F)); ctx.stroke();
     ctx.fillText(`${Math.round(F)}`.replace("-", "−"), L - fs * 0.35, Y(F));
   }
-  ctx.save(); ctx.translate(fs * 0.9, (T + H - B) / 2); ctx.rotate(-Math.PI / 2); ctx.textAlign = 'center';
-  ctx.fillText('force (N)', 0, 0); ctx.restore();
+  axisTitle(ctx, 'force (N)', fs, (T + H - B) / 2, H);
   ctx.strokeStyle = '#8f98a8'; ctx.lineWidth = 1.5;
   ctx.beginPath(); ctx.moveTo(L, Y(0)); ctx.lineTo(W - R, Y(0)); ctx.moveTo(L, T); ctx.lineTo(L, H - B); ctx.stroke();
 
@@ -658,7 +686,7 @@ function status() {
   $('play').textContent = running ? '❚❚ Pause' : '▶ Play';   // never Replay: that is its own button
   $('play').dataset.mode = running ? 'pause' : 'play';
 }
-function draw() { if (!c) return; drawSpace(); graph === 'ft' ? drawFT() : graph === 'ke' ? drawKE() : drawP(); readouts(); status(); }
+function draw() { if (!c) return; $('tip').hidden = true; drawSpace(); graph === 'ft' ? drawFT() : graph === 'ke' ? drawKE() : drawP(); readouts(); status(); }
 function reset() { running = false; t = 0; setup(); draw(); }
 
 /* ---------- controls ---------- */
@@ -684,7 +712,7 @@ $('info').addEventListener('click', () => showInfo($('infoBox').hidden));
 document.addEventListener('pointerdown', e => { if (!e.target.closest('#info,#infoBox')) showInfo(false); });
 document.addEventListener('keydown', e => { if (e.key === 'Escape') showInfo(false); });
 let settingsOpen = false;
-const showPills = () => [['ft', 'ftPills'], ['ke', 'kePills'], ['p', 'pPills']]
+const showPills = () => [['ft', 'ftPills'], ['ke', 'kePills']]
   .forEach(([g, id]) => $(id).classList.toggle('hidden', settingsOpen || graph !== g));
 function openSettings(open) {
   settingsOpen = open; $('gear').setAttribute('aria-pressed', open); $('settings').hidden = !open;
@@ -692,6 +720,13 @@ function openSettings(open) {
   [...$('gsel').children].forEach(x => x.classList.toggle('on', !open && x.dataset.g === graph));
   draw();
 }
+// follow the mouse or a finger on the graph; a tap leaves the box up until you tap somewhere else
+const gcv = $('ft');
+const track = e => { const r = gcv.getBoundingClientRect(); hoverX = (e.clientX - r.left) * gcv.clientWidth / r.width; draw(); };
+gcv.addEventListener('pointermove', track);
+gcv.addEventListener('pointerdown', e => { gcv.setPointerCapture(e.pointerId); track(e); });
+gcv.addEventListener('pointerleave', e => { if (e.pointerType !== 'touch') { hoverX = null; draw(); } });
+document.addEventListener('pointerdown', e => { if (e.target !== gcv && hoverX !== null) { hoverX = null; draw(); } });
 $('gear').addEventListener('click', () => openSettings(!settingsOpen));
 $('gsel').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
@@ -739,7 +774,8 @@ function layout() {
   spaceBox.style.maxHeight = '';
   if (!phone) {
     const over = wrap.offsetHeight - LH;
-    if (over > 0.5) spaceBox.style.maxHeight = Math.max(12 * parseFloat(root.style.fontSize), spaceBox.offsetHeight - over) + 'px';
+    const floor = W > 900 ? document.querySelector('.ftcard .card-h').offsetHeight + 320 : 12 * parseFloat(root.style.fontSize);   // no gap under the animation
+    if (over > 0.5) spaceBox.style.maxHeight = Math.max(floor, spaceBox.offsetHeight - over) + 'px';
   }
   Object.keys(cvs).forEach(fit); draw();
 }
