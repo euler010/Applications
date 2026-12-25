@@ -141,6 +141,12 @@
   body.phone.land .scene { flex: 1; aspect-ratio: auto; min-height: 0; }
   body.phone.land .msg { font-size: .95rem; padding: .4rem .7rem; max-height: 5.2rem; overflow: auto; }
   body.phone.land .side { overflow: auto; min-height: 0; padding-right: .2rem; }
+  /* landscape: the message / quiz panel moves to the top of the right column, so the animation keeps its full height */
+  body.phone.land .side .msg { flex: none; max-height: none; overflow: visible; font-size: .95rem; padding: .45rem .6rem; }
+  body.phone.land .qz { gap: .35rem; } body.phone.land .qz .qt { font-size: .98rem; min-height: 0; }
+  body.phone.land .qsol { font-size: .88rem; min-height: 0; } body.phone.land .qfb { font-size: .92rem; min-height: 0; }
+  body.phone.land .qrow { gap: .35rem; } body.phone.land .qrow input { width: 5.5rem; } body.phone.land .qbtn { padding: 0 .7rem; }
+  body.phone.land .qoff { display: none; }
   body.phone.land .sl { grid-template-columns: 1fr auto; gap: 0 .5rem; min-height: 0; }
   body.phone.land .sl input[type=range] { grid-column: 1 / -1; grid-row: 2; }
   body.phone.land .ctl h2 { font-size: 1.05rem; } body.phone.land .fixed { margin-top: 0; }
@@ -554,9 +560,9 @@ function quizUI() {
     $("msg").innerHTML = `<div class="qz">
       <div class="qt" id="qQ"></div>
       <div class="qrow"><span>v =</span><input id="qIn" type="number" inputmode="decimal" step="any" aria-label="Your answer for the bullet's speed in meters per second"><span>m/s</span>
-        <button class="qbtn" id="qChk">Check</button><button class="qbtn alt" id="qAns">Show answer</button></div>
+        <button class="qbtn" id="qChk">Check</button><button class="qbtn alt" id="qAns">Show answer</button><button class="qbtn alt" id="qNew">New scenario</button></div>
       <div class="qfb" id="qFb" aria-live="polite"></div><div class="qsol qoff" id="qSol"></div></div>`;
-    $("qChk").onclick = checkQuiz; $("qAns").onclick = showAnswer;
+    $("qChk").onclick = checkQuiz; $("qAns").onclick = showAnswer; $("qNew").onclick = startQuiz;   // new numbers to practice with
     $("qIn").addEventListener("keydown", e => { if (e.key === "Enter") checkQuiz(); });
   }
   if (quiz.done) return;                      // keep the answer and solution on screen
@@ -590,7 +596,7 @@ function finishQuiz() {   // correct answer or answer shown: reveal v and the wo
   $("qSol").innerHTML = `Swing (energy conserved): ½(m + M)V² = (m + M)gh → V = √(2gh) = √(2 · 9.80 · ${num(h)}) = ${num(Vb)}&nbsp;m/s<br>
     Collision (momentum conserved): mv = (m + M)V → v = (m + M)V / m = (${num(mk + Mk)} · ${num(Vb)}) / ${num(mk)} = <b>${num((mk + Mk) * Vb / mk)}&nbsp;m/s</b>`;
   $("qChk").disabled = true; $("qIn").disabled = true;
-  $("qAns").textContent = "New problem"; $("qAns").disabled = false; $("qAns").onclick = startQuiz;
+  $("qAns").disabled = true;
   sliders(); panel();
 }
 let preQuiz = null;                       // the settings to go back to when the quiz is turned off
@@ -622,6 +628,9 @@ function resize() {
   const land = Hh < 500 && W > Hh;                         // short landscape phone
   const phone = W < 760 || land || (W < 1100 && W < Hh);   // phones, and tablets held upright
   document.body.classList.toggle("phone", phone); document.body.classList.toggle("land", phone && land);
+  const msgEl = $("msg"), home = document.querySelector(".left"), side = document.querySelector(".side");
+  if (phone && land) { if (msgEl.parentNode !== side) side.prepend(msgEl); }
+  else if (msgEl.parentNode !== home) home.appendChild(msgEl);
   // computers: the whole layout scales from its 1500 x 850 design size (laptops unchanged), never below 11px
   rem = land ? 13 : phone ? Math.min(20, Math.max(14, W / 50)) : Math.max(11, 16 * Math.min(W / 1500, Hh / 850));
   document.documentElement.style.fontSize = rem + "px";
