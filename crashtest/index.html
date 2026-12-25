@@ -159,6 +159,18 @@
     .land #more .seg button{min-width:44px;padding:4px} .land #more .lbl,.land #more .seg button{font-size:14px}
     .land #more .slider,.land #more .timeline{font-size:14px;gap:6px} .land #more .timeline .grp{gap:6px}
   }
+  .phone #infoBox{width:calc(100% - 16px);font-size:14px;line-height:1.4}
+  /* visible keyboard focus (the rounded button groups were hiding it) */
+  :is(button,input):focus-visible{outline:3px solid #2563eb;outline-offset:2px}
+  .seg button:focus-visible{outline-offset:-4px} .seg button.on:focus-visible{outline-color:#8ab4ff}
+  /* small, short frames: tighter table so the graph stays readable */
+  @media (max-width:1279px) and (max-height:579px){
+    html:not(.phone) .reads{font-size:12.5px} html:not(.phone) .reads tr{height:calc(1.25em + 4px)}
+  }
+  /* tiniest phones: speeds on two lines beside the badge, slimmer tabs */
+  @media (max-width:345px){.phone .spd{width:100px;white-space:normal;line-height:1.25}}
+  @media (max-width:700px){.land .spd{width:100px;white-space:normal;line-height:1.25}}
+  @media (max-width:640px){.land .graph-h .seg button{padding:4px 7px;font-size:12px}}
 </style>
 </head>
 <body>
@@ -177,7 +189,7 @@
 <div class="timeline"><span>Time</span><input id="tl" type="range" min="0" max="1" step="any" value="0" aria-label="Time"><b id="tlV"></b>
     <div class="grp"><span class="lbl">Slow motion</span>
       <div class="seg" id="slowSeg">
-        <button data-v="10">10×</button><button data-v="25" class="on">25×</button><button data-v="50">50×</button>
+        <button data-v="10" aria-pressed="false">10×</button><button data-v="25" class="on" aria-pressed="true">25×</button><button data-v="50" aria-pressed="false">50×</button>
       </div>
     </div>
 </div>
@@ -446,7 +458,7 @@ function drawGraph(cv) {
   const mom = graph === 'momentum', p0 = m * v0;
   const head = M.wheel.t0 + M.wheel.dt > 0.1 ? Math.max(1.2, 1 / (1 - Math.min(40 / gh, 0.45))) : 1.06;   // extra headroom when the red curve reaches the info circle's corner
   $('info').style.right = pr + 7 + 'px'; $('info').style.top = pt + 6 + 'px';
-  $('infoBox').style.right = pr + 7 + 'px'; $('infoBox').style.top = pt + 42 + 'px';
+  $('infoBox').style.right = (document.documentElement.classList.contains('phone') ? 8 : pr + 7) + 'px';
   const yMax = mom ? niceCeil(p0 * head) : niceCeil(M.wheel.Fpk * head / 1000) * 1000;
   const gx = tt => pl + tt / GX_MAX * gw, gyy = F => pt + gh - F / yMax * gh;
   geo = { ctx, W, fs, pl, pt, gw, gh, gx, gyy, mom };
@@ -540,7 +552,13 @@ function readouts() {
 }
 
 /* info circle: appears once both dummies have stopped; click it for the takeaway */
-function showInfo(open) { $('infoBox').hidden = !open; $('info').setAttribute('aria-expanded', open); }
+function showInfo(open) { $('infoBox').hidden = !open; $('info').setAttribute('aria-expanded', open); placeInfo(); }
+function placeInfo() {   // just below the circle, moved up if it would run off the bottom of the panel
+  const box = $('infoBox'); if (box.hidden || !geo) return;
+  const area = $('graph').parentNode, top = geo.pt + 42, spare = area.parentNode.clientHeight - 6 - (area.offsetTop - area.parentNode.offsetTop + top + box.offsetHeight);
+  box.style.top = top + Math.min(0, spare) + 'px';
+}
+$('infoBox').onclick = () => { if (document.documentElement.classList.contains('phone')) showInfo(false); };   // it can cover the circle on small phones
 function summary() {
   const B = M.bag, S = M.wheel, done = t >= Math.max(B.t0 + B.dt, S.t0 + S.dt), r = (B.dt / S.dt).toFixed(1);
   if ($('info').hidden === done) $('info').hidden = !done;
@@ -596,8 +614,9 @@ function render() {
   drawGraph($('graph')); drawHover();
   const key = [t, v0, m].join();
   if (key !== lastRead) { readouts(); summary(); lastRead = key; }
+  placeInfo();
   $('tl').value = t;
-  $('tlV').textContent = (t < 0 ? '−' : '+') + Math.abs(t).toFixed(3) + ' s';
+  $('tlV').textContent = (t <= -0.0005 ? '−' : '+') + Math.abs(t).toFixed(3) + ' s';
 }
 let last = null;
 function frame(ts) {
@@ -623,7 +642,7 @@ function reset() { build(); t = tStart; playing = false; locked = false; setPlay
 $('play').onclick = () => { if (t >= T_END) t = tStart; playing = !playing; setPlay(); };
 $('reset').onclick = reset;
 $('tl').oninput = e => { t = clamp(parseFloat(e.target.value), tStart, T_END); playing = false; setPlay(); };
-function seg(id, cb) { $(id).querySelectorAll('button').forEach(b => b.onclick = () => { $(id).querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); cb(b.dataset.v); lastRead = ''; }); }
+function seg(id, cb) { $(id).querySelectorAll('button').forEach(b => b.onclick = () => { $(id).querySelectorAll('button').forEach(x => { x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', x === b); }); cb(b.dataset.v); lastRead = ''; }); }
 { const box = $('graph').parentNode;
   const track = e => { hoverX = e.target.closest('#info,#infoBox') ? null : (e.clientX - $('graph').getBoundingClientRect().left) / scale; };
   box.addEventListener('pointermove', track); box.addEventListener('pointerdown', track);
@@ -633,7 +652,7 @@ $('info').onclick = () => showInfo($('infoBox').hidden);
 document.addEventListener('pointerdown', e => { if (!e.target.closest('#info,#infoBox')) showInfo(false); });
 document.addEventListener('keydown', e => { if (e.key === 'Escape') showInfo(false); });
 seg('slowSeg', v => slow = +v);
-seg('graphSeg', v => { graph = v; $('graphSeg').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === v)); });
+seg('graphSeg', v => { graph = v; });
 function sliders() {
   v0 = +$('speed').value; m = +$('mass').value;
   $('speedV').textContent = `${v0.toFixed(1)} m/s (${Math.round(v0 * 2.23694)} mph)`;
