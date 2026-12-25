@@ -836,11 +836,12 @@
             const ease = 1 - Math.exp(-dtReal / 0.07);
 
             // The smooth rules may overlap the axis numbers and the pedestal (they never jump away)
-            const ruleBlocked = (rect) =>
+            // (passOver: a vector whose arrow and label this one may cross, as v does v_x)
+            const ruleBlocked = (rect, passOver = null, passOverRect = null) =>
                 rect.l < 2 || rect.t < 2 || rect.r > logicalWidth - 2 || rect.b > logicalHeight - 2 ||
-                obstacles.segments.some(sg => rectHitsSegment(expandRect(rect, sg.pad), sg.x1, sg.y1, sg.x2, sg.y2)) ||
+                obstacles.segments.some(sg => sg.owner !== passOver && rectHitsSegment(expandRect(rect, sg.pad), sg.x1, sg.y1, sg.x2, sg.y2)) ||
                 obstacles.boxes.some(bx => !bx.axis && !bx.pedestal && rectsOverlap(expandRect(rect, 2), bx)) ||
-                placed.some(bx => rectsOverlap(expandRect(rect, 2), bx));
+                placed.some(bx => bx !== passOverRect && rectsOverlap(expandRect(rect, 2), bx));
             const collides = (rect) => {
                 if (rect.l < 2 || rect.t < 2 || rect.r > logicalWidth - 2 || rect.b > logicalHeight - 2) return true;
                 for (const sgm of obstacles.segments) {
@@ -906,22 +907,19 @@
                     if (!blocked) { best = rule; choice = 'side'; }
                 }
                 // v_x and v labels: continuous rules too, so they glide instead of hopping.
-                // v_x sits just past its tip. v sits just past its own tip along its direction;
-                // near the peak, where v lines up with v_x, it slides smoothly out to the right
-                // of the v_x label (and back as v turns downward), so the two never overlap.
+                // v_x sits just past its tip. v sits just past its own tip along its direction,
+                // and near the peak, where v lines up with v_x, it simply passes over v_x.
                 if (arrow.label === 'vx' || arrow.label === 'v') {
                     const ux = len > 0.01 ? (arrow.toX - arrow.fromX) / len : 1;
                     const uy = len > 0.01 ? (arrow.toY - arrow.fromY) / len : 0;
-                    const reach = 5 + (Math.abs(ux) * w + Math.abs(uy) * h) / 2;
-                    let cx = arrow.toX + ux * reach, cy = arrow.toY + uy * reach;
-                    if (arrow.label === 'v' && vxRect) {
-                        const vxCy = (vxRect.t + vxRect.b) / 2, vxH = vxRect.b - vxRect.t;
-                        const need = (h + vxH) / 2 + 2;                    // vertical gap that clears v_x
-                        const sLin = Math.max(0, Math.min(1, (Math.abs(cy - vxCy) - need) / 8));
-                        const b = 1 - sLin * sLin * (3 - 2 * sLin);        // 1 = fully beside v_x
-                        const besideL = vxRect.r + 4 + w / 2;              // centre that clears v_x on the right
-                        cx = Math.max(cx, cx + (besideL - cx) * b);
-                    }
+                    const half = (Math.abs(ux) * w + Math.abs(uy) * h) / 2;
+                    // just past the tip, but never closer to the ball than its clearance (short
+                    // arrows near the peak of a steep launch would otherwise put the label on it)
+                    const along = Math.max(len + 5 + half, 11 + half);
+                    let cx = arrow.fromX + ux * along, cy = arrow.fromY + uy * along;
+                    // v always leans right; keep its label clear of the ball and right of the
+                    // vertical arrows (v_y, a) that hang from it
+                    if (arrow.label === 'v') cx = Math.max(cx, arrow.fromX + w / 2 + 11);
                     // stay on the canvas; if the right edge squeezes the v_x label back over its
                     // arrowhead, it rises smoothly above the arrow instead
                     const maxCx = logicalWidth - 3 - w / 2;
@@ -940,7 +938,8 @@
                     cx = Math.min(maxCx, Math.max(3 + w / 2, cx));
                     cy = Math.min(logicalHeight - 3 - h / 2, Math.max(3 + h / 2, cy));
                     const rule = { l: cx - w / 2, t: cy - h / 2, r: cx + w / 2, b: cy + h / 2 };
-                    if (!ruleBlocked(rule)) { best = rule; choice = 'side'; }
+                    const blocked = arrow.label === 'v' ? ruleBlocked(rule, 'vx', vxRect) : ruleBlocked(rule);
+                    if (!blocked) { best = rule; choice = 'side'; }
                 }
                 for (let ai = 0; ai < anchors.length && choice !== 'side'; ai++) {
                     for (const d of distances) {
@@ -1657,10 +1656,10 @@
             const obstacles = { segments: [], boxes: [] };
             for (const a of visibleArrows) {
                 const pad = a.lineWidth / 2 + 2;
-                obstacles.segments.push({ x1: a.fromX, y1: a.fromY, x2: a.toX, y2: a.toY, pad });
+                obstacles.segments.push({ x1: a.fromX, y1: a.fromY, x2: a.toX, y2: a.toY, pad, owner: a.label });
                 const head = arrowHead(a.fromX, a.fromY, a.toX, a.toY, a.lineWidth);
                 for (const [p1, p2] of [[head.tip, head.left], [head.tip, head.right], [head.left, head.right]]) {
-                    obstacles.segments.push({ x1: p1.x, y1: p1.y, x2: p2.x, y2: p2.y, pad: 2 });
+                    obstacles.segments.push({ x1: p1.x, y1: p1.y, x2: p2.x, y2: p2.y, pad: 2, owner: a.label });
                 }
             }
             obstacles.boxes.push({ l: ballPos.x - 8, t: ballPos.y - 8, r: ballPos.x + 8, b: ballPos.y + 8 });
