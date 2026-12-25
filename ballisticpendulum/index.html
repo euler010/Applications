@@ -44,9 +44,13 @@
   .qbtn { font-size: 1.1rem; border-radius: .5rem; padding: .4rem 1rem; border: .12rem solid #0A2472; background: #0A2472; color: #fff; font-weight: 600; }
   .qbtn.alt { background: #fff; color: #0A2472; }
   .qbtn:disabled { opacity: .45; cursor: default; }
-  .qfb { font-size: 1.1rem; line-height: 1.45; }
+  .qfb { font-size: 1.1rem; line-height: 1.45; min-height: 1.45em; }
+  .qt { min-height: 2.9em; line-height: 1.45; } body.phone .qt { min-height: 4.35em; }
+  .qsol { min-height: 3em; } .qoff { visibility: hidden; }
+  /* phone portrait: the animation has a fixed shape, so nothing needs reserving */
+  body.phone:not(.land) .qoff { display: none; } body.phone:not(.land) .qsol, body.phone:not(.land) .qt { min-height: 0; }
   .qfb.ok { color: #15803d; font-weight: 600; } .qfb.no { color: #b91c1c; font-weight: 600; }
-  .qsol { font-size: 1.05rem; color: #334155; line-height: 1.5; }
+  .qsol { font-size: 1.05rem; color: #334155; line-height: 1.5; min-height: 3em; }
   .qhide { visibility: hidden; }
   .controls { display: flex; gap: .6rem 1.4rem; align-items: center; justify-content: center; flex-wrap: wrap; flex: none; }
   [hidden] { display: none !important; }
@@ -497,6 +501,17 @@ function draw() {
     }
     bulletShape(tip, y);
   }
+  // quiz prompt across the animation until Fire is pressed
+  if (quiz && st.phase === "ready") {
+    const t = "Press Fire to launch the bullet";
+    ctx.save(); ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.font = `700 100px Inter, system-ui, sans-serif`;
+    const fs = Math.min(1.7 * rem, 100 * (cw * .85 - 2.4 * rem) / ctx.measureText(t).width);   // shrink to fit narrow screens
+    ctx.font = `700 ${fs}px Inter, system-ui, sans-serif`;
+    const w = ctx.measureText(t).width + 2.4 * rem, h = fs * 2, cx = cw / 2, cy = ch * .42;
+    ctx.fillStyle = "rgba(10,36,114,.9)"; ctx.beginPath(); ctx.roundRect(cx - w / 2, cy - h / 2, w, h, .8 * rem); ctx.fill();
+    ctx.fillStyle = "#fff"; ctx.fillText(t, cx, cy); ctx.restore();
+  }
   // rate badge
   const label = st.phase === "flight" || st.phase === "collide" ? "Slow motion: " + frac(bulletRate) + " speed" : st.phase === "swing" ? (swingRate === 1 ? "Real time" : "Slow motion: " + frac(swingRate) + " speed") : "";
   if (label) {
@@ -526,26 +541,29 @@ function startQuiz() {
   mS.value = mg; bS.value = Mk; vS.value = vv;
   quiz = { done: false, wrong: 0, shown: false, fb: "", sol: false };
   $("showE").checked = false; $("enBody").hidden = true; $("enHint").hidden = false;
-  sliders(); st = fresh(); fire();
+  sliders(); st = fresh(); $("msg").innerHTML = ""; panel(); dirty = true;   // waits for Fire
 }
 function endQuiz() { if (!quiz) return; quiz = null; sliders(); panel(); }
 function quizUI() {
-  if (quiz.done && $("qIn")) return;          // keep the answer and solution on screen
-  const ready = st.peak, h = H();
-  if (!ready) {
-    $("msg").innerHTML = `<div class="qz"><div class="qt"><b>Quiz:</b> bullet m = <b>${mS.value}&nbsp;g</b>, block M = <b>${(+bS.value).toFixed(1)}&nbsp;kg</b>. Watch how high the block swings…</div></div>`;
-    return;
-  }
+  // the whole quiz panel is built once, with room kept for every line, so the panel never changes height
+  // during the shot (a height change resizes the animation, which caused the flash and jerk at the peak)
   if (!$("qIn")) {
     $("msg").innerHTML = `<div class="qz">
-      <div class="qt"><b>Quiz:</b> m = <b>${mS.value}&nbsp;g</b>, M = <b>${(+bS.value).toFixed(1)}&nbsp;kg</b>, and the block rose h = <b>${len(h).replace(" ", "&nbsp;")}</b>. What was the bullet's speed when it left the barrel?</div>
+      <div class="qt" id="qQ"></div>
       <div class="qrow"><span>v =</span><input id="qIn" type="number" inputmode="decimal" step="any" aria-label="Your answer for the bullet's speed in meters per second"><span>m/s</span>
-        <button class="qbtn" id="qChk">Check</button><button class="qbtn alt" id="qAns" hidden>Show answer</button></div>
-      <div class="qfb" id="qFb" aria-live="polite"></div><div class="qsol" id="qSol" hidden></div></div>`;
+        <button class="qbtn" id="qChk">Check</button><button class="qbtn alt qoff" id="qAns">Show answer</button></div>
+      <div class="qfb" id="qFb" aria-live="polite"></div><div class="qsol qoff" id="qSol"></div></div>`;
     $("qChk").onclick = checkQuiz; $("qAns").onclick = showAnswer;
     $("qIn").addEventListener("keydown", e => { if (e.key === "Enter") checkQuiz(); });
-    if (!phoneUI()) $("qIn").focus({ preventScroll: true });
   }
+  if (quiz.done) return;                      // keep the answer and solution on screen
+  const ready = st.peak, givens = `<b>Quiz:</b> m = <b>${mS.value}&nbsp;g</b>, M = <b>${(+bS.value).toFixed(1)}&nbsp;kg</b>`;
+  $("qQ").innerHTML = ready
+    ? `${givens}, and the block rose h = <b>${len(H()).replace(" ", "&nbsp;")}</b>. What was the bullet's speed when it left the barrel?`
+    : st.phase === "ready" ? `${givens}. Press <b>Fire</b>, then see how high the block rises.` : `${givens}. Watch how high the block rises…`;
+  const wasOff = $("qIn").disabled;
+  $("qIn").disabled = !ready; $("qChk").disabled = !ready;
+  if (ready && wasOff && !phoneUI()) $("qIn").focus({ preventScroll: true });
 }
 const phoneUI = () => document.body.classList.contains("phone");
 function checkQuiz() {
@@ -558,17 +576,17 @@ function checkQuiz() {
   } else {
     quiz.wrong++; fb.className = "qfb no";
     fb.textContent = quiz.wrong === 1 ? "Not quite. Try again, or show the answer." : `Not quite (try ${quiz.wrong}). Try again, or show the answer.`;
-    $("qAns").hidden = false; $("qIn").select();
+    $("qAns").classList.remove("qoff"); $("qIn").select();
   }
 }
 function showAnswer() { if (!quiz || quiz.done) return; $("qFb").className = "qfb"; $("qFb").textContent = `The bullet left the barrel at ${v()} m/s.`; finishQuiz(true); }
 function finishQuiz() {   // correct answer or answer shown: reveal v and the worked solution
   quiz.done = true;
   const mk = m(), Mk = M, h = H(), Vb = Math.sqrt(2 * G * h);
-  $("qSol").hidden = false;
+  $("qSol").classList.remove("qoff");
   $("qSol").innerHTML = `Swing (energy conserved): ½(m + M)V² = (m + M)gh → V = √(2gh) = √(2 · 9.80 · ${num(h)}) = ${num(Vb)}&nbsp;m/s<br>
     Collision (momentum conserved): mv = (m + M)V → v = (m + M)V / m = (${num(mk + Mk)} · ${num(Vb)}) / ${num(mk)} = <b>${num((mk + Mk) * Vb / mk)}&nbsp;m/s</b>`;
-  $("qChk").disabled = true; $("qAns").hidden = true; $("qIn").disabled = true;
+  $("qChk").disabled = true; $("qAns").classList.add("qoff"); $("qIn").disabled = true;
   sliders(); panel();
 }
 $("quiz").onclick = () => { quiz = null; startQuiz(); };
@@ -599,7 +617,7 @@ function resize() {
 }
 // redraw sharply when the window moves to a screen with a different pixel density (e.g. laptop → SmartBoard)
 (function watchDpr() { matchMedia(`(resolution: ${devicePixelRatio}dppx)`).addEventListener("change", () => { layout(); dirty = true; watchDpr(); }, { once: true }); })();
-new ResizeObserver(() => { layout(); dirty = true; }).observe($("scene"));
+new ResizeObserver(() => { layout(); draw(); }).observe($("scene"));
 addEventListener("resize", resize);
 
 let last = performance.now();
