@@ -113,16 +113,28 @@
         html:not(.air-mode) #btnDetonate { display: none; }
         html.air-mode #btnSlowMo { display: none; }        /* Detonate takes its place */
 
-        /* ---------- View menu (title bar): down arrow on the left ---------- */
-        .view-select { -webkit-appearance: none; appearance: none; cursor: pointer;
-                       padding: 0.3125rem 0.875rem 0.3125rem 2rem; font-weight: 600; font-size: 0.875rem;
-                       line-height: 1.25rem; color: #0A2472; background-color: #fff;
-                       border: 1px solid #cbd5e1; border-radius: 0.5rem; font-family: inherit;
-                       background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%230A2472' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
-                       background-repeat: no-repeat; background-position: left 0.625rem center; background-size: 0.875rem;
-                       transition: border-color 150ms, background-color 150ms; }
-        .view-select:hover { border-color: #0A2472; background-color: #f8fafc; }
-        .view-select:focus-visible { outline: 2px solid #0A2472; outline-offset: 2px; }
+        /* ---------- View menu (title bar): down arrow on the left ----------
+           Drawn by the app (not the browser), so its list scales with the page and uses the
+           same font, size and weight as the buttons */
+        .view-menu { position: relative; }
+        .view-btn { display: flex; align-items: center; gap: 0.5rem; width: 100%; cursor: pointer;
+                    padding: 0.3125rem 0.875rem 0.3125rem 0.625rem; font: inherit; font-weight: 600; font-size: 0.875rem;
+                    line-height: 1.25rem; color: #0A2472; background-color: #fff;
+                    border: 1px solid #cbd5e1; border-radius: 0.5rem; transition: border-color 150ms, background-color 150ms; }
+        .view-btn svg { width: 0.875rem; height: 0.875rem; flex: none; transition: transform 150ms; }
+        .view-btn[aria-expanded="true"] svg { transform: rotate(180deg); }
+        .view-btn:hover { border-color: #0A2472; background-color: #f8fafc; }
+        .view-btn:focus-visible { outline: 2px solid #0A2472; outline-offset: 2px; }
+        .view-btn .btn-label { justify-items: start; }
+        .view-list { position: absolute; right: 0; top: calc(100% + 4px); z-index: 20; min-width: 100%;
+                     margin: 0; padding: 0.25rem; list-style: none; background-color: #fff;
+                     border: 1px solid #cbd5e1; border-radius: 0.5rem;
+                     box-shadow: 0 10px 25px -5px rgb(15 23 42 / 0.18), 0 4px 8px -4px rgb(15 23 42 / 0.12); }
+        .view-list[hidden] { display: none; }
+        .view-list li { padding: 0.375rem 0.75rem; border-radius: 0.375rem; cursor: pointer; white-space: nowrap;
+                        font-weight: 600; font-size: 0.875rem; line-height: 1.25rem; color: #334155; }
+        .view-list li:hover, .view-list li.is-focus { background-color: #f1f5f9; }
+        .view-list li[aria-selected="true"] { color: #fff; background-color: #0A2472; }
 
         /* ---------- Control panel ---------- */
         .slider-group { margin-bottom: 0.75rem; }
@@ -192,7 +204,10 @@
         .phone #scroller { position: static; flex: 1; min-height: 0; overflow: hidden; }
         .phone #scrollSizer, .phone #content { position: static; width: auto; height: 100%; transform: none; }
         .phone #content { display: flex; flex-direction: column; }
-        .phone .view-select { grid-column: 1 / -1; order: -1; min-height: 44px; font-size: 0.9375rem; }   /* full width, above the buttons */
+        .phone .view-menu { grid-column: 1 / -1; order: -1; }                 /* full width, above the buttons */
+        .phone .view-btn { min-height: 44px; font-size: 0.9375rem; }
+        .phone .view-list { left: 0; right: 0; }
+        .phone .view-list li { padding: 0.625rem 0.75rem; font-size: 0.9375rem; }
         .phone .page-header { margin: 0; flex: none; padding: 0.3rem 0.75rem; border: 1px solid #e2e8f0; border-radius: 0.5rem; }
         .phone .page-title { font-size: 1.125rem; line-height: 1.5rem; }   /* 18px */
         .phone .layout { flex: 1; height: auto; min-height: 0; gap: 6px; width: auto; margin: 0;
@@ -273,11 +288,17 @@
                     <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path><path d="M3 3v5h5"></path></svg>
                     Reset
                 </button>
-                <select id="viewSelect" class="view-select" aria-label="View">
-                    <option value="main" selected>Vector Analysis</option>
-                    <option value="range">Maximum Range</option>
-                    <option value="air">Airburst Round</option>
-                </select>
+                <div class="view-menu" id="viewMenu">
+                    <button id="viewBtn" class="view-btn" type="button" aria-haspopup="listbox" aria-expanded="false" aria-controls="viewList" aria-label="View">
+                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
+                        <span class="btn-label"><span id="viewLabel">Vector Analysis</span><span class="ghost" aria-hidden="true">Vector Analysis</span><span class="ghost" aria-hidden="true">Maximum Range</span><span class="ghost" aria-hidden="true">Airburst Round</span></span>
+                    </button>
+                    <ul id="viewList" class="view-list" role="listbox" aria-label="View" hidden>
+                        <li role="option" data-value="main" aria-selected="true">Vector Analysis</li>
+                        <li role="option" data-value="range" aria-selected="false">Maximum Range</li>
+                        <li role="option" data-value="air" aria-selected="false">Airburst Round</li>
+                    </ul>
+                </div>
             </div>
       </div>
     </header>
@@ -589,7 +610,11 @@
         const btnSlowMo = document.getElementById('btnSlowMo');
         const slowMoText = document.getElementById('slowMoText');
         const btnReset = document.getElementById('btnReset');
-        const viewSelect = document.getElementById('viewSelect');
+        const viewMenu = document.getElementById('viewMenu');
+        const viewBtn = document.getElementById('viewBtn');
+        const viewList = document.getElementById('viewList');
+        const viewLabel = document.getElementById('viewLabel');
+        const viewItems = [...viewList.querySelectorAll('li')];
         const btnDetonate = document.getElementById('btnDetonate');
         const toggleGrid = document.getElementById('toggleGrid');
 
@@ -1171,7 +1196,12 @@
 
         // ---------- View tabs ----------
         function updateTabs() {
-            viewSelect.value = rangeMode ? 'range' : airMode ? 'air' : 'main';
+            const mode = rangeMode ? 'range' : airMode ? 'air' : 'main';
+            for (const li of viewItems) {
+                const on = li.dataset.value === mode;
+                li.setAttribute('aria-selected', String(on));
+                if (on) viewLabel.textContent = li.textContent;
+            }
         }
         function setAirMode(on) {
             if (on === airMode) return;
@@ -1890,7 +1920,41 @@
             resetSimulation();
         });
 
-        viewSelect.addEventListener('change', () => setMode(viewSelect.value));
+        // ---- View menu: open/close, mouse and keyboard ----
+        let menuFocus = 0;
+        function focusItem(i) {
+            menuFocus = (i + viewItems.length) % viewItems.length;
+            viewItems.forEach((li, k) => li.classList.toggle('is-focus', k === menuFocus));
+        }
+        function openMenu() {
+            viewList.hidden = false;
+            viewBtn.setAttribute('aria-expanded', 'true');
+            focusItem(Math.max(0, viewItems.findIndex(li => li.getAttribute('aria-selected') === 'true')));
+        }
+        function closeMenu(refocus) {
+            if (viewList.hidden) return;
+            viewList.hidden = true;
+            viewBtn.setAttribute('aria-expanded', 'false');
+            if (refocus) viewBtn.focus();
+        }
+        function chooseView(i) { const v = viewItems[i].dataset.value; closeMenu(true); setMode(v); }
+        viewBtn.addEventListener('click', () => (viewList.hidden ? openMenu() : closeMenu(false)));
+        viewBtn.addEventListener('keydown', (e) => {
+            if (viewList.hidden && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) { e.preventDefault(); openMenu(); return; }
+            if (viewList.hidden) return;
+            if (e.key === 'ArrowDown') { e.preventDefault(); focusItem(menuFocus + 1); }
+            else if (e.key === 'ArrowUp') { e.preventDefault(); focusItem(menuFocus - 1); }
+            else if (e.key === 'Home') { e.preventDefault(); focusItem(0); }
+            else if (e.key === 'End') { e.preventDefault(); focusItem(viewItems.length - 1); }
+            else if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); chooseView(menuFocus); }
+            else if (e.key === 'Escape' || e.key === 'Tab') { closeMenu(e.key === 'Escape'); }
+        });
+        viewItems.forEach((li, i) => {
+            li.addEventListener('mousemove', () => focusItem(i));
+            li.addEventListener('click', () => chooseView(i));
+        });
+        document.addEventListener('pointerdown', (e) => { if (!viewMenu.contains(e.target)) closeMenu(false); });
+        window.addEventListener('blur', () => closeMenu(false));
         btnDetonate.addEventListener('click', detonate);
 
         // Initialize display and adapt to window/iframe resizing and phone rotation
