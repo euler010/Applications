@@ -248,7 +248,7 @@ function flight(alphaDeg){
   return {R,w,dir,phiA,phiB,rA,tA,p0,u,T,Tc,capped,qT,err,along:err*dir*R,peak,dropOff,
     inertialSpeed:Math.sqrt(A)};
 }
-const DROP_H=0.745*1.8, DROP_X=0.455*1.8; // matches the outstretched hand of the drawn figure (1.8 m tall)
+const DROP_H=0.75*1.8, DROP_X=0.471*1.8; // matches the outstretched hand of the drawn figure (1.8 m tall)
 const posI=(t)=>t<=S.Tc?[S.p0[0]+S.u[0]*t,S.p0[1]+S.u[1]*t]:rot(S.qT,S.w*t);
 const posR=(t)=>t<=S.Tc?rot([S.p0[0]+S.u[0]*t,S.p0[1]+S.u[1]*t],-S.w*t):S.qT;
 
@@ -380,14 +380,15 @@ function draw2D(){
     g2.save();g2.translate(X(foot),Y(foot));g2.rotate(Math.atan2(-r[0],-r[1]));g2.scale(hp,hp);
     g2.strokeStyle=c;g2.fillStyle=c;g2.lineCap='round';
     const cap=(x0,y0,x1,y1,w)=>{g2.lineWidth=w;g2.beginPath();g2.moveTo(x0,y0);g2.lineTo(x1,y1);g2.stroke();};
-    g2.beginPath();g2.arc(0,-0.915,0.085,0,TAU);g2.fill();g2.fillRect(-0.03,-0.86,0.06,0.09);          // head + neck
-    g2.beginPath();g2.roundRect(-0.115,-0.779,0.23,0.329,0.02);g2.fill();                             // torso
-    // arms + shoulders as one continuous stroke (hand -> shoulder -> shoulder -> hand), so the shoulders curve smoothly into the arms
-    const AS=Math.sin(15*Math.PI/180)*0.3, AC=Math.cos(15*Math.PI/180)*0.3;                             // arms angled 15 deg out
-    const rx=reach?0.425:0.125+AS, ry=reach?-0.745:-0.745+AC;                                          // reach: right arm held straight out holding the ball
-    g2.lineWidth=0.068;g2.lineJoin='round';g2.beginPath();g2.moveTo(-0.125-AS,-0.745+AC);g2.lineTo(-0.125,-0.745);g2.lineTo(0.125,-0.745);g2.lineTo(rx,ry);g2.stroke();
-    const lx=0.05+Math.max(0.024,1.2/hp)/2;                                                           // legs, with a thin gap (at least ~1px)
-    cap(-lx,-0.47,-lx,-0.035,0.1);cap(lx,-0.47,lx,-0.035,0.1);
+    g2.beginPath();g2.arc(0,-0.895,0.085,0,TAU);g2.fill();g2.fillRect(-0.03,-0.84,0.06,0.1);           // head + short neck
+    g2.beginPath();g2.moveTo(-0.11,-0.78);g2.lineTo(0.11,-0.78);g2.lineTo(0.1,-0.39);g2.lineTo(-0.1,-0.39);g2.closePath();g2.fill(); // torso
+    g2.beginPath();g2.ellipse(0,-0.75,0.15,0.055,0,0,TAU);g2.fill();                                   // rounded shoulders
+    const AS=Math.sin(15*Math.PI/180)*0.33, AC=Math.cos(15*Math.PI/180)*0.33;                           // arms angled 15 deg out
+    cap(-0.111,-0.75,-0.111-AS,-0.75+AC,0.068);
+    if(reach)cap(0.111,-0.75,0.441,-0.75,0.068);   // right arm held straight out (spinward) holding the ball
+    else cap(0.111,-0.75,0.111+AS,-0.75+AC,0.068);
+    const lx=0.05+Math.max(0.024,1.2/hp)/2;                                                           // shorter legs, with a thin gap (at least ~1px)
+    cap(-lx,-0.45,-lx,-0.035,0.1);cap(lx,-0.45,lx,-0.035,0.1);
     g2.restore();};
   person(S.phiA,col.thr,P.drop);person(S.phiB,col.cat);
   if(P.drop){ // dashed plumb line: straight down (toward the floor) from the release point, fixed to the station
@@ -448,7 +449,7 @@ function draw2D(){
 
 /* ---------- 3D view (thrower's eye, rotating frame) ---------- */
 const c3=$('c3');let renderer,scene,camera,stationG,ball,trail,ghostL,catcher,catcherLimbs=null,catcherHead=null;
-const LIMB_R=0.07, HEAD_R=0.17, MIN_LIMB_PX=1.7, MIN_HEAD_PX=4.5; // catcher never drawn thinner than these on screen
+const LIMB_R=0.07, HEAD_R=0.153, MIN_LIMB_PX=1.7, MIN_HEAD_PX=4.5; // catcher never drawn thinner than these on screen
 const HAS3D=typeof THREE!=='undefined';
 if(HAS3D){
   renderer=new THREE.WebGLRenderer({canvas:c3,antialias:true});
@@ -487,14 +488,13 @@ function rebuild3D(){
     m.position.copy(A).add(B).multiplyScalar(0.5);m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),B.clone().sub(A).normalize());catcher.add(m);catcherLimbs.push(m);};
   catcherLimbs=[];
   // pictogram body, spread across the station axis (z) so the thrower sees it face-on
-  limb([0,0.06,-0.11],[0,0.86,-0.11],0.09);limb([0,0.06,0.11],[0,0.86,0.11],0.09);    // legs, slightly apart
-  { const as=0.54*Math.sin(15*Math.PI/180), ac=0.54*Math.cos(15*Math.PI/180);           // arms angled 15 deg out
-    limb([0,1.36,-0.225],[0,1.36-ac,-0.225-as],0.06);limb([0,1.36,0.225],[0,1.36-ac,0.225+as],0.06); }
-  limb([0,1.36,-0.225],[0,1.36,0.225],0.06);                                          // shoulder bar joining the arms
-  for(const z of[-0.225,0.225]){const j=new THREE.Mesh(new THREE.SphereGeometry(0.06,12,10),cm);j.position.set(0,1.36,z);catcher.add(j);} // rounded shoulders
-  limb([0,1.4,0],[0,1.6,0],0.055);                                                    // neck
-  const torso=new THREE.Mesh(new THREE.BoxGeometry(0.22,0.58,0.42),cm);torso.position.y=1.13;catcher.add(torso);
-  const head=new THREE.Mesh(new THREE.SphereGeometry(HEAD_R,16,12),cm);head.position.y=1.65;catcher.add(head);catcherHead=head;
+  limb([0,0.063,-0.112],[0,0.81,-0.112],0.09);limb([0,0.063,0.112],[0,0.81,0.112],0.09);  // shorter legs, slightly apart
+  { const as=0.594*Math.sin(15*Math.PI/180), ac=0.594*Math.cos(15*Math.PI/180);            // arms angled 15 deg out
+    limb([0,1.35,-0.2],[0,1.35-ac,-0.2-as],0.061);limb([0,1.35,0.2],[0,1.35-ac,0.2+as],0.061); }
+  limb([0,1.33,0],[0,1.55,0],0.054);                                                      // short neck
+  const torso=new THREE.Mesh(new THREE.BoxGeometry(0.2,0.7,0.38),cm);torso.position.y=1.05;catcher.add(torso);
+  const yoke=new THREE.Mesh(new THREE.SphereGeometry(1,20,12),cm);yoke.scale.set(0.11,0.1,0.27);yoke.position.y=1.35;catcher.add(yoke); // rounded shoulders
+  const head=new THREE.Mesh(new THREE.SphereGeometry(HEAD_R,16,12),cm);head.position.y=1.611;catcher.add(head);catcherHead=head;
   const rB=new THREE.Vector3(Math.cos(S.phiB),Math.sin(S.phiB),0);
   catcher.position.copy(rB.clone().multiplyScalar(R*0.999));
   catcher.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),rB.clone().negate());
