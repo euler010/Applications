@@ -85,7 +85,8 @@
   /* side by side: the graph is never shorter than this, and the animation grows to match */
   @media (min-width:901px){html:not(.phone) .ftbox{min-height:320px} html:not(.phone) .top .anim .cv.space{flex:1 0 auto}}
   #ft{touch-action:pan-y;cursor:crosshair}
-  #tip{position:absolute;pointer-events:none;background:rgba(255,255,255,.96);border:1px solid #c9ced8;border-radius:.6rem;padding:.4rem .65rem;font-size:1rem;font-weight:700;line-height:1.35;white-space:nowrap;font-variant-numeric:tabular-nums;box-shadow:0 4px 14px rgba(29,36,51,.16)}
+  .top .ftcard{overflow:visible}   /* lets the readout box reach past the graph card */
+  #tip{position:absolute;z-index:5;pointer-events:none;background:rgba(255,255,255,.96);border:1px solid #c9ced8;border-radius:.6rem;padding:.4rem .65rem;font-size:1rem;font-weight:700;line-height:1.35;white-space:nowrap;font-variant-numeric:tabular-nums;box-shadow:0 4px 14px rgba(29,36,51,.16)}
   #tip[hidden]{display:none}
   #tip div{display:flex;justify-content:space-between;gap:.9rem}
   #tip .t{color:var(--muted);font-weight:600} #tip .a{color:var(--b1)} #tip .b{color:var(--b2)}
@@ -595,8 +596,9 @@ function drawReadout(ctx, g) {
   const html = `<div class="t"><span>since contact</span><span>${String(Math.round(s * 1000)).replace('-', '−')} ms</span></div><div class="a"><span>p₁</span><span>${val(p1)}</span></div><div class="b"><span>p₂</span><span>${val(p2)}</span></div><div><span>Total p</span><span>${val(p1 + p2)}</span></div>`;
   if (tip.innerHTML !== html) tip.innerHTML = html;
   tip.hidden = false;
-  const w = tip.offsetWidth, left = x + 14 + w < g.W - 4 ? x + 14 : x - 14 - w;
-  tip.style.left = Math.max(4, Math.min(left, g.W - w - 4)) + 'px';
+  // always left of the line, spilling over the animation if need be; only the screen's edge stops it
+  const r = ctx.canvas.getBoundingClientRect(), edge = 4 - r.left * g.W / r.width;
+  tip.style.left = Math.max(edge, x - 14 - tip.offsetWidth) + 'px';
   tip.style.top = Math.max(4, Math.min(g.T + (g.H - g.T - g.B) * 0.2, g.H - tip.offsetHeight - 4)) + 'px';
 }
 function drawFT() {
