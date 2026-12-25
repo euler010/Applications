@@ -23,8 +23,11 @@
   button{font:inherit;font-size:1rem;font-weight:600;padding:.5rem 1.1rem;border-radius:.6rem;cursor:pointer;
          border:1px solid var(--line);background:#fff;color:var(--ink);transition:background .15s,border-color .15s}
   button:hover{border-color:#b9c0cc}
-  button.primary{background:var(--blue);border-color:var(--blue);color:#fff}
-  button.primary:hover{background:#1d4fd0}
+  /* Play and Replay green, Pause red (same shades as the crash test app) */
+  button.primary{background:#166534;border-color:#166534;color:#fff}
+  button.primary:hover{background:#14532d;border-color:#14532d}
+  #play[data-mode="pause"]{background:#991b1b;border-color:#991b1b}
+  #play[data-mode="pause"]:hover{background:#7f1d1d;border-color:#7f1d1d}
   #play{width:7.6rem;text-align:center}
   .seg{display:flex;border:1px solid var(--line);border-radius:.6rem;overflow:hidden;background:#fff}
   .seg button{border:0;border-radius:0;padding:.5rem 1rem;color:var(--muted)}
@@ -564,6 +567,7 @@ function status() {
   $('tPill').textContent = `t = ${t.toFixed(3)} s`;
   $('slowPill').classList.toggle('hidden', !(slow && rate(t) < 0.5 && t > 0));
   $('play').textContent = running ? '❚❚ Pause' : (t > 0 && finished(t)) ? '↻ Replay' : '▶ Play';
+  $('play').dataset.mode = running ? 'pause' : 'play';
 }
 function draw() { if (!c) return; drawSpace(); graph === 'ft' ? drawFT() : graph === 'ke' ? drawKE() : drawP(); readouts(); status(); }
 function reset() { running = false; t = 0; setup(); draw(); }
