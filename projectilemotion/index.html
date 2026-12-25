@@ -1288,7 +1288,14 @@
             const p = toCanvasCoords(x, y);
             ctx.save();
             ctx.translate(p.x, p.y);
-            ctx.rotate(Math.atan2(-vy, vx));
+            const ang = Math.atan2(-vy, vx);
+            ctx.rotate(ang);
+            // The tail (not the middle) sits on the path, so at launch it starts at the cliff
+            // edge. Coming down, it eases back along the path so the nose stops at the ground.
+            let ahead = 11;
+            const uy = Math.sin(ang);                         // screen-down part of the direction
+            if (uy > 0.01) ahead = Math.min(ahead, (originY - p.y) / uy - 12.5);
+            ctx.translate(ahead, 0);
             ctx.lineJoin = 'round';
             // fins
             ctx.fillStyle = '#0A2472';
