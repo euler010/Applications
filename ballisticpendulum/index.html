@@ -34,7 +34,8 @@
   .msg { min-height: 5.6rem; padding: .7rem 1.1rem; display: flex; align-items: center; justify-content: center; text-align: center; line-height: 1.4; font-size: 1.2rem; color: #334155; }
 
   .controls { display: flex; gap: .6rem 1.4rem; align-items: center; justify-content: center; flex-wrap: wrap; flex: none; }
-  .rate { font-size: 1.08rem; color: #334155; } .rate b { color: #0f172a; display: inline-block; min-width: 3.4em; }
+  .speeds { padding: .7rem 1rem; display: flex; flex-direction: column; gap: .5rem; flex: none; }
+  .speeds .seg { justify-content: space-between; }
   .seg { display: flex; align-items: center; gap: .5rem; color: #334155; font-size: 1.05rem; padding: .15rem .35rem; border-radius: .6rem; border: .14rem solid transparent; }
   .seg.live { border-color: #f59e0b; background: #fffbeb; }
   .seg div { display: flex; border: .1rem solid #94a3b8; border-radius: .5rem; overflow: hidden; background: #fff; }
@@ -92,13 +93,6 @@
 <main>
   <div class="left">
     <div class="card scene" id="scene"><canvas id="cv"></canvas></div>
-    <div class="controls">
-      <div class="rate">Running at: <b id="now">—</b></div>
-      <div class="seg" id="segB">Bullet flight <div>
-        <button data-r="1000">1/1000</button><button data-r="400">1/400</button><button data-r="100" aria-pressed="true">1/100</button></div></div>
-      <div class="seg" id="segS">Swing <div>
-        <button data-r="4">1/4</button><button data-r="2">1/2</button><button data-r="1" aria-pressed="true">Real time</button></div></div>
-    </div>
     <div class="card msg" id="msg"></div>
   </div>
   <div class="side">
@@ -129,6 +123,12 @@
         <div class="f" id="f3">U<sub>g</sub> = (m + M)gh</div>
       </div>
       <div class="lost" id="lost">Lost in the collision: —</div>
+    </div>
+    <div class="card speeds">
+      <div class="seg" id="segB">Bullet flight <div>
+        <button data-r="1000">1/1000</button><button data-r="400">1/400</button><button data-r="100" aria-pressed="true">1/100</button></div></div>
+      <div class="seg" id="segS">Swing <div>
+        <button data-r="4">1/4</button><button data-r="2">1/2</button><button data-r="1" aria-pressed="true">Real time</button></div></div>
     </div>
   </div>
 </main>
@@ -206,7 +206,6 @@ function moving() { return st.phase === "flight" || st.phase === "collide" || st
 function rateUI() {
   const ph = st.phase, fl = ph === "flight" || ph === "collide", sw = ph === "swing";
   $("segB").classList.toggle("live", fl); $("segS").classList.toggle("live", sw);
-  $("now").textContent = fl ? frac(bulletRate) + " speed" : sw ? (swingRate === 1 ? "real time" : frac(swingRate) + " speed") : "—";
 }
 const frac = r => "1/" + Math.round(1 / r);
 
