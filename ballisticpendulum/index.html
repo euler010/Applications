@@ -33,6 +33,21 @@
   .scene canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
   .msg { min-height: 5.6rem; padding: .7rem 1.1rem; display: flex; align-items: center; justify-content: center; text-align: center; line-height: 1.4; font-size: 1.2rem; color: #334155; }
 
+  #quiz { background: #0A2472; border-color: #93c5fd; font-weight: 600; }
+  #quiz:hover:enabled { background: #1e3a8a; }
+  .qz { display: flex; flex-direction: column; align-items: center; gap: .55rem; width: 100%; }
+  .qz .qt { font-size: 1.2rem; color: #0f172a; }
+  .qz .qt b { color: #0A2472; }
+  .qrow { display: flex; align-items: center; justify-content: center; gap: .6rem; flex-wrap: wrap; }
+  .qrow input { width: 8.5rem; font-size: 1.2rem; padding: .35rem .6rem; border: .12rem solid #94a3b8; border-radius: .5rem; text-align: right; }
+  .qrow input:focus { outline: none; border-color: #2563eb; }
+  .qbtn { font-size: 1.1rem; border-radius: .5rem; padding: .4rem 1rem; border: .12rem solid #0A2472; background: #0A2472; color: #fff; font-weight: 600; }
+  .qbtn.alt { background: #fff; color: #0A2472; }
+  .qbtn:disabled { opacity: .45; cursor: default; }
+  .qfb { font-size: 1.1rem; line-height: 1.45; }
+  .qfb.ok { color: #15803d; font-weight: 600; } .qfb.no { color: #b91c1c; font-weight: 600; }
+  .qsol { font-size: 1.05rem; color: #334155; line-height: 1.5; }
+  .qhide { visibility: hidden; }
   .controls { display: flex; gap: .6rem 1.4rem; align-items: center; justify-content: center; flex-wrap: wrap; flex: none; }
   [hidden] { display: none !important; }
   .enh { display: flex; justify-content: space-between; align-items: center; gap: .6rem; }
@@ -112,6 +127,7 @@
   body.phone .enh h2 { display: none; }
   body.phone .enh { justify-content: flex-end; }
   body.phone .chk { min-height: 44px; } body.phone .chk input { width: 26px; height: 26px; }
+  body.phone .qrow input, body.phone .qbtn { min-height: 44px; }
   body.phone .seg { flex-wrap: wrap; } body.phone .seg button { min-height: 44px; padding: 0 .75rem; }
   /* short landscape phones: animation on the left, controls scroll on the right */
   body.phone.land { height: 100%; }
@@ -132,6 +148,7 @@
     <button class="act" id="fire">Fire</button>
     <button class="act" id="reset">Reset</button>
     <button class="act" id="dflt">Default</button>
+    <button class="act" id="quiz">Quiz</button>
   </div>
 </header>
 <main>
@@ -225,7 +242,9 @@ function len(h) { return h >= 1 ? sig3(h) + " m" : h >= 0.01 ? sig3(h * 100) + "
 function fill(s) { s.style.setProperty("--fill", (s.value - s.min) / (s.max - s.min) * 100 + "%"); }
 function sliders() {
   M = +bS.value;
-  $("mv").textContent = mS.value + " g"; $("vv").textContent = vS.value + " m/s"; $("bmv").textContent = M.toFixed(1) + " kg"; fill(mS); fill(vS); fill(bS);
+  const secret = quiz && !quiz.done;
+  vS.classList.toggle("qhide", !!secret);
+  $("mv").textContent = mS.value + " g"; $("vv").textContent = secret ? "? m/s" : vS.value + " m/s"; $("bmv").textContent = M.toFixed(1) + " kg"; fill(mS); fill(vS); fill(bS);
 }
 
 // ---------- panel ----------
@@ -262,9 +281,11 @@ function panel() {
       : "The bullet is stuck in the block. Momentum is conserved in the collision. Is kinetic energy?",
     rest: "Was mechanical energy conserved during the collision? During the swing? Press <b>Fire</b> to shoot again."
   };
-  $("msg").innerHTML = "<span>" + ($("showE").checked ? msg : plain)[st.back ? "rest" : ph] + "</span>";
+  if (quiz) quizUI(); else $("msg").innerHTML = "<span>" + ($("showE").checked ? msg : plain)[st.back ? "rest" : ph] + "</span>";
   const busy = moving() && !st.back;
-  $("fire").disabled = busy; mS.disabled = busy; vS.disabled = busy; bS.disabled = busy;
+  const lock = busy || (quiz && !quiz.done);
+  $("fire").disabled = busy; mS.disabled = lock; vS.disabled = lock; bS.disabled = lock;
+  $("showE").disabled = !!(quiz && !quiz.done);
 }
 function moving() { return st.phase === "flight" || st.phase === "collide" || st.phase === "swing"; }
 const frac = r => "1/" + Math.round(1 / r);
@@ -494,8 +515,66 @@ function fire() {
 }
 document.querySelectorAll(".fold").forEach(b => b.onclick = () => { b.setAttribute("aria-expanded", b.getAttribute("aria-expanded") !== "true"); });
 $("showE").onchange = () => { $("enBody").hidden = !$("showE").checked; $("enHint").hidden = $("showE").checked; panel(); };
-$("fire").onclick = fire; $("reset").onclick = reset;
+$("fire").onclick = fire; $("reset").onclick = () => { endQuiz(); reset(); };
+// ---------- quiz: random masses and speed; students find v from the measured height ----------
+let quiz = null;
+const rint = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+function startQuiz() {
+  let mg, Mk, vv, h;
+  do { mg = rint(5, 30); Mk = rint(6, 20) / 2; vv = rint(10, 60) * 10;
+       const Vb = mg / 1000 * vv / (mg / 1000 + Mk); h = Vb * Vb / (2 * G); } while (h < 0.02 || h > 1.6);   // a height students can read
+  mS.value = mg; bS.value = Mk; vS.value = vv;
+  quiz = { done: false, wrong: 0, shown: false, fb: "", sol: false };
+  $("showE").checked = false; $("enBody").hidden = true; $("enHint").hidden = false;
+  sliders(); st = fresh(); fire();
+}
+function endQuiz() { if (!quiz) return; quiz = null; sliders(); panel(); }
+function quizUI() {
+  if (quiz.done && $("qIn")) return;          // keep the answer and solution on screen
+  const ready = st.peak, h = H();
+  if (!ready) {
+    $("msg").innerHTML = `<div class="qz"><div class="qt"><b>Quiz:</b> bullet m = <b>${mS.value}&nbsp;g</b>, block M = <b>${(+bS.value).toFixed(1)}&nbsp;kg</b>. Watch how high the block swings…</div></div>`;
+    return;
+  }
+  if (!$("qIn")) {
+    $("msg").innerHTML = `<div class="qz">
+      <div class="qt"><b>Quiz:</b> m = <b>${mS.value}&nbsp;g</b>, M = <b>${(+bS.value).toFixed(1)}&nbsp;kg</b>, and the block rose h = <b>${len(h).replace(" ", "&nbsp;")}</b>. What was the bullet's speed when it left the barrel?</div>
+      <div class="qrow"><span>v =</span><input id="qIn" type="number" inputmode="decimal" step="any" aria-label="Your answer for the bullet's speed in meters per second"><span>m/s</span>
+        <button class="qbtn" id="qChk">Check</button><button class="qbtn alt" id="qAns" hidden>Show answer</button></div>
+      <div class="qfb" id="qFb" aria-live="polite"></div><div class="qsol" id="qSol" hidden></div></div>`;
+    $("qChk").onclick = checkQuiz; $("qAns").onclick = showAnswer;
+    $("qIn").addEventListener("keydown", e => { if (e.key === "Enter") checkQuiz(); });
+    if (!phoneUI()) $("qIn").focus({ preventScroll: true });
+  }
+}
+const phoneUI = () => document.body.classList.contains("phone");
+function checkQuiz() {
+  if (!quiz || quiz.done) return;
+  const raw = $("qIn").value.trim(), a = parseFloat(raw), fb = $("qFb");
+  if (raw === "" || !isFinite(a)) { fb.className = "qfb no"; fb.textContent = "Enter a number for v in m/s."; return; }
+  if (Math.abs(a - v()) <= 0.02 * v()) {          // within 2% (the height is shown to 3 significant figures)
+    fb.className = "qfb ok"; fb.textContent = `Correct! The bullet left the barrel at ${v()} m/s.`;
+    finishQuiz(false);
+  } else {
+    quiz.wrong++; fb.className = "qfb no";
+    fb.textContent = quiz.wrong === 1 ? "Not quite. Try again, or show the answer." : `Not quite (try ${quiz.wrong}). Try again, or show the answer.`;
+    $("qAns").hidden = false; $("qIn").select();
+  }
+}
+function showAnswer() { if (!quiz || quiz.done) return; $("qFb").className = "qfb"; $("qFb").textContent = `The bullet left the barrel at ${v()} m/s.`; finishQuiz(true); }
+function finishQuiz() {   // correct answer or answer shown: reveal v and the worked solution
+  quiz.done = true;
+  const mk = m(), Mk = M, h = H(), Vb = Math.sqrt(2 * G * h);
+  $("qSol").hidden = false;
+  $("qSol").innerHTML = `Swing (energy conserved): ½(m + M)V² = (m + M)gh → V = √(2gh) = √(2 · 9.80 · ${num(h)}) = ${num(Vb)}&nbsp;m/s<br>
+    Collision (momentum conserved): mv = (m + M)V → v = (m + M)V / m = (${num(mk + Mk)} · ${num(Vb)}) / ${num(mk)} = <b>${num((mk + Mk) * Vb / mk)}&nbsp;m/s</b>`;
+  $("qChk").disabled = true; $("qAns").hidden = true; $("qIn").disabled = true;
+  sliders(); panel();
+}
+$("quiz").onclick = () => { quiz = null; startQuiz(); };
+
 $("dflt").onclick = () => {             // back to the original settings
+  quiz = null;
   mS.value = 20; vS.value = 400; bS.value = 4; sliders();
   bulletRate = 1 / 100; press("#segB", document.querySelector('#segB button[data-r="100"]'));
   swingRate = 1; press("#segS", document.querySelector('#segS button[data-r="1"]'));
