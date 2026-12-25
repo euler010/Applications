@@ -18,7 +18,7 @@
   body{margin:0;background:var(--bg);color:var(--ink);font-family:"Inter",system-ui,sans-serif}
   .wrap{max-width:100rem;margin:0 auto;padding:1rem 1.3rem 1.6rem}
   header{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.8rem;margin-bottom:.8rem}
-  h1{margin:0;font-size:1.125rem;letter-spacing:.2px}
+  h1{margin:0;font-size:18px;letter-spacing:.2px}
   .controls{display:flex;flex-wrap:wrap;gap:.6rem;align-items:center}
   button{font:inherit;font-size:1rem;font-weight:600;padding:.5rem 1.1rem;border-radius:.6rem;cursor:pointer;
          border:1px solid var(--line);background:#fff;color:var(--ink);transition:background .15s,border-color .15s}
@@ -29,6 +29,8 @@
   #play[data-mode="pause"]{background:#991b1b;border-color:#991b1b}
   #play[data-mode="pause"]:hover{background:#7f1d1d;border-color:#7f1d1d}
   #play{width:7.6rem;text-align:center}
+  /* one fixed height for the three, so the ▶ symbol's font cannot make Play taller */
+  #reset,#replay,#play{height:2.6rem;padding-top:0;padding-bottom:0;line-height:1;display:inline-flex;align-items:center;justify-content:center;white-space:nowrap}
   #reset,#replay{margin-right:-.6rem}   /* Reset, Replay and Play sit right next to each other */
   #reset,#replay,#play{border-radius:0} #reset{border-radius:.6rem 0 0 .6rem} #play{border-radius:0 .6rem .6rem 0}
   #replay{border-left-color:rgba(255,255,255,.35);border-right-color:rgba(255,255,255,.35)}
@@ -59,6 +61,16 @@
   table.ro th,table.ro td{padding:.45rem 1rem;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
   table.ro th:first-child,table.ro td:first-child{text-align:left;color:var(--muted)}
   table.ro th{font-size:.84rem;font-weight:700;text-transform:uppercase;letter-spacing:.05em}
+  /* Data off / Data on switch, top left of the table */
+  #dataSw{display:inline-flex;align-items:center;gap:.55rem;padding:0;border:0;background:none;color:#6b7280;text-transform:none;letter-spacing:0;font-size:1rem}
+  #dataSw .track{position:relative;width:2.6rem;height:1.45rem;border-radius:999px;background:#b6bcc8;transition:background .15s}
+  #dataSw .track::after{content:"";position:absolute;top:.175rem;left:.175rem;width:1.1rem;height:1.1rem;border-radius:50%;background:#fff;transition:transform .15s;box-shadow:0 1px 2px rgba(0,0,0,.3)}
+  #dataSw[aria-checked="true"]{color:#000}
+  #dataSw[aria-checked="true"] .track{background:#000}
+  #dataSw[aria-checked="true"] .track::after{transform:translateX(1.15rem)}
+  /* off: the numbers are hidden but keep their space, so the page does not jump */
+  table.ro.off th:not(:first-child),table.ro.off tbody{visibility:hidden}
+  table.ro.off th,table.ro.off td{border-color:transparent}
   table.ro th.c1{color:var(--b1)} table.ro th.c2{color:var(--b2)}
   table.ro tr:last-child td{border-bottom:0}
   table.ro tr.key td{font-weight:700}
@@ -111,7 +123,7 @@
   .phone .fit{height:var(--H);min-height:520px}
   .phone .wrap{height:100%;display:flex;flex-direction:column;gap:8px;padding:8px 10px;max-width:none}
   .phone header{margin:0;gap:8px}
-  .phone h1{font-size:17px;white-space:nowrap}
+  .phone h1{font-size:18px;white-space:nowrap}
   .phone .controls{width:100%}
   .phone #types{width:100%}
   .phone #types button{flex:1 1 auto;min-height:44px;padding:0 6px;font-size:14px;line-height:1.15}
@@ -138,6 +150,9 @@
   .phone table.ro{font-size:13px}
   .phone table.ro th,.phone table.ro td{padding:7px 6px}
   .phone table.ro td:first-child{white-space:normal;min-width:7.5em}
+  .phone #dataSw{display:none}   /* phones use the Show data button instead */
+  .phone table.ro.off th:not(:first-child),.phone table.ro.off tbody{visibility:visible}
+  .phone table.ro.off th,.phone table.ro.off td{border-color:var(--line)}
   .phone .bar{display:flex;gap:8px;flex:none}
   .phone .bar button{flex:1 1 0;min-height:46px;padding:0 6px;font-size:15px;line-height:1.1}
   .phone .bar #play{width:auto;flex:1.2 1 0}
@@ -213,8 +228,8 @@
 </div>
 
 <section class="card" id="dataCard">
-  <div class="tablewrap"><table class="ro">
-    <thead><tr><th></th><th class="c1">Ball 1</th><th class="c2">Ball 2</th><th>Total</th></tr></thead>
+  <div class="tablewrap"><table class="ro off" id="roTable">
+    <thead><tr><th><button id="dataSw" type="button" role="switch" aria-checked="false"><span class="track"></span><span id="dataSwText">Data off</span></button></th><th class="c1">Ball 1</th><th class="c2">Ball 2</th><th>Total</th></tr></thead>
     <tbody id="ro"></tbody>
   </table></div>
 </section>
@@ -723,6 +738,11 @@ function layout() {
   }
   Object.keys(cvs).forEach(fit); draw();
 }
+$('dataSw').addEventListener('click', () => {
+  const on = $('dataSw').getAttribute('aria-checked') !== 'true';
+  $('dataSw').setAttribute('aria-checked', on); $('roTable').classList.toggle('off', !on);
+  $('dataSwText').textContent = on ? 'Data on' : 'Data off';
+});
 $('dataBtn').addEventListener('click', () => {
   const on = document.documentElement.classList.toggle('show-data');
   $('dataBtn').setAttribute('aria-expanded', on); $('dataBtn').textContent = on ? 'Hide data' : 'Show data';
