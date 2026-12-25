@@ -1264,7 +1264,21 @@
             // zero total momentum relative to the round: subtract the mass-weighted mean velocity
             const M = frags.reduce((a, f) => a + f.m, 0);
             const px = frags.reduce((a, f) => a + f.m * f.ux, 0) / M, py = frags.reduce((a, f) => a + f.m * f.uy, 0) / M;
-            for (const f of frags) { f.ux -= px; f.uy -= py; f.land = landAfter(s0.y, s0.vy + f.uy); }
+            for (const f of frags) {
+                f.ux -= px; f.uy -= py;
+                // Where it comes to rest: the ground, unless it flies back over the cliff (x < 0)
+                const vxT = s0.vx + f.ux, vyT = s0.vy + f.uy;
+                f.land = landAfter(s0.y, vyT); f.restY = 0; f.face = false;
+                if (y0 > 0 && vxT < 0) {
+                    const tFace = -s0.x / vxT;                             // reaches the cliff's edge line
+                    const yAt = s0.y + vyT * tFace - 0.5 * g * tFace * tFace;
+                    if (tFace < f.land && yAt < y0) {
+                        f.face = true;                                     // hits the face: slides down it
+                    } else if (tFace < f.land && s0.y > y0 - 1e-9) {
+                        f.land = landAfter(s0.y - y0, vyT); f.restY = y0;  // clears the edge: lands on top
+                    }
+                }
+            }
             const comLand = landAfter(s0.y, s0.vy);
             burst = { td: t, x: s0.x, y: s0.y, vx: s0.vx, vy: s0.vy, frags, M, comLand,
                       endT: t + Math.max(comLand, ...frags.map(f => f.land)) };
@@ -1273,7 +1287,9 @@
         }
         function fragPos(f, tau) {     // a fragment tau seconds after the burst (resting once landed)
             const k = Math.min(tau, f.land);
-            return { x: burst.x + (burst.vx + f.ux) * k, y: Math.max(0, burst.y + (burst.vy + f.uy) * k - 0.5 * g * k * k) };
+            let x = burst.x + (burst.vx + f.ux) * k;
+            if (f.face) x = Math.max(0, x);                // stopped by the cliff face, then slides down it
+            return { x, y: Math.max(f.restY, burst.y + (burst.vy + f.uy) * k - 0.5 * g * k * k) };
         }
         function centreOfMass(tau) {   // mass-weighted mean of the fragments in free flight
             let sx = 0, sy = 0;
