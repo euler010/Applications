@@ -69,11 +69,12 @@
   .legend i{display:inline-block;width:.85em;height:.85em;margin-right:5px;vertical-align:-.08em;background:currentColor}
   .legend .a{color:var(--blue)} .legend .b{color:var(--red)}
   .graph{touch-action:pan-y;cursor:crosshair}
-  #tip{position:absolute;z-index:1;pointer-events:none;background:rgba(255,255,255,.96);border:1px solid #c9ced8;border-radius:9px;padding:6px 10px;
+  #tip{position:absolute;z-index:20;pointer-events:none;background:rgba(255,255,255,.96);border:1px solid #c9ced8;border-radius:9px;padding:6px 10px;
        font-size:calc(clamp(13px,calc(var(--u)*.95),20px) + 1px);font-weight:700;line-height:1.35;white-space:nowrap;font-variant-numeric:tabular-nums;box-shadow:0 4px 14px rgba(29,36,51,.16)}
   #tip[hidden]{display:none}
   #tip .t{color:var(--muted);font-weight:600} #tip .a{color:var(--blue)} #tip .b{color:var(--red)}
   #tip div{display:flex;justify-content:space-between;gap:14px}
+  .stage .side{overflow:visible}   /* lets the readout extend past the panel */
   #info{position:absolute;z-index:2;width:28px;height:28px;min-height:0;padding:0;border-radius:50%;background:transparent;border:2px solid var(--muted);color:var(--muted);
         font-size:16px;font-weight:700;line-height:1;display:flex;align-items:center;justify-content:center;animation:infoIn .35s ease-out}
   #info:hover,#info[aria-expanded="true"]{border-color:#0A2472;color:#0A2472;background:rgba(10,36,114,.08)}
@@ -526,8 +527,9 @@ function drawHover() {
   const html = `<div class="t"><span>after impact</span><span>${tt.toFixed(3)} s</span></div><div class="a"><span>Airbag</span><span>${txt(val(M.bag))}</span></div><div class="b"><span>Steering wheel</span><span>${txt(val(M.wheel))}</span></div>`;
   if (html !== tipHTML) tip.innerHTML = tipHTML = html;
   tip.hidden = false;
-  const w = tip.offsetWidth, left = x + 14 + w < g.W - 50 ? x + 14 : x - 14 - w;
-  tip.style.left = clamp(left, 4, g.W - w - 4) + 'px'; tip.style.top = g.pt + g.gh * 0.3 + 'px';
+  // always left of the line; may spill over the car panel, but never off the screen
+  const edge = 4 - $('graph').getBoundingClientRect().left / scale;
+  tip.style.left = Math.max(x - 14 - tip.offsetWidth, edge) + 'px'; tip.style.top = g.pt + g.gh * 0.3 + 'px';
 }
 
 /* ---------------- readouts ---------------- */
