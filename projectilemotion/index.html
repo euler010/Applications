@@ -633,7 +633,7 @@
         // Fit the view to the current launch: whole path (range and highest point) visible
         const FIT_RIGHT_PX = 575;    // the whole path ends left of this
         const FIT_TOP_MARGIN_PX = 20;   // keep the highest point this far below the top
-        const ARROW_RIGHT_PX = 592;  // the v_x arrow at landing must end left of this
+        const ARROW_RIGHT_PX = 556;  // the v_x arrow at landing must end left of this, leaving room for its label
         const VECTOR_PX_PER_MS = 2.1;   // velocity arrows: pixels per m/s (3.5 * 0.6)
         function updateView() {
             if (rangeMode) {
@@ -924,8 +924,9 @@
                     // arrowhead, it rises smoothly above the arrow instead
                     const maxCx = logicalWidth - 3 - w / 2;
                     if (arrow.label === 'vx') {
-                        // starts rising 24 px before the edge, so it is clear by the time it's squeezed
-                        const r = Math.max(0, Math.min(1, (cx - (maxCx - 24)) / 24));
+                        // starts rising 14 px before the edge, so it is clear by the time it's squeezed
+                        // (the view is fitted so this shouldn't be needed at landing)
+                        const r = Math.max(0, Math.min(1, (cx - (maxCx - 14)) / 14));
                         cy -= r * r * (3 - 2 * r) * (h / 2 + 9);
                     }
                     if (arrow.label === 'v') {
