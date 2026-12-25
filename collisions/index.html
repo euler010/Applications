@@ -94,18 +94,18 @@
   @media (max-width:900px){.top{grid-template-columns:1fr} .ftbox{flex:none;aspect-ratio:16/10;min-height:0}}
   .pill.p1{color:var(--b1);background:#e8f0fe} .pill.p2{color:#c9353a;background:#fde8e8}
   .pill.pk{color:var(--ink);background:#eef1f6}
-  .card-h .seg button{padding:.28rem .45rem;font-size:.86rem;white-space:nowrap}
+  .card-h .seg button{padding:.28rem calc(.45rem + 2px);font-size:.86rem;white-space:nowrap}
   .ftcard .card-h{flex-wrap:wrap;justify-content:center;padding-left:.5rem;padding-right:.5rem}
   .hidden{display:none !important}
   .pills.right{margin-left:auto}
   .ftcard .pills.right{flex-basis:100%;justify-content:center;margin-left:0}   /* readouts get their own centered line, under the buttons */
-  #gear{width:2.1rem;height:2.1rem;padding:0;display:flex;align-items:center;justify-content:center;color:var(--muted);border-radius:.5rem}
+  #gear{width:calc(2.1rem + 4px);height:2.1rem;padding:0;display:flex;align-items:center;justify-content:center;color:var(--muted);border-radius:.5rem}
   /* graph tabs and gear: one joined group, same height */
   .tabgroup{display:flex;align-items:stretch;min-width:0}
   .tabgroup .seg{border-radius:.6rem 0 0 .6rem}
   .tabgroup #gear{height:auto;min-height:2.1rem;flex:none;border-radius:0 .6rem .6rem 0;border-left:0}
   .ftcard{container-type:inline-size}
-  @container (max-width:350px){html:not(.phone) .card-h .seg button{font-size:.76rem;padding:.28rem .3rem} html:not(.phone) .tabgroup #gear{width:1.8rem}}
+  @container (max-width:350px){html:not(.phone) .card-h .seg button{font-size:.76rem;padding:.28rem calc(.3rem + 2px)} html:not(.phone) .tabgroup #gear{width:calc(1.8rem + 4px)}}
   #gear svg{width:1.25rem;height:1.25rem}
   #gear[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:#fff}
   #settings{position:absolute;inset:0;background:var(--card);padding:1rem 1.1rem;overflow:auto;display:flex;flex-direction:column;gap:.9rem}
@@ -150,9 +150,9 @@
   .phone .ftcard{flex:1;min-height:0}
   .phone .ftbox{min-height:0;flex:1;aspect-ratio:auto}
   .phone .card-h{padding:6px 8px;gap:6px}
-  .phone .card-h .seg button{min-height:44px;padding:0 9px;font-size:14px}
+  .phone .card-h .seg button{min-height:44px;padding:0 11px;font-size:14px}
   .phone .vs{display:none}
-  .phone #gear{width:44px;height:auto}
+  .phone #gear{width:48px;height:auto}
   .phone #info{width:32px;height:32px}
   .phone .hud{top:11px;right:50px}
   .phone #infoBox{top:50px;font-size:14px}
