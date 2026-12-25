@@ -217,6 +217,8 @@ function num(x) {
   if (x === 0) return "0";
   return x.toPrecision(3);
 }
+// percentages near 100 get extra decimals so a tiny remainder never rounds up to "100%"
+const pct = x => x >= 99.95 ? (Math.floor(x * 100) / 100).toFixed(2) : x >= 99.5 ? (Math.floor(x * 10) / 10).toFixed(1) : num(x);
 const sig3 = x => x >= 100 ? Math.round(x).toLocaleString("en-US") : x.toPrecision(3);
 function len(h) { return h >= 1 ? sig3(h) + " m" : h >= 0.01 ? sig3(h * 100) + " cm" : sig3(h * 1000) + " mm"; }
 
@@ -240,7 +242,7 @@ function panel() {
   $("e3").textContent = on3 ? num(u3) + " J" : "—";
   $("lost").classList.toggle("on", on2);
   $("lost").innerHTML = on2
-    ? `Lost in the collision: <b>${num(k1 - k2)}&nbsp;J</b> (${num((k1 - k2) / k1 * 100)}%) → thermal energy, deformation, sound`
+    ? `Lost in the collision: <b>${num(k1 - k2)}&nbsp;J</b> (${pct((k1 - k2) / k1 * 100)}%) → thermal energy, deformation, sound`
     : "Lost in the collision: —";
   const msg = {
     ready: "Set the masses and the bullet's speed, then press <b>Fire</b>.",
