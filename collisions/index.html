@@ -47,7 +47,7 @@
   .pill{font-weight:500;font-size:.84rem;color:var(--muted);background:#eef1f6;border-radius:999px;padding:.2rem .65rem;white-space:nowrap;font-variant-numeric:tabular-nums}
   .pill.slow{background:#fef08a;color:#422006}
   .cv{position:relative;width:100%}
-  .cv.space{aspect-ratio:16/7.5;min-height:12rem}   /* max-height is set by layout() so the page fits its frame */
+  .cv.space{aspect-ratio:16/8.5;min-height:min(400px, 50vh)}   /* max-height is set by layout() so the page fits its frame */
   canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 
   .sl .row{display:flex;justify-content:space-between;font-size:1rem}
@@ -85,8 +85,8 @@
   @media (max-width:900px){.top{grid-template-columns:1fr} .ftbox{flex:none;aspect-ratio:16/10;min-height:0}}
   .pill.p1{color:var(--b1);background:#e8f0fe} .pill.p2{color:#c9353a;background:#fde8e8}
   .pill.pk{color:var(--ink);background:#eef1f6}
-  .card-h .seg button{padding:.28rem .55rem;font-size:.86rem;white-space:nowrap}
-  .ftcard .card-h{flex-wrap:wrap;justify-content:flex-start}
+  .card-h .seg button{padding:.28rem .45rem;font-size:.86rem;white-space:nowrap}
+  .ftcard .card-h{flex-wrap:wrap;justify-content:flex-start;padding-left:.5rem;padding-right:.5rem}
   .hidden{display:none !important}
   .pills.right{margin-left:auto}
   #gear{width:2.1rem;height:2.1rem;padding:0;display:flex;align-items:center;justify-content:center;color:var(--muted);border-radius:.5rem}
@@ -349,6 +349,8 @@ function arrow(ctx, x1, y1, x2, y2, color, lw, head) {
   ctx.lineTo(x2 - ux * h + uy * h * 0.5, y2 - uy * h - ux * h * 0.5); ctx.closePath(); ctx.fill();
 }
 const remPx = () => parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+// graph text is 16 px on computers (large screens enlarge the whole page); phones shrink it to fit
+const graphFs = (W, H) => document.documentElement.classList.contains('phone') ? Math.min(remPx(), W / 24, H / 18) : 16;
 const font = (px, w = 600) => `${w} ${px}px Inter, system-ui, sans-serif`;
 const fx = (x, d = 2) => (Math.abs(x) < 0.5 * 10 ** -d ? 0 : x).toFixed(d).replace('-', '−');   // − is a true minus sign
 const sg = (x, d = 2) => { const s = fx(x, d); return /^\d/.test(s) && parseFloat(s) > 0 ? '+' + s : s; };
@@ -437,7 +439,7 @@ function niceStep(x) { const p = 10 ** Math.floor(Math.log10(x)), n = x / p; ret
 // kinetic energy of each ball and the total, through the contact (same time window as the F–t graph)
 function drawKE() {
   const D = dims.ft; if (!D) return;
-  const { W, H, ctx } = D, fs = Math.min(remPx(), W / 24, H / 18);
+  const { W, H, ctx } = D, fs = graphFs(W, H);
   ctx.clearRect(0, 0, W, H);
   if (c.never) {
     ctx.fillStyle = MUTED; ctx.font = font(fs); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
@@ -453,7 +455,7 @@ function drawKE() {
   const Y = K => H - B - K / Km * (H - T - B);
   const KE = s => { const st = state(c.tc + s); return [0.5 * m1 * st.v1 * st.v1, 0.5 * m2 * st.v2 * st.v2]; };
 
-  ctx.strokeStyle = '#e6e9ef'; ctx.lineWidth = 1; ctx.font = font(fs * 0.8, 500); ctx.fillStyle = MUTED;
+  ctx.strokeStyle = '#e6e9ef'; ctx.lineWidth = 1; ctx.font = font(fs, 500); ctx.fillStyle = MUTED;
   ctx.textAlign = 'center'; ctx.textBaseline = 'top';
   for (let s = -0.010; s <= t1 + 1e-9; s += 0.010) {
     ctx.beginPath(); ctx.moveTo(X(s), T); ctx.lineTo(X(s), H - B); ctx.stroke();
@@ -497,7 +499,7 @@ function drawKE() {
     ctx.fillStyle = col; ctx.fillRect(lx, ly - fs * 0.14, fs * 1.3, fs * 0.28);
     ctx.fillText(txt, lx + fs * 1.7, ly); lx += fs * 2 + ctx.measureText(txt).width + fs * 1.5;
   });
-  ctx.fillStyle = MUTED; ctx.font = font(fs * 0.75, 500); ctx.textAlign = 'right'; ctx.textBaseline = 'bottom';
+  ctx.fillStyle = MUTED; ctx.font = font(fs, 500); ctx.textAlign = 'right'; ctx.textBaseline = 'bottom';
   ctx.fillText('total before', W - R - fs * 0.3, Y(K0) - fs * 0.2);
   const [k1, k2] = KE(now);
   const lost = K0 - k1 - k2;
@@ -508,7 +510,7 @@ function drawKE() {
 // momentum of each ball and the total, through the contact (same time window as the F–t graph)
 function drawP() {
   const D = dims.ft; if (!D) return;
-  const { W, H, ctx } = D, fs = Math.min(remPx(), W / 24, H / 18);
+  const { W, H, ctx } = D, fs = graphFs(W, H);
   ctx.clearRect(0, 0, W, H);
   const P0 = m1 * V1 + m2 * V2;
   $('pPill').textContent = `Σp = ${sg(P0)} kg·m/s`;
@@ -526,7 +528,7 @@ function drawP() {
   const Y = p => T + (H - T - B) / 2 - p / Pm * (H - T - B) / 2;
   const PP = s => { const st = state(c.tc + s); return [m1 * st.v1, m2 * st.v2]; };
 
-  ctx.strokeStyle = '#e6e9ef'; ctx.lineWidth = 1; ctx.font = font(fs * 0.8, 500); ctx.fillStyle = MUTED;
+  ctx.strokeStyle = '#e6e9ef'; ctx.lineWidth = 1; ctx.font = font(fs, 500); ctx.fillStyle = MUTED;
   ctx.textAlign = 'center'; ctx.textBaseline = 'top';
   for (let s = -0.010; s <= t1 + 1e-9; s += 0.010) {
     ctx.beginPath(); ctx.moveTo(X(s), T); ctx.lineTo(X(s), H - B); ctx.stroke();
@@ -570,7 +572,7 @@ function drawP() {
 }
 function drawFT() {
   const D = dims.ft; if (!D) return;
-  const { W, H, ctx } = D, fs = Math.min(remPx(), W / 24, H / 18);
+  const { W, H, ctx } = D, fs = graphFs(W, H);
   ctx.clearRect(0, 0, W, H);
   if (c.never) {
     ctx.fillStyle = MUTED; ctx.font = font(fs); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
@@ -578,13 +580,13 @@ function drawFT() {
     ctx.fillText('No collision, so no force.', W / 2, H / 2 + fs * 0.7);
     return;
   }
-  const L = fs * 4.4, R = fs * 1.2, T = fs * 0.8, B = fs * 5;
+  const L = fs * 4.4, R = fs * 1.2, T = fs * 0.8, B = fs * 5.4;
   const t0 = -0.010, t1 = TAU + 0.010;                       // 10 ms either side of the contact
   const Fm = c.FmaxElastic * 1.25;                           // same scale for all three types
   const X = s => L + (s - t0) / (t1 - t0) * (W - L - R);
   const Y = F => T + (H - T - B) / 2 - F / Fm * (H - T - B) / 2;
 
-  ctx.strokeStyle = '#e6e9ef'; ctx.lineWidth = 1; ctx.font = font(fs * 0.8, 500); ctx.fillStyle = MUTED;
+  ctx.strokeStyle = '#e6e9ef'; ctx.lineWidth = 1; ctx.font = font(fs, 500); ctx.fillStyle = MUTED;
   ctx.textAlign = 'center'; ctx.textBaseline = 'top';
   for (let s = -0.010; s <= t1 + 1e-9; s += 0.010) {
     ctx.beginPath(); ctx.moveTo(X(s), T); ctx.lineTo(X(s), H - B); ctx.stroke();
@@ -616,15 +618,18 @@ function drawFT() {
   });
   // legend under the time axis
   ctx.font = font(fs); ctx.textBaseline = 'middle'; ctx.textAlign = 'left';
-  const ly = H - fs * 1.1, items = [['Force on ball 1', C1], ['Force on ball 2', C2]];
+  const items = [['Force on ball 1', C1], ['Force on ball 2', C2]];
   const wTot = items.reduce((w, [txt]) => w + fs * 2 + ctx.measureText(txt).width, 0) + fs * 1.5;
+  const stack = wTot > W - 8;   // narrow graph: one legend entry per line
   let lx = (L + W - R) / 2 - wTot / 2;
-  items.forEach(([txt, col]) => {
+  items.forEach(([txt, col], i) => {
+    const ly = H - fs * (stack ? 1.9 - i * 1.25 : 1.1);
+    if (stack) lx = (W - fs * 1.7 - ctx.measureText(txt).width) / 2;
     ctx.fillStyle = col; ctx.fillRect(lx, ly - fs * 0.14, fs * 1.3, fs * 0.28);
     ctx.fillText(txt, lx + fs * 1.7, ly); lx += fs * 2 + ctx.measureText(txt).width + fs * 1.5;
   });
   if (now > TAU / 2) {
-    ctx.fillStyle = MUTED; ctx.font = font(fs * 0.78, 500); ctx.textAlign = 'center';
+    ctx.fillStyle = MUTED; ctx.font = font(fs, 500); ctx.textAlign = 'center';
     ctx.textBaseline = 'bottom'; ctx.fillText(`peak +${Math.round(c.Fmax)} N`, X(TAU / 2), Y(c.Fmax) - fs * 0.25);
     ctx.textBaseline = 'top'; ctx.fillText(`peak −${Math.round(c.Fmax)} N`, X(TAU / 2), Y(-c.Fmax) + fs * 0.25);
   }
