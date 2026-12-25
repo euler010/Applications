@@ -67,7 +67,7 @@
   @media (max-width:900px){.top{grid-template-columns:1fr} .ftbox{flex:none;aspect-ratio:16/10;min-height:0}}
   .pill.p1{color:var(--b1);background:#e8f0fe} .pill.p2{color:#c9353a;background:#fde8e8}
   .pill.pk{color:var(--ink);background:#eef1f6}
-  .card-h .seg button{padding:.28rem .7rem;font-size:.86rem}
+  .card-h .seg button{padding:.28rem .55rem;font-size:.86rem;white-space:nowrap}
   .ftcard .card-h{flex-wrap:wrap;justify-content:flex-start}
   .hidden{display:none !important}
   .pills.right{margin-left:auto}
@@ -124,11 +124,11 @@
 </section>
   <section class="card ftcard">
     <div class="card-h">
-      <div class="seg" id="gsel" role="group" aria-label="Graph"><button data-g="ft" class="on">Force vs. time</button><button data-g="ke">KE vs. time</button><button data-g="p">p vs. time</button></div>
+      <div class="seg" id="gsel" role="group" aria-label="Graph"><button data-g="p" class="on">Momentum vs. time</button><button data-g="ke">KE vs. time</button><button data-g="ft">Force vs. time</button></div>
       <button id="gear" type="button" aria-pressed="false" aria-label="Settings" title="Settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M19.14 12.94a7.4 7.4 0 0 0 .06-.94 7.4 7.4 0 0 0-.06-.94l2.03-1.58a.5.5 0 0 0 .12-.64l-1.92-3.32a.5.5 0 0 0-.6-.22l-2.39.96a7 7 0 0 0-1.62-.94l-.36-2.54a.5.5 0 0 0-.5-.42h-3.84a.5.5 0 0 0-.5.42l-.36 2.54a7 7 0 0 0-1.62.94l-2.39-.96a.5.5 0 0 0-.6.22L2.67 8.84a.5.5 0 0 0 .12.64l2.03 1.58a7.4 7.4 0 0 0 0 1.88l-2.03 1.58a.5.5 0 0 0-.12.64l1.92 3.32a.5.5 0 0 0 .6.22l2.39-.96c.5.38 1.04.7 1.62.94l.36 2.54a.5.5 0 0 0 .5.42h3.84a.5.5 0 0 0 .5-.42l.36-2.54a7 7 0 0 0 1.62-.94l2.39.96a.5.5 0 0 0 .6-.22l1.92-3.32a.5.5 0 0 0-.12-.64zM12 15.5A3.5 3.5 0 1 1 12 8.5a3.5 3.5 0 0 1 0 7z"/></svg></button>
-      <div class="pills right" id="ftPills"><span class="pill p1" id="j1Pill">J₁ = 0.00 N·s</span><span class="pill p2" id="j2Pill">J₂ = 0.00 N·s</span></div>
+      <div class="pills right hidden" id="ftPills"><span class="pill p1" id="j1Pill">J₁ = 0.00 N·s</span><span class="pill p2" id="j2Pill">J₂ = 0.00 N·s</span></div>
       <div class="pills right hidden" id="kePills"><span class="pill pk" id="kePill">ΣKE = 0.00 J</span></div>
-      <div class="pills right hidden" id="pPills"><span class="pill pk" id="pPill">Σp = 0.00 kg·m/s</span></div></div>
+      <div class="pills right" id="pPills"><span class="pill pk" id="pPill">Σp = 0.00 kg·m/s</span></div></div>
     <div class="ftbox"><canvas id="ft"></canvas>
       <div id="settings" hidden>
         <div class="sl c1"><div class="row"><span>Mass of ball 1 (m₁)</span><b id="m1v">5.0 kg</b></div>
@@ -164,7 +164,7 @@ let V1 = 3, V2 = -3;       // starting velocities (m/s); positive = to the right
 const TAU = 0.040;         // contact time (s)
 const E_INELASTIC = 0.5;   // coefficient of restitution for the inelastic button
 const SLOW = 1 / 40;       // slow-motion rate during the contact
-let m1 = 5, m2 = 8, type = 'elastic', slow = false, graph = 'ft';
+let m1 = 5, m2 = 8, type = 'elastic', slow = false, graph = 'p';
 let t = 0, running = false, c;   // c holds the precomputed collision
 
 const radius = m => 0.5 * Math.cbrt(m);   // same density: volume ∝ mass, so radius ∝ ∛m
