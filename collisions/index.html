@@ -527,6 +527,9 @@ function drawKE() {
   $('kePill').textContent = now >= TAU
     ? `ΣKE ${fx(K0)} J → ${fx(k1 + k2)} J (${fx(100 * lost / K0, 0)}% lost)`
     : `ΣKE = ${fx(k1 + k2)} J`;
+  const en = (label, K, col, cls) => [label, K, col, cls, `${fx(K)} J`];
+  drawReadout(ctx, { W, L, R, T, B, H, X, Y, t0, t1, end, fs,
+    rows: s => { const [a, b] = KE(s); return [en('KE₁', a, C1, 'a'), en('KE₂', b, C2, 'b'), en('Total KE', a + b, TOT, '')]; } });
 }
 // momentum of each ball and the total, through the contact (same time window as the F–t graph)
 function drawP() {
@@ -581,21 +584,24 @@ function drawP() {
     const lw = Math.max(2, fs * 0.16);
     line(a, C1, lw); line(b, C2, lw); line(tot, TOT, lw * 1.25);
   }
-  drawReadout(ctx, { W, L, R, T, B, H, X, Y, PP, t0, t1, end, fs });
+  const mom = (label, p, col, cls) => [label, p, col, cls, `${sg(p)} kg·m/s`];
+  drawReadout(ctx, { W, L, R, T, B, H, X, Y, t0, t1, end, fs,
+    rows: s => { const [p1, p2] = PP(s); return [mom('p₁', p1, C1, 'a'), mom('p₂', p2, C2, 'b'), mom('Total p', p1 + p2, TOT, '')]; } });
 }
-/* ---------- click / drag readout on the momentum graph (like the crash test app) ---------- */
+/* ---------- click / drag readout on all three graphs (like the crash test app) ---------- */
 let hoverX = null;
 function drawReadout(ctx, g) {
   // only the part of the curves that has been drawn so far can be read
   if (hoverX === null || settingsOpen || g.end <= g.t0 || hoverX < g.L - 6 || hoverX > g.X(g.end) + 8) return;
   const s = Math.max(g.t0, Math.min(g.end, g.t0 + (hoverX - g.L) / (g.W - g.L - g.R) * (g.t1 - g.t0)));
-  const x = g.X(s), [p1, p2] = g.PP(s);
+  const x = g.X(s), rows = g.rows(s);   // each row: [label, value, colour, class, text]
   ctx.strokeStyle = TOT; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(x, g.T); ctx.lineTo(x, g.H - g.B); ctx.stroke();
-  [[p1, C1], [p2, C2], [p1 + p2, TOT]].forEach(([p, col]) => {
-    ctx.beginPath(); ctx.arc(x, g.Y(p), g.fs * 0.36, 0, 7); ctx.fillStyle = col; ctx.fill(); ctx.strokeStyle = '#fff'; ctx.stroke();
+  rows.forEach(([, v, col]) => {
+    ctx.beginPath(); ctx.arc(x, g.Y(v), g.fs * 0.36, 0, 7); ctx.fillStyle = col; ctx.fill(); ctx.strokeStyle = '#fff'; ctx.stroke();
   });
-  const tip = $('tip'), val = p => `${sg(p)} kg·m/s`;
-  const html = `<div class="t"><span>since contact</span><span>${String(Math.round(s * 1000)).replace('-', '−')} ms</span></div><div class="a"><span>p₁</span><span>${val(p1)}</span></div><div class="b"><span>p₂</span><span>${val(p2)}</span></div><div><span>Total p</span><span>${val(p1 + p2)}</span></div>`;
+  const tip = $('tip');
+  const html = `<div class="t"><span>since contact</span><span>${String(Math.round(s * 1000)).replace('-', '−')} ms</span></div>`
+    + rows.map(([label, , , cls, text]) => `<div class="${cls}"><span>${label}</span><span>${text}</span></div>`).join('');
   if (tip.innerHTML !== html) tip.innerHTML = html;
   tip.hidden = false;
   // always left of the line, spilling over the animation if need be; only the screen's edge stops it
@@ -654,6 +660,9 @@ function drawFT() {
     ctx.textBaseline = 'bottom'; ctx.fillText(`peak +${Math.round(c.Fmax)} N`, X(TAU / 2), Y(c.Fmax) - fs * 0.25);
     ctx.textBaseline = 'top'; ctx.fillText(`peak −${Math.round(c.Fmax)} N`, X(TAU / 2), Y(-c.Fmax) + fs * 0.25);
   }
+  const fr = (label, F, col, cls) => [label, F, col, cls, `${sg(F, 0)} N`];
+  drawReadout(ctx, { W, L, R, T, B, H, X, Y, t0, t1, end, fs,
+    rows: s => [fr('Force on ball 1', -force(s), C1, 'a'), fr('Force on ball 2', force(s), C2, 'b')] });
 }
 
 /* ---------- readouts ---------- */
