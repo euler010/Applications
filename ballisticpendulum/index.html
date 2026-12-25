@@ -80,12 +80,48 @@
   .lost { font-size: .95rem; color: #7f1d1d; background: #fef2f2; border: .1rem solid #fecaca; border-radius: .5rem; padding: .3rem .6rem; line-height: 1.35; opacity: .4; }
   .lost.on { opacity: 1; }
 
-  body.phone main { display: flex; flex-direction: column; flex: none; padding: .7rem; }
-  body.phone .left { flex: none; }
+  /* dark scroll bars wherever something scrolls */
+  html, .side { scrollbar-color: #475569 #1e293b; scrollbar-width: thin; }
+  ::-webkit-scrollbar { width: 10px; height: 10px; } ::-webkit-scrollbar-track { background: #1e293b; }
+  ::-webkit-scrollbar-thumb { background: #475569; border-radius: 5px; border: 2px solid #1e293b; } ::-webkit-scrollbar-thumb:hover { background: #64748b; }
+
+  /* foldable sections: shown open on computers, collapsible on phones */
+  .fold { display: none; }
+  .foldbody { display: contents; }
+
+  /* ---------- phones and narrow/portrait screens ---------- */
+  body.phone { height: auto; min-height: 100%; }
+  body.phone header { position: sticky; top: 0; z-index: 5; padding: .35rem .7rem; }
+  body.phone header h1 { font-size: 1.2rem; }
+  body.phone .act { font-size: 1rem; padding: 0 1em; min-height: 44px; } body.phone #fire { min-width: 0; }
+  body.phone main { display: flex; flex-direction: column; flex: none; padding: .6rem; gap: .6rem; }
+  body.phone .left { flex: none; gap: .6rem; }
   body.phone .scene { flex: none; aspect-ratio: 2.03; }
-  body.phone header { padding: .5rem .7rem; } body.phone header h1 { font-size: 1.2rem; }
-  body.phone .act { font-size: 1rem; padding: .4em .9em; } body.phone #fire { min-width: 0; }
-  body.phone .side { overflow: visible; }
+  body.phone .msg { min-height: 0; font-size: 1.05rem; padding: .55rem .8rem; }
+  body.phone .side { overflow: visible; gap: .6rem; }
+  body.phone .ctl { padding: .5rem .9rem; gap: 0; }
+  body.phone .sl { min-height: 44px; }
+  body.phone input[type=range] { --sz: 30px; height: 44px; margin: 0; }
+  body.phone .fold { display: flex; align-items: center; justify-content: space-between; width: 100%; min-height: 44px; border: 0; background: none; padding: 0 .2rem; font-size: 1.15rem; font-weight: 700; color: #0f172a; text-align: left; }
+  body.phone .fold::after { content: "▸"; font-size: 1.1rem; color: #475569; transition: transform .2s; }
+  body.phone .fold[aria-expanded=true]::after { transform: rotate(90deg); }
+  body.phone .foldbody { display: flex; flex-direction: column; gap: .5rem; padding-bottom: .3rem; }
+  body.phone .fold[aria-expanded=false] + .foldbody { display: none; }
+  body.phone .en, body.phone .speeds { padding: .2rem .9rem; flex: none; }
+  body.phone .enh h2 { display: none; }
+  body.phone .enh { justify-content: flex-end; }
+  body.phone .chk { min-height: 44px; } body.phone .chk input { width: 26px; height: 26px; }
+  body.phone .seg { flex-wrap: wrap; } body.phone .seg button { min-height: 44px; padding: 0 .75rem; }
+  /* short landscape phones: animation on the left, controls scroll on the right */
+  body.phone.land { height: 100%; }
+  body.phone.land main { display: grid; grid-template-columns: minmax(0, 1fr) 19rem; flex: 1; min-height: 0; }
+  body.phone.land .left { min-height: 0; }
+  body.phone.land .scene { flex: 1; aspect-ratio: auto; min-height: 0; }
+  body.phone.land .msg { font-size: .95rem; padding: .4rem .7rem; max-height: 5.2rem; overflow: auto; }
+  body.phone.land .side { overflow: auto; min-height: 0; padding-right: .2rem; }
+  body.phone.land .sl { grid-template-columns: 1fr auto; gap: 0 .5rem; min-height: 0; }
+  body.phone.land .sl input[type=range] { grid-column: 1 / -1; grid-row: 2; }
+  body.phone.land .ctl h2 { font-size: 1.05rem; } body.phone.land .fixed { margin-top: 0; }
 </style>
 </head>
 <body>
@@ -114,6 +150,8 @@
       <div class="fixed">strings L = 2.00 m · g = 9.80 m/s²</div>
     </div>
     <div class="card en">
+      <button class="fold" aria-expanded="false" aria-controls="enFold">Mechanical Energy</button>
+      <div class="foldbody" id="enFold">
       <div class="enh"><h2>Mechanical Energy</h2>
         <label class="chk"><input type="checkbox" id="showE"> Show values</label></div>
       <div class="hint" id="enHint">Values are hidden. Check <b>Show values</b> when you're ready to see the numbers.</div>
@@ -133,12 +171,16 @@
       </div>
       <div class="lost" id="lost">Lost in the collision: —</div>
       </div>
+      </div>
     </div>
     <div class="card speeds">
+      <button class="fold" aria-expanded="false" aria-controls="spFold">Playback speed</button>
+      <div class="foldbody" id="spFold">
       <div class="seg" id="segB">Bullet flight <div>
         <button data-r="1000">1/1000</button><button data-r="400">1/400</button><button data-r="100" aria-pressed="true">1/100</button></div></div>
       <div class="seg" id="segS">Swing <div>
         <button data-r="4">1/4</button><button data-r="2">1/2</button><button data-r="1" aria-pressed="true">Real time</button></div></div>
+      </div>
     </div>
   </div>
 </main>
@@ -445,6 +487,7 @@ function fire() {
   if (moving() && !st.back) return;
   st = fresh(); st.phase = "flight"; st.flash = .25; panel(); dirty = true;
 }
+document.querySelectorAll(".fold").forEach(b => b.onclick = () => { b.setAttribute("aria-expanded", b.getAttribute("aria-expanded") !== "true"); });
 $("showE").onchange = () => { $("enBody").hidden = !$("showE").checked; $("enHint").hidden = $("showE").checked; panel(); };
 $("fire").onclick = fire; $("reset").onclick = reset;
 addEventListener("keydown", e => { if (e.code === "Space" && e.target.tagName !== "INPUT" && e.target.tagName !== "BUTTON") { e.preventDefault(); fire(); } });
@@ -454,9 +497,12 @@ function press(sel, b) { document.querySelectorAll(sel + " button").forEach(x =>
 for (const s of [mS, vS, bS]) s.addEventListener("input", () => { sliders(); if (st.phase !== "ready") st = fresh(); panel(); dirty = true; });
 
 function resize() {
-  const W = innerWidth, Hh = innerHeight, phone = W < 900;
-  document.body.classList.toggle("phone", phone);
-  rem = phone ? 14 : Math.max(8, 16 * Math.min(W / 1500, Hh / 850));
+  const W = innerWidth, Hh = innerHeight;
+  const land = Hh < 500 && W > Hh;                         // short landscape phone
+  const phone = W < 760 || land || (W < 1100 && W < Hh);   // phones, and tablets held upright
+  document.body.classList.toggle("phone", phone); document.body.classList.toggle("land", phone && land);
+  // computers: the whole layout scales from its 1500 x 850 design size (laptops unchanged), never below 11px
+  rem = land ? 13 : phone ? Math.min(20, Math.max(14, W / 50)) : Math.max(11, 16 * Math.min(W / 1500, Hh / 850));
   document.documentElement.style.fontSize = rem + "px";
   dirty = true;
 }
