@@ -123,9 +123,10 @@
   /* ---------- screen fitting (see layout() in the script) ---------- */
   .fit{transform-origin:0 0}
   .bar{display:none}
-  *{scrollbar-color:#4b5568 #1d2433;scrollbar-width:thin}   /* dark scroll bars, if a panel ever scrolls */
-  ::-webkit-scrollbar{width:10px;height:10px;background:#1d2433}
-  ::-webkit-scrollbar-thumb{background:#4b5568;border-radius:6px;border:2px solid #1d2433}
+  *{scrollbar-color:#c1c7d2 #f5f6f8;scrollbar-width:thin}   /* light scroll bars */
+  html{color-scheme:light}
+  ::-webkit-scrollbar{width:10px;height:10px;background:#f5f6f8}
+  ::-webkit-scrollbar-thumb{background:#c1c7d2;border-radius:6px;border:2px solid #f5f6f8}
 
   /* phones: animation, graph and four big buttons always visible; the data table behind "Show data" */
   .phone body{overflow:hidden}
