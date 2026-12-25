@@ -3,14 +3,21 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preload" href="fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 <title>Ballistic Pendulum</title>
 <style>
+  /* Inter is bundled with the app (fonts/ folder), so it looks the same on every computer and phone */
+  @font-face { font-family: "Inter"; font-style: normal; font-weight: 100 900; font-display: block;
+    src: url(fonts/inter-latin-wght-normal.woff2) format("woff2-variations"), url(fonts/inter-latin-wght-normal.woff2) format("woff2"); }
+  @font-face { font-family: "Inter"; font-style: normal; font-weight: 100 900; font-display: block;
+    src: url(fonts/inter-symbols-wght.woff2) format("woff2-variations"), url(fonts/inter-symbols-wght.woff2) format("woff2");
+    unicode-range: U+2192, U+221A, U+2460-2462, U+25B6; }
   * { box-sizing: border-box; }
   /* Everything is sized in rem; resize() sets 1rem so the page scales as one piece (16px at about 1500 x 850). */
   html { font-size: 16px; }
   html, body { margin: 0; height: 100%; }
   body { display: flex; flex-direction: column; background: #e9edf2; color: #1f2937;
-    font-family: Inter, system-ui, sans-serif; font-variant-numeric: tabular-nums; overflow: auto; }
+    font-family: "Inter", system-ui, sans-serif; font-variant-numeric: tabular-nums; overflow: auto; }
   button, input { font: inherit; color: inherit; }
   button { cursor: pointer; touch-action: manipulation; }
   :focus-visible { outline: .19rem solid #2563eb; outline-offset: .12rem; }
@@ -223,14 +230,13 @@ const BW = 0.36, BH = 0.22, SP = 0.28;          // block width/height, string sp
 const GAP = 0.9;                                 // muzzle to block face (m)
 const PEN = 0.12;                                // bullet penetration depth (m)
 let bulletRate = 1 / 100, swingRate = 1;     // slow-motion factors (selectable)
-const DAMP = 1.5;                                // damping (1/s) switched on after the peak
 const FLOOR = L + BH + 0.8;
 const MUZZLE_X = -BW / 2 - GAP, AIM_Y = L + BH / 2;
 
 let rem = 16, dirty = true;
 let st;   // state
 function fresh() {
-  return { phase: "ready", bx: MUZZLE_X, depth: 0, th: 0, w: 0, peak: false, ghost: null, flash: 0, back: false };
+  return { phase: "ready", bx: MUZZLE_X, depth: 0, th: 0, w: 0, peak: false, ghost: null, flash: 0, back: false, leftPk: false };
 }
 st = fresh();
 
@@ -279,7 +285,7 @@ function panel() {
     flight: `The bullet leaves the rifle with KE = <b>${num(k1)}&nbsp;J</b>.`,
     collide: `Inside the block, friction slows the bullet down and speeds the block up. Kinetic energy is being turned into thermal energy and deformation.`,
     swing: st.peak
-      ? `At the highest point the block is momentarily at rest: KE = 0 and U<sub>g</sub> = <b>${num(u3)}&nbsp;J</b>, a rise of h&nbsp;=&nbsp;<b>${len(H()).replace(' ', '&nbsp;')}</b>. After the peak, extra damping is turned on so the pendulum settles.`
+      ? `At the highest point the block is momentarily at rest: KE = 0 and U<sub>g</sub> = <b>${num(u3)}&nbsp;J</b>, a rise of h&nbsp;=&nbsp;<b>${len(H()).replace(' ', '&nbsp;')}</b>.`
       : `The bullet is stuck in the block. Momentum is conserved in the collision (${num(m() * v())} kg·m/s before and after), but most of the kinetic energy is not.`,
     rest: `Mechanical energy is conserved during the swing (② = ③), but not during the collision (① → ②). Press <b>Fire</b> to shoot again.`
   };
@@ -288,7 +294,7 @@ function panel() {
     flight: "The bullet leaves the rifle with kinetic energy.",
     collide: msg.collide,
     swing: st.peak
-      ? "At the highest point the block is momentarily at rest: its kinetic energy has become gravitational potential energy. After the peak, extra damping is turned on so the pendulum settles."
+      ? "At the highest point the block is momentarily at rest: its kinetic energy has become gravitational potential energy."
       : "The bullet is stuck in the block. Momentum is conserved in the collision. Is kinetic energy?",
     rest: "Was mechanical energy conserved during the collision? During the swing? Press <b>Fire</b> to shoot again."
   };
@@ -305,7 +311,7 @@ const frac = r => "1/" + Math.round(1 / r);
 const tau = () => 2 * PEN / v();          // collision time: relative speed falls steadily from v to 0 over depth PEN
 function deriv(th, w, b) { return [w, -(G / L) * Math.sin(th) - b * w]; }
 function rk4(dt) {
-  const b = st.peak ? DAMP : 0, { th, w } = st;
+  const b = 0, { th, w } = st;                // no friction: the swing keeps its energy
   const a = deriv(th, w, b), c = deriv(th + a[0] * dt / 2, w + a[1] * dt / 2, b),
         d = deriv(th + c[0] * dt / 2, w + c[1] * dt / 2, b), e = deriv(th + d[0] * dt, w + d[1] * dt, b);
   st.th += dt / 6 * (a[0] + 2 * c[0] + 2 * d[0] + e[0]);
@@ -341,8 +347,9 @@ function tick(dtReal) {
         const thp = Math.acos(1 - H() / L); st.ghost = thp; st.th = thp; st.w = 0; panel();
       }
       if (st.peak && !st.back && st.th <= 0) { st.back = true; panel(); }   // back at the starting position: Fire is ready again
+      if (st.back && !st.leftPk && before < 0 && st.w >= 0) st.leftPk = true;   // same height on the left
+      if (st.leftPk && st.th >= 0) { st.th = 0; st.w = 0; st.phase = "rest"; panel(); return; }   // back at the lowest point: stop
     }
-    if (st.peak && Math.abs(st.th) < 3e-3 && Math.abs(st.w) < 8e-3) { st.th = 0; st.w = 0; st.phase = "rest"; panel(); return; }
   }
 }
 
@@ -359,7 +366,7 @@ function layout() {
   // and from the string tops (top edge) to a little below the rifle
   // the h arrow sits at xr; its label (measured in pixels) goes to the right of it
   const x0 = MUZZLE_X - 1.24 - 0.08, xr = L * Math.sin(Math.acos(.1)) + BW / 2 + .22, y1 = AIM_Y + 0.6;
-  ctx.font = `700 ${1.25 * rem}px Inter, system-ui, sans-serif`;
+  ctx.font = `700 ${1.25 * rem}px "Inter", system-ui, sans-serif`;
   const labPx = ctx.measureText("h = 1.80 m").width + 1.3 * rem;
   S = Math.max(.01, Math.min((cw - 10 - labPx) / (xr - x0), ch / y1));
   OX = (cw - (xr - x0) * S - labPx) / 2 - x0 * S; OY = 0;          // string tops sit on the top edge of the window
@@ -478,7 +485,7 @@ function drawHeight(thp) {
     ctx.beginPath(); ctx.moveTo(xr, yPk - s); ctx.lineTo(xr, yRest + s); ctx.stroke();
     arrowHead(xr, yPk, 1); arrowHead(xr, yRest, -1);
   }
-  ctx.font = `700 ${1.25 * rem}px Inter, system-ui, sans-serif`; ctx.textBaseline = "middle";
+  ctx.font = `700 ${1.25 * rem}px "Inter", system-ui, sans-serif`; ctx.textBaseline = "middle";
   ctx.fillStyle = "#14532d";
   const label = "h = " + len(H());
   const lw = ctx.measureText(label).width;
@@ -512,9 +519,9 @@ function draw() {
   if (quiz && st.phase === "ready") {
     const t = "Press Fire to launch the bullet";
     ctx.save(); ctx.textAlign = "center"; ctx.textBaseline = "middle";
-    ctx.font = `700 100px Inter, system-ui, sans-serif`;
+    ctx.font = `700 100px "Inter", system-ui, sans-serif`;
     const fs = Math.min(1.7 * rem, 100 * (cw * .85 - 2.4 * rem) / ctx.measureText(t).width);   // shrink to fit narrow screens
-    ctx.font = `700 ${fs}px Inter, system-ui, sans-serif`;
+    ctx.font = `700 ${fs}px "Inter", system-ui, sans-serif`;
     const w = ctx.measureText(t).width + 2.4 * rem, h = fs * 2, cx = cw / 2, cy = ch * .42;
     ctx.fillStyle = "#1e3a8a"; ctx.beginPath(); ctx.roundRect(cx - w / 2, cy - h / 2, w, h, .8 * rem); ctx.fill();
     // center the letters themselves (not the font's line box), measured from their actual top and bottom
@@ -524,10 +531,11 @@ function draw() {
   // rate badge
   const label = st.phase === "flight" || st.phase === "collide" ? "Slow motion: " + frac(bulletRate) + " speed" : st.phase === "swing" ? (swingRate === 1 ? "Real time" : "Slow motion: " + frac(swingRate) + " speed") : "";
   if (label) {
-    ctx.font = `600 ${1.05 * rem}px Inter, system-ui, sans-serif`; ctx.textBaseline = "middle";
+    ctx.font = `600 ${1.05 * rem}px "Inter", system-ui, sans-serif`; ctx.textBaseline = "middle";
     const w = ctx.measureText(label).width + 1.4 * rem, h = 2 * rem;
-    ctx.fillStyle = "rgba(15,23,42,.82)"; ctx.beginPath(); ctx.roundRect(.8 * rem, .8 * rem, w, h, .5 * rem); ctx.fill();
-    ctx.fillStyle = "#fff"; ctx.fillText(label, 1.5 * rem, .8 * rem + h / 2);
+    const bx = cw - .8 * rem - w;            // top-right corner, clear of the swing on both sides
+    ctx.fillStyle = "rgba(15,23,42,.82)"; ctx.beginPath(); ctx.roundRect(bx, .8 * rem, w, h, .5 * rem); ctx.fill();
+    ctx.fillStyle = "#fff"; ctx.fillText(label, bx + .7 * rem, .8 * rem + h / 2);
   }
 }
 
@@ -650,6 +658,8 @@ function frame(now) {
 }
 window.bpApp = { get st() { return st; }, tick, fire, reset };   // for testing
 resize(); sliders(); layout(); panel(); requestAnimationFrame(frame);
+// the canvas text measures and draws with Inter once it has loaded
+if (document.fonts) Promise.all(['400', '600', '700'].map(w => document.fonts.load(`${w} 16px "Inter"`))).then(() => { layout(); dirty = true; });
 })();
 </script>
 </body>
