@@ -68,8 +68,9 @@
   #dataSw[aria-checked="true"]{color:#000}
   #dataSw[aria-checked="true"] .track{background:#000}
   #dataSw[aria-checked="true"] .track::after{transform:translateX(1.15rem)}
-  /* off: the numbers are hidden but keep their space, so the page does not jump */
-  table.ro.off th:not(:first-child),table.ro.off tbody{visibility:hidden}
+  /* off: the box collapses to just the switch */
+  table.ro.off th:not(:first-child){visibility:hidden}
+  table.ro.off tbody{display:none}
   table.ro.off th,table.ro.off td{border-color:transparent}
   table.ro th.c1{color:var(--b1)} table.ro th.c2{color:var(--b2)}
   table.ro tr:last-child td{border-bottom:0}
@@ -159,7 +160,8 @@
   .phone table.ro th,.phone table.ro td{padding:7px 6px}
   .phone table.ro td:first-child{white-space:normal;min-width:7.5em}
   .phone #dataSw{display:none}   /* phones use the Show data button instead */
-  .phone table.ro.off th:not(:first-child),.phone table.ro.off tbody{visibility:visible}
+  .phone table.ro.off th:not(:first-child){visibility:visible}
+  .phone table.ro.off tbody{display:table-row-group}
   .phone table.ro.off th,.phone table.ro.off td{border-color:var(--line)}
   .phone .bar{display:flex;gap:8px;flex:none}
   .phone .bar button{flex:1 1 0;min-height:46px;padding:0 6px;font-size:15px;line-height:1.1}
@@ -775,7 +777,11 @@ function layout() {
   // computers: if the page is taller than its frame, take the difference out of the animation's height only
   spaceBox.style.maxHeight = '';
   if (!phone) {
+    // measure with the table open, so the animation keeps the same size when the data is switched on or off
+    const table = $('roTable'), off = table.classList.contains('off');
+    table.classList.remove('off');
     const over = wrap.offsetHeight - LH;
+    table.classList.toggle('off', off);
     const floor = W > 900 ? document.querySelector('.ftcard .card-h').offsetHeight + 320 : 12 * parseFloat(root.style.fontSize);   // no gap under the animation
     if (over > 0.5) spaceBox.style.maxHeight = Math.max(floor, spaceBox.offsetHeight - over) + 'px';
   }
