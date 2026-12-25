@@ -227,6 +227,14 @@
         .phone .toggle input { width: 22px; height: 22px; }
         .phone .collapsible + .collapsible, .phone .params + .collapsible { margin-top: 0; }
 
+        /* Upright phones: the animation spans the full width (fixed shape), capped at half the
+           screen height so the controls always stay reachable; the panel takes what's left */
+        .phone:not(.landscape):not(.range-mode) .layout { grid-template-rows: auto auto minmax(0, 1fr); }
+        .phone:not(.landscape):not(.range-mode) .canvas-wrap {
+            height: min(calc((100vw - 12px) * 0.7 + 8px),
+                        max(calc(var(--app-h, 100vh) * 0.4), calc(var(--app-h, 100vh) - 420px))); }
+        .phone:not(.landscape):not(.range-mode) .panel { max-height: none; min-height: 0; align-self: stretch; }
+
         /* Phone landscape: animation left, controls in a column on the right */
         .phone.landscape .layout { grid-template-columns: minmax(0, 1fr) minmax(270px, 39%);
                                    grid-template-rows: auto minmax(0, 1fr); }
