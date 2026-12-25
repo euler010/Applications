@@ -37,7 +37,6 @@
   .speeds { padding: .7rem 1rem; display: flex; flex-direction: column; gap: .5rem; flex: none; }
   .speeds .seg { justify-content: space-between; }
   .seg { display: flex; align-items: center; gap: .5rem; color: #334155; font-size: 1.05rem; padding: .15rem .35rem; border-radius: .6rem; border: .14rem solid transparent; }
-  .seg.live { border-color: #f59e0b; background: #fffbeb; }
   .seg div { display: flex; border: .1rem solid #94a3b8; border-radius: .5rem; overflow: hidden; background: #fff; }
   .seg button { border: 0; background: none; padding: .38rem .6rem; white-space: nowrap; }
   .seg button + button { border-left: .1rem solid #cbd5e1; }
@@ -205,7 +204,6 @@ function panel() {
 function moving() { return st.phase === "flight" || st.phase === "collide" || st.phase === "swing"; }
 function rateUI() {
   const ph = st.phase, fl = ph === "flight" || ph === "collide", sw = ph === "swing";
-  $("segB").classList.toggle("live", fl); $("segS").classList.toggle("live", sw);
 }
 const frac = r => "1/" + Math.round(1 / r);
 
