@@ -100,6 +100,12 @@
   .pills.right{margin-left:auto}
   .ftcard .pills.right{flex-basis:100%;justify-content:center;margin-left:0}   /* readouts get their own centered line, under the buttons */
   #gear{width:2.1rem;height:2.1rem;padding:0;display:flex;align-items:center;justify-content:center;color:var(--muted);border-radius:.5rem}
+  /* graph tabs and gear: one joined group, same height */
+  .tabgroup{display:flex;align-items:stretch;min-width:0}
+  .tabgroup .seg{border-radius:.6rem 0 0 .6rem}
+  .tabgroup #gear{height:auto;min-height:2.1rem;flex:none;border-radius:0 .6rem .6rem 0;border-left:0}
+  .ftcard{container-type:inline-size}
+  @container (max-width:350px){html:not(.phone) .card-h .seg button{font-size:.76rem;padding:.28rem .3rem} html:not(.phone) .tabgroup #gear{width:1.8rem}}
   #gear svg{width:1.25rem;height:1.25rem}
   #gear[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:#fff}
   #settings{position:absolute;inset:0;background:var(--card);padding:1rem 1.1rem;overflow:auto;display:flex;flex-direction:column;gap:.9rem}
@@ -146,7 +152,7 @@
   .phone .card-h{padding:6px 8px;gap:6px}
   .phone .card-h .seg button{min-height:44px;padding:0 9px;font-size:14px}
   .phone .vs{display:none}
-  .phone #gear{width:44px;height:44px}
+  .phone #gear{width:44px;height:auto}
   .phone #info{width:32px;height:32px}
   .phone .hud{top:11px;right:50px}
   .phone #infoBox{top:50px;font-size:14px}
@@ -219,8 +225,8 @@
 </section>
   <section class="card ftcard">
     <div class="card-h">
-      <div class="seg" id="gsel" role="group" aria-label="Graph"><button data-g="p" class="on">Momentum<span class="vs"> vs. time</span></button><button data-g="ke">KE<span class="vs"> vs. time</span></button><button data-g="ft">Force<span class="vs"> vs. time</span></button></div>
-      <button id="gear" type="button" aria-pressed="false" aria-label="Settings" title="Settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M19.14 12.94a7.4 7.4 0 0 0 .06-.94 7.4 7.4 0 0 0-.06-.94l2.03-1.58a.5.5 0 0 0 .12-.64l-1.92-3.32a.5.5 0 0 0-.6-.22l-2.39.96a7 7 0 0 0-1.62-.94l-.36-2.54a.5.5 0 0 0-.5-.42h-3.84a.5.5 0 0 0-.5.42l-.36 2.54a7 7 0 0 0-1.62.94l-2.39-.96a.5.5 0 0 0-.6.22L2.67 8.84a.5.5 0 0 0 .12.64l2.03 1.58a7.4 7.4 0 0 0 0 1.88l-2.03 1.58a.5.5 0 0 0-.12.64l1.92 3.32a.5.5 0 0 0 .6.22l2.39-.96c.5.38 1.04.7 1.62.94l.36 2.54a.5.5 0 0 0 .5.42h3.84a.5.5 0 0 0 .5-.42l.36-2.54a7 7 0 0 0 1.62-.94l2.39.96a.5.5 0 0 0 .6-.22l1.92-3.32a.5.5 0 0 0-.12-.64zM12 15.5A3.5 3.5 0 1 1 12 8.5a3.5 3.5 0 0 1 0 7z"/></svg></button>
+      <div class="tabgroup"><div class="seg" id="gsel" role="group" aria-label="Graph"><button data-g="p" class="on">Momentum<span class="vs"> vs. time</span></button><button data-g="ke">KE<span class="vs"> vs. time</span></button><button data-g="ft">Force<span class="vs"> vs. time</span></button></div>
+      <button id="gear" type="button" aria-pressed="false" aria-label="Settings" title="Settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M19.14 12.94a7.4 7.4 0 0 0 .06-.94 7.4 7.4 0 0 0-.06-.94l2.03-1.58a.5.5 0 0 0 .12-.64l-1.92-3.32a.5.5 0 0 0-.6-.22l-2.39.96a7 7 0 0 0-1.62-.94l-.36-2.54a.5.5 0 0 0-.5-.42h-3.84a.5.5 0 0 0-.5.42l-.36 2.54a7 7 0 0 0-1.62.94l-2.39-.96a.5.5 0 0 0-.6.22L2.67 8.84a.5.5 0 0 0 .12.64l2.03 1.58a7.4 7.4 0 0 0 0 1.88l-2.03 1.58a.5.5 0 0 0-.12.64l1.92 3.32a.5.5 0 0 0 .6.22l2.39-.96c.5.38 1.04.7 1.62.94l.36 2.54a.5.5 0 0 0 .5.42h3.84a.5.5 0 0 0 .5-.42l.36-2.54a7 7 0 0 0 1.62-.94l2.39.96a.5.5 0 0 0 .6-.22l1.92-3.32a.5.5 0 0 0-.12-.64zM12 15.5A3.5 3.5 0 1 1 12 8.5a3.5 3.5 0 0 1 0 7z"/></svg></button></div>
       <div class="pills right hidden" id="ftPills"><span class="pill p1" id="j1Pill">J₁ = 0.00 N·s</span><span class="pill p2" id="j2Pill">J₂ = 0.00 N·s</span></div>
       <div class="pills right hidden" id="kePills"><span class="pill pk" id="kePill">ΣKE = 0.00 J</span></div></div>
     <div class="ftbox"><canvas id="ft"></canvas><div id="tip" hidden></div>
