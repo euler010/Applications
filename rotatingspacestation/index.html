@@ -248,7 +248,7 @@ function flight(alphaDeg){
   return {R,w,dir,phiA,phiB,rA,tA,p0,u,T,Tc,capped,qT,err,along:err*dir*R,peak,dropOff,
     inertialSpeed:Math.sqrt(A)};
 }
-const DROP_H=0.75*1.8, DROP_X=0.471*1.8; // matches the outstretched hand of the drawn figure (1.8 m tall)
+const DROP_H=0.747*1.8, DROP_X=0.482*1.8; // matches the outstretched hand of the drawn figure (1.8 m tall)
 const posI=(t)=>t<=S.Tc?[S.p0[0]+S.u[0]*t,S.p0[1]+S.u[1]*t]:rot(S.qT,S.w*t);
 const posR=(t)=>t<=S.Tc?rot([S.p0[0]+S.u[0]*t,S.p0[1]+S.u[1]*t],-S.w*t):S.qT;
 
@@ -381,14 +381,14 @@ function draw2D(){
     g2.strokeStyle=c;g2.fillStyle=c;g2.lineCap='round';
     const cap=(x0,y0,x1,y1,w)=>{g2.lineWidth=w;g2.beginPath();g2.moveTo(x0,y0);g2.lineTo(x1,y1);g2.stroke();};
     g2.beginPath();g2.arc(0,-0.895,0.085,0,TAU);g2.fill();g2.fillRect(-0.03,-0.84,0.06,0.1);           // head + short neck
-    g2.beginPath();g2.moveTo(-0.11,-0.78);g2.lineTo(0.11,-0.78);g2.lineTo(0.1,-0.39);g2.lineTo(-0.1,-0.39);g2.closePath();g2.fill(); // torso
-    g2.beginPath();g2.ellipse(0,-0.75,0.15,0.055,0,0,TAU);g2.fill();                                   // rounded shoulders
-    const AS=Math.sin(15*Math.PI/180)*0.33, AC=Math.cos(15*Math.PI/180)*0.33;                           // arms angled 15 deg out
-    cap(-0.111,-0.75,-0.111-AS,-0.75+AC,0.068);
-    if(reach)cap(0.111,-0.75,0.441,-0.75,0.068);   // right arm held straight out (spinward) holding the ball
-    else cap(0.111,-0.75,0.111+AS,-0.75+AC,0.068);
-    const lx=0.05+Math.max(0.024,1.2/hp)/2;                                                           // shorter legs, with a thin gap (at least ~1px)
-    cap(-lx,-0.45,-lx,-0.035,0.1);cap(lx,-0.45,lx,-0.035,0.1);
+    g2.beginPath();g2.moveTo(-0.13,-0.78);g2.lineTo(0.13,-0.78);g2.lineTo(0.085,-0.40);g2.lineTo(-0.085,-0.40);g2.closePath();g2.fill(); // tapered torso
+    g2.beginPath();g2.ellipse(0,-0.747,0.16,0.06,0,0,TAU);g2.fill();                                   // rounded shoulders
+    const AS=Math.sin(15*Math.PI/180)*0.33, AC=Math.cos(15*Math.PI/180)*0.33;                            // arms angled 15 deg out
+    cap(-0.122,-0.747,-0.122-AS,-0.747+AC,0.066);
+    if(reach)cap(0.122,-0.747,0.452,-0.747,0.066);   // right arm held straight out (spinward) holding the ball
+    else cap(0.122,-0.747,0.122+AS,-0.747+AC,0.066);
+    const lx=0.046+Math.max(0.024,1.2/hp)/2;                                                           // shorter legs, with a thin gap (at least ~1px)
+    cap(-lx,-0.46,-lx,-0.031,0.092);cap(lx,-0.46,lx,-0.031,0.092);
     g2.restore();};
   person(S.phiA,col.thr,P.drop);person(S.phiB,col.cat);
   if(P.drop){ // dashed plumb line: straight down (toward the floor) from the release point, fixed to the station
@@ -488,12 +488,12 @@ function rebuild3D(){
     m.position.copy(A).add(B).multiplyScalar(0.5);m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),B.clone().sub(A).normalize());catcher.add(m);catcherLimbs.push(m);};
   catcherLimbs=[];
   // pictogram body, spread across the station axis (z) so the thrower sees it face-on
-  limb([0,0.063,-0.112],[0,0.81,-0.112],0.09);limb([0,0.063,0.112],[0,0.81,0.112],0.09);  // shorter legs, slightly apart
+  limb([0,0.056,-0.104],[0,0.828,-0.104],0.083);limb([0,0.056,0.104],[0,0.828,0.104],0.083);  // shorter legs, slightly apart
   { const as=0.594*Math.sin(15*Math.PI/180), ac=0.594*Math.cos(15*Math.PI/180);            // arms angled 15 deg out
-    limb([0,1.35,-0.2],[0,1.35-ac,-0.2-as],0.061);limb([0,1.35,0.2],[0,1.35-ac,0.2+as],0.061); }
+    limb([0,1.345,-0.22],[0,1.345-ac,-0.22-as],0.059);limb([0,1.345,0.22],[0,1.345-ac,0.22+as],0.059); }
   limb([0,1.33,0],[0,1.55,0],0.054);                                                      // short neck
-  const torso=new THREE.Mesh(new THREE.BoxGeometry(0.2,0.7,0.38),cm);torso.position.y=1.05;catcher.add(torso);
-  const yoke=new THREE.Mesh(new THREE.SphereGeometry(1,20,12),cm);yoke.scale.set(0.11,0.1,0.27);yoke.position.y=1.35;catcher.add(yoke); // rounded shoulders
+  const torso=new THREE.Mesh(new THREE.CylinderGeometry(0.331,0.216,0.68,4),cm);torso.rotation.y=Math.PI/4;torso.scale.set(0.45,1,1);torso.position.y=1.064;catcher.add(torso); // tapered: wide shoulders, narrow waist
+  const yoke=new THREE.Mesh(new THREE.SphereGeometry(1,20,12),cm);yoke.scale.set(0.11,0.108,0.288);yoke.position.y=1.345;catcher.add(yoke); // rounded shoulders
   const head=new THREE.Mesh(new THREE.SphereGeometry(HEAD_R,16,12),cm);head.position.y=1.611;catcher.add(head);catcherHead=head;
   const rB=new THREE.Vector3(Math.cos(S.phiB),Math.sin(S.phiB),0);
   catcher.position.copy(rB.clone().multiplyScalar(R*0.999));
