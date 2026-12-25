@@ -317,7 +317,7 @@ function tick(dtReal) {
 // ---------- drawing ----------
 let S = 1, OX = 0, OY = 0, cw = 0, ch = 0;
 const X = x => OX + x * S, Y = y => OY + y * S;
-const FY = () => ch + 10;                              // the stand runs off the bottom edge (no floor in view)
+const FY = () => ch;                                   // the stand's base sits on the bottom edge of the window
 function layout() {
   const r = cv.getBoundingClientRect(), dpr = devicePixelRatio || 1;
   cw = r.width; ch = r.height;
@@ -385,6 +385,7 @@ function drawRifle() {
   // stand
   ctx.fillStyle = "#475569";
   ctx.fillRect(X(MUZZLE_X - .62) - .02 * u, my + .03 * u, .04 * u, FY() - my - .03 * u);
+  ctx.fillRect(X(MUZZLE_X - .62) - .22 * u, FY() - .03 * u, .44 * u, .03 * u);   // base
   ctx.fillStyle = "#334155"; ctx.beginPath();
   ctx.moveTo(X(MUZZLE_X - .62) - .07 * u, my + .03 * u); ctx.lineTo(X(MUZZLE_X - .62) + .07 * u, my + .03 * u);
   ctx.lineTo(X(MUZZLE_X - .62) + .04 * u, my + .07 * u); ctx.lineTo(X(MUZZLE_X - .62) - .04 * u, my + .07 * u); ctx.fill();
