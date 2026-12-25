@@ -124,10 +124,11 @@
 </section>
   <section class="card ftcard">
     <div class="card-h">
-      <div class="seg" id="gsel" role="group" aria-label="Graph"><button data-g="ft" class="on">Force vs. time</button><button data-g="ke">KE vs. time</button></div>
+      <div class="seg" id="gsel" role="group" aria-label="Graph"><button data-g="ft" class="on">Force vs. time</button><button data-g="ke">KE vs. time</button><button data-g="p">p vs. time</button></div>
       <button id="gear" type="button" aria-pressed="false" aria-label="Settings" title="Settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M19.14 12.94a7.4 7.4 0 0 0 .06-.94 7.4 7.4 0 0 0-.06-.94l2.03-1.58a.5.5 0 0 0 .12-.64l-1.92-3.32a.5.5 0 0 0-.6-.22l-2.39.96a7 7 0 0 0-1.62-.94l-.36-2.54a.5.5 0 0 0-.5-.42h-3.84a.5.5 0 0 0-.5.42l-.36 2.54a7 7 0 0 0-1.62.94l-2.39-.96a.5.5 0 0 0-.6.22L2.67 8.84a.5.5 0 0 0 .12.64l2.03 1.58a7.4 7.4 0 0 0 0 1.88l-2.03 1.58a.5.5 0 0 0-.12.64l1.92 3.32a.5.5 0 0 0 .6.22l2.39-.96c.5.38 1.04.7 1.62.94l.36 2.54a.5.5 0 0 0 .5.42h3.84a.5.5 0 0 0 .5-.42l.36-2.54a7 7 0 0 0 1.62-.94l2.39.96a.5.5 0 0 0 .6-.22l1.92-3.32a.5.5 0 0 0-.12-.64zM12 15.5A3.5 3.5 0 1 1 12 8.5a3.5 3.5 0 0 1 0 7z"/></svg></button>
       <div class="pills right" id="ftPills"><span class="pill p1" id="j1Pill">J₁ = 0.00 N·s</span><span class="pill p2" id="j2Pill">J₂ = 0.00 N·s</span></div>
-      <div class="pills right hidden" id="kePills"><span class="pill pk" id="kePill">ΣKE = 0.00 J</span></div></div>
+      <div class="pills right hidden" id="kePills"><span class="pill pk" id="kePill">ΣKE = 0.00 J</span></div>
+      <div class="pills right hidden" id="pPills"><span class="pill pk" id="pPill">Σp = 0.00 kg·m/s</span></div></div>
     <div class="ftbox"><canvas id="ft"></canvas>
       <div id="settings" hidden>
         <div class="sl c1"><div class="row"><span>Mass of ball 1 (m₁)</span><b id="m1v">5.0 kg</b></div>
@@ -416,6 +417,69 @@ function drawKE() {
     ? `ΣKE ${fx(K0)} J → ${fx(k1 + k2)} J (${fx(100 * lost / K0, 0)}% lost)`
     : `ΣKE = ${fx(k1 + k2)} J`;
 }
+// momentum of each ball and the total, through the contact (same time window as the F–t graph)
+function drawP() {
+  const D = dims.ft; if (!D) return;
+  const { W, H, ctx } = D, fs = Math.min(remPx(), W / 24, H / 18);
+  ctx.clearRect(0, 0, W, H);
+  const P0 = m1 * V1 + m2 * V2;
+  $('pPill').textContent = `Σp = ${sg(P0)} kg·m/s`;
+  if (c.never) {
+    ctx.fillStyle = MUTED; ctx.font = font(fs); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText('These velocities never bring the balls together.', W / 2, H / 2 - fs * 0.7);
+    ctx.fillText('No collision, so each ball keeps its momentum.', W / 2, H / 2 + fs * 0.7);
+    return;
+  }
+  const L = fs * 4.4, R = fs * 1.2, T = fs * 0.8, B = fs * 5;
+  const t0 = -0.010, t1 = TAU + 0.010;
+  // symmetric scale that fits every momentum before and after, for both balls and the total
+  const Pm = Math.max(1, ...[m1 * V1, m2 * V2, m1 * c.v1f, m2 * c.v2f, P0].map(Math.abs)) * 1.15;
+  const X = s => L + (s - t0) / (t1 - t0) * (W - L - R);
+  const Y = p => T + (H - T - B) / 2 - p / Pm * (H - T - B) / 2;
+  const PP = s => { const st = state(c.tc + s); return [m1 * st.v1, m2 * st.v2]; };
+
+  ctx.strokeStyle = '#e6e9ef'; ctx.lineWidth = 1; ctx.font = font(fs * 0.8, 500); ctx.fillStyle = MUTED;
+  ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+  for (let s = -0.010; s <= t1 + 1e-9; s += 0.010) {
+    ctx.beginPath(); ctx.moveTo(X(s), T); ctx.lineTo(X(s), H - B); ctx.stroke();
+    ctx.fillText(`${Math.round(s * 1000)}`.replace("-", "−"), X(s), H - B + fs * 0.35);
+  }
+  ctx.fillText('time since contact (ms)', (L + W - R) / 2, H - B + fs * 1.6);
+  const np = niceStep(Pm / 2);
+  ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+  for (let p = -Math.floor(Pm / np) * np; p <= Pm + 1e-9; p += np) {
+    ctx.beginPath(); ctx.moveTo(L, Y(p)); ctx.lineTo(W - R, Y(p)); ctx.stroke();
+    ctx.fillText(`${+p.toFixed(2)}`.replace("-", "−"), L - fs * 0.35, Y(p));
+  }
+  ctx.save(); ctx.translate(fs * 0.9, (T + H - B) / 2); ctx.rotate(-Math.PI / 2); ctx.textAlign = 'center';
+  ctx.fillText('momentum (kg·m/s)', 0, 0); ctx.restore();
+  ctx.strokeStyle = '#8f98a8'; ctx.lineWidth = 1.5;
+  ctx.beginPath(); ctx.moveTo(L, Y(0)); ctx.lineTo(W - R, Y(0)); ctx.moveTo(L, T); ctx.lineTo(L, H - B); ctx.stroke();
+
+  const now = t - c.tc, end = Math.min(now, t1);
+  if (end > t0) {
+    const N = 200, a = [], b = [], tot = [];
+    for (let i = 0; i <= N; i++) {
+      const s = t0 + (end - t0) * i / N, [p1, p2] = PP(s), x = X(s);
+      a.push([x, Y(p1)]); b.push([x, Y(p2)]); tot.push([x, Y(p1 + p2)]);
+    }
+    const line = (pts, col, w) => {
+      ctx.strokeStyle = col; ctx.lineWidth = w; ctx.beginPath();
+      pts.forEach((p, i) => i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])); ctx.stroke();
+      if (now <= t1) { ctx.fillStyle = col; ctx.beginPath(); ctx.arc(pts[N][0], pts[N][1], fs * 0.28, 0, 7); ctx.fill(); }
+    };
+    const lw = Math.max(2, fs * 0.16);
+    line(a, C1, lw); line(b, C2, lw); line(tot, TOT, lw * 1.25);
+  }
+  ctx.font = font(fs); ctx.textBaseline = 'middle'; ctx.textAlign = 'left';
+  const ly = H - fs * 1.1, items = [['p₁', C1], ['p₂', C2], ['Total p', TOT]];
+  const wTot = items.reduce((w, [txt]) => w + fs * 2 + ctx.measureText(txt).width, 0) + fs * 3;
+  let lx = (L + W - R) / 2 - wTot / 2;
+  items.forEach(([txt, col]) => {
+    ctx.fillStyle = col; ctx.fillRect(lx, ly - fs * 0.14, fs * 1.3, fs * 0.28);
+    ctx.fillText(txt, lx + fs * 1.7, ly); lx += fs * 2 + ctx.measureText(txt).width + fs * 1.5;
+  });
+}
 function drawFT() {
   const D = dims.ft; if (!D) return;
   const { W, H, ctx } = D, fs = Math.min(remPx(), W / 24, H / 18);
@@ -501,7 +565,7 @@ function status() {
   $('slowPill').classList.toggle('hidden', !(slow && rate(t) < 0.5 && t > 0));
   $('play').textContent = running ? '❚❚ Pause' : (t > 0 && finished(t)) ? '↻ Replay' : '▶ Play';
 }
-function draw() { if (!c) return; drawSpace(); graph === 'ft' ? drawFT() : drawKE(); readouts(); status(); }
+function draw() { if (!c) return; drawSpace(); graph === 'ft' ? drawFT() : graph === 'ke' ? drawKE() : drawP(); readouts(); status(); }
 function reset() { running = false; t = 0; setup(); draw(); }
 
 /* ---------- controls ---------- */
@@ -531,9 +595,11 @@ $('info').addEventListener('click', () => showInfo($('infoBox').hidden));
 document.addEventListener('pointerdown', e => { if (!e.target.closest('#info,#infoBox')) showInfo(false); });
 document.addEventListener('keydown', e => { if (e.key === 'Escape') showInfo(false); });
 let settingsOpen = false;
+const showPills = () => [['ft', 'ftPills'], ['ke', 'kePills'], ['p', 'pPills']]
+  .forEach(([g, id]) => $(id).classList.toggle('hidden', settingsOpen || graph !== g));
 function openSettings(open) {
   settingsOpen = open; $('gear').setAttribute('aria-pressed', open); $('settings').hidden = !open;
-  $('ftPills').classList.toggle('hidden', open || graph !== 'ft'); $('kePills').classList.toggle('hidden', open || graph !== 'ke');
+  showPills();
   [...$('gsel').children].forEach(x => x.classList.toggle('on', !open && x.dataset.g === graph));
   draw();
 }
@@ -542,7 +608,7 @@ $('gsel').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
   if (settingsOpen) { graph = b.dataset.g; openSettings(false); return; }
   graph = b.dataset.g; [...$('gsel').children].forEach(x => x.classList.toggle('on', x === b));
-  $('ftPills').classList.toggle('hidden', graph !== 'ft'); $('kePills').classList.toggle('hidden', graph !== 'ke');
+  showPills();
   draw();
 });
 const vtxt = v => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v).toFixed(1) + ' m/s';
