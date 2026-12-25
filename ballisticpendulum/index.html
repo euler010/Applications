@@ -510,8 +510,10 @@ function draw() {
     const fs = Math.min(1.7 * rem, 100 * (cw * .85 - 2.4 * rem) / ctx.measureText(t).width);   // shrink to fit narrow screens
     ctx.font = `700 ${fs}px Inter, system-ui, sans-serif`;
     const w = ctx.measureText(t).width + 2.4 * rem, h = fs * 2, cx = cw / 2, cy = ch * .42;
-    ctx.fillStyle = "rgba(10,36,114,.9)"; ctx.beginPath(); ctx.roundRect(cx - w / 2, cy - h / 2, w, h, .8 * rem); ctx.fill();
-    ctx.fillStyle = "#fff"; ctx.fillText(t, cx, cy); ctx.restore();
+    ctx.fillStyle = "#1e3a8a"; ctx.beginPath(); ctx.roundRect(cx - w / 2, cy - h / 2, w, h, .8 * rem); ctx.fill();
+    // center the letters themselves (not the font's line box), measured from their actual top and bottom
+    ctx.textBaseline = "alphabetic"; const mt = ctx.measureText(t);
+    ctx.fillStyle = "#fff"; ctx.fillText(t, cx, cy + (mt.actualBoundingBoxAscent - mt.actualBoundingBoxDescent) / 2); ctx.restore();
   }
   // rate badge
   const label = st.phase === "flight" || st.phase === "collide" ? "Slow motion: " + frac(bulletRate) + " speed" : st.phase === "swing" ? (swingRate === 1 ? "Real time" : "Slow motion: " + frac(swingRate) + " speed") : "";
