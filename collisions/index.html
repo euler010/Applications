@@ -212,7 +212,8 @@ function finished(tt) {
   if (tt > 14) return true;
   const st = state(tt), off = (x, r) => x + r < -0.2 || x - r > WORLD + 0.2;
   if (c.never) return (off(st.x1, c.r1) || V1 === 0) && (off(st.x2, c.r2) || V2 === 0);
-  return st.phase === 'after' && off(st.x1, c.r1) && off(st.x2, c.r2);
+  const gone = (x, r, v) => off(x, r) || (Math.abs(v) < 1e-9 && tt > c.tc + TAU + 1);   // off screen, or at rest for 1 s
+  return st.phase === 'after' && gone(st.x1, c.r1, c.v1f) && gone(st.x2, c.r2, c.v2f);
 }
 // slow motion: ease down to 1/40 speed over the 0.15 s before contact, and back up shortly after
 function rate(tt) {
@@ -261,8 +262,8 @@ function arrow(ctx, x1, y1, x2, y2, color, lw, head) {
 }
 const remPx = () => parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
 const font = (px, w = 600) => `${w} ${px}px Inter, system-ui, sans-serif`;
-const fx = (x, d = 2) => (Math.abs(x) < 0.5 * 10 ** -d ? 0 : x).toFixed(d);
-const sg = (x, d = 2) => { const s = fx(x, d); return parseFloat(s) > 0 ? '+' + s : s; };
+const fx = (x, d = 2) => (Math.abs(x) < 0.5 * 10 ** -d ? 0 : x).toFixed(d).replace('-', '−');   // − is a true minus sign
+const sg = (x, d = 2) => { const s = fx(x, d); return /^\d/.test(s) && parseFloat(s) > 0 ? '+' + s : s; };
 function shade(hex) {
   const n = parseInt(hex.slice(1), 16), f = 0.35;
   return `rgb(${(n >> 16 & 255) * f | 0},${(n >> 8 & 255) * f | 0},${(n & 255) * f | 0})`;
@@ -352,7 +353,8 @@ function drawKE() {
   if (c.never) {
     ctx.fillStyle = MUTED; ctx.font = font(fs); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     ctx.fillText('These velocities never bring the balls together.', W / 2, H / 2 - fs * 0.7);
-    ctx.fillText('No collision, so no force.', W / 2, H / 2 + fs * 0.7);
+    ctx.fillText('No collision, so each ball keeps its KE.', W / 2, H / 2 + fs * 0.7);
+    $('kePill').textContent = `ΣKE = ${fx(0.5 * m1 * V1 * V1 + 0.5 * m2 * V2 * V2)} J`;
     return;
   }
   const L = fs * 4.4, R = fs * 1.2, T = fs * 0.8, B = fs * 5;
@@ -366,7 +368,7 @@ function drawKE() {
   ctx.textAlign = 'center'; ctx.textBaseline = 'top';
   for (let s = -0.010; s <= t1 + 1e-9; s += 0.010) {
     ctx.beginPath(); ctx.moveTo(X(s), T); ctx.lineTo(X(s), H - B); ctx.stroke();
-    ctx.fillText(`${Math.round(s * 1000)}`, X(s), H - B + fs * 0.35);
+    ctx.fillText(`${Math.round(s * 1000)}`.replace("-", "−"), X(s), H - B + fs * 0.35);
   }
   ctx.fillText('time since contact (ms)', (L + W - R) / 2, H - B + fs * 1.6);
   const nk = niceStep(Km / 4);
@@ -434,14 +436,14 @@ function drawFT() {
   ctx.textAlign = 'center'; ctx.textBaseline = 'top';
   for (let s = -0.010; s <= t1 + 1e-9; s += 0.010) {
     ctx.beginPath(); ctx.moveTo(X(s), T); ctx.lineTo(X(s), H - B); ctx.stroke();
-    ctx.fillText(`${Math.round(s * 1000)}`, X(s), H - B + fs * 0.35);
+    ctx.fillText(`${Math.round(s * 1000)}`.replace("-", "−"), X(s), H - B + fs * 0.35);
   }
   ctx.fillText('time since contact (ms)', (L + W - R) / 2, H - B + fs * 1.6);
   const nf = niceStep(Fm / 2);
   ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
   for (let F = -Math.floor(Fm / nf) * nf; F <= Fm; F += nf) {
     ctx.beginPath(); ctx.moveTo(L, Y(F)); ctx.lineTo(W - R, Y(F)); ctx.stroke();
-    ctx.fillText(`${Math.round(F)}`, L - fs * 0.35, Y(F));
+    ctx.fillText(`${Math.round(F)}`.replace("-", "−"), L - fs * 0.35, Y(F));
   }
   ctx.save(); ctx.translate(fs * 0.9, (T + H - B) / 2); ctx.rotate(-Math.PI / 2); ctx.textAlign = 'center';
   ctx.fillText('force (N)', 0, 0); ctx.restore();
@@ -515,7 +517,7 @@ $('types').addEventListener('click', e => {
 });
 $('slow').addEventListener('click', () => {
   slow = !slow; $('slow').setAttribute('aria-pressed', slow);
-  reset();
+  draw();
 });
 let last = performance.now();
 $('play').addEventListener('click', () => {
