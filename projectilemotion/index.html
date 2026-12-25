@@ -190,6 +190,18 @@
                     font-size: 0.875rem; line-height: 1.35rem; color: #334155; }
         .air-note strong { color: #b91c1c; }
         html.air-mode .air-note { display: block; }
+        .air-speed { display: none; }
+        html.air-mode .air-speed { display: block; }
+        .air-speed-label { font-weight: 500; color: #334155; }
+        .speed-seg { display: grid; grid-template-columns: repeat(3, 1fr); margin-top: 0.5rem;
+                     border: 1px solid #cbd5e1; border-radius: 0.5rem; overflow: hidden; }
+        .speed-btn { padding: 0.375rem 0; border: 0; background-color: #fff; color: #334155; cursor: pointer;
+                     font: inherit; font-weight: 600; font-size: 0.875rem; line-height: 1.25rem; transition: background-color 150ms; }
+        .speed-btn + .speed-btn { border-left: 1px solid #cbd5e1; }
+        .speed-btn:hover { background-color: #f1f5f9; }
+        .speed-btn.is-on { background-color: #0A2472; color: #fff; }
+        .speed-btn:focus-visible { outline: 2px solid #0A2472; outline-offset: -2px; }
+        .phone .speed-btn { min-height: 40px; }
         .phone .air-note { margin-top: 0.25rem; padding-top: 0.5rem; font-size: 0.8125rem; line-height: 1.2rem; }
 
         .tele-value { font-family: 'Inter', ui-sans-serif, system-ui, sans-serif; font-variant-numeric: tabular-nums;
@@ -346,6 +358,16 @@
                         <span id="heightVal" class="slider-value">15.0 m</span>
                     </div>
                     <input type="range" id="heightRange" min="0" max="35" value="15" step="0.5" class="slider">
+                </div>
+
+                <!-- Airburst only: playback speed after detonation -->
+                <div class="slider-group air-speed">
+                    <div class="slider-head"><span class="air-speed-label">Playback speed after detonation:</span></div>
+                    <div class="speed-seg" role="radiogroup" aria-label="Playback speed after detonation">
+                        <button type="button" class="speed-btn" role="radio" aria-checked="false" data-speed="1">1×</button>
+                        <button type="button" class="speed-btn is-on" role="radio" aria-checked="true" data-speed="0.5">½×</button>
+                        <button type="button" class="speed-btn" role="radio" aria-checked="false" data-speed="0.25">¼×</button>
+                    </div>
                 </div>
 
                 <p class="air-note">Launch the round, then press <strong>Detonate</strong> while it is in the air.
@@ -1273,7 +1295,7 @@
         // is the only force, so the fragments' centre of mass keeps following the round's path.
         let airMode = false;
         let burst = null;              // { td, x, y, vx, vy, frags: [{m, ux, uy, col, r, land}], comLand, endT }
-        const AIR_SLOW = 1 / 2;        // slow motion after detonation (half speed)
+        let airSlow = 1 / 2;           // playback speed after detonation (set by the 1× / ½× / ¼× buttons)
         const FRAG_COLOURS = ['#dc2626', '#ea580c', '#f59e0b', '#facc15', '#9333ea', '#db2777', '#0A2472', '#e11d48'];
 
         function roundState(tt) {      // the undetonated round (also the centre of mass)
@@ -1449,13 +1471,14 @@
             ctx.restore();
 
             // slow-motion note, top right (while the pieces are still moving)
-            if (t >= burst.endT) return;
+            if (t >= burst.endT || airSlow >= 1) return;
+            const note = `Slow motion (${airSlow === 0.25 ? '¼' : '½'} speed)`;
             ctx.save();
             ctx.font = '700 13px Inter, ui-sans-serif, system-ui, sans-serif';
             ctx.textAlign = 'right';
-            haloStroke(3); ctx.strokeText('Slow motion (½ speed)', logicalWidth - 12, 22); ctx.restore();
+            haloStroke(3); ctx.strokeText(note, logicalWidth - 12, 22); ctx.restore();
             ctx.fillStyle = '#b91c1c';
-            ctx.fillText('Slow motion (½ speed)', logicalWidth - 12, 22);
+            ctx.fillText(note, logicalWidth - 12, 22);
             ctx.restore();
         }
 
@@ -1786,7 +1809,7 @@
 
             const moving = isRunning && !isPaused;
             if (moving && airMode) {
-                t += dt * (burst ? AIR_SLOW : 1.0);
+                t += dt * (burst ? airSlow : 1.0);
                 const end = airEndTime();
                 if (t >= end) { t = end; isRunning = false; updateLaunchButtonState(); }
                 else updateDetonateState();
@@ -1956,6 +1979,13 @@
         document.addEventListener('pointerdown', (e) => { if (!viewMenu.contains(e.target)) closeMenu(false); });
         window.addEventListener('blur', () => closeMenu(false));
         btnDetonate.addEventListener('click', detonate);
+        // Playback speed after detonation (applies straight away, even mid-burst)
+        const speedBtns = [...document.querySelectorAll('.speed-btn')];
+        speedBtns.forEach(btn => btn.addEventListener('click', () => {
+            airSlow = parseFloat(btn.dataset.speed);
+            for (const b of speedBtns) { const on = b === btn; b.classList.toggle('is-on', on); b.setAttribute('aria-checked', String(on)); }
+            requestRedraw();
+        }));
 
         // Initialize display and adapt to window/iframe resizing and phone rotation
         updateView();
