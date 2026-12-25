@@ -174,7 +174,7 @@
 <div class="top">
 <section class="card anim">
   <div class="cv space"><canvas id="space"></canvas>
-    <div class="hud"><span class="pill slow hidden" id="slowPill">Slow motion</span><span class="pill clock" id="tPill">t = 0.000 s</span></div>
+    <div class="hud"><span class="pill slow hidden" id="slowPill">Slow motion</span></div>
     <button id="info" type="button" aria-label="About collision types" aria-expanded="false" aria-controls="infoBox">i</button>
     <div id="infoBox" hidden>
       <p>The collision type decides how much kinetic energy survives. An <b>elastic</b> collision keeps all of it. An
@@ -628,7 +628,6 @@ function readouts() {
 }
 
 function status() {
-  $('tPill').textContent = `t = ${t.toFixed(3)} s`;
   $('slowPill').classList.toggle('hidden', !(slow && rate(t) < 0.5 && t > 0));
   $('play').textContent = running ? '❚❚ Pause' : (t > 0 && finished(t)) ? '↻ Replay' : '▶ Play';
   $('play').dataset.mode = running ? 'pause' : 'play';
