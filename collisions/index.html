@@ -288,26 +288,26 @@ function drawSpace() {
     ctx.fillText(`${fx(m, 1)} kg`, X(x), cy);
   };
   /* Completely inelastic: draw the balls like clay. The squish is exaggerated for visibility (the physics is unchanged):
-     each ball flattens against the other, bulges outward to keep its size, and wobbles a little as it settles. */
+     each ball flattens against the other and bulges outward to keep its size. At sq = 0 this draws exactly the
+     same round, shiny ball as ball(), so nothing jumps at the moment of contact. */
   const clayBall = (x, r, col, side, m, sq, P) => {
     const rx = r * (1 - 0.14 * sq), ry = r * (1 + 0.17 * sq), d = 0.32 * r * sq;   // d = how far it is pushed flat
     const cxm = side < 0 ? P - rx + d : P + rx - d;                                  // keep the flat face on the contact plane
-    const RX = rx * k, RY = ry * k, CX = X(cxm);
+    const RX = rx * k, RY = ry * k, CX = X(cxm), R = r * k;
     ctx.save();
     ctx.beginPath(); side < 0 ? ctx.rect(0, 0, X(P), H) : ctx.rect(X(P), 0, W, H); ctx.clip();
-    ctx.translate(CX, cy); ctx.scale(RX / RY, 1);
-    const hx = side < 0 ? -RY * 0.38 : -RY * 0.05;   // keep the highlight on the visible part
-    const gr = ctx.createRadialGradient(hx, -RY * 0.4, RY * 0.1, 0, 0, RY);
-    gr.addColorStop(0, 'rgba(255,255,255,.75)'); gr.addColorStop(0.25, col); gr.addColorStop(1, shade(col));
-    ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(0, 0, RY, 0, 7); ctx.fill();
+    // same lighting as the round ball, anchored to the ball's own center; the shine fades a little as it squashes
+    const gr = ctx.createRadialGradient(CX - R * 0.35, cy - R * 0.4, R * 0.1, CX, cy, Math.max(RX, RY));
+    gr.addColorStop(0, `rgba(255,255,255,${1 - 0.3 * sq})`); gr.addColorStop(0.18 + 0.07 * sq, col); gr.addColorStop(1, shade(col));
+    ctx.fillStyle = gr; ctx.beginPath(); ctx.ellipse(CX, cy, RX, RY, 0, 0, 7); ctx.fill();
     ctx.restore();
-    ctx.fillStyle = '#fff'; ctx.font = font(Math.min(fs, RX * 0.36)); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillStyle = '#fff'; ctx.font = font(Math.min(fs, R * 0.42)); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     const far = side < 0 ? CX - RX : CX + RX;
     ctx.fillText(`${fx(m, 1)} kg`, (far + X(P)) / 2, cy);
   };
   if (type === 'perfect' && st.phase !== 'before') {
-    const s0 = t - c.tc, u = s0 - TAU;
-    let sq = s0 < TAU ? impulseSoFar(s0) / c.J : 1 + 0.09 * Math.sin(2 * Math.PI * u / 0.07) * Math.exp(-u / 0.05);
+    // the squish eases in over the contact plus a short settle (visual only), with no wobble
+    const SETTLE = 0.06, q = Math.min(1, (t - c.tc) / (TAU + SETTLE)), sq = q * q * (3 - 2 * q);
     const P = st.x1 + c.r1 + Math.min(0, gap) / 2;
     clayBall(st.x1, c.r1, C1, -1, m1, sq, P);
     clayBall(st.x2, c.r2, C2, +1, m2, sq, P);
