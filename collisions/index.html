@@ -400,9 +400,9 @@ function drawSpace() {
     const RX = rx * k, RY = ry * k, CX = X(cxm), R = r * k;
     ctx.save();
     ctx.beginPath(); side < 0 ? ctx.rect(0, 0, X(P), H) : ctx.rect(X(P), 0, W, H); ctx.clip();
-    // same lighting as the round ball, anchored to the ball's own center; the shine fades a little as it squashes
+    // same lighting as the round ball, anchored to the ball's own center, so the shine stays white
     const gr = ctx.createRadialGradient(CX - R * 0.35, cy - R * 0.4, R * 0.1, CX, cy, Math.max(RX, RY));
-    gr.addColorStop(0, `rgba(255,255,255,${1 - 0.3 * sq})`); gr.addColorStop(0.18 + 0.07 * sq, col); gr.addColorStop(1, shade(col));
+    gr.addColorStop(0, '#ffffff'); gr.addColorStop(0.18, col); gr.addColorStop(1, shade(col));
     ctx.fillStyle = gr; ctx.beginPath(); ctx.ellipse(CX, cy, RX, RY, 0, 0, 7); ctx.fill();
     ctx.restore();
     ctx.fillStyle = '#fff'; ctx.font = font(Math.min(fs, R * 0.42)); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
