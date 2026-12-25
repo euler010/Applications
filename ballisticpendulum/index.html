@@ -552,7 +552,7 @@ function quizUI() {
     $("msg").innerHTML = `<div class="qz">
       <div class="qt" id="qQ"></div>
       <div class="qrow"><span>v =</span><input id="qIn" type="number" inputmode="decimal" step="any" aria-label="Your answer for the bullet's speed in meters per second"><span>m/s</span>
-        <button class="qbtn" id="qChk">Check</button><button class="qbtn alt qoff" id="qAns">Show answer</button></div>
+        <button class="qbtn" id="qChk">Check</button><button class="qbtn alt" id="qAns">Show answer</button></div>
       <div class="qfb" id="qFb" aria-live="polite"></div><div class="qsol qoff" id="qSol"></div></div>`;
     $("qChk").onclick = checkQuiz; $("qAns").onclick = showAnswer;
     $("qIn").addEventListener("keydown", e => { if (e.key === "Enter") checkQuiz(); });
@@ -563,7 +563,7 @@ function quizUI() {
     ? `${givens}, and the block rose h = <b>${len(H()).replace(" ", "&nbsp;")}</b>. What was the bullet's speed when it left the barrel?`
     : st.phase === "ready" ? `${givens}. Press <b>Fire</b>, then see how high the block rises.` : `${givens}. Watch how high the block rises…`;
   const wasOff = $("qIn").disabled;
-  $("qIn").disabled = !ready; $("qChk").disabled = !ready;
+  $("qIn").disabled = !ready; $("qChk").disabled = !ready; $("qAns").disabled = !ready;   // usable once the height is known
   if (ready && wasOff && !phoneUI()) $("qIn").focus({ preventScroll: true });
 }
 const phoneUI = () => document.body.classList.contains("phone");
@@ -588,7 +588,7 @@ function finishQuiz() {   // correct answer or answer shown: reveal v and the wo
   $("qSol").innerHTML = `Swing (energy conserved): ½(m + M)V² = (m + M)gh → V = √(2gh) = √(2 · 9.80 · ${num(h)}) = ${num(Vb)}&nbsp;m/s<br>
     Collision (momentum conserved): mv = (m + M)V → v = (m + M)V / m = (${num(mk + Mk)} · ${num(Vb)}) / ${num(mk)} = <b>${num((mk + Mk) * Vb / mk)}&nbsp;m/s</b>`;
   $("qChk").disabled = true; $("qIn").disabled = true;
-  $("qAns").textContent = "New problem"; $("qAns").classList.remove("qoff"); $("qAns").onclick = startQuiz;
+  $("qAns").textContent = "New problem"; $("qAns").disabled = false; $("qAns").onclick = startQuiz;
   sliders(); panel();
 }
 let preQuiz = null;                       // the settings to go back to when the quiz is turned off
