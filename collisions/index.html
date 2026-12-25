@@ -91,7 +91,10 @@
            box-shadow:0 6px 20px rgba(0,0,0,.3)}
   #infoBox p{margin:0} #infoBox p + p{margin-top:.55rem}
   #infoBox[hidden]{display:none}
-  #slowPill{position:absolute;z-index:2;top:.82rem;right:3.1rem;font-weight:600}
+  /* timer and slow-motion tag sit in space, just left of the info circle */
+  .hud{position:absolute;z-index:2;top:.82rem;right:3.1rem;display:flex;gap:.4rem;align-items:center}
+  #slowPill{font-weight:600}
+  .pill.clock{background:rgba(255,255,255,.14);color:#e8ecf3;min-width:6.6rem;text-align:center}
 </style>
 </head>
 <body>
@@ -112,10 +115,8 @@
 
 <div class="top">
 <section class="card anim">
-  <div class="card-h"><span id="caption">Elastic collision: the balls bounce apart and no kinetic energy is lost</span>
-    <div class="pills"><span class="pill" id="tPill">t = 0.000 s</span></div></div>
   <div class="cv space"><canvas id="space"></canvas>
-    <span class="pill slow hidden" id="slowPill">Slow motion</span>
+    <div class="hud"><span class="pill slow hidden" id="slowPill">Slow motion</span><span class="pill clock" id="tPill">t = 0.000 s</span></div>
     <button id="info" type="button" aria-label="About collision types" aria-expanded="false" aria-controls="infoBox">i</button>
     <div id="infoBox" hidden>
       <p>The collision type decides how much kinetic energy survives. An <b>elastic</b> collision keeps all of it. An
@@ -573,15 +574,10 @@ function draw() { if (!c) return; drawSpace(); graph === 'ft' ? drawFT() : graph
 function reset() { running = false; t = 0; setup(); draw(); }
 
 /* ---------- controls ---------- */
-const captions = {
-  elastic: 'Elastic collision: the balls bounce apart and no kinetic energy is lost',
-  inelastic: 'Inelastic collision: the balls bounce apart, but some kinetic energy is lost',
-  perfect: 'Completely inelastic collision: the balls stick together and the most kinetic energy is lost'
-};
 $('types').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
   type = b.dataset.type; [...$('types').children].forEach(x => x.classList.toggle('on', x === b));
-  $('caption').textContent = captions[type]; reset();
+  reset();
 });
 $('slow').addEventListener('click', () => {
   slow = !slow; $('slow').setAttribute('aria-pressed', slow);
