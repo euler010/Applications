@@ -35,6 +35,7 @@
 
   #quiz { background: #0A2472; border-color: #93c5fd; font-weight: 600; }
   #quiz:hover:enabled { background: #1e3a8a; }
+  #quiz[aria-pressed=true] { background: #fff; color: #0A2472; border-color: #fff; font-weight: 700; }
   .qz { display: flex; flex-direction: column; align-items: center; gap: .55rem; width: 100%; }
   .qz .qt { font-size: 1.2rem; color: #0f172a; }
   .qz .qt b { color: #0A2472; }
@@ -152,7 +153,7 @@
     <button class="act" id="fire">Fire</button>
     <button class="act" id="reset">Reset</button>
     <button class="act" id="dflt">Default</button>
-    <button class="act" id="quiz">Quiz</button>
+    <button class="act" id="quiz" aria-pressed="false">Quiz</button>
   </div>
 </header>
 <main>
@@ -530,7 +531,7 @@ function fire() {
 }
 document.querySelectorAll(".fold").forEach(b => b.onclick = () => { b.setAttribute("aria-expanded", b.getAttribute("aria-expanded") !== "true"); });
 $("showE").onchange = () => { $("enBody").hidden = !$("showE").checked; $("enHint").hidden = $("showE").checked; panel(); };
-$("fire").onclick = fire; $("reset").onclick = () => { endQuiz(); reset(); };
+$("fire").onclick = fire; $("reset").onclick = () => { if (quiz && !quiz.done) $("qIn") && ($("qIn").value = "", $("qFb").textContent = ""); reset(); };
 // ---------- quiz: random masses and speed; students find v from the measured height ----------
 let quiz = null;
 const rint = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
@@ -586,13 +587,22 @@ function finishQuiz() {   // correct answer or answer shown: reveal v and the wo
   $("qSol").classList.remove("qoff");
   $("qSol").innerHTML = `Swing (energy conserved): ½(m + M)V² = (m + M)gh → V = √(2gh) = √(2 · 9.80 · ${num(h)}) = ${num(Vb)}&nbsp;m/s<br>
     Collision (momentum conserved): mv = (m + M)V → v = (m + M)V / m = (${num(mk + Mk)} · ${num(Vb)}) / ${num(mk)} = <b>${num((mk + Mk) * Vb / mk)}&nbsp;m/s</b>`;
-  $("qChk").disabled = true; $("qAns").classList.add("qoff"); $("qIn").disabled = true;
+  $("qChk").disabled = true; $("qIn").disabled = true;
+  $("qAns").textContent = "New problem"; $("qAns").classList.remove("qoff"); $("qAns").onclick = startQuiz;
   sliders(); panel();
 }
-$("quiz").onclick = () => { quiz = null; startQuiz(); };
+let preQuiz = null;                       // the settings to go back to when the quiz is turned off
+function quizOn(on) { $("quiz").setAttribute("aria-pressed", on); }
+$("quiz").onclick = () => {
+  if (quiz) {                             // pressed again: leave the quiz and go back to the earlier settings
+    quiz = null; quizOn(false);
+    if (preQuiz) { mS.value = preQuiz[0]; vS.value = preQuiz[1]; bS.value = preQuiz[2]; }
+    $("showE").disabled = false; sliders(); reset();
+  } else { preQuiz = [mS.value, vS.value, bS.value]; quizOn(true); startQuiz(); }
+};
 
 $("dflt").onclick = () => {             // back to the original settings
-  quiz = null;
+  quiz = null; quizOn(false);
   mS.value = 20; vS.value = 400; bS.value = 4; sliders();
   bulletRate = 1 / 100; press("#segB", document.querySelector('#segB button[data-r="100"]'));
   swingRate = 1; press("#segS", document.querySelector('#segS button[data-r="1"]'));
