@@ -68,10 +68,12 @@
   #dataSw[aria-checked="true"]{color:#000}
   #dataSw[aria-checked="true"] .track{background:#000}
   #dataSw[aria-checked="true"] .track::after{transform:translateX(1.15rem)}
-  /* off: the box collapses to just the switch */
-  table.ro.off th:not(:first-child){visibility:hidden}
-  table.ro.off tbody{display:none}
-  table.ro.off th,table.ro.off td{border-color:transparent}
+  /* the switch and the graph's legend share the strip under the graph; the data box only exists when it is on */
+  .ftfoot{display:flex;flex-wrap:wrap;align-items:center;gap:.4rem .9rem;padding:.3rem .8rem .65rem}
+  #legend{flex:1;display:flex;flex-wrap:wrap;justify-content:center;gap:.2rem .9rem;font-size:16px;font-weight:600}
+  #legend span{display:inline-flex;align-items:center;gap:.4em;white-space:nowrap}
+  #legend i{width:1.3em;height:.28em;background:currentColor}
+  html:not(.phone) #dataCard.closed{display:none}
   table.ro th.c1{color:var(--b1)} table.ro th.c2{color:var(--b2)}
   table.ro tr:last-child td{border-bottom:0}
   table.ro tr.key td{font-weight:700}
@@ -168,9 +170,8 @@
   .phone table.ro th,.phone table.ro td{padding:7px 6px}
   .phone table.ro td:first-child{white-space:normal;min-width:7.5em}
   .phone #dataSw{display:none}   /* phones use the Show data button instead */
-  .phone table.ro.off th:not(:first-child){visibility:visible}
-  .phone table.ro.off tbody{display:table-row-group}
-  .phone table.ro.off th,.phone table.ro.off td{border-color:var(--line)}
+  .phone #legend{font-size:13px}
+  .phone .ftfoot{padding:2px 6px 6px}
   .phone .bar{display:flex;gap:8px;flex:none}
   .phone .bar button{flex:1 1 0;min-height:46px;padding:0 6px;font-size:15px;line-height:1.1}
   .phone .bar #play{width:auto;flex:1.2 1 0}
@@ -241,12 +242,13 @@
           <input type="range" id="v2" min="-6" max="6" step="0.5" value="-3"></div>
         <p class="note">Positive velocities point to the right.</p>
       </div></div>
+    <div class="ftfoot"><button id="dataSw" type="button" role="switch" aria-checked="false"><span class="track"></span><span id="dataSwText">Data off</span></button><div id="legend"></div></div>
   </section>
 </div>
 
-<section class="card" id="dataCard">
-  <div class="tablewrap"><table class="ro off" id="roTable">
-    <thead><tr><th><button id="dataSw" type="button" role="switch" aria-checked="false"><span class="track"></span><span id="dataSwText">Data off</span></button></th><th class="c1">Ball 1</th><th class="c2">Ball 2</th><th>Total</th></tr></thead>
+<section class="card closed" id="dataCard">
+  <div class="tablewrap"><table class="ro" id="roTable">
+    <thead><tr><th></th><th class="c1">Ball 1</th><th class="c2">Ball 2</th><th>Total</th></tr></thead>
     <tbody id="ro"></tbody>
   </table></div>
 </section>
@@ -460,7 +462,12 @@ function drawSpace() {
 /* ---------- force–time graphs ---------- */
 function niceStep(x) { const p = 10 ** Math.floor(Math.log10(x)), n = x / p; return (n < 1.5 ? 1 : n < 3.5 ? 2 : n < 7.5 ? 5 : 10) * p; }
 // kinetic energy of each ball and the total, through the contact (same time window as the F–t graph)
+function setLegend(items) {
+  const html = items.map(([txt, col]) => `<span style="color:${col}"><i></i>${txt}</span>`).join('');
+  if ($('legend').dataset.html !== html) { $('legend').dataset.html = html; $('legend').innerHTML = html; }
+}
 function drawKE() {
+  setLegend([['KE₁', C1], ['KE₂', C2], ['Total KE', TOT]]);
   const D = dims.ft; if (!D) return;
   const { W, H, ctx } = D, fs = graphFs(W, H);
   ctx.clearRect(0, 0, W, H);
@@ -471,7 +478,7 @@ function drawKE() {
     $('kePill').textContent = `ΣKE = ${fx(0.5 * m1 * V1 * V1 + 0.5 * m2 * V2 * V2)} J`;
     return;
   }
-  const L = fs * 4.4, R = fs * 1.2, T = fs * 0.8, B = fs * 5;
+  const L = fs * 4.4, R = fs * 1.2, T = fs * 0.8, B = fs * 3.2;
   const t0 = -0.010, t1 = TAU + 0.010;
   const K0 = 0.5 * m1 * V1 * V1 + 0.5 * m2 * V2 * V2, Km = Math.max(K0 * 1.15, 1);
   const X = s => L + (s - t0) / (t1 - t0) * (W - L - R);
@@ -513,14 +520,6 @@ function drawKE() {
     const lw = Math.max(2, fs * 0.16);
     line(a, C1, lw); line(b, C2, lw); line(tot, TOT, lw * 1.25);
   }
-  ctx.font = font(fs); ctx.textBaseline = 'middle'; ctx.textAlign = 'left';
-  const ly = H - fs * 1.1, items = [['KE₁', C1], ['KE₂', C2], ['Total KE', TOT]];
-  const wTot = items.reduce((w, [txt]) => w + fs * 2 + ctx.measureText(txt).width, 0) + fs * 3;
-  let lx = (L + W - R) / 2 - wTot / 2;
-  items.forEach(([txt, col]) => {
-    ctx.fillStyle = col; ctx.fillRect(lx, ly - fs * 0.14, fs * 1.3, fs * 0.28);
-    ctx.fillText(txt, lx + fs * 1.7, ly); lx += fs * 2 + ctx.measureText(txt).width + fs * 1.5;
-  });
   ctx.fillStyle = MUTED; ctx.font = font(fs, 500); ctx.textAlign = 'right'; ctx.textBaseline = 'bottom';
   ctx.fillText('total before', W - R - fs * 0.3, Y(K0) - fs * 0.2);
   const [k1, k2] = KE(now);
@@ -531,6 +530,7 @@ function drawKE() {
 }
 // momentum of each ball and the total, through the contact (same time window as the F–t graph)
 function drawP() {
+  setLegend([['p₁', C1], ['p₂', C2], ['Total p', TOT]]);
   const D = dims.ft; if (!D) return;
   const { W, H, ctx } = D, fs = graphFs(W, H);
   ctx.clearRect(0, 0, W, H);
@@ -541,7 +541,7 @@ function drawP() {
     ctx.fillText('No collision, so each ball keeps its momentum.', W / 2, H / 2 + fs * 0.7);
     return;
   }
-  const L = fs * 4.4, R = fs * 1.2, T = fs * 0.8, B = fs * 5;
+  const L = fs * 4.4, R = fs * 1.2, T = fs * 0.8, B = fs * 3.2;
   const t0 = -0.010, t1 = TAU + 0.010;
   // symmetric scale that fits every momentum before and after, for both balls and the total
   const Pm = Math.max(1, ...[m1 * V1, m2 * V2, m1 * c.v1f, m2 * c.v2f, P0].map(Math.abs)) * 1.15;
@@ -581,14 +581,6 @@ function drawP() {
     const lw = Math.max(2, fs * 0.16);
     line(a, C1, lw); line(b, C2, lw); line(tot, TOT, lw * 1.25);
   }
-  ctx.font = font(fs); ctx.textBaseline = 'middle'; ctx.textAlign = 'left';
-  const ly = H - fs * 1.1, items = [['p₁', C1], ['p₂', C2], ['Total p', TOT]];
-  const wTot = items.reduce((w, [txt]) => w + fs * 2 + ctx.measureText(txt).width, 0) + fs * 3;
-  let lx = (L + W - R) / 2 - wTot / 2;
-  items.forEach(([txt, col]) => {
-    ctx.fillStyle = col; ctx.fillRect(lx, ly - fs * 0.14, fs * 1.3, fs * 0.28);
-    ctx.fillText(txt, lx + fs * 1.7, ly); lx += fs * 2 + ctx.measureText(txt).width + fs * 1.5;
-  });
   drawReadout(ctx, { W, L, R, T, B, H, X, Y, PP, t0, t1, end, fs });
 }
 /* ---------- click / drag readout on the momentum graph (like the crash test app) ---------- */
@@ -612,6 +604,7 @@ function drawReadout(ctx, g) {
   tip.style.top = Math.max(4, Math.min(g.T + (g.H - g.T - g.B) * 0.2, g.H - tip.offsetHeight - 4)) + 'px';
 }
 function drawFT() {
+  setLegend([['Force on ball 1', C1], ['Force on ball 2', C2]]);
   const D = dims.ft; if (!D) return;
   const { W, H, ctx } = D, fs = graphFs(W, H);
   ctx.clearRect(0, 0, W, H);
@@ -621,7 +614,7 @@ function drawFT() {
     ctx.fillText('No collision, so no force.', W / 2, H / 2 + fs * 0.7);
     return;
   }
-  const L = fs * 4.4, R = fs * 1.2, T = fs * 0.8, B = fs * 5.4;
+  const L = fs * 4.4, R = fs * 1.2, T = fs * 0.8, B = fs * 3.2;
   const t0 = -0.010, t1 = TAU + 0.010;                       // 10 ms either side of the contact
   const Fm = c.FmaxElastic * 1.25;                           // same scale for all three types
   const X = s => L + (s - t0) / (t1 - t0) * (W - L - R);
@@ -655,18 +648,6 @@ function drawFT() {
     ctx.strokeStyle = col; ctx.lineWidth = Math.max(2, fs * 0.16); ctx.beginPath();
     pts.forEach((p, i) => i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])); ctx.stroke();
     if (now <= t1) { ctx.fillStyle = col; ctx.beginPath(); ctx.arc(pts[N][0], pts[N][1], fs * 0.3, 0, 7); ctx.fill(); }
-  });
-  // legend under the time axis
-  ctx.font = font(fs); ctx.textBaseline = 'middle'; ctx.textAlign = 'left';
-  const items = [['Force on ball 1', C1], ['Force on ball 2', C2]];
-  const wTot = items.reduce((w, [txt]) => w + fs * 2 + ctx.measureText(txt).width, 0) + fs * 1.5;
-  const stack = wTot > W - 8;   // narrow graph: one legend entry per line
-  let lx = (L + W - R) / 2 - wTot / 2;
-  items.forEach(([txt, col], i) => {
-    const ly = H - fs * (stack ? 1.9 - i * 1.25 : 1.1);
-    if (stack) lx = (W - fs * 1.7 - ctx.measureText(txt).width) / 2;
-    ctx.fillStyle = col; ctx.fillRect(lx, ly - fs * 0.14, fs * 1.3, fs * 0.28);
-    ctx.fillText(txt, lx + fs * 1.7, ly); lx += fs * 2 + ctx.measureText(txt).width + fs * 1.5;
   });
   if (now > TAU / 2) {
     ctx.fillStyle = MUTED; ctx.font = font(fs, 500); ctx.textAlign = 'center';
@@ -786,18 +767,18 @@ function layout() {
   spaceBox.style.maxHeight = '';
   if (!phone) {
     // measure with the table open, so the animation keeps the same size when the data is switched on or off
-    const table = $('roTable'), off = table.classList.contains('off');
-    table.classList.remove('off');
+    const box = $('dataCard'), off = box.classList.contains('closed');
+    box.classList.remove('closed');
     const over = wrap.offsetHeight - LH;
-    table.classList.toggle('off', off);
-    const floor = W > 900 ? document.querySelector('.ftcard .card-h').offsetHeight + 320 : 12 * parseFloat(root.style.fontSize);   // no gap under the animation
+    box.classList.toggle('closed', off);
+    const floor = W > 900 ? document.querySelector('.ftcard .card-h').offsetHeight + document.querySelector('.ftfoot').offsetHeight + 320 : 12 * parseFloat(root.style.fontSize);   // no gap under the animation
     if (over > 0.5) spaceBox.style.maxHeight = Math.max(floor, spaceBox.offsetHeight - over) + 'px';
   }
   Object.keys(cvs).forEach(fit); draw();
 }
 $('dataSw').addEventListener('click', () => {
   const on = $('dataSw').getAttribute('aria-checked') !== 'true';
-  $('dataSw').setAttribute('aria-checked', on); $('roTable').classList.toggle('off', !on);
+  $('dataSw').setAttribute('aria-checked', on); $('dataCard').classList.toggle('closed', !on);
   $('dataSwText').textContent = on ? 'Data on' : 'Data off';
 });
 $('dataBtn').addEventListener('click', () => {
