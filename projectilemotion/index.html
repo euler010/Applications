@@ -367,8 +367,8 @@
                     <div class="slider-head"><span class="air-speed-label">Playback speed after detonation:</span></div>
                     <div class="speed-seg" role="radiogroup" aria-label="Playback speed after detonation">
                         <button type="button" class="speed-btn" role="radio" aria-checked="false" data-speed="1">1×</button>
-                        <button type="button" class="speed-btn is-on" role="radio" aria-checked="true" data-speed="0.5">½×</button>
-                        <button type="button" class="speed-btn" role="radio" aria-checked="false" data-speed="0.25">¼×</button>
+                        <button type="button" class="speed-btn" role="radio" aria-checked="false" data-speed="0.5">½×</button>
+                        <button type="button" class="speed-btn is-on" role="radio" aria-checked="true" data-speed="0.25">¼×</button>
                     </div>
                 </div>
 
@@ -1297,7 +1297,7 @@
         // is the only force, so the fragments' centre of mass keeps following the round's path.
         let airMode = false;
         let burst = null;              // { td, x, y, vx, vy, frags: [{m, ux, uy, col, r, land}], comLand, endT }
-        let airSlow = 1 / 2;           // playback speed after detonation (set by the 1× / ½× / ¼× buttons)
+        let airSlow = 1 / 4;           // playback speed after detonation (set by the 1× / ½× / ¼× buttons)
         const FRAG_COLOURS = ['#dc2626', '#ea580c', '#f59e0b', '#facc15', '#9333ea', '#db2777', '#0A2472', '#e11d48'];
 
         function roundState(tt) {      // the undetonated round (also the centre of mass)
