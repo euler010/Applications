@@ -484,12 +484,12 @@ function readouts() {
   const rows = [
     ['Velocity before', cell(V1, 'm/s'), cell(V2, 'm/s'), ''],
     ['Velocity after', done ? cell(c.v1f, 'm/s') : dash, done ? cell(c.v2f, 'm/s') : dash, ''],
-    ['Momentum before, p = mv', cell(p1i, 'kg·m/s'), cell(p2i, 'kg·m/s'), cell(p1i + p2i, 'kg·m/s'), 'key'],
-    ['Momentum after', done ? cell(p1f, 'kg·m/s') : dash, done ? cell(p2f, 'kg·m/s') : dash, done ? cell(p1f + p2f, 'kg·m/s') : dash, 'key'],
-    ['Change in momentum, Δp', done ? cell(p1f - p1i, 'kg·m/s') : dash, done ? cell(p2f - p2i, 'kg·m/s') : dash, done ? cell(p1f - p1i + p2f - p2i, 'kg·m/s') : dash, 'key']
+    ['Momentum before, p = mv', cell(p1i, 'kg·m/s'), cell(p2i, 'kg·m/s'), cell(p1i + p2i, 'kg·m/s'), 'key']
   ];
   const I = impulseSoFar(t - c.tc);
   rows.push(['Impulse from the other ball, J', cell(-I, 'N·s'), cell(I, 'N·s'), I > 0 ? cell(0, 'N·s') : '—', 'imp']);
+  rows.push(['Change in momentum, Δp', done ? cell(p1f - p1i, 'kg·m/s') : dash, done ? cell(p2f - p2i, 'kg·m/s') : dash, done ? cell(p1f - p1i + p2f - p2i, 'kg·m/s') : dash, 'key']);
+  rows.push(['Momentum after', done ? cell(p1f, 'kg·m/s') : dash, done ? cell(p2f, 'kg·m/s') : dash, done ? cell(p1f + p2f, 'kg·m/s') : dash, 'key']);
   $('ro').innerHTML = rows.map(r => `<tr class="${r[4] || ''}"><td>${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td><td>${r[3]}</td></tr>`).join('');
   $('j1Pill').textContent = `J₁ = ${sg(-I)} N·s`; $('j2Pill').textContent = `J₂ = ${sg(I)} N·s`;
 }
