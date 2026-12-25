@@ -42,7 +42,7 @@
   .pill{font-weight:500;font-size:.84rem;color:var(--muted);background:#eef1f6;border-radius:999px;padding:.2rem .65rem;white-space:nowrap;font-variant-numeric:tabular-nums}
   .pill.slow{background:#facc15;color:#422006}
   .cv{position:relative;width:100%}
-  .cv.space{aspect-ratio:16/7.5}
+  .cv.space{aspect-ratio:16/7.5;min-height:12rem}   /* max-height is set by layout() so the page fits its frame */
   canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 
   .sl .row{display:flex;justify-content:space-between;font-size:1rem}
@@ -66,7 +66,7 @@
   /* animation takes ~2/3 of the width, the force-time graph the other third */
   .top{display:grid;grid-template-columns:2fr 1fr;gap:1rem;margin-bottom:1rem;align-items:stretch}
   .top .card{margin-bottom:0;display:flex;flex-direction:column;min-width:0}
-  .ftbox{position:relative;flex:1;min-height:18rem}
+  .ftbox{position:relative;flex:1;min-height:12rem}
   @media (max-width:900px){.top{grid-template-columns:1fr} .ftbox{flex:none;aspect-ratio:16/10;min-height:0}}
   .pill.p1{color:var(--b1);background:#e8f0fe} .pill.p2{color:#c9353a;background:#fde8e8}
   .pill.pk{color:var(--ink);background:#eef1f6}
@@ -95,9 +95,67 @@
   .hud{position:absolute;z-index:2;top:.82rem;right:3.1rem;display:flex;gap:.4rem;align-items:center}
   #slowPill{font-weight:600}
   .pill.clock{background:rgba(255,255,255,.14);color:#e8ecf3;min-width:6.6rem;text-align:center}
+
+  /* ---------- screen fitting (see layout() in the script) ---------- */
+  .fit{transform-origin:0 0}
+  .bar{display:none}
+  *{scrollbar-color:#4b5568 #1d2433;scrollbar-width:thin}   /* dark scroll bars, if a panel ever scrolls */
+  ::-webkit-scrollbar{width:10px;height:10px;background:#1d2433}
+  ::-webkit-scrollbar-thumb{background:#4b5568;border-radius:6px;border:2px solid #1d2433}
+
+  /* phones: animation, graph and four big buttons always visible; the data table behind "Show data" */
+  .phone body{overflow:hidden}
+  .phone .fit{height:var(--H);min-height:520px}
+  .phone .wrap{height:100%;display:flex;flex-direction:column;gap:8px;padding:8px 10px;max-width:none}
+  .phone header{margin:0;gap:8px}
+  .phone h1{font-size:17px;white-space:nowrap}
+  .phone .controls{width:100%}
+  .phone #types{width:100%}
+  .phone #types button{flex:1 1 auto;min-height:44px;padding:0 6px;font-size:14px;line-height:1.15}
+  .phone .top{display:flex;flex-direction:column;gap:8px;flex:1;min-height:0;margin:0}
+  .phone .anim{flex:none}
+  .phone .cv.space{aspect-ratio:16/10;min-height:0}
+  .phone .ftcard{flex:1;min-height:0}
+  .phone .ftbox{min-height:0;flex:1;aspect-ratio:auto}
+  .phone .card-h{padding:6px 8px;gap:6px}
+  .phone .card-h .seg button{min-height:44px;padding:0 9px;font-size:14px}
+  .phone .vs{display:none}
+  .phone #gear{width:44px;height:44px}
+  .phone #info{width:32px;height:32px}
+  .phone .hud{top:11px;right:50px}
+  .phone #infoBox{top:50px;font-size:14px}
+  .phone #settings{gap:4px;padding:8px 12px}
+  .phone .sl input{height:44px;margin:0}
+  .phone #dataCard{display:none;margin:0}
+  .phone.show-data .ftcard{display:none}
+  .phone.show-data #dataCard{display:block;flex:1;min-height:0;overflow:auto}
+  .phone.show-data .top{flex:none}
+  .phone table.ro td{white-space:normal}   /* let a unit drop to a second line instead of scrolling sideways */
+  .phone:not(.land) table.ro{font-size:12.5px}
+  .phone table.ro{font-size:13px}
+  .phone table.ro th,.phone table.ro td{padding:7px 6px}
+  .phone table.ro td:first-child{white-space:normal;min-width:7.5em}
+  .phone .bar{display:flex;gap:8px;flex:none}
+  .phone .bar button{flex:1 1 0;min-height:46px;padding:0 6px;font-size:15px;line-height:1.1}
+  .phone .bar #play{width:auto;flex:1.2 1 0}
+  .phone #dataBtn[aria-expanded="true"]{background:var(--ink);border-color:var(--ink);color:#fff}
+  /* phone on its side: animation left, graph middle, buttons in a column on the right */
+  .land .fit{min-height:300px}
+  .land .wrap{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr) auto;grid-template-rows:auto minmax(0,1fr);gap:6px 8px;padding:6px 8px}
+  .land header{grid-column:1/3;grid-row:1;flex-wrap:nowrap}
+  .land h1{font-size:15px}
+  .land .controls{width:auto;flex:1;min-width:0}
+  .land .top{display:contents}
+  .land .anim{grid-column:1;grid-row:2;display:flex;flex-direction:column;min-height:0}
+  .land .cv.space{aspect-ratio:auto;flex:1;min-height:0}
+  .land .ftcard,.land.show-data #dataCard{grid-column:2;grid-row:2}
+  .land table.ro{font-size:12px}
+  .land .bar{grid-column:3;grid-row:1/3;flex-direction:column;width:104px}
+  .land .bar button,.land .bar #play{flex:none;min-height:44px;width:auto}
 </style>
 </head>
 <body>
+<div class="fit">
 <div class="wrap">
 <header>
   <h1>Collision Simulator</h1>
@@ -128,7 +186,7 @@
 </section>
   <section class="card ftcard">
     <div class="card-h">
-      <div class="seg" id="gsel" role="group" aria-label="Graph"><button data-g="p" class="on">Momentum vs. time</button><button data-g="ke">KE vs. time</button><button data-g="ft">Force vs. time</button></div>
+      <div class="seg" id="gsel" role="group" aria-label="Graph"><button data-g="p" class="on">Momentum<span class="vs"> vs. time</span></button><button data-g="ke">KE<span class="vs"> vs. time</span></button><button data-g="ft">Force<span class="vs"> vs. time</span></button></div>
       <button id="gear" type="button" aria-pressed="false" aria-label="Settings" title="Settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M19.14 12.94a7.4 7.4 0 0 0 .06-.94 7.4 7.4 0 0 0-.06-.94l2.03-1.58a.5.5 0 0 0 .12-.64l-1.92-3.32a.5.5 0 0 0-.6-.22l-2.39.96a7 7 0 0 0-1.62-.94l-.36-2.54a.5.5 0 0 0-.5-.42h-3.84a.5.5 0 0 0-.5.42l-.36 2.54a7 7 0 0 0-1.62.94l-2.39-.96a.5.5 0 0 0-.6.22L2.67 8.84a.5.5 0 0 0 .12.64l2.03 1.58a7.4 7.4 0 0 0 0 1.88l-2.03 1.58a.5.5 0 0 0-.12.64l1.92 3.32a.5.5 0 0 0 .6.22l2.39-.96c.5.38 1.04.7 1.62.94l.36 2.54a.5.5 0 0 0 .5.42h3.84a.5.5 0 0 0 .5-.42l.36-2.54a7 7 0 0 0 1.62-.94l2.39.96a.5.5 0 0 0 .6-.22l1.92-3.32a.5.5 0 0 0-.12-.64zM12 15.5A3.5 3.5 0 1 1 12 8.5a3.5 3.5 0 0 1 0 7z"/></svg></button>
       <div class="pills right hidden" id="ftPills"><span class="pill p1" id="j1Pill">J₁ = 0.00 N·s</span><span class="pill p2" id="j2Pill">J₂ = 0.00 N·s</span></div>
       <div class="pills right hidden" id="kePills"><span class="pill pk" id="kePill">ΣKE = 0.00 J</span></div>
@@ -148,13 +206,15 @@
   </section>
 </div>
 
-<section class="card">
+<section class="card" id="dataCard">
   <div class="tablewrap"><table class="ro">
     <thead><tr><th></th><th class="c1">Ball 1</th><th class="c2">Ball 2</th><th>Total</th></tr></thead>
     <tbody id="ro"></tbody>
   </table></div>
 </section>
 
+<div class="bar" id="bar"><button id="dataBtn" type="button" aria-expanded="false">Show data</button></div>
+</div>
 </div>
 
 <script>
@@ -231,21 +291,23 @@ function rate(tt) {
 /* ---------- canvases ---------- */
 const cvs = { space: $('space'), ft: $('ft') }, dims = {};
 let stars = null;
+let scale = 1;   // how much layout() enlarges the whole page on big screens (1 on laptops and phones)
+// draw in layout pixels, but render at device pixels × page scale so everything stays sharp
 function fit(name) {
-  const cv = cvs[name], dpr = window.devicePixelRatio || 1, r = cv.getBoundingClientRect();
-  if (!r.width) return;
-  cv.width = Math.round(r.width * dpr); cv.height = Math.round(r.height * dpr);
-  const ctx = cv.getContext('2d'); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  dims[name] = { W: r.width, H: r.height, ctx };
+  const cv = cvs[name], W = cv.clientWidth, H = cv.clientHeight, px = (window.devicePixelRatio || 1) * scale;
+  if (!W || !H) return;
+  cv.width = Math.round(W * px); cv.height = Math.round(H * px);
+  const ctx = cv.getContext('2d'); ctx.setTransform(px, 0, 0, px, 0, 0);
+  dims[name] = { W, H, ctx, px };
   if (name === 'space') makeStars();
 }
 const ro = new ResizeObserver(es => { es.forEach(e => fit(Object.keys(cvs).find(k => cvs[k] === e.target))); draw(); });
 Object.values(cvs).forEach(cv => ro.observe(cv));
 
 function makeStars() {
-  const { W, H } = dims.space, dpr = window.devicePixelRatio || 1;
-  stars = document.createElement('canvas'); stars.width = W * dpr; stars.height = H * dpr;
-  const g = stars.getContext('2d'); g.scale(dpr, dpr);
+  const { W, H, px } = dims.space;
+  stars = document.createElement('canvas'); stars.width = Math.round(W * px); stars.height = Math.round(H * px);
+  const g = stars.getContext('2d'); g.scale(px, px);
   const bg = g.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, '#070b1a'); bg.addColorStop(1, '#111a33');
   g.fillStyle = bg; g.fillRect(0, 0, W, H);
   let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
@@ -279,7 +341,8 @@ function drawSpace() {
   const D = dims.space; if (!D || !stars) return;
   const { W, H, ctx } = D, fs = Math.min(remPx(), W / 30);
   ctx.drawImage(stars, 0, 0, W, H);
-  const k = W / WORLD, cy = H * 0.56, st = state(t), X = x => x * k;
+  // 14 m across at the usual 16:7.5 shape; a shorter view keeps everything in sight and centers it
+  const k = Math.min(W / WORLD, H / (WORLD * 7.5 / 16)), ox = (W - WORLD * k) / 2, cy = H * 0.56, st = state(t), X = x => ox + x * k;
 
   // during contact the balls press into each other; flatten both at the shared contact plane
   const gap = st.x2 - st.x1 - c.r1 - c.r2, plane = gap < 0 ? st.x1 + c.r1 + gap / 2 : null;
@@ -626,7 +689,45 @@ function frame(now) {
   }
   requestAnimationFrame(frame);
 }
+/* ---------- screen fitting ----------
+   Laptops and desktops: the layout is exactly as designed; if the window is a little short, only the animation's
+   height gives way so the whole page fits in its frame. Past 1600 × 900 the whole page is enlarged as one piece
+   (never shrunk). Phones: rearranged, with the animation, graph and four big buttons always visible. */
+const fitEl = document.querySelector('.fit'), spaceBox = document.querySelector('.cv.space'), wrap = document.querySelector('.wrap');
+function layout() {
+  const W = window.innerWidth, H = window.innerHeight, root = document.documentElement;
+  const land = H <= 480 && W <= 960 && W > H * 1.2, phone = land || W < 760;
+  scale = phone ? 1 : Math.max(1, Math.min(W / 1600, H / 900));
+  root.classList.toggle('phone', phone); root.classList.toggle('land', land);
+  const LW = W / scale, LH = H / scale;
+  root.style.fontSize = phone ? '14px' : Math.min(32, Math.max(13, LW * 0.005 + 8.8)) + 'px';   // same as before at scale 1
+  root.style.setProperty('--H', LH + 'px');
+  fitEl.style.width = scale > 1 ? LW + 'px' : ''; fitEl.style.transform = scale > 1 ? `scale(${scale})` : '';
+  document.body.style.cssText = scale > 1 ? `height:${H}px;overflow:hidden` : '';
+  // the three main buttons live in the header on computers and in the bottom bar on phones
+  const bar = $('bar'), ctl = document.querySelector('.controls');
+  if (phone && !bar.contains($('play'))) bar.prepend($('play'), $('slow'), $('reset'));
+  if (!phone && bar.contains($('play'))) ctl.append($('slow'), $('reset'), $('play'));
+  if (!phone) root.classList.remove('show-data');
+  // computers: if the page is taller than its frame, take the difference out of the animation's height only
+  spaceBox.style.maxHeight = '';
+  if (!phone) {
+    const over = wrap.offsetHeight - LH;
+    if (over > 0.5) spaceBox.style.maxHeight = Math.max(12 * parseFloat(root.style.fontSize), spaceBox.offsetHeight - over) + 'px';
+  }
+  Object.keys(cvs).forEach(fit); draw();
+}
+$('dataBtn').addEventListener('click', () => {
+  const on = document.documentElement.classList.toggle('show-data');
+  $('dataBtn').setAttribute('aria-expanded', on); $('dataBtn').textContent = on ? 'Hide data' : 'Show data';
+  requestAnimationFrame(() => { Object.keys(cvs).forEach(fit); draw(); });
+});
+addEventListener('resize', layout); addEventListener('orientationchange', layout);
+if (document.fonts) document.fonts.ready.then(layout);
+matchMedia(`(resolution: ${window.devicePixelRatio}dppx)`).addEventListener?.('change', layout);
+
 reset();
+layout();
 requestAnimationFrame(frame);
 })();
 </script>
