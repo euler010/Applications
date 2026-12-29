@@ -55,6 +55,7 @@
   .sl input{width:100%;margin:.4rem 0;height:1.2rem}
   .sl.c1 input{accent-color:var(--b1)} .sl.c1 b{color:var(--b1)}
   .sl.c2 input{accent-color:var(--b2)} .sl.c2 b{color:var(--b2)}
+  .sl.ce input{accent-color:var(--ink)}
 
   .tablewrap{overflow-x:auto}
   table.ro{width:100%;border-collapse:collapse;font-size:1rem;font-variant-numeric:tabular-nums}
@@ -110,7 +111,7 @@
   @container (max-width:350px){html:not(.phone) .card-h .seg button{font-size:.76rem;padding:.28rem calc(.3rem + 2px)} html:not(.phone) .tabgroup #gear{width:calc(1.8rem + 4px)}}
   #gear svg{width:1.25rem;height:1.25rem}
   #gear[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:#fff}
-  #settings{position:absolute;inset:0;background:var(--card);padding:1rem 1.1rem;overflow:auto;display:flex;flex-direction:column;gap:.9rem}
+  #settings{position:absolute;inset:0;background:var(--card);padding:1rem 1.1rem;overflow:auto;display:flex;flex-direction:column;gap:.55rem}
   #settings[hidden]{display:none}
   #settings .note{margin:0;color:var(--muted);font-size:.86rem}
   /* info circle in the top right of space */
@@ -240,6 +241,8 @@
           <input type="range" id="m2" min="0.5" max="10" step="0.5" value="8"></div>
         <div class="sl c2"><div class="row"><span>Initial velocity of ball 2 (v₂)</span><b id="v2v">−3.0 m/s</b></div>
           <input type="range" id="v2" min="-6" max="6" step="0.5" value="-3"></div>
+        <div class="sl ce"><div class="row"><span>Restitution e (inelastic only)</span><b id="eresv">0.75</b></div>
+          <input type="range" id="eres" min="0.05" max="0.95" step="0.05" value="0.75"></div>
         <p class="note">Positive velocities point to the right.</p>
       </div></div>
     <div class="ftfoot"><button id="dataSw" type="button" role="switch" aria-checked="false"><span class="track"></span><span id="dataSwText">Data off</span></button><div id="legend"></div></div>
@@ -266,13 +269,13 @@ const C1 = '#3b82f6', C2 = '#e5484d', TOT = '#1d2433', MUTED = '#5d6678';
 const WORLD = 14;          // width of the view in meters
 let V1 = 3, V2 = -3;       // starting velocities (m/s); positive = to the right
 const TAU = 0.040;         // contact time (s)
-const E_INELASTIC = 0.5;   // coefficient of restitution for the inelastic button
+let eInel = 0.75;          // coefficient of restitution for the inelastic button (slider in the gear menu)
 const SLOW = 1 / 40;       // slow-motion rate during the contact
 let m1 = 5, m2 = 8, type = 'elastic', slow = false, graph = 'ke';
 let t = 0, running = false, c;   // c holds the precomputed collision
 
 const radius = m => 0.5 * Math.cbrt(m);   // same density: volume ∝ mass, so radius ∝ ∛m
-const eOf = () => type === 'elastic' ? 1 : type === 'inelastic' ? E_INELASTIC : 0;
+const eOf = () => type === 'elastic' ? 1 : type === 'inelastic' ? eInel : 0;
 
 /* ---------- physics (solved exactly, so any time t can be drawn) ----------
    While touching, the force between the balls is a smooth pulse F(t) = Fmax·sin(πt/τ).
@@ -739,7 +742,7 @@ $('gsel').addEventListener('click', e => {
 });
 const vtxt = v => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v).toFixed(1) + ' m/s';
 [['m1', v => m1 = v, v => `${v.toFixed(1)} kg`], ['m2', v => m2 = v, v => `${v.toFixed(1)} kg`],
- ['v1', v => V1 = v, vtxt], ['v2', v => V2 = v, vtxt]].forEach(([id, set, show]) => $(id).addEventListener('input', e => {
+ ['v1', v => V1 = v, vtxt], ['v2', v => V2 = v, vtxt], ['eres', v => eInel = v, v => v.toFixed(2)]].forEach(([id, set, show]) => $(id).addEventListener('input', e => {
   const v = +e.target.value; set(v); $(id + 'v').textContent = show(v); reset();
 }));
 
