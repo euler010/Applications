@@ -417,21 +417,22 @@ function drawSpace() {
     ctx.fillStyle = '#fff'; ctx.font = font(Math.min(fs, R * 0.42)); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     ctx.fillText(`${fx(m, 1)} kg`, X(x), cy);
   };
-  /* Completely inelastic: the balls fuse like two pieces of clay. The squish is exaggerated for visibility (the physics
-     is unchanged). The two flattened ellipses share ONE outline, rounded where they meet, and the colours meet along a
-     curved, slightly uneven seam. At sq = 0 this draws exactly the two round balls, so nothing jumps at contact. */
+  /* Completely inelastic: the balls stick like two pieces of clay. The squish is exaggerated for visibility (the physics
+     is unchanged). Each flattened ball keeps its own round edge right up to the other, and the colours meet along a
+     gentle arc that bows into the bigger ball. At sq = 0 this draws the two round balls, so nothing jumps at contact. */
   const clayLump = (sq, P) => {
     const shape = (r, side) => {
       const rx = r * (1 - 0.14 * sq), ry = r * (1 + 0.17 * sq), d = 0.32 * r * sq;   // d = how far it is pushed in
       return { r, rx, ry, cx: side < 0 ? P - rx + d : P + rx - d };
     };
     const A = shape(c.r1, -1), B = shape(c.r2, +1);
-    const x0 = A.cx - A.rx, x1 = B.cx + B.rx, soft = 0.55 * Math.min(c.r1, c.r2) * sq;
+    const x0 = A.cx - A.rx, x1 = B.cx + B.rx;
     const half = (o, x) => { const u = (x - o.cx) / o.rx; return Math.abs(u) < 1 ? o.ry * Math.sqrt(1 - u * u) : 0; };
-    const top = x => {                       // smooth maximum of the two half-heights: the squeezed-out clay at the joint
-      const a = half(A, x), b = half(B, x), over = a && b ? Math.max(soft - Math.abs(a - b), 0) : 0;
-      return Math.max(a, b) + (over ? over * over / (4 * soft) : 0);
-    };
+    const top = x => Math.max(half(A, x), half(B, x));
+    // where the two edges cross: the ends of the seam
+    let lo = B.cx - B.rx, hi = A.cx + A.rx;
+    for (let i = 0; i < 40; i++) { const m = (lo + hi) / 2; half(A, m) > half(B, m) ? lo = m : hi = m; }
+    const xn = sq > 0 ? lo : P, hn = half(A, xn);
     const pts = [], N = 180;                 // cosine spacing puts more points at the two rounded ends
     for (let i = 0; i <= N; i++) { const x = x0 + (x1 - x0) * (1 - Math.cos(Math.PI * i / N)) / 2; pts.push([x, top(x)]); }
     const outline = () => {
@@ -439,10 +440,8 @@ function drawSpace() {
       for (let i = N; i >= 0; i--) ctx.lineTo(X(pts[i][0]), cy + pts[i][1] * k);
       ctx.closePath();
     };
-    // the seam bows from the smaller ball into the bigger one, with a small wobble like pressed clay
-    const hs = top(P), lean = c.r1 <= c.r2 ? 1 : -1, rs = Math.min(c.r1, c.r2);
-    const seamX = u => P + sq * rs * (lean * 0.22 * (1 - u * u) + 0.035 * Math.sin(u * 8.5 + 0.6) * (1 - u * u));
-    const seam = () => { for (let i = 0; i <= 60; i++) { const u = -1 + 2 * i / 60; ctx.lineTo(X(seamX(u)), cy + u * hs * k); } };
+    const bow = sq * 0.18 * Math.min(c.r1, c.r2) * (c.r1 <= c.r2 ? 1 : -1);
+    const seam = () => { for (let i = 0; i <= 60; i++) { const u = -1 + 2 * i / 60; ctx.lineTo(X(xn + bow * (1 - u * u)), cy + u * hn * k); } };
     const paint = (o, col, lit) => {         // same lighting as the round ball; lit = how far left of centre the shine sits
       const R = o.r * k, CX = X(o.cx), gr = ctx.createRadialGradient(CX - R * lit, cy - R * 0.4, R * 0.1, CX, cy, Math.max(o.rx, o.ry) * k * 1.04);
       gr.addColorStop(0, '#ffffff'); gr.addColorStop(0.18, col); gr.addColorStop(1, shade(col));
@@ -450,16 +449,16 @@ function drawSpace() {
     };
     ctx.save(); outline(); ctx.clip();
     paint(B, C2, 0.35 - 0.2 * sq);   // the red shine slides away from the seam so it isn't cut off
-    ctx.save(); ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(X(seamX(-1)), 0); seam(); ctx.lineTo(X(seamX(1)), H); ctx.lineTo(0, H); ctx.closePath(); ctx.clip(); paint(A, C1, 0.35); ctx.restore();
+    ctx.save(); ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(X(xn), 0); seam(); ctx.lineTo(X(xn), H); ctx.lineTo(0, H); ctx.closePath(); ctx.clip(); paint(A, C1, 0.35); ctx.restore();
     // a soft crease along the seam
     ctx.lineCap = 'round'; ctx.lineJoin = 'round';
     [[0.16, 0.10], [0.08, 0.14], [0.03, 0.30]].forEach(([w, alpha]) => {
-      ctx.strokeStyle = `rgba(20,8,30,${alpha * Math.min(1, sq * 2)})`; ctx.lineWidth = w * rs * k; ctx.beginPath(); seam(); ctx.stroke();
+      ctx.strokeStyle = `rgba(20,8,30,${alpha * Math.min(1, sq * 2)})`; ctx.lineWidth = w * Math.min(c.r1, c.r2) * k; ctx.beginPath(); seam(); ctx.stroke();
     });
     ctx.restore();
     ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     [[A, m1, x0], [B, m2, x1]].forEach(([o, m, far]) => {
-      ctx.font = font(Math.min(fs, o.r * k * 0.42)); ctx.fillText(`${fx(m, 1)} kg`, X((far + seamX(0)) / 2), cy);
+      ctx.font = font(Math.min(fs, o.r * k * 0.42)); ctx.fillText(`${fx(m, 1)} kg`, X((far + xn + bow) / 2), cy);
     });
   };
   if (type === 'perfect' && st.phase !== 'before') {
