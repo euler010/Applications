@@ -536,9 +536,9 @@ function drawKE() {
   ctx.fillStyle = MUTED; ctx.font = font(fs, 500); ctx.textAlign = 'right'; ctx.textBaseline = 'bottom';
   ctx.fillText('total before', W - R - fs * 0.3, Y(K0) - fs * 0.2);
   const [k1, k2] = KE(now);
-  const lost = K0 - k1 - k2;
+  const kept = k1 + k2;
   $('kePill').textContent = now >= TAU
-    ? `ΣKE ${fx(K0)} J → ${fx(k1 + k2)} J (${fx(100 * lost / K0, 0)}% lost)`
+    ? `ΣKE ${fx(K0)} J → ${fx(k1 + k2)} J (${fx(100 * kept / K0, 0)}% retained)`
     : `ΣKE = ${fx(k1 + k2)} J`;
   const en = (label, K, col, cls) => [label, K, col, cls, `${fx(K)} J`];
   drawReadout(ctx, { W, L, R, T, B, H, X, Y, t0, t1, end, fs,
