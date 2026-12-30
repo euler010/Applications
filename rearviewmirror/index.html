@@ -1858,19 +1858,22 @@
         lblFt.style.top = `${ty + Math.sin(tAngle) * 18}px`;
 
         if (state.showTensionComponents) {
-          // FTy: Offset horizontally on the opposite side of the component triangle
+          const dx = tx - dieX;
+
+          // FTy: always on the left of its dotted line. When the tension arrow leans
+          // left, the label slides further left with it, smoothly, so it never crosses over.
           lblFty.style.display = 'block';
-          const thetaSign = Math.sign(Math.sin(state.theta)) || 1;
-          lblFty.style.left = `${dieX - thetaSign * 34}px`;
+          const leanLeft = Math.max(0, -dx) / Math.max(1, dieY - ty); // tangent of the lean
+          lblFty.style.left = `${dieX - 34 + Math.min(0, dx / 2) - 12 * leanLeft}px`;
           lblFty.style.top = `${(dieY + ty) / 2}px`;
 
-          // FTx: Positioned completely outside and to the right/left of the arrowhead tip
-          const dx = tx - dieX;
+          // FTx: level with its arrow, just past the arrowhead (and clear of the die),
+          // well above the Fg label so the two never overlap
           if (Math.abs(dx) > 3) {
             lblFtx.style.display = 'block';
             const ftxDir = Math.sign(dx);
-            lblFtx.style.left = `${tx + ftxDir * 34}px`;
-            lblFtx.style.top = `${dieY + 16}px`;
+            lblFtx.style.left = `${dieX + ftxDir * Math.max(Math.abs(dx) + 30, 50)}px`;
+            lblFtx.style.top = `${dieY}px`;
           } else {
             lblFtx.style.display = 'none';
           }
