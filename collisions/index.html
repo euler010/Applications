@@ -137,9 +137,13 @@
   /* timer and slow-motion tag sit in space, just left of the info circle */
   .hud{position:absolute;z-index:2;top:.82rem;right:3.1rem;display:flex;gap:.4rem;align-items:center}
   #slowPill{font-weight:600}
-  /* "Forces" toggle, bottom right of the animation: filled when on, outlined when off */
-  #forceBtn{position:absolute;z-index:2;right:.7rem;bottom:.7rem;padding:.3rem .9rem;border-radius:999px;border:1.5px solid rgba(255,255,255,.55);background:transparent;color:rgba(255,255,255,.75);font-weight:600;font-size:1rem}
-  #forceBtn[aria-pressed="true"]{background:#facc15;border-color:#facc15;color:#1d2433}
+  /* "Forces" switch, bottom right of the animation: kept dark so it sits quietly on the sky */
+  #forceBtn{position:absolute;z-index:2;right:.7rem;bottom:.7rem;display:inline-flex;align-items:center;gap:.5rem;padding:0;border:0;background:none;color:#7f889d;font-weight:600;font-size:1rem}
+  #forceBtn .track{position:relative;width:2.4rem;height:1.35rem;border-radius:999px;background:#1a2138;box-shadow:inset 0 0 0 1px #333d5c;transition:background .15s}
+  #forceBtn .track::after{content:"";position:absolute;top:.175rem;left:.175rem;width:1rem;height:1rem;border-radius:50%;background:#5b6480;transition:transform .15s}
+  #forceBtn[aria-checked="true"]{color:#b9c0d0}
+  #forceBtn[aria-checked="true"] .track{background:#3b4566;box-shadow:inset 0 0 0 1px #525d82}
+  #forceBtn[aria-checked="true"] .track::after{background:#c3c9d8;transform:translateX(1.05rem)}
   #forceBtn::after{content:"";position:absolute;inset:-.45rem}
   .pill.clock{background:rgba(255,255,255,.14);color:#e8ecf3;min-width:6.6rem;text-align:center}
 
@@ -228,7 +232,7 @@
 <div class="top">
 <section class="card anim">
   <div class="cv space"><canvas id="space"></canvas>
-    <button id="forceBtn" type="button" aria-pressed="true">Forces</button>
+    <button id="forceBtn" type="button" role="switch" aria-checked="true"><span class="track"></span>Forces</button>
     <div class="hud"><span class="pill slow hidden" id="slowPill">Slow motion</span></div>
     <button id="info" type="button" aria-label="About collision types" aria-expanded="false" aria-controls="infoBox">i</button>
     <div id="infoBox" hidden>
@@ -793,7 +797,7 @@ $('eInfo').addEventListener('click', () => showE($('eInfoBox').hidden));
 document.addEventListener('pointerdown', e => { if (!e.target.closest('#eInfo,#eInfoBox')) showE(false); });
 document.addEventListener('keydown', e => { if (e.key === 'Escape') showE(false); });
 $('forceBtn').addEventListener('click', () => {
-  showForces = !showForces; $('forceBtn').setAttribute('aria-pressed', showForces); draw();
+  showForces = !showForces; $('forceBtn').setAttribute('aria-checked', showForces); draw();
 });
 $('gear').addEventListener('click', () => openSettings(!settingsOpen));
 $('gsel').addEventListener('click', e => {
