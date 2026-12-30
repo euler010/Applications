@@ -416,8 +416,6 @@ function drawSpace() {
 
   // during contact the balls press into each other; flatten both at the shared contact plane
   const gap = st.x2 - st.x1 - c.r1 - c.r2, plane = gap < 0 ? st.x1 + c.r1 + gap / 2 : null;
-  // with forces on, the masses sit a little below centre so the arrows through the middle never cover them
-  const massY = r => cy + (showForces ? r * k * 0.45 : 0);
   const ball = (x, r, col, side, m) => {
     ctx.save();
     if (plane !== null) { ctx.beginPath(); side < 0 ? ctx.rect(0, 0, X(plane), H) : ctx.rect(X(plane), 0, W, H); ctx.clip(); }
@@ -426,7 +424,7 @@ function drawSpace() {
     ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(X(x), cy, R, 0, 7); ctx.fill();
     ctx.restore();
     ctx.fillStyle = '#fff'; ctx.font = font(Math.min(fs, R * 0.42)); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.fillText(`${fx(m, 1)} kg`, X(x), massY(r));
+    ctx.fillText(`${fx(m, 1)} kg`, X(x), cy);
   };
   /* Completely inelastic: the balls stick like two pieces of clay. The squish is exaggerated for visibility (the physics
      is unchanged). Each flattened ball keeps its own round edge right up to the other, and the colours meet along a
@@ -469,7 +467,7 @@ function drawSpace() {
     ctx.restore();
     ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     [[A, m1, x0], [B, m2, x1]].forEach(([o, m, far]) => {
-      ctx.font = font(Math.min(fs, o.r * k * 0.42)); ctx.fillText(`${fx(m, 1)} kg`, X((far + xn + bow) / 2), massY(o.r));
+      ctx.font = font(Math.min(fs, o.r * k * 0.42)); ctx.fillText(`${fx(m, 1)} kg`, X((far + xn + bow) / 2), cy);
     });
   };
   if (type === 'perfect' && st.phase !== 'before') {
@@ -514,10 +512,6 @@ function drawSpace() {
     ctx.fillStyle = o.col; ctx.font = font(fs); ctx.textAlign = 'center'; ctx.textBaseline = 'bottom';
     ctx.fillText(o.txt, Math.min(W - o.hw, Math.max(o.hw, o.lx)), o.y - fs * 0.55);   // keep the label on screen
   });
-  if (st.phase === 'after' && type === 'perfect') {
-    ctx.fillStyle = 'rgba(255,255,255,.85)'; ctx.font = font(fs * 0.85, 500); ctx.textAlign = 'center'; ctx.textBaseline = 'top';
-    ctx.fillText('stuck together', X((st.x1 + st.x2) / 2), cy + Math.max(c.r1, c.r2) * k + fs * 0.6);
-  }
 }
 
 /* ---------- force–time graphs ---------- */
