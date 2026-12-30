@@ -1850,13 +1850,12 @@
         lblFg.style.left = `${dieX + 36}px`;
         lblFg.style.top = `${dieY + fgLength / 2}px`;
 
-        // FT: Displaced outward perpendicularly along the upper portion of the tension shaft
+        // FT: just beyond the tip of the tension arrow, along its direction.
+        // It follows the arrow smoothly and never jumps from one side to the other.
         lblFt.style.display = 'block';
         const tAngle = Math.atan2(ty - dieY, tx - dieX);
-        const hangsLeft = state.theta >= 0; 
-        const perpSign = hangsLeft ? 1 : -1;
-        lblFt.style.left = `${(dieX + tx) / 2 + Math.cos(tAngle + perpSign * Math.PI / 2) * 28}px`;
-        lblFt.style.top = `${(dieY + ty) / 2 + Math.sin(tAngle + perpSign * Math.PI / 2) * 28}px`;
+        lblFt.style.left = `${tx + Math.cos(tAngle) * 18}px`;
+        lblFt.style.top = `${ty + Math.sin(tAngle) * 18}px`;
 
         if (state.showTensionComponents) {
           // FTy: Offset horizontally on the opposite side of the component triangle
