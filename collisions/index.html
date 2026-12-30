@@ -416,6 +416,8 @@ function drawSpace() {
 
   // during contact the balls press into each other; flatten both at the shared contact plane
   const gap = st.x2 - st.x1 - c.r1 - c.r2, plane = gap < 0 ? st.x1 + c.r1 + gap / 2 : null;
+  // with forces on, the masses sit a little below centre so the arrows through the middle never cover them
+  const massY = r => cy + (showForces ? r * k * 0.45 : 0);
   const ball = (x, r, col, side, m) => {
     ctx.save();
     if (plane !== null) { ctx.beginPath(); side < 0 ? ctx.rect(0, 0, X(plane), H) : ctx.rect(X(plane), 0, W, H); ctx.clip(); }
@@ -424,7 +426,7 @@ function drawSpace() {
     ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(X(x), cy, R, 0, 7); ctx.fill();
     ctx.restore();
     ctx.fillStyle = '#fff'; ctx.font = font(Math.min(fs, R * 0.42)); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.fillText(`${fx(m, 1)} kg`, X(x), cy);
+    ctx.fillText(`${fx(m, 1)} kg`, X(x), massY(r));
   };
   /* Completely inelastic: the balls stick like two pieces of clay. The squish is exaggerated for visibility (the physics
      is unchanged). Each flattened ball keeps its own round edge right up to the other, and the colours meet along a
@@ -467,12 +469,13 @@ function drawSpace() {
     ctx.restore();
     ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     [[A, m1, x0], [B, m2, x1]].forEach(([o, m, far]) => {
-      ctx.font = font(Math.min(fs, o.r * k * 0.42)); ctx.fillText(`${fx(m, 1)} kg`, X((far + xn + bow) / 2), cy);
+      ctx.font = font(Math.min(fs, o.r * k * 0.42)); ctx.fillText(`${fx(m, 1)} kg`, X((far + xn + bow) / 2), massY(o.r));
     });
   };
   if (type === 'perfect' && st.phase !== 'before') {
-    // the squish eases in over the contact plus a short settle (visual only), with no wobble
-    const SETTLE = 0.06, q = Math.min(1, (t - c.tc) / (TAU + SETTLE)), sq = q * q * (3 - 2 * q);
+    // the squish follows the physics: it is the share of the final compression reached so far, so the balls stop
+    // coming together exactly when the force reaches zero (the integral of the relative velocity, scaled to 0..1)
+    const q = Math.min(1, (t - c.tc) / TAU), sq = q + Math.sin(Math.PI * q) / Math.PI;
     const P = st.x1 + c.r1 + Math.min(0, gap) / 2;
     clayLump(sq, P);
   } else {
@@ -484,14 +487,13 @@ function drawSpace() {
   const F = showForces && st.phase === 'contact' ? force(t - c.tc) : 0;
   if (F > 0) {
     const len = F / c.FmaxElastic * Math.min(W * 0.17, 9 * fs);   // one scale for all three collision types
-    const px = X(st.x1 + c.r1 + Math.min(0, gap) / 2), y = cy + Math.min(c.r1, c.r2) * k * 0.52;
+    const px = X(st.x1 + c.r1 + Math.min(0, gap) / 2), y = cy;
     const lw = Math.max(4, fs * 0.32), head = fs * 1.05;
     [-1, 1].forEach(dir => {
       arrow(ctx, px + dir * 2, y, px + dir * (2 + len), y, '#1d2433', lw + 4, head + 5);
-      arrow(ctx, px + dir * 3, y, px + dir * len, y, '#facc15', lw, head);
+      arrow(ctx, px + dir * 3, y, px + dir * len, y, '#c4b5fd', lw, head);
     });
   }
-
   // velocity vectors above each ball
   const vs = k * 0.45, stuck = st.phase === 'after' && type === 'perfect';
   const vecs = stuck ? [[(m1 * st.x1 + m2 * st.x2) / (m1 + m2), Math.max(c.r1, c.r2), st.v1, '#ffffff', '']]
