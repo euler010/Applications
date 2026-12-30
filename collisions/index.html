@@ -258,8 +258,8 @@
           <input type="range" id="m1" min="0.5" max="10" step="0.5" value="5"></div>
         <div class="sl c1"><div class="row"><span>Initial velocity of ball 1 (v₁)</span><b id="v1v">+3.0 m/s</b></div>
           <input type="range" id="v1" min="-6" max="6" step="0.5" value="3"></div>
-        <div class="sl c2"><div class="row"><span>Mass of ball 2 (m₂)</span><b id="m2v">8.0 kg</b></div>
-          <input type="range" id="m2" min="0.5" max="10" step="0.5" value="8"></div>
+        <div class="sl c2"><div class="row"><span>Mass of ball 2 (m₂)</span><b id="m2v">9.0 kg</b></div>
+          <input type="range" id="m2" min="0.5" max="10" step="0.5" value="9"></div>
         <div class="sl c2"><div class="row"><span>Initial velocity of ball 2 (v₂)</span><b id="v2v">−3.0 m/s</b></div>
           <input type="range" id="v2" min="-6" max="6" step="0.5" value="-3"></div>
         <div class="sl ce"><div class="row"><span>Restitution e (inelastic only) <button type="button" id="eInfo" aria-label="What is e?" aria-expanded="false" aria-controls="eInfoBox">i</button></span><b id="eresv">1.00</b></div>
@@ -293,7 +293,7 @@ let V1 = 3, V2 = -3;       // starting velocities (m/s); positive = to the right
 const TAU = 0.040;         // contact time (s)
 let eInel = 0.75;          // coefficient of restitution for the inelastic button (slider in the gear menu)
 const SLOW = 1 / 40;       // slow-motion rate during the contact
-let m1 = 5, m2 = 8, type = 'elastic', slow = false, graph = 'ke', showForces = true;
+let m1 = 5, m2 = 9, type = 'elastic', slow = false, graph = 'ke', showForces = true;
 let t = 0, running = false, c;   // c holds the precomputed collision
 
 const radius = m => 0.5 * Math.cbrt(m);   // same density: volume ∝ mass, so radius ∝ ∛m
