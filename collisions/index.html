@@ -137,6 +137,10 @@
   /* timer and slow-motion tag sit in space, just left of the info circle */
   .hud{position:absolute;z-index:2;top:.82rem;right:3.1rem;display:flex;gap:.4rem;align-items:center}
   #slowPill{font-weight:600}
+  /* "Forces" toggle, bottom right of the animation: filled when on, outlined when off */
+  #forceBtn{position:absolute;z-index:2;right:.7rem;bottom:.7rem;padding:.3rem .9rem;border-radius:999px;border:1.5px solid rgba(255,255,255,.55);background:transparent;color:rgba(255,255,255,.75);font-weight:600;font-size:1rem}
+  #forceBtn[aria-pressed="true"]{background:#facc15;border-color:#facc15;color:#1d2433}
+  #forceBtn::after{content:"";position:absolute;inset:-.45rem}
   .pill.clock{background:rgba(255,255,255,.14);color:#e8ecf3;min-width:6.6rem;text-align:center}
 
   /* ---------- screen fitting (see layout() in the script) ---------- */
@@ -224,6 +228,7 @@
 <div class="top">
 <section class="card anim">
   <div class="cv space"><canvas id="space"></canvas>
+    <button id="forceBtn" type="button" aria-pressed="true">Forces</button>
     <div class="hud"><span class="pill slow hidden" id="slowPill">Slow motion</span></div>
     <button id="info" type="button" aria-label="About collision types" aria-expanded="false" aria-controls="infoBox">i</button>
     <div id="infoBox" hidden>
@@ -281,7 +286,7 @@ let V1 = 3, V2 = -3;       // starting velocities (m/s); positive = to the right
 const TAU = 0.040;         // contact time (s)
 let eInel = 0.75;          // coefficient of restitution for the inelastic button (slider in the gear menu)
 const SLOW = 1 / 40;       // slow-motion rate during the contact
-let m1 = 5, m2 = 8, type = 'elastic', slow = false, graph = 'ke';
+let m1 = 5, m2 = 8, type = 'elastic', slow = false, graph = 'ke', showForces = true;
 let t = 0, running = false, c;   // c holds the precomputed collision
 
 const radius = m => 0.5 * Math.cbrt(m);   // same density: volume ∝ mass, so radius ∝ ∛m
@@ -469,6 +474,18 @@ function drawSpace() {
   } else {
     ball(st.x1, c.r1, C1, -1, m1);
     ball(st.x2, c.r2, C2, +1, m2);
+  }
+
+  // the forces the balls exert on each other: equal and opposite, sized by the force at this instant
+  const F = showForces && st.phase === 'contact' ? force(t - c.tc) : 0;
+  if (F > 0) {
+    const len = F / c.FmaxElastic * Math.min(W * 0.17, 9 * fs);   // one scale for all three collision types
+    const px = X(st.x1 + c.r1 + Math.min(0, gap) / 2), y = cy + Math.min(c.r1, c.r2) * k * 0.52;
+    const lw = Math.max(4, fs * 0.32), head = fs * 1.05;
+    [-1, 1].forEach(dir => {
+      arrow(ctx, px + dir * 2, y, px + dir * (2 + len), y, '#1d2433', lw + 4, head + 5);
+      arrow(ctx, px + dir * 3, y, px + dir * len, y, '#facc15', lw, head);
+    });
   }
 
   // velocity vectors above each ball
@@ -775,6 +792,9 @@ const showE = on => { $('eInfoBox').hidden = !on; $('eInfo').setAttribute('aria-
 $('eInfo').addEventListener('click', () => showE($('eInfoBox').hidden));
 document.addEventListener('pointerdown', e => { if (!e.target.closest('#eInfo,#eInfoBox')) showE(false); });
 document.addEventListener('keydown', e => { if (e.key === 'Escape') showE(false); });
+$('forceBtn').addEventListener('click', () => {
+  showForces = !showForces; $('forceBtn').setAttribute('aria-pressed', showForces); draw();
+});
 $('gear').addEventListener('click', () => openSettings(!settingsOpen));
 $('gsel').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
