@@ -46,6 +46,9 @@
   .pills{display:flex;gap:.4rem}
   .pill{font-weight:500;font-size:.84rem;color:var(--muted);background:#eef1f6;border-radius:999px;padding:.2rem .65rem;white-space:nowrap;font-variant-numeric:tabular-nums}
   .pill.slow{background:#fef08a;color:#422006}
+  /* fixed height, so a symbol drawn from a fallback font (like the → after a collision) can't make the row taller */
+  .pill{display:inline-flex;align-items:center;height:1.75em;line-height:1;box-sizing:border-box;padding-top:0;padding-bottom:0}
+  .ftcard .card-h{border-bottom:0}   /* no divider between the readouts and the graph */
   .cv{position:relative;width:100%}
   .cv.space{aspect-ratio:16/8.5;min-height:min(400px, 50vh)}   /* max-height is set by layout() so the page fits its frame */
   canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
