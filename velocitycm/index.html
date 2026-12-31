@@ -450,11 +450,10 @@ function drawFull(time) {
     text('CM', x, -.55); ctx.restore();
   }
   const edge = R + .1, v = V0 * V_SCALE;                // the vector slides from the disk's edge onto the CM
-  arrow([x + edge + (.2 - edge) * f, 0], [v, 0], VC);
-  const s = fs(), sub = te < 0 ? '' : 'cm', parts = ['', 'v', sub, ' = 2.0 m/s'];
-  ctx.save(); pen(VC);
-  const w = glyphs(0, 0, s, parts, { ink: false }), l0 = X(x + edge), l1 = X(x) - w / 2;
-  glyphs(l0 + (l1 - l0) * f, Y(.62), s, parts); ctx.restore();
+  const tail = x + edge + (.2 - edge) * f;
+  arrow([tail, 0], [v, 0], VC);
+  // the label stays in the same place relative to the arrow, starting at its tail
+  ctx.save(); pen(VC); glyphs(X(tail), Y(.62), fs(), ['', 'v', te < 0 ? '' : 'cm', ' = 2.0 m/s']); ctx.restore();
 }
 
 function draw() {
