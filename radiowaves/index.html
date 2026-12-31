@@ -392,6 +392,26 @@
     }
   </style>
 <style>/* Reserve the scroll bar's space so nothing shifts sideways when it appears or disappears */ html{scrollbar-gutter:stable} html.page-scaled{scrollbar-gutter:auto} /* these layouts fit the window and never scroll */ html.page-scaled #appScale,#helpModal,#helpModal .overflow-y-auto{scrollbar-gutter:stable}</style>
+<style>
+.foldbtn{display:none}
+/* Phones: animation on top, tower controls next, the rest folded away; 44px touch targets */
+@media (max-width: 759px), (max-height: 499px){
+header{position:static!important}
+button{min-height:44px}.custom-slider{height:44px!important;background:linear-gradient(#e2e8f0,#e2e8f0) center/100% 6px no-repeat!important}
+label:has(input[type=checkbox]){min-height:44px}
+.foldbtn{display:block;border-radius:.5rem;border:1px solid #cbd5e1;background:#f1f5f9;color:#1e293b;font-size:14px;font-weight:600}
+#simViewport{height:auto!important}#simStage{order:1;flex:none!important;height:270px}
+#simPanel{order:2;position:static!important;width:auto!important;flex-direction:column!important;padding:.5rem!important}
+#simPanel>div{flex:none!important}
+#simPanel>div:first-child{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}#simPanel>div:first-child>div{grid-column:1/-1}
+#simPanel>div:first-child button{padding:0 6px;font-size:13px;justify-content:center;text-align:center}#simPanel>div:first-child button .truncate{white-space:normal}
+#simPanel:not(.open)>div:nth-of-type(2){display:none}
+#txCard{order:1}#rxCard{order:2}#infoBtn2{order:3;width:100%}#infoCard{order:4}#infoCard:not(.open){display:none}}
+@media (max-height:499px) and (min-width:600px){
+#simViewport{flex-direction:row!important}#simStage{width:auto!important;flex:1 1 0%!important;height:calc(100vh - 118px);min-height:240px}
+#simPanel{width:220px!important;overflow-y:auto;height:max(240px,calc(100vh - 118px))}#simPanel>div:first-child{grid-template-columns:1fr}
+#loSec{grid-template-columns:1fr 1fr!important}#infoBtn2,#infoCard{grid-column:1/-1}}
+</style>
 </head>
 <body class="bg-white text-slate-900 overflow-x-hidden">
 <!-- Scale-to-fit root: on screens larger than a 1920×1080 SmartBoard, the whole app is
@@ -453,6 +473,7 @@
             </button>
           </div>
 
+          <button type="button" class="foldbtn" data-t="simPanel" data-on="Hide display elements ▴" data-off="Display elements ▾" aria-expanded="false">Display elements ▾</button>
           <!-- Component Checkboxes (Stacked Vertically) -->
           <div class="bg-white/95 backdrop-blur-md rounded-xl p-2 border border-slate-200 shadow-sm flex flex-col gap-1.5 text-xs">
             <div class="text-sm font-bold text-slate-500 px-0.5 pb-0.5">Display Elements</div>
@@ -484,10 +505,10 @@
     </section>
 
     <!-- Second Animation (Smartphone Receiver) and Transmitter Controls directly below -->
-    <section class="w-full grid grid-cols-1 md:grid-cols-12 gap-3 items-start">
+    <section id="loSec" class="w-full grid grid-cols-1 md:grid-cols-12 gap-3 items-start">
       
       <!-- Second Animation: Interactive Smartphone Receiver Display Unit (md:col-span-4) -->
-      <div class="md:col-span-4 bg-white border border-slate-200 rounded-2xl p-3.5 shadow-sm flex flex-col items-center">
+      <div id="rxCard" class="md:col-span-4 bg-white border border-slate-200 rounded-2xl p-3.5 shadow-sm flex flex-col items-center">
         <div class="text-sm font-bold text-slate-500 mb-2 flex items-center justify-between w-full">
           <span>Smartphone Receiver</span>
           <span class="text-xs font-semibold text-cyan-700 px-1.5 py-0.5 bg-cyan-50 rounded border border-cyan-200">5G / LTE Demodulator</span>
@@ -557,7 +578,7 @@
       </div>
 
       <!-- Transmitter Controls Panel (md:col-span-4) -->
-      <div class="md:col-span-4 bg-white border border-slate-200 rounded-2xl p-3.5 shadow-sm flex flex-col gap-2.5">
+      <div id="txCard" class="md:col-span-4 bg-white border border-slate-200 rounded-2xl p-3.5 shadow-sm flex flex-col gap-2.5">
         <div class="flex items-center justify-between border-b border-slate-200 pb-2">
           <h3 class="text-sm font-bold text-slate-800 flex items-center gap-1.5">
             Transmitter Controls
@@ -629,7 +650,8 @@
       </div>
 
       <!-- Educational Physics Guide (md:col-span-4) -->
-      <div class="md:col-span-4 bg-white border border-slate-200 rounded-2xl p-3.5 text-xs text-slate-600 flex flex-col gap-2 shadow-sm">
+      <button type="button" id="infoBtn2" class="foldbtn" data-t="infoCard" data-on="Hide details ▴" data-off="Show details ▾" aria-expanded="false">Show details ▾</button>
+      <div id="infoCard" class="md:col-span-4 bg-white border border-slate-200 rounded-2xl p-3.5 text-xs text-slate-600 flex flex-col gap-2 shadow-sm">
         <h4 class="text-sm font-bold text-slate-800 flex items-center gap-1.5 border-b border-slate-200 pb-2">
           How Cellular Radio Waves Work
         </h4>
@@ -1439,13 +1461,13 @@
 
     // ---------------------------------------------------------------------------
     // Scale-to-fit for large screens.
-    // The app is designed for a 1920×1080 SmartBoard. On a bigger screen (e.g. a 4K
-    // monitor) it is laid out exactly as on the SmartBoard and then enlarged as a whole,
-    // so text, controls and drawings keep the same proportions. On the SmartBoard and
+    // The app is laid out for about 1600×900. On a bigger screen (a SmartBoard or 4K
+    // monitor) it is laid out at that size and then enlarged as a whole,
+    // so text, controls and drawings keep the same proportions. On laptops and
     // smaller screens nothing changes (scale stays 1 and the normal layout adapts).
     // ---------------------------------------------------------------------------
-    const DESIGN_WIDTH = 1920;
-    const DESIGN_HEIGHT = 1080;
+    const DESIGN_WIDTH = 1600;
+    const DESIGN_HEIGHT = 900;
     let PAGE_SCALE = 1;
 
     function applyPageScale() {
@@ -1513,6 +1535,10 @@
     }
 
     window.addEventListener('resize', resizeCanvases);
+    document.querySelectorAll('.foldbtn').forEach(b => b.addEventListener('click', () => {
+      const on = document.getElementById(b.dataset.t).classList.toggle('open');
+      b.setAttribute('aria-expanded', on); b.textContent = on ? b.dataset.on : b.dataset.off; resizeCanvases();
+    }));
 
     function updatePhysics(dt) {
       if (!STATE.running) return;
@@ -2132,7 +2158,10 @@
       simCtx.textAlign = 'left';
       simCtx.textBaseline = 'middle';
       const labelY = startY - 48;
-      let curX = startX + 45;
+      let curX = startX + 45; { // on a narrow phone, shrink the legend just enough to fit
+        const need = simCtx.measureText('Electric Field (E)Magnetic Field (B ⟂ E)').width + 50, room = layoutSize(simCanvas).width - curX - 14;
+        if (need > room) simCtx.font = `bold ${(12 * room / need).toFixed(2)}px "Inter", sans-serif`;
+      }
 
       if (STATE.showE) {
         simCtx.fillStyle = '#0284c7';

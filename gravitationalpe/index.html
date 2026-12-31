@@ -17,7 +17,7 @@
 :root[data-theme=light],:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
-.wrap{max-width:1360px;margin:0 auto;padding:clamp(14px,2.4vw,28px) max(2.4vw,14px)}
+.wrap{max-width:1360px;margin:0 auto;padding:clamp(14px,calc(2.4*var(--zvw,1vw)),28px) max(calc(2.4*var(--zvw,1vw)),14px)}
 header{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 22px;margin-bottom:14px}
 h1{font:700 18px/1.3 Inter,system-ui,sans-serif;margin:0;text-wrap:balance}
 .eq{font:500 15px/1.3 Inter,system-ui,sans-serif;color:var(--dim);margin:0;white-space:nowrap}
@@ -31,7 +31,7 @@ h1{font:700 18px/1.3 Inter,system-ui,sans-serif;margin:0;text-wrap:balance}
 .grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.55fr);gap:16px}
 .side{order:-1}
 .fig{position:relative}.fig>canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
-.scene{height:clamp(360px,64vh,660px);border-radius:14px;overflow:hidden;border:1px solid var(--line)}
+.scene{height:clamp(360px,calc(64*var(--zvh,1vh)),660px);border-radius:14px;overflow:hidden;border:1px solid var(--line)}
 .scene canvas{touch-action:none}
 .hint{position:absolute;left:50%;top:24%;transform:translateX(-50%);background:rgba(13,16,24,.9);border:1px solid rgba(233,236,245,.25);border-radius:10px;padding:8px 16px;font:500 16px Inter,system-ui,sans-serif;color:rgba(233,236,245,.6);white-space:nowrap;pointer-events:none;transition:opacity .1s linear}
 .hint.off{opacity:0}
@@ -52,7 +52,7 @@ label.chk input:checked::after{opacity:1}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px 12px 6px}
 .card h2{font:600 15px/1.3 Inter,system-ui,sans-serif;margin:0 0 4px;color:var(--ink)}
 .card h2 small{color:var(--dim);font-weight:400}
-.g{height:clamp(190px,26vh,250px)}
+.g{height:clamp(190px,calc(26*var(--zvh,1vh)),250px)}
 .read{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:0}
 .read div{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px 12px}
 .read dt{font-size:13px;color:var(--dim)}
@@ -62,6 +62,27 @@ label.chk input:checked::after{opacity:1}
 @media(max-width:600px){.controls{gap:6px}.controls button{padding:0 11px;font-size:15px}.side{grid-template-columns:minmax(0,1fr)}.read{grid-template-columns:repeat(2,minmax(0,1fr))}.scene{height:380px}label.chk{margin-left:0}}
 </style>
 <style>/* Reserve the scroll bar's space so nothing shifts sideways when it appears or disappears */ html{scrollbar-gutter:stable}</style>
+<script>
+/* Screen fit: the whole app is scaled up in proportion on screens larger than about 1600 x 900
+   (SmartBoard, 4K). Laptops and phones are unchanged. Every canvas and pointer uses pageZoom(). */
+function pageZoom(){return parseFloat(document.documentElement.style.zoom)||1}
+function canvasRatio(){return (window.devicePixelRatio||1)*pageZoom()}
+function isPhone(){return innerWidth<760||innerHeight<500}
+(function(){function f(){var w=innerWidth,h=innerHeight,s=isPhone()?1:Math.max(1,Math.min(w/1600,h/900)),d=document.documentElement;
+s=Math.round(s*1000)/1000;d.style.zoom=s>1.001?String(s):'';d.style.setProperty('--zvh',(h/(s>1.001?s:1)/100)+'px');d.style.setProperty('--zvw',(w/(s>1.001?s:1)/100)+'px')}
+f();addEventListener('resize',f);addEventListener('orientationchange',f)})();
+</script>
+<style>
+.foldbtn{display:none}
+/* Phones: scene first, main buttons always visible, explanation folded away */
+@media (max-width: 759px), (max-height: 499px){
+.wrap{padding:10px 12px}header{margin-bottom:10px}.foldbtn{display:block;width:100%;margin-top:10px}
+.note:not(.open){display:none}.controls button{padding:0 9px!important;font-size:14px!important}}
+@media (max-height:499px) and (min-width:600px){
+h1{font-size:16px}header{flex-wrap:nowrap}.controls{flex-wrap:nowrap;gap:6px}.controls button{padding:0 10px;font-size:14px;white-space:nowrap}
+.grid{grid-template-columns:minmax(0,1.5fr) minmax(0,1fr)!important}.side{display:flex!important;order:0}.read{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+.scene{height:max(230px,calc(100*var(--zvh,1vh) - 84px))}.g{height:150px}.gsec .eqo{position:static;justify-content:flex-end}.card h2 small{display:none}}
+</style>
 </head>
 <body>
 <div class="wrap">
@@ -77,6 +98,7 @@ label.chk input:checked::after{opacity:1}
 <div class="grid">
   <section>
     <div class="fig scene"><canvas id="sc" aria-label="Star field with two draggable masses"></canvas><div id="hint" class="hint">Drag masses to begin.</div></div>
+    <button type="button" class="foldbtn" aria-expanded="false" onclick="const o=this.nextElementSibling.classList.toggle('open');this.setAttribute('aria-expanded',o);this.textContent=o?'Hide details ▴':'Show details ▾'">Show details ▾</button>
     <p class="note">m<sub>1</sub> = 5.0 × 10<sup>24</sup> kg, m<sub>2</sub> = 2.0 × 10<sup>24</sup> kg, G = 6.67 × 10<sup>−11</sup> N·m²/kg². As the masses separate, gravity does negative work. Carried all the way to infinity, W<sub>g</sub> = −Gm<sub>1</sub>m<sub>2</sub>/r<sub>0</sub>, which is the potential energy U<sub>0</sub> of the starting arrangement (with U = 0 at infinity).</p>
     <p id="status" aria-live="polite"></p>
   </section>
@@ -114,7 +136,7 @@ const SUP={'-':'⁻','0':'⁰','1':'¹','2':'²','3':'³','4':'⁴','5':'⁵','6
 const sup=n=>String(n).split('').map(c=>SUP[c]).join('');
 function sci(v,d=2){if(!isFinite(v))return '—';if(v===0)return '0';let e=Math.floor(Math.log10(Math.abs(v))),m=v/10**e;if(Math.abs(+m.toFixed(d))>=10){m/=10;e++}return (m.toFixed(d)+' × 10'+sup(e)).replace('-','−')}
 function niceStep(range,n){const raw=range/n,mag=10**Math.floor(Math.log10(raw)),f=raw/mag;return (f<1.5?1:f<3?2:f<7?5:10)*mag}
-function fit(c){const P=c.parentElement.getBoundingClientRect(),d=window.devicePixelRatio||1,L=Math.round(P.left*d),T=Math.round(P.top*d),W=Math.max(1,Math.round(P.right*d)-L),H=Math.max(1,Math.round(P.bottom*d)-T);
+function fit(c){const z=pageZoom(),B=c.parentElement.getBoundingClientRect(),P={left:B.left/z,top:B.top/z,right:B.right/z,bottom:B.bottom/z},d=canvasRatio(),L=Math.round(P.left*d),T=Math.round(P.top*d),W=Math.max(1,Math.round(P.right*d)-L),H=Math.max(1,Math.round(P.bottom*d)-T);
   const st=c.style,css=[(L/d-P.left)+'px',(T/d-P.top)+'px',W/d+'px',H/d+'px'];if(st.left!==css[0]||st.top!==css[1]||st.width!==css[2]||st.height!==css[3]){st.left=css[0];st.top=css[1];st.width=css[2];st.height=css[3];st.right='auto';st.bottom='auto'}
   if(c.width!==W||c.height!==H){c.width=W;c.height=H}const ctx=c.getContext('2d');ctx.setTransform(d,0,0,d,0,0);return{ctx,w:W/d,h:H/d}}
 function clampP(p,R){p.x=Math.min(WW-R,Math.max(R,p.x));p.y=Math.min(Hw-R,Math.max(R,p.y))}
@@ -269,7 +291,7 @@ function stepAnim(dt){const a=anim;a.t+=dt;let rate=0.45+0.4*a.t;
     view.x=a.v0.x+(mx-a.v0.x)*e;view.y=a.v0.y+(my-a.v0.y)*e;
     const zt=Math.min(1,1.4*a.r0/a.r,0.7*WW/Math.max(1e-9,Math.abs(p2.x-p1.x)),0.7*Hw/Math.max(1e-9,Math.abs(p2.y-p1.y)));
     view.z+=(zt-view.z)*Math.min(1,dt*6)}}
-function wpt(e){const b=sc.getBoundingClientRect();return{x:(e.clientX-b.left)/k,y:(e.clientY-b.top)/k}}
+function wpt(e){const b=sc.getBoundingClientRect();const z=pageZoom();return{x:(e.clientX-b.left)/z/k,y:(e.clientY-b.top)/z/k}}
 function pick(q){const t=16/k,d1=Math.hypot(q.x-p1.x,q.y-p1.y),d2=Math.hypot(q.x-p2.x,q.y-p2.y);if(d2<=R2+t&&d2-R2<=d1-R1)return 2;if(d1<=R1+t)return 1;if(d2<=R2+t)return 2;return 0}
 const canDrag=()=>phase==='setup'||phase==='run';
 sc.addEventListener('pointerdown',e=>{if(!canDrag())return;const q=wpt(e);drag=pick(q);if(!drag)return;const p=drag===1?p1:p2;off.x=q.x-p.x;off.y=q.y-p.y;sc.setPointerCapture(e.pointerId);sc.style.cursor='grabbing';e.preventDefault()});

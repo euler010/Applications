@@ -104,6 +104,21 @@
   body.projector header h1{font-size:1.4rem}
 </style>
 <style>/* Reserve the scroll bar's space so nothing shifts sideways when it appears or disappears */ html{scrollbar-gutter:stable}</style>
+<style>
+/* Large screens: keep growing in proportion past about 1600 x 900 */
+html{font-size:max(clamp(14px, calc(0.42vw + 8.5px), 30px), min(0.95125vw, 1.6911vh))}
+.foldbtn{display:none}
+/* Phones: animation, Play and object choice first; everything else folds away; 44px touch targets */
+@media (max-width: 759px), (max-height: 499px){
+.wrap{padding:.6rem}header h1{margin-bottom:.5rem}
+button{min-height:44px}.infobtn{width:44px;height:44px;min-height:0}
+input[type=range]{height:44px}.foldbtn{display:block;width:100%}
+.scrub{gap:.4rem}.toolbar{padding:.2rem .6rem .5rem}.toolbar .foldbtn{margin:0}
+body:not(.show-chips) .chips,body:not(.show-more) .cin>.phmore,body:not(.show-cards) .row2,body:not(.show-cards) .row3,.kbd{display:none}
+#cardsBtn{margin-top:.6rem;background:#fff}}
+@media (max-height:499px) and (min-width:600px){
+.stage{grid-template-columns:minmax(0,1.6fr) minmax(0,1fr)}.controls{border-top:0;border-left:1px solid var(--line)}.canvaswrap{position:sticky;top:0;align-self:start}}
+</style>
 </head>
 <body>
 <div class="wrap">
@@ -122,6 +137,7 @@
       </div>
       <div class="toolbar" id="toolbar">
         <div class="scrub"><span>Time</span><input id="scrub" type="range" min="0" max="1000" step="1" value="0" aria-label="Time scrubber"><span class="val" id="scrubVal">0.00 s</span></div>
+        <button type="button" class="foldbtn" data-c="show-chips" data-on="Hide display options ▴" data-off="Display options ▾" aria-expanded="false">Display options ▾</button>
         <div class="chips" role="group" aria-label="What to show">
           <button class="chip" data-k="forces" aria-pressed="true">Forces</button>
           <button class="chip" data-k="comps" aria-pressed="false">Gravity components</button>
@@ -155,10 +171,11 @@
             <button data-v="ground" class="on">Ground</button><button data-v="object">Object</button>
           </div>
         </div>
-        <button id="mysteryToggle" class="toggle" role="switch" aria-checked="false">
+        <button type="button" class="foldbtn" data-c="show-more" data-on="Fewer controls ▴" data-off="More controls ▾" aria-expanded="false">More controls ▾</button>
+        <button id="mysteryToggle" class="toggle phmore" role="switch" aria-checked="false">
           <span class="track"><span class="knob"></span></span><span>Mystery object</span>
         </button>
-        <div class="mystery" id="mysteryPanel" hidden>
+        <div class="mystery phmore" id="mysteryPanel" hidden>
           <div class="hint">Run it and time it. Then use a = <span class="fr"><span>2L</span><span>t²</span></span> and <span class="fr"><span>I</span><span>mr²</span></span> = <span class="fr"><span>g sin θ</span><span>a</span></span> − 1.</div>
           <div style="font-weight:600">Which object is it?</div>
           <div class="seg two" id="guessSeg" role="group" aria-label="Your guess">
@@ -173,34 +190,34 @@
           </div>
           <div class="fb" id="feedback"></div>
         </div>
-        <div class="ctl">
+        <div class="ctl phmore">
           <div class="ctl-head"><span>Incline angle θ</span><span class="val" id="angleVal">20°</span></div>
           <input id="angle" type="range" min="5" max="50" step="1" value="20" aria-label="Incline angle">
         </div>
-        <div class="ctl">
+        <div class="ctl phmore">
           <div class="ctl-head"><span>Incline length L</span><span class="val" id="lenVal">2.0 m</span></div>
           <input id="len" type="range" min="1" max="4" step="0.1" value="2" aria-label="Incline length">
         </div>
-        <div class="ctl">
+        <div class="ctl phmore">
           <div class="ctl-head"><span>Mass m</span><span class="val" id="massVal">2.0 kg</span></div>
           <input id="mass" type="range" min="0.5" max="5" step="0.1" value="2" aria-label="Mass">
         </div>
-        <div class="ctl">
+        <div class="ctl phmore">
           <div class="ctl-head"><span>Radius r</span><span class="val" id="radVal">0.10 m</span></div>
           <input id="rad" type="range" min="0.05" max="0.30" step="0.01" value="0.10" aria-label="Radius">
         </div>
-        <div class="ctl" id="muCtl">
+        <div class="ctl phmore" id="muCtl">
           <div class="ctl-head"><span>Static friction μ<span class="sub">s</span></span><span class="val" id="muVal">0.50</span></div>
           <input id="mu" type="range" min="0" max="1" step="0.01" value="0.5" aria-label="Coefficient of static friction">
           <div class="ctl-head"><small id="mukVal">μk = 0.40</small><small id="muMinVal"></small></div>
         </div>
-        <div class="ctl">
+        <div class="ctl phmore">
           <div class="ctl-head"><span>Playback rate</span></div>
           <div class="seg" id="speed" role="group" aria-label="Playback rate">
             <button data-v="1" class="on">1×</button><button data-v="0.5">0.5×</button><button data-v="0.25">0.25×</button>
           </div>
         </div>
-        <div class="ctl">
+        <div class="ctl phmore">
           <div class="ctl-head"><span>View</span></div>
           <div class="seg" id="viewSeg" style="grid-template-columns:1fr 1fr" role="group" aria-label="View">
             <button data-v="student" class="on">Student</button><button data-v="projector">Projector</button>
@@ -211,6 +228,7 @@
     </aside>
   </div>
 
+  <button type="button" id="cardsBtn" class="foldbtn" data-c="show-cards" data-on="Hide details ▴" data-off="Show details ▾" aria-expanded="false">Show details ▾</button>
   <div class="row3">
     <div class="card">
       <h2>Free-body diagram <small>tilted axes</small></h2>
@@ -869,6 +887,7 @@
     cw = cv.clientWidth;
     const tb = $('toolbar').offsetHeight;
     if(st.view==='projector') ch = Math.round(Math.max(380, Math.min(cw*0.62, window.innerHeight*0.66)));
+    else if(window.matchMedia('(max-height:499px) and (min-width:600px)').matches) ch = Math.max(190, window.innerHeight - tb - 12);
     else if(wide) ch = Math.round(Math.max($('cin').offsetHeight - tb, Math.min(cw*0.5, 360)));
     else ch = Math.round(Math.max(300, cw*0.68));
     setupCanvas(cv, cw, ch);
@@ -882,6 +901,10 @@
     }
     dirty = true;
   }
+  document.querySelectorAll('.foldbtn').forEach(b => b.addEventListener('click', () => {
+    const on = document.body.classList.toggle(b.dataset.c);
+    b.setAttribute('aria-expanded', on); b.textContent = on ? b.dataset.on : b.dataset.off; resize();
+  }));
   new ResizeObserver(() => resize()).observe(document.querySelector('.wrap'));
   window.addEventListener('resize', resize);
 

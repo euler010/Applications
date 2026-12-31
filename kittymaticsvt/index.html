@@ -122,6 +122,7 @@ html.scaled .status{min-height:3.1em}
 </style>
 <script>(function(){var d=document.documentElement,W=d.clientWidth||innerWidth,H=innerHeight;if(W<760||(H<500&&W>H)){d.classList.add('phone');if(W>H&&W>=560)d.classList.add('land')}})()</script>
 <style>/* Reserve the scroll bar's space so nothing shifts sideways when it appears or disappears */ html{scrollbar-gutter:stable} html.scaled{scrollbar-gutter:auto} /* these layouts fit the window and never scroll */ .land .right{scrollbar-gutter:stable}</style>
+<style>.phone .seg{height:46px}.phone .seg button{height:44px}</style>
 </head>
 <body>
 <div id="shell">
@@ -486,7 +487,9 @@ function drawVT(col){const g=geom(gv),c=cv;c.setTransform(g.dpr,0,0,g.dpr,0,0);c
   if(n>1&&(t>0||running)){const X=px(t);c.strokeStyle=col.ink;c.globalAlpha=.5;c.lineWidth=1;seg(c,X,g.T,X,g.B);c.globalAlpha=1;c.fillStyle=col.v;c.beginPath();c.arc(X,py(vel(t)),5,0,Math.PI*2);c.fill()}
   // empty hint
   if(!n){c.fillStyle=col.muted;c.font='500 16.1px "Inter", system-ui, sans-serif';c.textAlign='center';c.textBaseline='middle';
-    c.fillText(mode==='line'?'Click to set her starting velocity at t = 0':'Press and drag to the right to sketch her velocity',(g.L+g.Rr)/2,g.T+(g.B-g.T)*0.22)}
+    const hint=mode==='line'?'Click to set her starting velocity at t = 0':'Press and drag to the right to sketch her velocity',room=g.Rr-g.L-8,hw=c.measureText(hint).width;
+    if(hw>room)c.font=`500 ${16.1*room/hw}px "Inter", system-ui, sans-serif`;
+    c.fillText(hint,(g.L+g.Rr)/2,g.T+(g.B-g.T)*0.22)}
 }
 function drawXT(col){if($('xfig').classList.contains('hide'))return;const g=geom(gx),c=cx;c.setTransform(g.dpr,0,0,g.dpr,0,0);c.clearRect(0,0,g.w,g.h);
   const step=XTSTEP,py=frameAxes(c,g,col,XTLO,XTHI,step,step%1?1:0);

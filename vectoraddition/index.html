@@ -204,6 +204,40 @@
     }
   </style>
 <style>/* Reserve the scroll bar's space so nothing shifts sideways when it appears or disappears */  aside.overflow-y-auto{scrollbar-gutter:stable}</style>
+<script>
+/* Screen fit: the whole app is scaled up in proportion on screens larger than about 1600 x 900
+   (SmartBoard, 4K). Laptops and phones are unchanged. Every canvas and pointer uses pageZoom(). */
+function pageZoom(){return parseFloat(document.documentElement.style.zoom)||1}
+function canvasRatio(){return (window.devicePixelRatio||1)*pageZoom()}
+function isPhone(){return innerWidth<760||innerHeight<500}
+(function(){function f(){var w=innerWidth,h=innerHeight,s=isPhone()?1:Math.max(1,Math.min(w/1600,h/900)),d=document.documentElement;
+s=Math.round(s*1000)/1000;d.style.zoom=s>1.001?String(s):'';d.style.setProperty('--zvh',(h/(s>1.001?s:1)/100)+'px');d.style.setProperty('--zvw',(w/(s>1.001?s:1)/100)+'px')}
+f();addEventListener('resize',f);addEventListener('orientationchange',f)})();
+</script>
+<style>
+.h-screen { height: calc(100 * var(--zvh, 1vh)); }
+.w-screen { width: 100%; }
+.phone-folds { display: none; }
+/* Phones: the drawing area gets most of the screen; main buttons stay visible, the rest folds away */
+@media (max-width: 759px), (max-height: 499px) {
+body { flex-direction: column !important; }
+body > main { order: 1; min-height: 0; }
+body > aside { order: 2; width: 100% !important; height: auto !important; max-height: calc(62 * var(--zvh, 1vh)) !important; border-right-width: 0 !important; border-top: 1px solid #e2e8f0; }
+aside > div { padding: 8px 12px; }
+aside > div > * + * { margin-top: 10px !important; }
+aside button, aside label:has(input) { min-height: 44px; }
+main button { width: 44px !important; height: 44px !important; }
+body > main > div:first-child { position: static; order: 2; align-self: flex-end; flex: none; margin: 4px 8px; padding: 0; background: none; border: 0; box-shadow: none; }
+body > main > canvas { order: 1; flex: 1 1 0%; height: auto; min-height: 0; }
+.phone-folds { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.phone-folds button { background: #f1f5f9; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 13px; font-weight: 600; color: #334155; }
+#displaySec:not(.open), #detailSec:not(.open) { display: none; }
+}
+@media (max-height: 499px) and (min-width: 600px) {
+body { flex-direction: row !important; }
+body > aside { width: 300px !important; height: 100% !important; max-height: 100% !important; border-top: 0; border-left: 1px solid #e2e8f0; }
+}
+</style>
 </head>
 <body class="bg-slate-100 text-slate-800 h-screen w-screen overflow-hidden flex flex-col md:flex-row">
 
@@ -244,8 +278,13 @@
         </div>
       </div>
 
+      <div class="phone-folds">
+        <button type="button" data-fold="displaySec" aria-expanded="false">More controls ▾</button>
+        <button type="button" data-fold="detailSec" aria-expanded="false">Show details ▾</button>
+      </div>
+
       <!-- Display Options -->
-      <div class="border-t border-slate-200 pt-4">
+      <div id="displaySec" class="border-t border-slate-200 pt-4">
         <div class="text-xs font-semibold text-slate-600 mb-2">Display Options</div>
         <div class="grid grid-cols-2 gap-2 text-xs">
           <label class="flex items-center space-x-2 bg-slate-50 p-2 rounded-lg border border-slate-200 cursor-pointer hover:bg-slate-100 transition-colors">
@@ -268,7 +307,7 @@
       </div>
 
       <!-- Vector Values List & Math Card -->
-      <div class="border-t border-slate-200 pt-4 space-y-3">
+      <div id="detailSec" class="border-t border-slate-200 pt-4 space-y-3">
         <div class="flex items-center justify-between">
           <span class="text-xs font-semibold text-slate-600">Active Vectors</span>
           <span class="text-xs text-slate-400">drag circles to alter</span>
@@ -420,9 +459,15 @@
     const zoomOutBtn = document.getElementById('zoomOutBtn');
     const centerOriginBtn = document.getElementById('centerOriginBtn');
 
+    // Canvas position on screen, with its size in the app's own (unscaled) pixels
+    function sceneRect() {
+      const r = canvas.getBoundingClientRect(), z = pageZoom();
+      return { left: r.left, top: r.top, width: r.width / z, height: r.height / z };
+    }
+
     function resizeCanvas() {
-      const rect = canvas.getBoundingClientRect();
-      const dpr = window.devicePixelRatio || 1;
+      const rect = sceneRect();
+      const dpr = canvasRatio();
       canvas.width = rect.width * dpr;
       canvas.height = rect.height * dpr;
       ctx.resetTransform();
@@ -481,11 +526,34 @@
       state.animationStep = -1;
     }
 
-    window.addEventListener('resize', resizeCanvas);
+    // If the drawing area gets smaller (phone rotated, or a section opened), zoom out just enough
+    // to keep every vector in view. Magnitudes and angles don't change.
+    function keepVectorsInView() {
+      if (state.isAnimating || state.draggedVectorIndex !== -1 || !state.vectors.length) return;
+      let k = 1;
+      const m = 24, left = state.origin.x, right = state.canvasW - left, up = state.origin.y, down = state.canvasH - up;
+      if (Math.min(left, right, up, down) < 60) return;
+      state.vectors.forEach(v => [[v.tailX, v.tailY], [v.tailX + v.dx, v.tailY - v.dy]].forEach(([x, y]) => {
+        const dx = x - state.origin.x, dy = y - state.origin.y;
+        if (dx > right - m) k = Math.min(k, (right - m) / dx);
+        if (-dx > left - m) k = Math.min(k, (left - m) / -dx);
+        if (dy > down - m) k = Math.min(k, (down - m) / dy);
+        if (-dy > up - m) k = Math.min(k, (up - m) / -dy);
+      }));
+      if (k < 0.999) applyZoom(state.pixelsPerGridUnit * k);
+    }
+    function onSceneResize() { const r = sceneRect(); if (Math.abs(r.width - state.canvasW) < 0.5 && Math.abs(r.height - state.canvasH) < 0.5 && canvas.width === Math.floor(r.width * canvasRatio())) return; resizeCanvas(); keepVectorsInView(); }
+    window.addEventListener('resize', onSceneResize);
+    if (window.ResizeObserver) new ResizeObserver(() => { if (state.canvasW) onSceneResize(); }).observe(canvas);
+    document.querySelectorAll('.phone-folds button').forEach(b => b.addEventListener('click', () => {
+      const on = document.getElementById(b.dataset.fold).classList.toggle('open');
+      b.setAttribute('aria-expanded', on);
+      b.textContent = b.dataset.fold === 'displaySec' ? (on ? 'Fewer controls ▴' : 'More controls ▾') : (on ? 'Hide details ▴' : 'Show details ▾');
+    }));
 
     // Helper to generate vectors guaranteed to fit within visible canvas boundaries and avoid overlapping
     function generateBoundedVectorSet(count, originX, originY, chosenColors) {
-      const rect = canvas.getBoundingClientRect();
+      const rect = sceneRect();
       const w = rect.width > 0 ? rect.width : window.innerWidth;
       const h = rect.height > 0 ? rect.height : window.innerHeight;
       const margin = 50; // Buffer distance from screen edges
@@ -1192,7 +1260,7 @@
     }
 
     function drawScene() {
-      const rect = canvas.getBoundingClientRect();
+      const rect = sceneRect();
       const w = rect.width;
       const h = rect.height;
 
@@ -1258,12 +1326,12 @@
     }
 
     function getCanvasCoordinates(evt) {
-      const rect = canvas.getBoundingClientRect();
+      const rect = sceneRect();
       const clientX = evt.touches ? evt.touches[0].clientX : evt.clientX;
       const clientY = evt.touches ? evt.touches[0].clientY : evt.clientY;
       return {
-        x: clientX - rect.left,
-        y: clientY - rect.top
+        x: (clientX - rect.left) / pageZoom(),
+        y: (clientY - rect.top) / pageZoom()
       };
     }
 
@@ -1490,7 +1558,7 @@
     centerOriginBtn.addEventListener('click', () => {
       // FIX: move the vectors together with the origin. Previously, in chained mode the
       // grid moved to the center but the vectors stayed behind.
-      const rect = canvas.getBoundingClientRect();
+      const rect = sceneRect();
       translateScene(rect.width / 2 - state.origin.x, rect.height / 2 - state.origin.y);
       drawScene();
     });
