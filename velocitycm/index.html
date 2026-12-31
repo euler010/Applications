@@ -32,7 +32,9 @@
   canvas{position:absolute;top:0;left:0;width:100%;height:100%;display:block}
   /* the next-step button sits in the empty upper-right corner of the animation */
   #step{position:absolute;right:1.2rem;top:1.2rem;height:3rem;font-size:1.1rem;padding:0 1.4rem;border-radius:.6rem;background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.4);color:#fff;animation:pop .3s ease-out}
-  #step:hover{background:rgba(255,255,255,.22)}
+  #step:hover,#zoom:hover{background:rgba(255,255,255,.22)}
+  /* after the full motion: zoom out to see where everything went */
+  #zoom{position:absolute;right:1.2rem;bottom:1.2rem;height:3rem;font-size:1.1rem;padding:0 1.4rem;border-radius:.6rem;background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.4);color:#fff;animation:pop .3s ease-out}
   @keyframes pop{from{opacity:0;transform:translateY(.6rem)}}
   .math{height:6.4rem;flex:none;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;align-content:center;gap:.5rem 2.4rem;padding:.4rem 1rem;font-size:1.25rem;font-weight:600;font-variant-numeric:tabular-nums;text-align:center}
   .math>span{white-space:nowrap}
@@ -58,6 +60,7 @@
   .phone .controls button{flex:1 1 auto}
   .phone .slot{height:44px;flex:none}
   .phone #step{position:static;display:block;width:100%;height:44px;padding:0 .3rem;font-size:1.05rem;background:#eef1f6;border-color:#c3cad6;color:var(--ink)}
+  .phone #zoom{position:static;width:100%;height:44px;padding:0 .3rem;font-size:1.05rem;background:#eef1f6;border-color:#c3cad6;color:var(--ink)}
   .phone #mathBtn{display:block;border-radius:.6rem;color:var(--muted)}
   .phone .math{height:auto;gap:.35rem 1rem;padding:0 10px 10px;font-size:1.1rem}
   .phone:not(.math-on) .math{display:none}
@@ -78,10 +81,11 @@
   .land #new{order:-1;flex:1 0 100%;border-left:1px solid var(--line)}
   .land #play{border-color:transparent}
   .land .slot{order:5;margin-top:auto}
+  .land #zoom{order:6}
   .land #step{font-size:14px}
   .land .math{grid-column:1;grid-row:2;height:58px;padding:4px 8px;font-size:13px;gap:2px 1rem}
   [hidden]{display:none!important}
-  @media (prefers-reduced-motion:reduce){#step{animation:none}}
+  @media (prefers-reduced-motion:reduce){#step,#zoom{animation:none}}
 </style>
 </head>
 <body>
@@ -92,7 +96,7 @@
   </header>
   <section class="card">
     <div class="cv" id="box"><canvas id="cv" role="img" aria-label="A disk moves right, then explodes into three pieces whose momentum vectors are added head to tail"></canvas></div>
-    <div class="side" id="side"><div class="slot" id="slot"><button id="step" hidden></button></div><button id="mathBtn" aria-controls="math"></button></div>
+    <div class="side" id="side"><div class="slot" id="slot"><button id="step" hidden></button></div><button id="zoom" hidden>Zoom to fit</button><button id="mathBtn" aria-controls="math"></button></div>
     <div class="math" id="math" aria-live="polite"></div>
   </section>
 </div>
@@ -299,6 +303,9 @@ const vec = (s, n = '') => `<span class="v">${s}</span>${n && `<sub>${n}</sub>`}
 function ui() {
   const s = STEP[stage], timed = !!NEXT[stage];
   $('step').hidden = !s; if (s) $('step').textContent = s[0];
+  $('zoom').hidden = stage !== 'end';
+  if (stage !== 'end' && (zoomed || cam.z !== 1)) { zoomed = false; camAnim = null; cam = { z: 1, ox: 0, oy: 0 }; }
+  if (!zoomed) $('zoom').textContent = 'Zoom to fit';
   const mode = stage === 'ready' ? 'play' : !timed ? 'replay' : running ? 'pause' : 'play';
   $('play').dataset.mode = mode;
   $('play').innerHTML = { play: ICON.play + 'Play', pause: ICON.pause + 'Pause', replay: ICON.replay + 'Replay' }[mode];
@@ -344,7 +351,10 @@ function frame(now) {
 /* ---------- drawing ---------- */
 const cv = $('cv'), ctx = cv.getContext('2d');
 let view = { W: 0, H: 0, k: 1, w: 16 }, stars = null;
-const X = x => x * view.k, Y = y => view.H / 2 - (y + .15) * view.k;
+/* The camera: normally z = 1 and no offset. "Zoom to fit" changes it; drawings shrink, but text and line widths keep
+   their size so everything stays readable. */
+let cam = { z: 1, ox: 0, oy: 0 }, zoomed = false, camAnim = null;
+const X = x => (x - cam.ox) * cam.z * view.k, Y = y => view.H / 2 - ((y - cam.oy) * cam.z + .15) * view.k;
 const clamp = x => Math.max(0, Math.min(1, x)), ease = x => (x = clamp(x), x * x * (3 - 2 * x));
 const mix = (a, b, f) => [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f];
 const shade = c => '#' + [1, 3, 5].map(i => Math.round(parseInt(c.slice(i, i + 2), 16) * .38).toString(16).padStart(2, '0')).join('');
@@ -356,6 +366,7 @@ function fit() {
   const te = t - toBoom(), g0 = te < 0 ? t / toBoom() : 0;
   view = { W, H, k, w: W / k };
   if (stage === 'move') t = f * length();             // keep the disk at the same fraction of its trip
+  if (zoomed) { camAnim = null; cam = { z: 1, ox: 0, oy: 0 }; stars && (cam = fitView()); }
   if (stage === 'full') t = te < 0 ? g0 * toBoom() : toBoom() + te;   // full motion: same point of the trip, or same time since the explosion
   stars = document.createElement('canvas'); stars.width = cv.width; stars.height = cv.height;
   const g = stars.getContext('2d'); g.scale(px, px);
@@ -427,7 +438,7 @@ function text(s, x, y, col = '#fff') {
 }
 /* one piece; (x, y) is its center of mass. Shading follows the whole disk so the unbroken disk looks like one object. */
 function piece(p, x, y) {
-  const cx = X(x - p.d[0]), cy = Y(y - p.d[1]), r = R * view.k;
+  const cx = X(x - p.d[0]), cy = Y(y - p.d[1]), r = R * view.k * cam.z;
   const g = ctx.createRadialGradient(cx - r * .3, cy - r * .35, r * .1, cx, cy, r * 1.05);
   g.addColorStop(0, p.col); g.addColorStop(.45, p.col); g.addColorStop(1, shade(p.col));
   ctx.beginPath(); p.pts.forEach(([a, b], i) => ctx[i ? 'lineTo' : 'moveTo'](X(x + a), Y(y + b))); ctx.closePath();
@@ -471,15 +482,51 @@ function drawFull(time) {
     blast(te);
   }
   // the vector starts at the center of the disk, which is the center of mass, so nothing moves at the explosion
-  arrow([x, 0], [V0 * V_SCALE, 0], VC);
-  ctx.save(); pen(VC); glyphs(X(x), Y(.62), fs(), ['', 'v', te < 0 ? '' : 'cm', ' = 2.0 m/s']); ctx.restore();
+  arrow([x, 0], [V0 * V_SCALE / cam.z, 0], VC);         // same size on screen when zoomed out
+  ctx.save(); pen(VC); glyphs(X(x), Y(0) - .62 * view.k, fs(), ['', 'v', te < 0 ? '' : 'cm', ' = 2.0 m/s']); ctx.restore();
   if (te >= 0) {
     ctx.save(); ctx.globalAlpha = f;
     ctx.beginPath(); ctx.arc(X(x), Y(0), Math.max(4, view.k * .15), 0, 7);
     ctx.fillStyle = '#fff'; ctx.fill(); ctx.strokeStyle = '#070b1a'; ctx.lineWidth = Math.max(1.5, view.k * .05); ctx.stroke();
-    text('CM', x, -.55); ctx.restore();
+    ctx.fillStyle = '#fff'; ctx.font = font(fs()); ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('CM', X(x), Y(0) + .55 * view.k); ctx.restore();
   }
 }
+
+function fitView() {
+  const T = fullTime(), x = X0 + V0 * T, te = T - (xe() - X0) / V0, k = view.k;
+  let x0 = X0 - R, x1 = x, y0 = -.4, y1 = .4;                 // the CM's whole trail
+  PIECES.forEach(p => { const px = xe() + p.d[0] + p.v[0] * te, py = p.d[1] + p.v[1] * te;
+    x0 = Math.min(x0, px - p.ext); x1 = Math.max(x1, px + p.ext); y0 = Math.min(y0, py - p.ext); y1 = Math.max(y1, py + p.ext); });
+  const lab = glyphs(0, 0, fs(), ['', 'v', 'cm', ' = 2.0 m/s'], { ink: false }), m = Math.max(16, .03 * view.W);
+  // keep clear of the buttons that sit on the scene (computers only; on phones they're outside it)
+  const onScene = el => el.parentNode === $('box') && !el.hidden;
+  const mT = Math.max(m + .9 * k, onScene($('step')) ? $('step').offsetTop + $('step').offsetHeight + 8 : 0);
+  const mB = Math.max(m, onScene($('zoom')) ? view.H - $('zoom').offsetTop + 8 : 0);
+  let z = 1, mR = m;
+  for (let pass = 0; pass < 3; pass++) {                    // the CM's label needs room to its right, which depends on z
+    mR = Math.max(m, lab + m - (x1 - x) * z * k);
+    z = Math.min(1.5, (view.W - m - mR) / ((x1 - x0) * k), (view.H - mT - mB) / ((y1 - y0) * k));
+  }
+  const left = m + (view.W - m - mR - (x1 - x0) * z * k) / 2;   // centered in the free space
+  return { z, ox: x0 - left / (z * k), oy: (y0 + y1) / 2 - ((mB - mT) / 2 / k - .15) / z };
+}
+function zoomTo(target) { camAnim = { from: { ...cam }, to: target, t: 0 }; if (!running) requestAnimationFrame(tick); }
+let tickLast = 0;
+function tick(now) {
+  if (!camAnim) return;
+  const dt = tickLast ? Math.min(.05, (now - tickLast) / 1000) : 0; tickLast = now;
+  camAnim.t = Math.min(1, camAnim.t + dt / .9);
+  const f = ease(camAnim.t), a = camAnim.from, b = camAnim.to;
+  // ease the scale on a log curve, so zooming out feels even, and keep the offsets in step with it
+  const z = a.z * (b.z / a.z) ** f, g = (1 / z - 1 / a.z) / (1 / b.z - 1 / a.z || 1);
+  cam = { z, ox: a.ox + (b.ox - a.ox) * (Math.abs(b.z - a.z) > 1e-6 ? g : f), oy: a.oy + (b.oy - a.oy) * (Math.abs(b.z - a.z) > 1e-6 ? g : f) };
+  draw();
+  if (camAnim.t < 1) requestAnimationFrame(tick); else { camAnim = null; tickLast = 0; }
+}
+$('zoom').onclick = () => {
+  zoomed = !zoomed; $('zoom').textContent = zoomed ? 'Zoom back' : 'Zoom to fit';
+  zoomTo(zoomed ? fitView() : { z: 1, ox: 0, oy: 0 });
+};
 
 function draw() {
   if (!stars || !EX) return;
@@ -545,6 +592,7 @@ function layout() {
   root.classList.toggle('phone', phone); root.classList.toggle('land', land); root.classList.toggle('math-on', open);
   const put = (el, home, first) => { if (el.parentNode !== home) first ? home.prepend(el) : home.append(el); };
   put($('step'), phone ? $('slot') : $('box'));
+  if (phone) { if ($('zoom').previousElementSibling !== $('slot')) $('slot').after($('zoom')); } else put($('zoom'), $('box'));
   if (phone) { if (controls.parentNode !== $('side')) $('mathBtn').before(controls); } else put(controls, document.querySelector('header'));
   put(title, land ? $('side') : document.querySelector('header'), true);
   $('mathBtn').textContent = open ? 'Hide math' : 'Show math';
