@@ -273,7 +273,8 @@ let stage = 'ready', t = 0, running = false;
 const ORDER = ['ready', 'move', 'fly', 'paused', 'grow', 'vectors', 'add', 'added', 'div', 'done', 'full', 'end'];
 const at = s => ORDER.indexOf(stage) >= ORDER.indexOf(s);
 const xe = () => view.w / 3;                          // explosion at 1/3 of the window width
-const fullTime = () => (view.w - 2.4 - X0) / V0;       // the last step stops when the CM is near the right side
+// the last step stops when the CM is near the right side, with room for its velocity label
+const fullTime = () => (view.w - Math.max(2.4, glyphs(0, 0, fs(), ['', 'v', 'cm', ' = 2.0 m/s'], { ink: false }) / view.k + .5) - X0) / V0;
 const length = () => ({ move: (xe() - X0) / V0, fly: FLY, grow: .8, add: 3 * (MOVE + REST) + TOTAL, div: 1, full: fullTime() })[stage];
 
 // button symbols are drawn, not typed, so all the text in the app is Inter
@@ -437,6 +438,13 @@ function blast(time) {
    on at the same velocity. The velocity vector rides on the disk, then on the center of mass. */
 function drawFull(time) {
   const x = X0 + V0 * time, te = time - (xe() - X0) / V0, f = ease(te / .35);   // te = time since the explosion
+  // dotted trails, drawn from where each path starts so the dots stay put while the line grows; they stay at the end
+  const trail = (x0, y0, x1, y1, col) => {
+    ctx.save(); ctx.strokeStyle = col; ctx.lineWidth = Math.max(2.5, view.k * .09); ctx.lineCap = 'round';
+    ctx.setLineDash([0, Math.max(9, view.k * .3)]); ctx.beginPath(); ctx.moveTo(X(x0), Y(y0)); ctx.lineTo(X(x1), Y(y1)); ctx.stroke(); ctx.restore();
+  };
+  trail(X0, 0, x, 0, 'rgba(255,255,255,.75)');           // the disk's center, then the CM
+  if (te >= 0) PIECES.forEach(p => trail(xe() + p.d[0], p.d[1], xe() + p.d[0] + p.v[0] * te, p.d[1] + p.v[1] * te, p.ink));
   if (te < 0) disk(x, false);
   else {
     PIECES.forEach(p => piece(p, xe() + p.d[0] + p.v[0] * te, p.d[1] + p.v[1] * te));
