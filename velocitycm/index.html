@@ -10,8 +10,10 @@
 <link href="https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,400..700;1,400..700&display=swap" rel="stylesheet">
 <style>
   :root{--bg:#f5f6f8;--card:#fff;--ink:#1d2433;--muted:#5d6678;--line:#dde1e8;--p1:#2563eb;--p2:#c9353a;--p3:#15803d;--sum:#a16207;--v:#7e22ce;color-scheme:light}
-  /* rem grows with the screen, so the app fills a SmartBoard or 4K monitor and still fits a phone */
-  html{font-size:clamp(13px, min(0.5vw + 8.8px, 2.2vh), 40px)}
+  /* Every menu is sized in rem. Up to 1600 × 900 this is the laptop size; past that the menus grow in proportion to the
+     window (SmartBoard, 4K), and never drop below the laptop size. Phones get their own arrangement, set by layout(). */
+  html{font-size:max(clamp(13px, min(0.5vw + 8.8px, 2.2vh), 40px), min(1.05vw, 1.8667vh));scrollbar-color:#475569 #0f172a}
+  html.phone{font-size:14px}
   *{box-sizing:border-box}
   body{margin:0;background:var(--bg);color:var(--ink);font-family:"Inter",system-ui,sans-serif}
   .wrap{height:100vh;height:100dvh;display:flex;flex-direction:column;gap:.8rem;padding:1rem 1.3rem}
@@ -21,7 +23,6 @@
   button{font:inherit;font-weight:600;cursor:pointer;border:1px solid var(--line);background:#fff;color:var(--ink);height:2.6rem;min-height:40px;padding:0 1.1rem;white-space:nowrap}
   button:focus-visible{outline:3px solid #60a5fa;outline-offset:2px}
   .controls{display:flex}
-  @media (max-width:420px){.controls{width:100%} .controls button{flex:1 1 auto;padding:0 .6rem}}
   #reset{border-radius:.6rem 0 0 .6rem} #new{border-left:0} #reset:hover,#new:hover{background:#eef1f6}
   #play{border-radius:0 .6rem .6rem 0;width:7.8rem;background:#166534;border-color:#166534;color:#fff}
   #play:hover{background:#14532d}
@@ -46,12 +47,39 @@
   .fr{display:inline-flex;flex-direction:column;line-height:1.5}
   .fr>span:first-child{border-bottom:2px solid currentColor;padding:.15em .4em 0}
   .fr>span:last-child{padding:0 .4em}
-  @media (max-width:700px){
-    .math .eq+span{margin:0!important} .wrap{padding:.7rem;gap:.6rem} .card{flex:none} .cv{flex:none;aspect-ratio:16/10.5}
-    .math{height:auto;min-height:12rem;flex-direction:column;flex-wrap:nowrap;gap:.7rem;font-size:1.15rem}
-    #step{position:static;display:block;width:calc(100% - 1.4rem);margin:.7rem;background:#fff;border-color:var(--line);color:var(--ink)} #step:hover{background:#eef1f6}
-    .slot{min-height:4.6rem}
-  }
+  button{touch-action:manipulation}
+  #mathBtn{display:none}
+
+  /* ---- phones: the scene runs edge to edge, the main buttons are always visible, the math folds away ---- */
+  .phone .wrap{padding:0;gap:0}
+  .phone button{height:44px;min-height:44px;padding:0 .6rem}
+  .phone .card{border:0;border-radius:0;box-shadow:none}
+  .phone .side{display:flex;flex-direction:column;gap:8px;padding:8px 10px;flex:none}
+  .phone .controls button{flex:1 1 auto}
+  .phone .slot{height:44px;flex:none}
+  .phone #step{position:static;display:block;width:100%;height:44px;padding:0 .3rem;font-size:1.05rem;background:#eef1f6;border-color:#c3cad6;color:var(--ink)}
+  .phone #mathBtn{display:block;border-radius:.6rem;color:var(--muted)}
+  .phone .math{height:auto;gap:.35rem 1rem;padding:0 10px 10px;font-size:1.1rem}
+  .phone:not(.math-on) .math{display:none}
+  .phone .math .eq+span{margin:0!important}
+  /* upright: scene on top, controls under it. If the frame is very short the page scrolls rather than squashing the scene */
+  .phone:not(.land) .wrap{height:auto;min-height:100vh;min-height:100dvh}
+  .phone:not(.land) header{padding:10px 12px}
+  .phone:not(.land) .cv{flex:1 0 auto;min-height:61vw}
+  .phone:not(.land) .math{flex-direction:column;flex-wrap:nowrap;height:7.6rem}
+  /* sideways: scene on the left at full height, controls in a column on the right */
+  .land .card{display:grid;grid-template-columns:minmax(0,1fr) 208px;grid-template-rows:minmax(0,1fr) auto}
+  .land header{display:none}
+  .land .side{grid-column:2;grid-row:1/3;min-height:0;overflow-y:auto;border-left:1px solid var(--line)}
+  .land h1{font-size:16px;line-height:1.25}
+  .land .controls{flex-wrap:wrap;gap:8px}
+  .land .controls button{flex:1 1 0;width:auto;min-width:0;padding:0 .3rem}
+  .land #reset,.land #new,.land #play{border-radius:.6rem}
+  .land #new{order:-1;flex:1 0 100%;border-left:1px solid var(--line)}
+  .land #play{border-color:transparent}
+  .land .slot{order:5;margin-top:auto}
+  .land #step{font-size:14px}
+  .land .math{grid-column:1;grid-row:2;height:58px;padding:4px 8px;font-size:13px;gap:2px 1rem}
   [hidden]{display:none!important}
   @media (prefers-reduced-motion:reduce){#step{animation:none}}
 </style>
@@ -64,7 +92,7 @@
   </header>
   <section class="card">
     <div class="cv" id="box"><canvas id="cv" role="img" aria-label="A disk moves right, then explodes into three pieces whose momentum vectors are added head to tail"></canvas></div>
-    <div class="slot"><button id="step" hidden></button></div>
+    <div class="side" id="side"><div class="slot" id="slot"><button id="step" hidden></button></div><button id="mathBtn" aria-controls="math"></button></div>
     <div class="math" id="math" aria-live="polite"></div>
   </section>
 </div>
@@ -137,6 +165,10 @@ function diagram(P, base) {
   });
   return { H, tl, side: C[1] > base[1] ? -1 : 1 };
 }
+// phones draw labels a little larger than the scene's scale so they stay readable: leave that much more room for them
+const roomy = () => { const W = innerHeight <= 480 && innerWidth <= 960 ? Math.min(innerWidth, innerHeight) : innerWidth;
+  return Math.max(1, Math.min(1.35, 12 / (.42 * W / 16))); };
+const EQ = [11.5, 15.9, -1.35, 1.05];                 // kept clear for the v_cm equation at the end: right side, centered vertically
 const ORDERS = [[0, 1, 2], [0, 2, 1], [1, 0, 2], [1, 2, 0], [2, 0, 1], [2, 1, 0]];
 // places to try for the diagram's tail, nearest the center of mass first (the center of mass is at (2, 0) from the explosion)
 const BASES = [];
@@ -146,11 +178,11 @@ BASES.sort((a, b) => len(sub(a, [V0 * FLY, 0])) - len(sub(b, [V0 * FLY, 0])));
 /* Does this explosion fit and read well? Checked on the narrowest screen shape (16 m wide, 9.7 m tall); wider or
    taller screens only give it more room. Picks the order of adding, where the diagram goes and where the mass labels go. */
 function fits(X, ghost) {
-  const P = X.P, E = 16 / 3, at = q => [q[0] + E, q[1]];
+  const P = X.P, q0 = roomy(), E = 16 / 3, at = q => [q[0] + E, q[1]];
   const inside = (q, r) => { q = at(q); return q[0] - r > .1 && q[0] + r < 15.9 && q[1] - r > -4.95 && q[1] + r < 4.6; };
   const inBox = (q, r, [x0, x1, y0, y1]) => { q = at(q); return q[0] + r > x0 && q[0] - r < x1 && q[1] + r > y0 && q[1] - r < y1; };
-  const fixed = [[11, 16, -5, -3.4]];                                                     // the step button
-  if (ghost) fixed.push([.3, 2.9, -1.2, 1.85], [2.8, 4.5, -.25, .25], [2.8, 6, -.95, -.3]);   // the original disk, shown again
+  const fixed = [[11, 16, -5, -3.4], EQ];                                                     // the step button
+  if (ghost) fixed.push([.3, 2.9, -1.2, 1.85], [2.8, 4.5, -.25, .25], [2.8, 2.85 + 3.1 * q0, -.62 - .33 * q0, -.3]);   // the original disk, shown again
   const free = (q, r, boxes = fixed) => inside(q, r) && !boxes.some(b => inBox(q, r, b));
   const S = P.map(p => { const tip = add(p.pos, p.p);
     return { tip, pl: add(tip, p.pl), sh: p.pts.filter((q, k) => k % 3 === 0).map(q => add(p.pos, q)) }; });
@@ -172,9 +204,10 @@ function fits(X, ghost) {
     const Q = ord.map(i => P[i]), { H, tl, side } = diagram(Q, base);
     const lift = y => base[1] + side * y;
     if ((H[1][1] - base[1]) * side > -.3 || (H[2][1] - base[1]) * side > -.3) continue;   // diagram on one side of Σp
-    const boxes = fixed.concat([[base[0] + E - .8, base[0] + E + 4, lift(.55) - .38, lift(.55) + .38],   // Σp label
-                                [base[0] + E - .3, base[0] + E + 5.2, lift(1.3) - .4, lift(1.3) + .4]]);   // v_cm arrow and label
+    const boxes = fixed.concat([[base[0] + E + 1.5 - 2.4 * q0, base[0] + E + 1.5 + 2.4 * q0, lift(.55) - .38, lift(.55) + .38],   // Σp label
+                                [base[0] + E - .3, base[0] + E + 1.75 + 3.45 * q0, lift(1.3) - .4, lift(1.3) + .4]]);   // v_cm arrow and label
     if (!boxes.slice(-2).every(b => b[0] > .1 && b[1] < 15.9 && b[2] > -4.95 && b[3] < 4.6)) continue;
+    if (boxes.slice(-2).some(b => fixed.some(f => b[0] < f[1] && b[1] > f[0] && b[2] < f[3] && b[3] > f[2]))) continue;
     if (!H.every(q => free(q, .25)) || ![H[1], H[2]].every(q => free(q, .25, boxes)) || !tl.every(q => free(q, .4, boxes))) continue;
     const segs = [[H[0], H[1]], [H[1], H[2]], [H[2], H[3]], [H[0], H[3]]];
     const near = (q, r) => segs.some(([a, b]) => segDist(q, a, b) < r);
@@ -182,7 +215,7 @@ function fits(X, ghost) {
       [S[i].tip, S[i].pl].every(q => !near(q, .35) && !boxes.slice(-2).some(b => inBox(q, .3, b))) &&
       segs.every(([a, b]) => segDist(a, p.pos, S[i].tip) > .25 && segDist(b, p.pos, S[i].tip) > .25) &&
       tl.every(q => !onPiece(q, i, .45) && len(sub(q, S[i].pl)) > .8));
-    ok = ok && tl.every((q, i) => !near(q, .3) && tl.every((w, j) => i === j || len(sub(q, w)) > .65));
+    ok = ok && tl.every((q, i) => !near(q, .3) && tl.every((w, j) => i === j || len(sub(q, w)) > .65 * q0));
     if (!ok) continue;
     // 3. mass labels: behind each piece if there's room, otherwise to one side
     const placed = [], mls = [];
@@ -328,20 +361,40 @@ function arrow(tail, d, col, alpha = 1) {
   }
   ctx.restore();
 }
-/* text with a vector arrow over one symbol: pre + sym⃗ + subscript + post */
-function vlabel(x, y, col, pre, sym, sub, post = '', align = 'center') {
-  const s = fs(), parts = [[pre, font(s), 0], [sym, font(s, 'italic'), 0], [sub, font(s * .68), s * .2], [post, font(s), 0]];
-  ctx.save(); ctx.fillStyle = ctx.strokeStyle = col; ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
-  const w = parts.map(([a, f]) => { ctx.font = f; return ctx.measureText(a).width; }), tot = w.reduce((a, b) => a + b);
-  let px = X(x) - (align === 'center' ? tot / 2 : 0); const py = Y(y);
-  parts.forEach(([a, f, dy], i) => {
+/* text with a vector arrow over one symbol: pre + sym⃗ + subscript + post, starting at pixel (px, py). Returns its width. */
+function glyphs(px, py, s, [pre, sym, sub, post = ''], { hat = true, subStyle = '', ink = true } = {}) {
+  const parts = [[pre, font(s), 0], [sym, font(s, 'italic'), 0], [sub, font(s * .68, subStyle), s * .2], [post, font(s), 0]];
+  const w = parts.map(([a, f]) => { ctx.font = f; return ctx.measureText(a).width; });
+  if (ink) parts.forEach(([a, f, dy], i) => {
     ctx.font = f; ctx.fillText(a, px, py + dy);
-    if (i === 1) {
+    if (i === 1 && hat) {
       const ay = py - s * .56, a0 = px - s * .02, a1 = px + w[1] + s * .12, h = s * .15; ctx.lineWidth = Math.max(1.2, s * .075);
       ctx.beginPath(); ctx.moveTo(a0, ay); ctx.lineTo(a1, ay); ctx.moveTo(a1 - h, ay - h); ctx.lineTo(a1, ay); ctx.lineTo(a1 - h, ay + h); ctx.stroke();
     }
     px += w[i];
   });
+  return w.reduce((a, b) => a + b);
+}
+const pen = col => { ctx.fillStyle = ctx.strokeStyle = col; ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round'; };
+function vlabel(x, y, col, pre, sym, sub, post = '', align = 'center') {
+  ctx.save(); pen(col);
+  const s = fs(), p = [pre, sym, sub, post], tot = align === 'center' ? glyphs(0, 0, s, p, { ink: false }) : 0;
+  glyphs(X(x) - tot / 2, Y(y), s, p); ctx.restore();
+}
+/* v_cm = Σp / Σm, on the right side of the scene and centered vertically */
+function equation(alpha) {
+  const s = view.k * .7, it = { subStyle: 'italic' }, off = { ...it, ink: false }, py = view.H / 2;
+  const L = ['', 'v', 'cm'], T = ['Σ', 'p', 'i'], B = ['Σ', 'm', 'i'];
+  ctx.save(); ctx.globalAlpha = alpha; pen('#e9ddff');
+  const wl = glyphs(0, 0, s, L, off), wt = glyphs(0, 0, s, T, off), wb = glyphs(0, 0, s, B, off);
+  ctx.font = font(s); const we = ctx.measureText('=').width, gap = s * .32, bar = Math.max(wt, wb) + s * .4;
+  const left = EQ[0] + (view.w - 16) / 3;               // where the clear area starts on this screen
+  let px = X((left + view.w - .1) / 2) - (wl + we + 2 * gap + bar) / 2;
+  glyphs(px, py, s, L, it); px += wl + gap;
+  ctx.font = font(s); ctx.fillText('=', px, py); px += we + gap;
+  ctx.fillRect(px, py - s * .035, bar, s * .07);
+  glyphs(px + (bar - wt) / 2, py - s * .68, s, T, it);
+  glyphs(px + (bar - wb) / 2, py + s * .68, s, B, { ...it, hat: false });
   ctx.restore();
 }
 function text(s, x, y, col = '#fff') {
@@ -419,6 +472,7 @@ function draw() {
     if (f > .7) vlabel(base[0] + S[0] / 2, base[1] + side * .55, SUM, 'Σ', 'p', 'i', ' = 12.0 kg·m/s');
   }
   if (fin) {
+    equation(fin);
     arrow([base[0], base[1] + side * 1.3], [V0 * V_SCALE * fin, 0], VC);
     if (fin > .7) vlabel(base[0] + V0 * V_SCALE + .25, base[1] + side * 1.3, VC, '', 'v', 'cm', ' = 2.0 m/s', 'left');
   }
@@ -426,11 +480,28 @@ function draw() {
 new ResizeObserver(fit).observe(cv);
 // the canvas doesn't wait for fonts, so ask for the ones it uses (Σ comes in a separate file) and redraw when they arrive
 if (document.fonts) Promise.allSettled(['700 20px Inter', 'italic 700 20px Inter'].map(f => document.fonts.load(f, 'Σpv12 kg·m/s'))).then(draw);
-// on phones the step button sits under the animation, on larger screens on top of it
-const mq = matchMedia('(max-width:700px)');
-const place = () => (mq.matches ? document.querySelector('.slot') : $('box')).append($('step'));
-mq.addEventListener('change', place); place();
-ui(); fit(); requestAnimationFrame(frame);
+/* ---------- layout ----------
+   Computers: CSS does everything. Phones (narrow, or short and sideways): the same buttons move into the side panel. */
+const root = document.documentElement, title = document.querySelector('h1'), controls = document.querySelector('.controls');
+let mathOn = null;                                    // null until the person opens or closes the math themselves
+function layout() {
+  const W = innerWidth, H = innerHeight;
+  const land = H <= 480 && W <= 960 && W > H * 1.2, phone = land || W < 760;
+  const open = mathOn ?? (!land && H >= 600);         // starts open upright, closed sideways so the scene gets the height
+  root.classList.toggle('phone', phone); root.classList.toggle('land', land); root.classList.toggle('math-on', open);
+  const put = (el, home, first) => { if (el.parentNode !== home) first ? home.prepend(el) : home.append(el); };
+  put($('step'), phone ? $('slot') : $('box'));
+  if (phone) { if (controls.parentNode !== $('side')) $('mathBtn').before(controls); } else put(controls, document.querySelector('header'));
+  put(title, land ? $('side') : document.querySelector('header'), true);
+  $('mathBtn').textContent = open ? 'Hide math' : 'Show math';
+  $('mathBtn').setAttribute('aria-expanded', open);
+  fit();
+}
+$('mathBtn').onclick = () => { mathOn = !root.classList.contains('math-on'); layout(); };
+addEventListener('resize', layout); addEventListener('orientationchange', layout);
+// moving the window to a screen with a different pixel density: redraw so it stays sharp
+(function watch() { matchMedia(`(resolution: ${devicePixelRatio}dppx)`).addEventListener('change', () => { fit(); watch(); }, { once: true }); })();
+ui(); layout(); requestAnimationFrame(frame);
 })();
 </script>
 </body>
