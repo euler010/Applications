@@ -7,7 +7,7 @@
 <meta name="claude:search" content="Physics animation of momentum conservation in an explosion. A disk moving through space breaks into three pieces, differently each time; the pieces' momentum vectors are shown, added head to tail, and divided by the total mass to give the velocity of the center of mass. Dark starfield with blue, red and green pieces.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,400..700;1,400..700&display=swap" rel="stylesheet">
 <style>
   :root{--bg:#f5f6f8;--card:#fff;--ink:#1d2433;--muted:#5d6678;--line:#dde1e8;--p1:#2563eb;--p2:#c9353a;--p3:#15803d;--sum:#a16207;--v:#7e22ce;color-scheme:light}
   /* rem grows with the screen, so the app fills a SmartBoard or 4K monitor and still fits a phone */
@@ -16,7 +16,8 @@
   body{margin:0;background:var(--bg);color:var(--ink);font-family:"Inter",system-ui,sans-serif}
   .wrap{height:100vh;height:100dvh;display:flex;flex-direction:column;gap:.8rem;padding:1rem 1.3rem}
   header{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.6rem}
-  h1{margin:0;font-size:1.15rem;letter-spacing:.2px}
+  /* 18 px, growing in step with screens larger than 1600 × 900 */
+  h1{margin:0;font-size:max(18px, min(1.125vw, 2vh));letter-spacing:.2px}
   button{font:inherit;font-weight:600;cursor:pointer;border:1px solid var(--line);background:#fff;color:var(--ink);height:2.6rem;min-height:40px;padding:0 1.1rem;white-space:nowrap}
   button:focus-visible{outline:3px solid #60a5fa;outline-offset:2px}
   .controls{display:flex}
@@ -28,15 +29,18 @@
   .card{flex:1;min-height:0;display:flex;flex-direction:column;background:var(--card);border:1px solid var(--line);border-radius:.8rem;overflow:hidden;box-shadow:0 1px 2px rgba(0,0,0,.04)}
   .cv{position:relative;flex:1;min-height:0;background:#0b1124}
   canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
-  /* the next-step button sits in the empty lower-left part of the animation */
-  #step{position:absolute;left:1.2rem;bottom:1.2rem;height:3rem;font-size:1.1rem;padding:0 1.4rem;border-radius:.6rem;background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.4);color:#fff;animation:pop .3s ease-out}
+  /* the next-step button sits in the empty lower-right corner of the animation */
+  #step{position:absolute;right:1.2rem;bottom:1.2rem;height:3rem;font-size:1.1rem;padding:0 1.4rem;border-radius:.6rem;background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.4);color:#fff;animation:pop .3s ease-out}
   #step:hover{background:rgba(255,255,255,.22)}
   @keyframes pop{from{opacity:0;transform:translateY(.6rem)}}
   .math{height:6.4rem;flex:none;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;align-content:center;gap:.5rem 2.4rem;padding:.4rem 1rem;font-size:1.25rem;font-weight:600;font-variant-numeric:tabular-nums;text-align:center}
   .math>span{white-space:nowrap}
   .c1{color:var(--p1)}.c2{color:var(--p2)}.c3{color:var(--p3)}.cs{color:var(--sum)}.cv_{color:var(--v)}
   .v{position:relative;display:inline-block;font-style:italic}
-  .v::before{content:"→";position:absolute;left:50%;top:-.78em;transform:translateX(-50%);font-size:.72em;font-style:normal;line-height:1.6}
+  .v::before{content:"";position:absolute;left:50%;top:-.02em;width:.72em;height:.34em;transform:translateX(-45%);background:currentColor;
+    --a:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 17'%3E%3Cpath d='M2 8.5H33M26 2l7 6.5-7 6.5' fill='none' stroke='%23000' stroke-width='3.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/100% 100% no-repeat;-webkit-mask:var(--a);mask:var(--a)}
+  button#new svg{width:1.3em;height:1.3em;vertical-align:-.27em}
+  button svg{width:1em;height:1em;margin-right:.4em;vertical-align:-.12em}
   sub{font-size:.68em;line-height:0}
   .eq{display:inline-flex;align-items:center;gap:.5em}
   .fr{display:inline-flex;flex-direction:column;line-height:1.5}
@@ -56,7 +60,7 @@
 <div class="wrap">
   <header>
     <h1>Velocity of the Center of Mass</h1>
-    <div class="controls"><button id="reset">↺ Reset</button><button id="new">New Explosion</button><button id="play">▶ Play</button></div>
+    <div class="controls"><button id="reset"></button><button id="new"></button><button id="play"></button></div>
   </header>
   <section class="card">
     <div class="cv" id="box"><canvas id="cv" role="img" aria-label="A disk moves right, then explodes into three pieces whose momentum vectors are added head to tail"></canvas></div>
@@ -145,7 +149,7 @@ function fits(X, ghost) {
   const P = X.P, E = 16 / 3, at = q => [q[0] + E, q[1]];
   const inside = (q, r) => { q = at(q); return q[0] - r > .1 && q[0] + r < 15.9 && q[1] - r > -4.95 && q[1] + r < 4.6; };
   const inBox = (q, r, [x0, x1, y0, y1]) => { q = at(q); return q[0] + r > x0 && q[0] - r < x1 && q[1] + r > y0 && q[1] - r < y1; };
-  const fixed = [[0, 4.8, -5, -3.4]];                                                     // the step button
+  const fixed = [[11, 16, -5, -3.4]];                                                     // the step button
   if (ghost) fixed.push([.3, 2.9, -1.2, 1.85], [2.8, 4.5, -.25, .25], [2.8, 6, -.95, -.3]);   // the original disk, shown again
   const free = (q, r, boxes = fixed) => inside(q, r) && !boxes.some(b => inBox(q, r, b));
   const S = P.map(p => { const tip = add(p.pos, p.p);
@@ -236,13 +240,20 @@ const at = s => ORDER.indexOf(stage) >= ORDER.indexOf(s);
 const xe = () => view.w / 3;                          // explosion at 1/3 of the window width
 const length = () => ({ move: (xe() - X0) / V0, fly: FLY, grow: .8, add: 3 * (MOVE + REST) + TOTAL, div: 1 })[stage];
 
+// button symbols are drawn, not typed, so all the text in the app is Inter
+const svg = d => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
+const turn = '<path d="M5.5 7.5A9 9 0 1 1 3 13.5M5 2v6h6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>';
+const ICON = { play: svg('<path d="M5 3l16 9-16 9z" fill="currentColor"/>'), pause: svg('<path d="M5 3h5v18H5zM14 3h5v18h-5z" fill="currentColor"/>'),
+  reset: svg(turn), replay: svg(`<g transform="matrix(-1 0 0 1 24 0)">${turn}</g>`) };
+$('reset').innerHTML = ICON.reset + 'Reset';
+$('new').innerHTML = svg('<path d="M12.0 0.0L14.1 6.4L18.2 4.6L17.2 9.0L23.0 10.1L17.9 13.0L22.4 18.0L15.9 16.6L15.3 21.0L12.0 18.0L8.2 22.5L8.1 16.6L1.6 18.0L6.1 13.0L2.5 10.3L6.8 9.0L4.8 3.4L9.9 6.4z" fill="#ea580c"/><path d="M13.3 5.5L13.8 9.1L16.2 8.6L15.2 10.9L18.6 12.2L15.2 13.2L16.0 15.6L13.6 15.0L13.0 18.5L11.3 15.3L9.2 16.6L9.3 14.1L5.7 14.1L8.6 11.9L7.0 10.0L9.5 9.7L8.8 6.2L11.5 8.6z" fill="#fde047"/>') + 'New Explosion';
 const vec = (s, n = '') => `<span class="v">${s}</span>${n && `<sub>${n}</sub>`}`;
 function ui() {
   const s = STEP[stage], timed = !!NEXT[stage];
   $('step').hidden = !s; if (s) $('step').textContent = s[0];
   const mode = stage === 'ready' ? 'play' : !timed ? 'replay' : running ? 'pause' : 'play';
   $('play').dataset.mode = mode;
-  $('play').textContent = { play: '▶ Play', pause: '❚❚ Pause', replay: '↻ Replay' }[mode];
+  $('play').innerHTML = { play: ICON.play + 'Play', pause: ICON.pause + 'Pause', replay: ICON.replay + 'Replay' }[mode];
   let h = '';
   if (at('div')) h = `<span class="eq cv_"><span>${vec('v', 'cm')}</span> = <span class="fr"><span>Σ${vec('p', 'i')}</span><span>Σ<i>m</i><sub>i</sub></span></span> =
       <span class="fr"><span>12.0 kg·m/s</span><span>${PIECES.map(p => `${p.m} kg`).join(' + ')}</span></span></span><span class="cv_" style="margin-left:-1.4em${stage === 'done' ? '' : ';visibility:hidden'}">= 2.0 m/s to the right</span>`;
@@ -413,7 +424,8 @@ function draw() {
   }
 }
 new ResizeObserver(fit).observe(cv);
-if (document.fonts) document.fonts.ready.then(draw);
+// the canvas doesn't wait for fonts, so ask for the ones it uses (Σ comes in a separate file) and redraw when they arrive
+if (document.fonts) Promise.allSettled(['700 20px Inter', 'italic 700 20px Inter'].map(f => document.fonts.load(f, 'Σpv12 kg·m/s'))).then(draw);
 // on phones the step button sits under the animation, on larger screens on top of it
 const mq = matchMedia('(max-width:700px)');
 const place = () => (mq.matches ? document.querySelector('.slot') : $('box')).append($('step'));
