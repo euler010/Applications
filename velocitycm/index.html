@@ -30,8 +30,8 @@
   .card{flex:1;min-height:0;display:flex;flex-direction:column;background:var(--card);border:1px solid var(--line);border-radius:.8rem;overflow:hidden;box-shadow:0 1px 2px rgba(0,0,0,.04)}
   .cv{position:relative;flex:1;min-height:0;background:#0b1124}
   canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
-  /* the next-step button sits in the empty lower-right corner of the animation */
-  #step{position:absolute;right:1.2rem;bottom:1.2rem;height:3rem;font-size:1.1rem;padding:0 1.4rem;border-radius:.6rem;background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.4);color:#fff;animation:pop .3s ease-out}
+  /* the next-step button sits in the empty upper-right corner of the animation */
+  #step{position:absolute;right:1.2rem;top:1.2rem;height:3rem;font-size:1.1rem;padding:0 1.4rem;border-radius:.6rem;background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.4);color:#fff;animation:pop .3s ease-out}
   #step:hover{background:rgba(255,255,255,.22)}
   @keyframes pop{from{opacity:0;transform:translateY(.6rem)}}
   .math{height:6.4rem;flex:none;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;align-content:center;gap:.5rem 2.4rem;padding:.4rem 1rem;font-size:1.25rem;font-weight:600;font-variant-numeric:tabular-nums;text-align:center}
@@ -181,7 +181,7 @@ function fits(X, ghost) {
   const P = X.P, q0 = roomy(), E = 16 / 3, at = q => [q[0] + E, q[1]];
   const inside = (q, r) => { q = at(q); return q[0] - r > .1 && q[0] + r < 15.9 && q[1] - r > -4.95 && q[1] + r < 4.6; };
   const inBox = (q, r, [x0, x1, y0, y1]) => { q = at(q); return q[0] + r > x0 && q[0] - r < x1 && q[1] + r > y0 && q[1] - r < y1; };
-  const fixed = [[11, 16, -5, -3.4], EQ];                                                     // the step button
+  const fixed = [[11, 16, 3.1, 5], EQ];                                                     // the step button
   if (ghost) fixed.push([.3, 2.9, -1.2, 1.85], [2.8, 4.5, -.25, .25], [2.8, 2.85 + 3.1 * q0, -.62 - .33 * q0, -.3]);   // the original disk, shown again
   const free = (q, r, boxes = fixed) => inside(q, r) && !boxes.some(b => inBox(q, r, b));
   const S = P.map(p => { const tip = add(p.pos, p.p);
