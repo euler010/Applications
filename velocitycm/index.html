@@ -1,0 +1,425 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Velocity of the Center of Mass</title>
+<meta name="claude:search" content="Physics animation of momentum conservation in an explosion. A disk moving through space breaks into three pieces, differently each time; the pieces' momentum vectors are shown, added head to tail, and divided by the total mass to give the velocity of the center of mass. Dark starfield with blue, red and green pieces.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{--bg:#f5f6f8;--card:#fff;--ink:#1d2433;--muted:#5d6678;--line:#dde1e8;--p1:#2563eb;--p2:#c9353a;--p3:#15803d;--sum:#a16207;--v:#7e22ce;color-scheme:light}
+  /* rem grows with the screen, so the app fills a SmartBoard or 4K monitor and still fits a phone */
+  html{font-size:clamp(13px, min(0.5vw + 8.8px, 2.2vh), 40px)}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:"Inter",system-ui,sans-serif}
+  .wrap{height:100vh;height:100dvh;display:flex;flex-direction:column;gap:.8rem;padding:1rem 1.3rem}
+  header{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.6rem}
+  h1{margin:0;font-size:1.15rem;letter-spacing:.2px}
+  button{font:inherit;font-weight:600;cursor:pointer;border:1px solid var(--line);background:#fff;color:var(--ink);height:2.6rem;min-height:40px;padding:0 1.1rem;white-space:nowrap}
+  button:focus-visible{outline:3px solid #60a5fa;outline-offset:2px}
+  .controls{display:flex}
+  @media (max-width:420px){.controls{width:100%} .controls button{flex:1 1 auto;padding:0 .6rem}}
+  #reset{border-radius:.6rem 0 0 .6rem} #new{border-left:0} #reset:hover,#new:hover{background:#eef1f6}
+  #play{border-radius:0 .6rem .6rem 0;width:7.8rem;background:#166534;border-color:#166534;color:#fff}
+  #play:hover{background:#14532d}
+  #play[data-mode=pause]{background:#991b1b;border-color:#991b1b}
+  .card{flex:1;min-height:0;display:flex;flex-direction:column;background:var(--card);border:1px solid var(--line);border-radius:.8rem;overflow:hidden;box-shadow:0 1px 2px rgba(0,0,0,.04)}
+  .cv{position:relative;flex:1;min-height:0;background:#0b1124}
+  canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+  /* the next-step button sits in the empty lower-left part of the animation */
+  #step{position:absolute;left:1.2rem;bottom:1.2rem;height:3rem;font-size:1.1rem;padding:0 1.4rem;border-radius:.6rem;background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.4);color:#fff;animation:pop .3s ease-out}
+  #step:hover{background:rgba(255,255,255,.22)}
+  @keyframes pop{from{opacity:0;transform:translateY(.6rem)}}
+  .math{height:6.4rem;flex:none;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;align-content:center;gap:.5rem 2.4rem;padding:.4rem 1rem;font-size:1.25rem;font-weight:600;font-variant-numeric:tabular-nums;text-align:center}
+  .math>span{white-space:nowrap}
+  .c1{color:var(--p1)}.c2{color:var(--p2)}.c3{color:var(--p3)}.cs{color:var(--sum)}.cv_{color:var(--v)}
+  .v{position:relative;display:inline-block;font-style:italic}
+  .v::before{content:"→";position:absolute;left:50%;top:-.78em;transform:translateX(-50%);font-size:.72em;font-style:normal;line-height:1.6}
+  sub{font-size:.68em;line-height:0}
+  .eq{display:inline-flex;align-items:center;gap:.5em}
+  .fr{display:inline-flex;flex-direction:column;line-height:1.5}
+  .fr>span:first-child{border-bottom:2px solid currentColor;padding:.15em .4em 0}
+  .fr>span:last-child{padding:0 .4em}
+  @media (max-width:700px){
+    .math .eq+span{margin:0!important} .wrap{padding:.7rem;gap:.6rem} .card{flex:none} .cv{flex:none;aspect-ratio:16/10.5}
+    .math{height:auto;min-height:12rem;flex-direction:column;flex-wrap:nowrap;gap:.7rem;font-size:1.15rem}
+    #step{position:static;display:block;width:calc(100% - 1.4rem);margin:.7rem;background:#fff;border-color:var(--line);color:var(--ink)} #step:hover{background:#eef1f6}
+    .slot{min-height:4.6rem}
+  }
+  [hidden]{display:none!important}
+  @media (prefers-reduced-motion:reduce){#step{animation:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Velocity of the Center of Mass</h1>
+    <div class="controls"><button id="reset">↺ Reset</button><button id="new">New Explosion</button><button id="play">▶ Play</button></div>
+  </header>
+  <section class="card">
+    <div class="cv" id="box"><canvas id="cv" role="img" aria-label="A disk moves right, then explodes into three pieces whose momentum vectors are added head to tail"></canvas></div>
+    <div class="slot"><button id="step" hidden></button></div>
+    <div class="math" id="math" aria-live="polite"></div>
+  </section>
+</div>
+<script>
+(() => {
+const $ = id => document.getElementById(id);
+/* ---------- physics (metres, seconds, kilograms; y is up) ----------
+   Every explosion is random, but the pieces' momenta always add to exactly (12, 0) kg·m/s, the disk's momentum. */
+const R = 1.15, V0 = 2, M = 6;
+const X0 = 1.6;              // where the disk starts
+const FLY = 1;               // the pieces fly for 1 s, then pause
+const P_SCALE = 0.25;        // metres drawn per kg·m/s
+const V_SCALE = 0.75;        // metres drawn per m/s
+const SUM = '#facc15', VC = '#d8a6ff';
+const MOVE = 1.5, REST = 0.35, TOTAL = 0.9;   // head-to-tail timing
+const LOOK = [{ col: '#3b82f6', ink: '#a5cbff' }, { col: '#e5484d', ink: '#ff8a8d' }, { col: '#22a352', ink: '#5fdc8b' }];
+const TAU = 2 * Math.PI, D = Math.PI / 180;
+const MASSES = [];           // every split of 6 kg into three pieces of 1 to 3.5 kg, in steps of 0.5 kg
+for (let a = 1; a <= 3.5; a += .5) for (let b = 1; b <= 3.5; b += .5) { const c = M - a - b; if (c >= 1 && c <= 3.5) MASSES.push([a, b, c]); }
+const add = (a, b) => [a[0] + b[0], a[1] + b[1]], sub = (a, b) => [a[0] - b[0], a[1] - b[1]], mul = (a, k) => [a[0] * k, a[1] * k];
+const len = a => Math.hypot(a[0], a[1]), unit = a => mul(a, 1 / len(a));
+const wrapA = a => Math.atan2(Math.sin(a), Math.cos(a));
+const segDist = (p, a, b) => { const ab = sub(b, a), f = Math.max(0, Math.min(1, ((p[0] - a[0]) * ab[0] + (p[1] - a[1]) * ab[1]) / (ab[0] ** 2 + ab[1] ** 2 || 1))); return len(sub(p, add(a, mul(ab, f)))); };
+
+/* Build the pieces from three masses and their velocities in the center-of-mass frame (us).
+   The disk is cut into wedges whose areas match the masses, with jagged cracks. The wedges are placed around the disk
+   in the same order as the pieces' directions, and turned so each piece flies out through its own wedge.
+   Every position here is measured from the explosion point; the drawing adds the explosion's x. */
+function build(ms, us, strict) {
+  const ang = us.map(u => Math.atan2(u[1], u[0])), order = [0, 1, 2].sort((i, j) => ang[i] - ang[j]);
+  const wid = ms.map(m => TAU * m / M), start = [];
+  let c = 0; order.forEach(i => { start[i] = c; c += wid[i]; });
+  let sx = 0, sy = 0;
+  order.forEach(i => { const d = ang[i] - start[i] - wid[i] / 2; sx += ms[i] * Math.cos(d); sy += ms[i] * Math.sin(d); });
+  const th = Math.atan2(sy, sx);
+  if (strict && order.some(i => Math.abs(wrapA(ang[i] - th - start[i] - wid[i] / 2)) > wid[i] / 2 - .1)) return null;
+  const jag = order.map(() => { const s = Math.random() < .5 ? 1 : -1;
+    return [.22, .45, .68, .86].map((r, j) => [r, s * (j % 2 ? -1 : 1) * (.04 + .07 * Math.random())]); });
+  const crack = k => { const a = th + start[order[k % 3]];
+    return jag[k % 3].map(([r, o]) => [R * (r * Math.cos(a) - o * Math.sin(a)), R * (r * Math.sin(a) + o * Math.cos(a))]); };
+  const P = [];
+  order.forEach((i, k) => {
+    const a = th + start[i], b = a + wid[i], pts = [[0, 0], ...crack(k)];
+    for (let q = a; q < b; q += 3 * D) pts.push([R * Math.cos(q), R * Math.sin(q)]);
+    pts.push([R * Math.cos(b), R * Math.sin(b)]);
+    pts.push(...crack(k + 1).reverse());
+    let A = 0, cx = 0, cy = 0;
+    pts.forEach(([x, y], j) => { const [u, w] = pts[(j + 1) % pts.length], cr = x * w - u * y; A += cr; cx += (x + u) * cr; cy += (y + w) * cr; });
+    const d = [cx / (3 * A), cy / (3 * A)], rel = pts.map(([x, y]) => [x - d[0], y - d[1]]);
+    const v = [us[i][0] + V0, us[i][1]], u = unit(v);
+    P[i] = { m: ms[i], v, d, pts: rel, ext: Math.max(...rel.map(len)), p: mul(v, ms[i] * P_SCALE) };
+    P[i].pos = add(d, mul(v, FLY));                       // where it pauses
+    P[i].pl = mul(u, .45);                                // its vector's label, just past the tip
+    const back = Math.max(...rel.map(([x, y]) => -(x * u[0] + y * u[1])));
+    P[i].ml = mul(u, -(back + .45));                      // mass label, behind the piece (fits() may move it)
+  });
+  return { P };
+}
+/* The head-to-tail diagram, with its tail at base. Labels sit outside the diagram; the Σp and v_cm labels go on the
+   side of the Σp arrow away from it. */
+function diagram(P, base) {
+  const H = [base];
+  P.forEach(p => H.push(add(H[H.length - 1], p.p)));
+  const C = mul(H.reduce(add), 1 / 4);
+  const tl = P.map((p, i) => {
+    const u = unit(p.p), mid = mul(add(H[i], H[i + 1]), .5);
+    let n = [-u[1], u[0]];
+    if ((mid[0] - C[0]) * n[0] + (mid[1] - C[1]) * n[1] < 0) n = mul(n, -1);
+    return len(p.p) < 1.3 ? add(H[i + 1], mul(u, .45)) : add(mid, mul(n, .5));
+  });
+  return { H, tl, side: C[1] > base[1] ? -1 : 1 };
+}
+const ORDERS = [[0, 1, 2], [0, 2, 1], [1, 0, 2], [1, 2, 0], [2, 0, 1], [2, 1, 0]];
+// places to try for the diagram's tail, nearest the center of mass first (the center of mass is at (2, 0) from the explosion)
+const BASES = [];
+for (let x = -4.5; x <= 8.01; x += .5) for (let y = -3.5; y <= 3.01; y += .5) BASES.push([x, y]);
+BASES.sort((a, b) => len(sub(a, [V0 * FLY, 0])) - len(sub(b, [V0 * FLY, 0])));
+
+/* Does this explosion fit and read well? Checked on the narrowest screen shape (16 m wide, 9.7 m tall); wider or
+   taller screens only give it more room. Picks the order of adding, where the diagram goes and where the mass labels go. */
+function fits(X, ghost) {
+  const P = X.P, E = 16 / 3, at = q => [q[0] + E, q[1]];
+  const inside = (q, r) => { q = at(q); return q[0] - r > .1 && q[0] + r < 15.9 && q[1] - r > -4.95 && q[1] + r < 4.6; };
+  const inBox = (q, r, [x0, x1, y0, y1]) => { q = at(q); return q[0] + r > x0 && q[0] - r < x1 && q[1] + r > y0 && q[1] - r < y1; };
+  const fixed = [[0, 4.8, -5, -3.4]];                                                     // the step button
+  if (ghost) fixed.push([.3, 2.9, -1.2, 1.85], [2.8, 4.5, -.25, .25], [2.8, 6, -.95, -.3]);   // the original disk, shown again
+  const free = (q, r, boxes = fixed) => inside(q, r) && !boxes.some(b => inBox(q, r, b));
+  const S = P.map(p => { const tip = add(p.pos, p.p);
+    return { tip, pl: add(tip, p.pl), sh: p.pts.filter((q, k) => k % 3 === 0).map(q => add(p.pos, q)) }; });
+  const onPiece = (q, j, r) => len(sub(q, P[j].pos)) < r + .3 || S[j].sh.some(w => len(sub(q, w)) < r);
+  // 1. the pieces and their own vectors
+  for (const [i, p] of P.entries()) {
+    const o = S[i];
+    if (len(p.p) / P_SCALE < 2.5) return false;                       // every vector long enough to see
+    if (o.sh.some(q => !free(q, .1)) || !free(o.tip, .2) || !free(o.pl, .4)) return false;
+    for (const [j, w] of S.entries()) {
+      if (i === j) continue;
+      if (len(sub(p.pos, P[j].pos)) < .8 * (p.ext + P[j].ext) || o.sh.some(q => w.sh.some(z => len(sub(q, z)) < .3))) return false;
+      if (segDist(p.pos, P[j].pos, w.tip) < .6 || o.sh.some(q => segDist(q, P[j].pos, w.tip) < .2)) return false;   // no vector across another piece
+      if (onPiece(o.pl, j, .45) || len(sub(o.pl, w.pl)) < .8) return false;
+    }
+  }
+  // 2. the head-to-tail diagram: try each order of adding, at the nearest spot that is clear
+  for (const base of BASES) for (const ord of ORDERS) {
+    const Q = ord.map(i => P[i]), { H, tl, side } = diagram(Q, base);
+    const lift = y => base[1] + side * y;
+    if ((H[1][1] - base[1]) * side > -.3 || (H[2][1] - base[1]) * side > -.3) continue;   // diagram on one side of Σp
+    const boxes = fixed.concat([[base[0] + E - .8, base[0] + E + 4, lift(.55) - .38, lift(.55) + .38],   // Σp label
+                                [base[0] + E - .3, base[0] + E + 5.2, lift(1.3) - .4, lift(1.3) + .4]]);   // v_cm arrow and label
+    if (!boxes.slice(-2).every(b => b[0] > .1 && b[1] < 15.9 && b[2] > -4.95 && b[3] < 4.6)) continue;
+    if (!H.every(q => free(q, .25)) || ![H[1], H[2]].every(q => free(q, .25, boxes)) || !tl.every(q => free(q, .4, boxes))) continue;
+    const segs = [[H[0], H[1]], [H[1], H[2]], [H[2], H[3]], [H[0], H[3]]];
+    const near = (q, r) => segs.some(([a, b]) => segDist(q, a, b) < r);
+    let ok = P.every((p, i) => !near(p.pos, .6) && !S[i].sh.some(q => near(q, .3) || boxes.slice(-2).some(b => inBox(q, .1, b))) &&
+      [S[i].tip, S[i].pl].every(q => !near(q, .35) && !boxes.slice(-2).some(b => inBox(q, .3, b))) &&
+      segs.every(([a, b]) => segDist(a, p.pos, S[i].tip) > .25 && segDist(b, p.pos, S[i].tip) > .25) &&
+      tl.every(q => !onPiece(q, i, .45) && len(sub(q, S[i].pl)) > .8));
+    ok = ok && tl.every((q, i) => !near(q, .3) && tl.every((w, j) => i === j || len(sub(q, w)) > .65));
+    if (!ok) continue;
+    // 3. mass labels: behind each piece if there's room, otherwise to one side
+    const placed = [], mls = [];
+    for (const [i, p] of P.entries()) {
+      const u = unit(p.v), back = Math.atan2(-u[1], -u[0]);
+      const spot = [0, 45, -45, 90, -90, 135, -135].map(a => {
+        const w = [Math.cos(back + a * D), Math.sin(back + a * D)];
+        const reach = Math.max(...p.pts.map(([x, y]) => x * w[0] + y * w[1]));
+        return add(p.pos, mul(w, reach + .3 + .45 * Math.abs(w[0])));
+      }).find(ml => free(ml, .55, boxes) && !near(ml, .6) && segDist(ml, p.pos, S[i].tip) > .55 &&
+        P.every((q, j) => j === i || (!onPiece(ml, j, .5) && segDist(ml, q.pos, S[j].tip) > .5 && len(sub(ml, S[j].pl)) > .9)) &&
+        tl.every(q => len(sub(ml, q)) > 1.15) && placed.every(m => len(sub(ml, m)) > 1.3));
+      if (!spot) { ok = false; break; }
+      placed.push(spot); mls[i] = sub(spot, p.pos);
+    }
+    if (!ok) continue;
+    P.forEach((p, i) => p.ml = mls[i]);
+    Object.assign(X, { P: Q, H, side, base, ghost });
+    Q.forEach((p, i) => { Object.assign(p, LOOK[i]); p.tl = tl[i]; });   // colors follow the order of adding
+    return true;
+  }
+  return false;
+}
+function explosion() {
+  // first look for one that leaves room to show the original disk again at the end; failing that, show it without
+  for (let n = 0; n < 6000; n++) {
+    const ghost = n < 3000, ms = MASSES[Math.floor(Math.random() * MASSES.length)];
+    // momenta in the center-of-mass frame add to zero; adding each piece's share of the disk's motion gives the real ones
+    const a1 = Math.random() * TAU, a2 = a1 + (Math.random() < .5 ? 1 : -1) * (105 + 60 * Math.random()) * D;
+    const q1 = mul([Math.cos(a1), Math.sin(a1)], 3 + 5 * Math.random()), q2 = mul([Math.cos(a2), Math.sin(a2)], 3 + 5 * Math.random());
+    const qs = [q1, q2, mul(add(q1, q2), -1)], us = qs.map((q, i) => mul(q, 1 / ms[i]));
+    if (us.some(u => len(u) < 1.4 || len(u) > 4.6)) continue;
+    if (us.some((u, i) => { const pm = len([ms[i] * (u[0] + V0), ms[i] * u[1]]); return pm < 2.5 || pm > 10.5; })) continue;
+    const X = build(ms, us, true);
+    if (X && fits(X, ghost)) return X;
+  }
+  // a known good one, if nothing fit
+  const X = build([3, 1, 2], [[-2.6, .8], [4.6, 3], [1.6, -2.7]], false), base = [V0 * FLY, 0];
+  X.P.forEach((p, i) => { Object.assign(p, LOOK[i]); p.tl = diagram(X.P, base).tl[i]; });
+  return Object.assign(X, diagram(X.P, base), { base, ghost: true });
+}
+let EX = explosion(), PIECES = EX.P;
+
+/* ---------- stages ---------- */
+// timed stages run by themselves; the others wait for a button
+const NEXT = { move: 'fly', fly: 'paused', grow: 'vectors', add: 'added', div: 'done' };
+const STEP = {
+  paused:  ['Show momentum vectors', 'grow'],
+  vectors: ['Add vectors', 'add'],
+  added:   ['Divide by total mass', 'div']
+};
+let stage = 'ready', t = 0, running = false;
+const ORDER = ['ready', 'move', 'fly', 'paused', 'grow', 'vectors', 'add', 'added', 'div', 'done'];
+const at = s => ORDER.indexOf(stage) >= ORDER.indexOf(s);
+const xe = () => view.w / 3;                          // explosion at 1/3 of the window width
+const length = () => ({ move: (xe() - X0) / V0, fly: FLY, grow: .8, add: 3 * (MOVE + REST) + TOTAL, div: 1 })[stage];
+
+const vec = (s, n = '') => `<span class="v">${s}</span>${n && `<sub>${n}</sub>`}`;
+function ui() {
+  const s = STEP[stage], timed = !!NEXT[stage];
+  $('step').hidden = !s; if (s) $('step').textContent = s[0];
+  const mode = stage === 'ready' ? 'play' : !timed ? 'replay' : running ? 'pause' : 'play';
+  $('play').dataset.mode = mode;
+  $('play').textContent = { play: '▶ Play', pause: '❚❚ Pause', replay: '↻ Replay' }[mode];
+  let h = '';
+  if (at('div')) h = `<span class="eq cv_"><span>${vec('v', 'cm')}</span> = <span class="fr"><span>Σ${vec('p', 'i')}</span><span>Σ<i>m</i><sub>i</sub></span></span> =
+      <span class="fr"><span>12.0 kg·m/s</span><span>${PIECES.map(p => `${p.m} kg`).join(' + ')}</span></span></span><span class="cv_" style="margin-left:-1.4em${stage === 'done' ? '' : ';visibility:hidden'}">= 2.0 m/s to the right</span>`;
+  else if (stage === 'added') h = `<span class="cs">Σ${vec('p', 'i')} = ${vec('p', '1')} + ${vec('p', '2')} + ${vec('p', '3')} = 12.0 kg·m/s to the right</span>`;
+  else if (at('grow')) h = PIECES.map((p, i) => { const v = Math.hypot(...p.v);
+      return `<span class="c${i + 1}"><i>p</i><sub>${i + 1}</sub> = (${p.m} kg)(${v.toFixed(2)} m/s) = ${(p.m * v).toFixed(2)} kg·m/s</span>`; }).join('');
+  if ($('math').dataset.h !== h) { $('math').dataset.h = h; $('math').innerHTML = h; }
+}
+function go(s) { stage = s; t = 0; running = !!NEXT[s]; ui(); draw(); }
+$('step').onclick = () => STEP[stage] && go(STEP[stage][1]);
+$('reset').onclick = () => go('ready');
+// the next explosion is worked out ahead of time, so the button responds at once
+let spare = null;
+const prepare = () => setTimeout(() => { spare = explosion(); }, 400);
+$('new').onclick = () => { EX = spare || explosion(); spare = null; PIECES = EX.P; go('move'); prepare(); };
+prepare();
+$('play').onclick = () => {
+  if (!NEXT[stage]) return go('move');                // Play from the start, or Replay
+  running = !running; ui();
+};
+let last = 0;
+function frame(now) {
+  const dt = Math.min(.05, (now - last) / 1000); last = now;
+  if (running) {
+    t += dt;
+    if (t >= length()) { const over = t - length(); go(NEXT[stage]); if (running) t = over; }
+    draw();
+  }
+  requestAnimationFrame(frame);
+}
+
+/* ---------- drawing ---------- */
+const cv = $('cv'), ctx = cv.getContext('2d');
+let view = { W: 0, H: 0, k: 1, w: 16 }, stars = null;
+const X = x => x * view.k, Y = y => view.H / 2 - (y + .15) * view.k;
+const clamp = x => Math.max(0, Math.min(1, x)), ease = x => (x = clamp(x), x * x * (3 - 2 * x));
+const mix = (a, b, f) => [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f];
+const shade = c => '#' + [1, 3, 5].map(i => Math.round(parseInt(c.slice(i, i + 2), 16) * .38).toString(16).padStart(2, '0')).join('');
+
+function fit() {
+  const W = cv.clientWidth, H = cv.clientHeight, px = devicePixelRatio || 1; if (!W || !H) return;
+  cv.width = Math.round(W * px); cv.height = Math.round(H * px); ctx.setTransform(px, 0, 0, px, 0, 0);
+  const k = Math.min(W / 16, H / 9.7), f = stage === 'move' ? t / length() : 0;
+  view = { W, H, k, w: W / k };
+  if (stage === 'move') t = f * length();             // keep the disk at the same fraction of its trip
+  stars = document.createElement('canvas'); stars.width = cv.width; stars.height = cv.height;
+  const g = stars.getContext('2d'); g.scale(px, px);
+  const bg = g.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, '#070b1a'); bg.addColorStop(1, '#111a33');
+  g.fillStyle = bg; g.fillRect(0, 0, W, H);
+  let seed = 7; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+  for (let i = 0; i < 520; i++) {
+    const x = rnd() * W, y = rnd() * H, s = rnd();
+    g.fillStyle = `rgba(255,255,255,${.12 + .4 * s})`; g.beginPath(); g.arc(x, y, (.4 + s * s) * Math.max(1, W / 1300), 0, 7); g.fill();
+  }
+  draw();
+}
+const fs = () => Math.max(12, view.k * .42);
+const font = (s, st = '') => `${st} 700 ${s}px Inter, system-ui, sans-serif`;
+
+function arrow(tail, d, col, alpha = 1) {
+  const x1 = X(tail[0]), y1 = Y(tail[1]), x2 = X(tail[0] + d[0]), y2 = Y(tail[1] + d[1]), L = Math.hypot(x2 - x1, y2 - y1);
+  if (L < 1) return;
+  const h = Math.min(view.k * .38, L * .6), ux = (x2 - x1) / L, uy = (y2 - y1) / L;
+  ctx.save(); ctx.globalAlpha *= alpha; ctx.lineJoin = 'round';
+  const w = Math.max(2, view.k * .09), o = Math.max(1.5, view.k * .05);
+  for (const edge of alpha < 1 ? [0] : [o, 0]) {       // a dark outline first, so arrows show up on the pieces
+  ctx.strokeStyle = ctx.fillStyle = edge ? '#070b1a' : col; ctx.lineWidth = w + 2 * edge;
+  ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2 - ux * h * .8, y2 - uy * h * .8); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(x2, y2); ctx.lineTo(x2 - ux * h - uy * h * .5, y2 - uy * h + ux * h * .5);
+  ctx.lineTo(x2 - ux * h + uy * h * .5, y2 - uy * h - ux * h * .5); ctx.closePath(); ctx.fill();
+  if (edge) { ctx.lineWidth = 2 * edge; ctx.stroke(); }
+  }
+  ctx.restore();
+}
+/* text with a vector arrow over one symbol: pre + sym⃗ + subscript + post */
+function vlabel(x, y, col, pre, sym, sub, post = '', align = 'center') {
+  const s = fs(), parts = [[pre, font(s), 0], [sym, font(s, 'italic'), 0], [sub, font(s * .68), s * .2], [post, font(s), 0]];
+  ctx.save(); ctx.fillStyle = ctx.strokeStyle = col; ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
+  const w = parts.map(([a, f]) => { ctx.font = f; return ctx.measureText(a).width; }), tot = w.reduce((a, b) => a + b);
+  let px = X(x) - (align === 'center' ? tot / 2 : 0); const py = Y(y);
+  parts.forEach(([a, f, dy], i) => {
+    ctx.font = f; ctx.fillText(a, px, py + dy);
+    if (i === 1) {
+      const ay = py - s * .56, a0 = px - s * .02, a1 = px + w[1] + s * .12, h = s * .15; ctx.lineWidth = Math.max(1.2, s * .075);
+      ctx.beginPath(); ctx.moveTo(a0, ay); ctx.lineTo(a1, ay); ctx.moveTo(a1 - h, ay - h); ctx.lineTo(a1, ay); ctx.lineTo(a1 - h, ay + h); ctx.stroke();
+    }
+    px += w[i];
+  });
+  ctx.restore();
+}
+function text(s, x, y, col = '#fff') {
+  ctx.fillStyle = col; ctx.font = font(fs()); ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(s, X(x), Y(y));
+}
+/* one piece; (x, y) is its center of mass. Shading follows the whole disk so the unbroken disk looks like one object. */
+function piece(p, x, y) {
+  const cx = X(x - p.d[0]), cy = Y(y - p.d[1]), r = R * view.k;
+  const g = ctx.createRadialGradient(cx - r * .3, cy - r * .35, r * .1, cx, cy, r * 1.05);
+  g.addColorStop(0, p.col); g.addColorStop(.45, p.col); g.addColorStop(1, shade(p.col));
+  ctx.beginPath(); p.pts.forEach(([a, b], i) => ctx[i ? 'lineTo' : 'moveTo'](X(x + a), Y(y + b))); ctx.closePath();
+  ctx.fillStyle = g; ctx.fill(); ctx.strokeStyle = 'rgba(255,255,255,.35)'; ctx.lineWidth = Math.max(1, view.k * .02); ctx.lineJoin = 'round'; ctx.stroke();
+}
+function disk(x) {
+  const r = R * view.k, g = ctx.createRadialGradient(X(x) - r * .3, Y(0) - r * .35, r * .1, X(x), Y(0), r * 1.05);
+  g.addColorStop(0, '#cbd5e1'); g.addColorStop(.45, '#94a3b8'); g.addColorStop(1, '#3b4660');
+  ctx.fillStyle = g; ctx.beginPath(); ctx.arc(X(x), Y(0), r, 0, 7); ctx.fill();
+  ctx.strokeStyle = 'rgba(255,255,255,.35)'; ctx.lineWidth = Math.max(1, view.k * .02); ctx.stroke();
+  text(`${M} kg`, x, 0, '#0b1124');
+}
+function blast(time) {
+  const f = time / .45; if (f >= 1) return;
+  const x = X(xe()), y = Y(0), r = view.k * (1 + 2.2 * f), g = ctx.createRadialGradient(x, y, 0, x, y, r);
+  ctx.save(); ctx.globalAlpha = (1 - f) ** 1.5;
+  g.addColorStop(0, '#fff'); g.addColorStop(.35, '#fde68a'); g.addColorStop(.7, 'rgba(251,146,60,.5)'); g.addColorStop(1, 'rgba(251,146,60,0)');
+  ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill();
+  ctx.fillStyle = '#fde68a';
+  for (let i = 0; i < 28; i++) {
+    const a = i * 2.4, d = view.k * (.8 + f * (1.6 + (i * 7 % 10) * .22));
+    ctx.beginPath(); ctx.arc(x + d * Math.cos(a), y + d * Math.sin(a), view.k * .05, 0, 7); ctx.fill();
+  }
+  ctx.restore();
+}
+
+function draw() {
+  if (!stars) return;
+  ctx.drawImage(stars, 0, 0, view.W, view.H);
+  if (!at('fly')) {
+    const x = stage === 'move' ? Math.min(xe(), X0 + V0 * t) : X0;
+    disk(x); arrow([x + R + .1, 0], [V0 * V_SCALE, 0], VC);
+    vlabel(x + R + .1, .62, VC, '', 'v', '', ' = 2.0 m/s', 'left');
+    return;
+  }
+  const tf = stage === 'fly' ? t : FLY, E = xe();
+  const fin = stage === 'div' ? ease(t / .8) : stage === 'done' ? 1 : 0;
+  // last step: a faint copy of the original disk, to compare its velocity with v_cm
+  if (fin && EX.ghost) {
+    ctx.save(); ctx.globalAlpha = fin * .55; disk(X0); ctx.globalAlpha = fin;
+    arrow([X0 + R + .1, 0], [V0 * V_SCALE, 0], VC); text('before', X0, R + .35, '#c3cadb');
+    vlabel(X0 + R + .1, -.62, VC, '', 'v', '', ' = 2.0 m/s', 'left'); ctx.restore();
+  }
+  const pos = PIECES.map(p => [E + p.d[0] + p.v[0] * tf, p.d[1] + p.v[1] * tf]), side = EX.side;
+  ctx.save(); if (at('add')) ctx.globalAlpha = stage === 'add' ? 1 - .5 * ease(t / .5) : .5;
+  PIECES.forEach((p, i) => piece(p, ...pos[i]));
+  PIECES.forEach((p, i) => { if (stage !== 'fly' || t > .25) text(`${p.m} kg`, pos[i][0] + p.ml[0], pos[i][1] + p.ml[1]); });
+  ctx.restore();
+  if (stage === 'fly') blast(t);
+  if (!at('grow')) return;
+
+  const grow = stage === 'grow' ? ease(t / .8) : 1, base = [E + EX.base[0], EX.base[1]];   // where the sum is built
+  let head = base;
+  PIECES.forEach((p, i) => {
+    const f = stage === 'add' ? ease((t - i * (MOVE + REST)) / MOVE) : at('added') ? 1 : 0;
+    const tail = mix(pos[i], head, f), d = [p.p[0] * grow, p.p[1] * grow];
+    if (f > 0) arrow(pos[i], p.p, p.ink, .3);          // faint original stays behind
+    arrow(tail, d, p.ink);
+    const pl = add(add(tail, d), p.pl), tl = [E + p.tl[0], p.tl[1]];
+    if (grow > .6) vlabel(...mix(pl, tl, f), p.ink, '', 'p', String(i + 1));
+    head = [head[0] + p.p[0], head[1] + p.p[1]];
+  });
+  const f = stage === 'add' ? ease((t - 3 * (MOVE + REST)) / (TOTAL - .1)) : at('added') ? 1 : 0;
+  if (f) {
+    const S = [head[0] - base[0], head[1] - base[1]];
+    arrow(base, [S[0] * f, S[1] * f], SUM);
+    if (f > .7) vlabel(base[0] + S[0] / 2, base[1] + side * .55, SUM, 'Σ', 'p', 'i', ' = 12.0 kg·m/s');
+  }
+  if (fin) {
+    arrow([base[0], base[1] + side * 1.3], [V0 * V_SCALE * fin, 0], VC);
+    if (fin > .7) vlabel(base[0] + V0 * V_SCALE + .25, base[1] + side * 1.3, VC, '', 'v', 'cm', ' = 2.0 m/s', 'left');
+  }
+}
+new ResizeObserver(fit).observe(cv);
+if (document.fonts) document.fonts.ready.then(draw);
+// on phones the step button sits under the animation, on larger screens on top of it
+const mq = matchMedia('(max-width:700px)');
+const place = () => (mq.matches ? document.querySelector('.slot') : $('box')).append($('step'));
+mq.addEventListener('change', place); place();
+ui(); fit(); requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
