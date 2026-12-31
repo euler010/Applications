@@ -91,10 +91,10 @@
   /* ===== Fit any screen (layout and sizing only) ===== */
   #moreBody{display:contents}
   .phone-only{display:none}
-  .tablewrap,.controls{scrollbar-color:#475569 #1e293b}
-  .tablewrap::-webkit-scrollbar,.controls::-webkit-scrollbar{width:10px;height:10px;background:#1e293b}
-  .tablewrap::-webkit-scrollbar-thumb,.controls::-webkit-scrollbar-thumb{background:#475569;border-radius:5px;border:2px solid #1e293b}
-  .tablewrap::-webkit-scrollbar-corner,.controls::-webkit-scrollbar-corner{background:#1e293b}
+  .tablewrap,.controls{scrollbar-color:#94a3b8 #f1f5f9}
+  .tablewrap::-webkit-scrollbar,.controls::-webkit-scrollbar{width:10px;height:10px;background:#f1f5f9}
+  .tablewrap::-webkit-scrollbar-thumb,.controls::-webkit-scrollbar-thumb{background:#94a3b8;border-radius:5px;border:2px solid #f1f5f9}
+  .tablewrap::-webkit-scrollbar-corner,.controls::-webkit-scrollbar-corner{background:#f1f5f9}
   html.phone .wrap{padding:8px}
   html.phone button{-webkit-tap-highlight-color:transparent}
   html.phone table{min-width:1150px}
@@ -121,6 +121,7 @@
   html.phone-land .controls{border-left:1px solid var(--line);border-top:none;overflow-y:auto;padding:10px 12px;gap:10px}
   html.phone-land #moreBody.open{gap:10px}
 </style>
+<style>/* Reserve the scroll bar's space so nothing shifts sideways when it appears or disappears */ html{scrollbar-gutter:stable} html.phone-land .controls{scrollbar-gutter:stable}</style>
 </head>
 <body>
 <div id="fitPage">

@@ -201,17 +201,17 @@
       font-family: 'Inter', sans-serif;
       font-variant-numeric: tabular-nums;
     }
-    /* Dark-themed scroll bars wherever anything scrolls */
-    html { scrollbar-color: #475569 #1e293b; }
+    /* Light scroll bars wherever anything scrolls */
+    html { scrollbar-color: #94a3b8 #f1f5f9; }
     ::-webkit-scrollbar {
       width: 8px;
       height: 8px;
     }
     ::-webkit-scrollbar-track {
-      background: #1e293b;
+      background: #f1f5f9;
     }
     ::-webkit-scrollbar-thumb {
-      background: #475569;
+      background: #94a3b8;
       border-radius: 4px;
     }
     ::-webkit-scrollbar-thumb:hover {
@@ -285,6 +285,7 @@
     #phoneDock details[open] > summary::after { transform: rotate(180deg); }
     #phoneDock .dock-body { margin-top: 8px; }
   </style>
+<style>/* Reserve the scroll bar's space so nothing shifts sideways when it appears or disappears */ html{scrollbar-gutter:stable} html.mode-scaled,html.mode-phone{scrollbar-gutter:auto} /* these layouts fit the window and never scroll */ html.mode-phone #phoneDock{scrollbar-gutter:stable}</style>
 </head>
 <body class="bg-slate-100 text-slate-800 antialiased">
 <!-- appRoot: holds the whole page so it can be scaled as one piece on large screens -->

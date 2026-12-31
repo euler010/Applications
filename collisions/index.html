@@ -213,6 +213,7 @@
   .land .bar{grid-column:3;grid-row:1/3;flex-direction:column;width:104px}
   .land .bar button,.land .bar #play{flex:none;min-height:44px;width:auto}
 </style>
+<style>/* Reserve the scroll bar's space so nothing shifts sideways when it appears or disappears */ html{scrollbar-gutter:stable} html:has(>body[style*="overflow"]),html.phone{scrollbar-gutter:auto} /* these layouts fit the window and never scroll */ #settings,.phone.show-data #dataCard{scrollbar-gutter:stable}</style>
 </head>
 <body>
 <div class="fit">

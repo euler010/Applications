@@ -144,10 +144,10 @@ input[type=range] { width: 100%; accent-color: var(--accent); height: 28px; marg
    Fixed-layout page. Laptops and ordinary desktops: unchanged.
    Larger screens (SmartBoard, 4K): the whole page is scaled up in proportion until it fills the window
    (html.scaled, see fitScreen()). Phones (under 760px wide, or short landscape): rearranged (html.phone). */
-html { scrollbar-color: #64748b #1e293b; }
+html { scrollbar-color: var(--muted) var(--bg); }
 ::-webkit-scrollbar { width: 10px; height: 10px; }
-::-webkit-scrollbar-track { background: #1e293b; }
-::-webkit-scrollbar-thumb { background: #64748b; border-radius: 5px; border: 2px solid #1e293b; }
+::-webkit-scrollbar-track { background: var(--bg); }
+::-webkit-scrollbar-thumb { background: var(--muted); border-radius: 5px; border: 2px solid var(--bg); }
 .only-phone { display: none; }
 .details { display: contents; }           /* desktop: formula, readouts and note sit in the control panel as before */
 html.scaled .wrap { width: 1240px; max-width: none; margin: 0; transform-origin: 0 0; }
@@ -201,6 +201,7 @@ html.phone-land #trackPanel {
 }
 html.phone-land #trackPanel #stage { aspect-ratio: auto; min-height: 0; border-radius: 6px; }
 </style>
+<style>/* Reserve the scroll bar's space so nothing shifts sideways when it appears or disappears */ html{scrollbar-gutter:stable}</style>
 </head>
 <body>
 

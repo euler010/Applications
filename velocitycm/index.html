@@ -12,7 +12,7 @@
   :root{--bg:#f5f6f8;--card:#fff;--ink:#1d2433;--muted:#5d6678;--line:#dde1e8;--p1:#2563eb;--p2:#c9353a;--p3:#15803d;--sum:#a16207;--v:#7e22ce;color-scheme:light}
   /* Every menu is sized in rem. Up to 1600 × 900 this is the laptop size; past that the menus grow in proportion to the
      window (SmartBoard, 4K), and never drop below the laptop size. Phones get their own arrangement, set by layout(). */
-  html{font-size:max(clamp(13px, min(0.5vw + 8.8px, 2.2vh), 40px), min(1.05vw, 1.8667vh));scrollbar-color:#475569 #0f172a}
+  html{font-size:max(clamp(13px, min(0.5vw + 8.8px, 2.2vh), 40px), min(1.05vw, 1.8667vh));scrollbar-color:#94a3b8 #f1f5f9}
   html.phone{font-size:14px}
   *{box-sizing:border-box}
   body{margin:0;background:var(--bg);color:var(--ink);font-family:"Inter",system-ui,sans-serif}
@@ -83,6 +83,7 @@
   [hidden]{display:none!important}
   @media (prefers-reduced-motion:reduce){#step{animation:none}}
 </style>
+<style>/* Reserve the scroll bar's space so nothing shifts sideways when it appears or disappears */ html{scrollbar-gutter:stable} .land .side{scrollbar-gutter:stable}</style>
 </head>
 <body>
 <div class="wrap">

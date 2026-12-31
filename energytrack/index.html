@@ -90,10 +90,10 @@ button:disabled{opacity:.38;cursor:default}
 #hint{font-size:calc(1.35em * var(--z,1))}
 #more>summary{display:none}
 #more>.morebody{display:flex;flex-direction:column;gap:.85em}
-#panel{scrollbar-color:#4b5263 #1f232b;scrollbar-width:auto}
+#panel{scrollbar-color:#94a3b8 #f1f5f9;scrollbar-width:auto}
 #panel::-webkit-scrollbar{width:12px}
-#panel::-webkit-scrollbar-track{background:#1f232b}
-#panel::-webkit-scrollbar-thumb{background:#4b5263;border-radius:6px;border:2px solid #1f232b}
+#panel::-webkit-scrollbar-track{background:#f1f5f9}
+#panel::-webkit-scrollbar-thumb{background:#94a3b8;border-radius:6px;border:2px solid #f1f5f9}
 
 /* Phones (narrow, or short landscape): essentials always visible, the rest in "More controls",
    finger-sized controls. */
@@ -131,6 +131,7 @@ html.phone.land #panel{width:min(280px,36vw)}
 html.phone.land #bar{padding:.3em .8em}
 html.phone.land h1{font-size:15px}
 </style>
+<style>/* Reserve the scroll bar's space so nothing shifts sideways when it appears or disappears */  #panel,html.phone #infoPop{scrollbar-gutter:stable}</style>
 </head>
 <body>
 <div id="app">

@@ -251,12 +251,12 @@
     .icon { display: inline-flex; width: 1.1em; height: 1.1em; flex-shrink: 0; }
     .icon svg { width: 100%; height: 100%; display: block; }
     .mono { font-family: 'Inter', sans-serif; font-variant-numeric: tabular-nums; }
-    /* Dark-themed scroll bars wherever anything scrolls (same 6px width as before, so nothing shifts) */
+    /* Light scroll bars wherever anything scrolls (same 6px width as before, so nothing shifts) */
     ::-webkit-scrollbar { width: 6px; height: 6px; }
-    ::-webkit-scrollbar-track { background: #1e293b; }
-    ::-webkit-scrollbar-thumb { background: #475569; border-radius: 4px; }
+    ::-webkit-scrollbar-track { background: #f1f5f9; }
+    ::-webkit-scrollbar-thumb { background: #94a3b8; border-radius: 4px; }
     ::-webkit-scrollbar-thumb:hover { background: #64748b; }
-    @supports not selector(::-webkit-scrollbar) { * { scrollbar-color: #475569 #1e293b; } }
+    @supports not selector(::-webkit-scrollbar) { * { scrollbar-color: #94a3b8 #f1f5f9; } }
     
     input[type=range] {
       -webkit-appearance: none; width: 100%; background: transparent; accent-color: #408DFF;
@@ -356,6 +356,7 @@
     }
     html.mode-phone #dockMoreSlot { gap: 16px; }
   </style>
+<style>/* Reserve the scroll bar's space so nothing shifts sideways when it appears or disappears */ html{scrollbar-gutter:stable} html.mode-scaled,html.mode-phone{scrollbar-gutter:auto} /* these layouts fit the window and never scroll */ html.mode-phone #phoneDock{scrollbar-gutter:stable}</style>
 </head>
 <body class="bg-white text-slate-800 min-h-screen flex flex-col antialiased selection:bg-blue-600 selection:text-white">
 

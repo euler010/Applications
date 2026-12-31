@@ -280,6 +280,7 @@ html, .side, .info { scrollbar-color: var(--sb-thumb) var(--sb-track); }
   .switch .track, .switch .track::after, .more > summary::before, .info > summary::before { transition: none; }
 }
 </style>
+<style>/* Reserve the scroll bar's space so nothing shifts sideways when it appears or disappears */ html{scrollbar-gutter:stable} html.m-desk,html.m-land{scrollbar-gutter:auto} /* these layouts fit the window and never scroll */ .m-desk .info,.m-land .side{scrollbar-gutter:stable}</style>
 </head>
 <body>
 <script>

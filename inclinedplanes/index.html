@@ -412,11 +412,11 @@
     .energy-label small { color: var(--muted); }
 
     /* ---------- Screen sizes: large screens scale up, phones rearrange ---------- */
-    /* Dark scroll bars wherever something scrolls */
-    html { scrollbar-color: #5a6575 #1a2029; }
-    ::-webkit-scrollbar { width: 12px; height: 12px; background: #1a2029; }
-    ::-webkit-scrollbar-thumb { background: #5a6575; border-radius: 6px; border: 3px solid #1a2029; }
-    ::-webkit-scrollbar-corner { background: #1a2029; }
+    /* Light scroll bars wherever something scrolls */
+    html { scrollbar-color: #94a3b8 #f1f5f9; }
+    ::-webkit-scrollbar { width: 12px; height: 12px; background: #f1f5f9; }
+    ::-webkit-scrollbar-thumb { background: #94a3b8; border-radius: 6px; border: 3px solid #f1f5f9; }
+    ::-webkit-scrollbar-corner { background: #f1f5f9; }
 
     /* Large screens (at or above 1600 x 900): the whole page is scaled up from that reference size and fills the window */
     #appScaler { transform-origin: 0 0; }
@@ -487,6 +487,7 @@
       .xl\:w-\[420px\] { width: 420px; }
     }
   </style>
+<style>/* Reserve the scroll bar's space so nothing shifts sideways when it appears or disappears */ html{scrollbar-gutter:stable} html.phone.land #phoneSide{scrollbar-gutter:stable}</style>
 </head>
 <body class="antialiased min-h-screen">
   <!-- Header -->
@@ -844,11 +845,11 @@
   .sl{font-size:.8em;color:#475569;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .sv{font-size:.9em;font-weight:700;margin-top:.15em;font-variant-numeric:tabular-nums;white-space:nowrap}
   @media (max-width:900px){#stats{grid-template-columns:repeat(3,minmax(0,1fr))}}
-  /* Dark scroll bars wherever something scrolls */
-  html{scrollbar-color:#5a6575 #1a2029}
-  ::-webkit-scrollbar{width:12px;height:12px;background:#1a2029}
-  ::-webkit-scrollbar-thumb{background:#5a6575;border-radius:6px;border:3px solid #1a2029}
-  ::-webkit-scrollbar-corner{background:#1a2029}
+  /* Light scroll bars wherever something scrolls */
+  html{scrollbar-color:#94a3b8 #f1f5f9}
+  ::-webkit-scrollbar{width:12px;height:12px;background:#f1f5f9}
+  ::-webkit-scrollbar-thumb{background:#94a3b8;border-radius:6px;border:3px solid #f1f5f9}
+  ::-webkit-scrollbar-corner{background:#f1f5f9}
   /* Phones (under 760px wide, or short landscape): scene first, essentials visible, the rest collapsible */
   .more-tog,.details-tog{display:none}
   .phone body{height:auto;min-height:100vh;overflow:auto}
@@ -884,6 +885,7 @@
     #controls{flex:none}
   }
 </style>
+<style>/* Reserve the scroll bar's space so nothing shifts sideways when it appears or disappears */ html.phone:not(.land){scrollbar-gutter:stable} #controls{scrollbar-gutter:stable}</style>
 </head>
 <body>
 <header>

@@ -226,10 +226,10 @@
            Laptops: the page is exactly as designed (100%).
            Large screens (SmartBoard, 4K): the whole page is scaled up to fit, centered (never below 100%).
            Phones (under 760px wide, or short landscape): rearranged instead of shrunk. */
-        html { scrollbar-color: #5a6575 #1a2029; }
-        ::-webkit-scrollbar { width: 12px; height: 12px; background: #1a2029; }
-        ::-webkit-scrollbar-thumb { background: #5a6575; border-radius: 6px; border: 3px solid #1a2029; }
-        ::-webkit-scrollbar-corner { background: #1a2029; }
+        html { scrollbar-color: #94a3b8 #f1f5f9; }
+        ::-webkit-scrollbar { width: 12px; height: 12px; background: #f1f5f9; }
+        ::-webkit-scrollbar-thumb { background: #94a3b8; border-radius: 6px; border: 3px solid #f1f5f9; }
+        ::-webkit-scrollbar-corner { background: #f1f5f9; }
         button, input, summary { touch-action: manipulation; }
 
         html.scaled body { height: var(--vh, 100vh); min-height: 0; overflow: hidden; }
@@ -247,7 +247,7 @@
         html.phone #phStage > main { margin: 0; gap: 8px; width: 100%; }
         html.phone #phStage .glass-panel { padding: 4px; }
         html.phone .track-box { height: auto; aspect-ratio: 2.95; }
-        /* folding sections; scroll inside with dark scroll bars when they don't fit */
+        /* folding sections; scroll inside with light scroll bars when they don't fit */
         #phDrawer { flex: 0 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 0 12px 8px; display: flex; flex-direction: column; gap: 8px; }
         details.ph-fold { flex: none; background: rgba(255, 255, 255, 0.94); border: 1px solid var(--slate-200); border-radius: .75rem; }
         details.ph-fold > summary { min-height: 48px; display: flex; align-items: center; justify-content: space-between; padding: 0 14px; font-size: 14px; font-weight: 700; letter-spacing: .05em; color: var(--slate-700); cursor: pointer; list-style: none; }
@@ -282,6 +282,7 @@
         html.phone.land #phBar { grid-area: bar; border-top: 0; background: transparent; padding: 8px 12px 8px 4px; }
         html.phone.land #phDrawer { grid-area: drawer; padding: 0 12px 8px 4px; }
     </style>
+<style>/* Reserve the scroll bar's space so nothing shifts sideways when it appears or disappears */ html{scrollbar-gutter:stable} html.scaled,html.phone{scrollbar-gutter:auto} /* these layouts fit the window and never scroll */ #phDrawer{scrollbar-gutter:stable}</style>
 </head>
 <body class="min-h-screen select-none">
 <div id="appScaler" class="flex flex-col p-2 md:p-3">

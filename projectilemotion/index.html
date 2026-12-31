@@ -81,7 +81,7 @@
         /* Collapsible sections: always open (and headings hidden) on computers */
         html:not(.phone) .collapsible > summary { display: none; }
 
-        /* Dark-themed scroll bars wherever something scrolls */
+        /* Light scroll bars wherever something scrolls */
         #scroller, .panel { scrollbar-color: #cbd5e1 #f1f5f9; }   /* light scroll bars */
         ::-webkit-scrollbar { width: 12px; height: 12px; }
         ::-webkit-scrollbar-track { background: #f1f5f9; }
@@ -271,6 +271,7 @@
         .phone.landscape .controls { grid-column: 2; grid-row: 1; }
         .phone.landscape .panel { grid-column: 2; grid-row: 2; max-height: none; }
     </style>
+<style>/* Reserve the scroll bar's space so nothing shifts sideways when it appears or disappears */  #scroller,.phone .panel{scrollbar-gutter:stable}</style>
 </head>
 <body class="page">
 <div id="viewport">

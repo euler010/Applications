@@ -61,6 +61,7 @@ label.chk input:checked::after{opacity:1}
 @media(max-width:900px){.grid{grid-template-columns:minmax(0,1fr)}.side{order:0}.side{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.read{grid-column:1/-1;grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media(max-width:600px){.controls{gap:6px}.controls button{padding:0 11px;font-size:15px}.side{grid-template-columns:minmax(0,1fr)}.read{grid-template-columns:repeat(2,minmax(0,1fr))}.scene{height:380px}label.chk{margin-left:0}}
 </style>
+<style>/* Reserve the scroll bar's space so nothing shifts sideways when it appears or disappears */ html{scrollbar-gutter:stable}</style>
 </head>
 <body>
 <div class="wrap">

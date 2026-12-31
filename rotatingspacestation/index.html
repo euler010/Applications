@@ -97,11 +97,11 @@ input:disabled,button:disabled{opacity:.45;cursor:not-allowed}
    Larger screens (SmartBoard, 4K): the whole page is scaled up in proportion,
    using 1600x900 as the reference (never below its current size) - see fitScreen().
    Phones (narrow, or short landscape): the page is rearranged into #phone. */
-html{scrollbar-color:#5a6676 #1b2433}
-.p-panel{scrollbar-color:#5a6676 #1b2433;scrollbar-width:thin}
+html{scrollbar-color:var(--muted) var(--bg)}
+.p-panel{scrollbar-color:var(--muted) var(--bg);scrollbar-width:thin}
 ::-webkit-scrollbar{width:10px;height:10px}
-::-webkit-scrollbar-track{background:#1b2433}
-::-webkit-scrollbar-thumb{background:#5a6676;border-radius:5px;border:2px solid #1b2433}
+::-webkit-scrollbar-track{background:var(--bg)}
+::-webkit-scrollbar-thumb{background:var(--muted);border-radius:5px;border:2px solid var(--bg)}
 #phone[hidden]{display:none}
 html.phone .wrap{display:none}
 html.phone body{margin:0}
@@ -136,6 +136,7 @@ html.phone-land .p-essential{position:sticky;top:0;z-index:3;background:var(--bg
 html.phone-land .p-stage{align-self:center}
 @media (prefers-reduced-motion:reduce){.p-toggle::after{transition:none}}
 </style>
+<style>/* Reserve the scroll bar's space so nothing shifts sideways when it appears or disappears */ html{scrollbar-gutter:stable} html.phone-land .p-panel{scrollbar-gutter:stable}</style>
 </head>
 <body>
 

@@ -494,6 +494,7 @@
     /* The drag hint moves to the bottom of the view so it never sits under the buttons */
     html.phone #dragHint { top: auto; bottom: 10px; left: 50%; transform: translateX(-50%); white-space: nowrap; font-size: 11px; }
   </style>
+<style>/* Reserve the scroll bar's space so nothing shifts sideways when it appears or disappears */  #sidePanel,.info-box{scrollbar-gutter:stable}</style>
 </head>
 <body class="bg-slate-950 text-slate-100 flex flex-col min-h-screen">
 

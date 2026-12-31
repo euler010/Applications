@@ -28,16 +28,16 @@
       font-family: 'Inter', sans-serif;
       font-variant-numeric: tabular-nums;
     }
-    /* Dark scroll bars for any panel that has to scroll */
+    /* Light scroll bars for any panel that has to scroll */
     .panel-scroll {
       scrollbar-width: thin;
-      scrollbar-color: #5a6575 #1a2029;
+      scrollbar-color: #94a3b8 #f1f5f9;
     }
-    .panel-scroll::-webkit-scrollbar { width: 10px; height: 10px; background: #1a2029; }
-    .panel-scroll::-webkit-scrollbar-track { background: #1a2029; border-radius: 9999px; }
-    .panel-scroll::-webkit-scrollbar-thumb { background: #5a6575; border-radius: 9999px; border: 2px solid #1a2029; }
-    .panel-scroll::-webkit-scrollbar-thumb:hover { background: #748094; }
-    .panel-scroll::-webkit-scrollbar-corner { background: #1a2029; }
+    .panel-scroll::-webkit-scrollbar { width: 10px; height: 10px; background: #f1f5f9; }
+    .panel-scroll::-webkit-scrollbar-track { background: #f1f5f9; border-radius: 9999px; }
+    .panel-scroll::-webkit-scrollbar-thumb { background: #94a3b8; border-radius: 9999px; border: 2px solid #f1f5f9; }
+    .panel-scroll::-webkit-scrollbar-thumb:hover { background: #64748b; }
+    .panel-scroll::-webkit-scrollbar-corner { background: #f1f5f9; }
     /* Glassmorphism card utility */
     .glass-card {
       background: rgba(255, 255, 255, 0.88);
@@ -572,6 +572,7 @@
       .md\:hidden { display: none; }
     }
   </style>
+<style>/* Reserve the scroll bar's space so nothing shifts sideways when it appears or disappears */  .panel-scroll,#phone-dock{scrollbar-gutter:stable}</style>
 </head>
 <body class="bg-slate-50 text-slate-800 h-screen w-screen relative overflow-hidden">
   <!-- 3D WebGL Canvas Container -->

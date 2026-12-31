@@ -107,10 +107,10 @@
   .lost { font-size: .95rem; color: #7f1d1d; background: #fef2f2; border: .1rem solid #fecaca; border-radius: .5rem; padding: .3rem .6rem; line-height: 1.35; opacity: .4; }
   .lost.on { opacity: 1; }
 
-  /* dark scroll bars wherever something scrolls */
-  html, .side { scrollbar-color: #475569 #1e293b; scrollbar-width: thin; }
-  ::-webkit-scrollbar { width: 10px; height: 10px; } ::-webkit-scrollbar-track { background: #1e293b; }
-  ::-webkit-scrollbar-thumb { background: #475569; border-radius: 5px; border: 2px solid #1e293b; } ::-webkit-scrollbar-thumb:hover { background: #64748b; }
+  /* light scroll bars wherever something scrolls */
+  html, .side { scrollbar-color: #94a3b8 #f1f5f9; scrollbar-width: thin; }
+  ::-webkit-scrollbar { width: 10px; height: 10px; } ::-webkit-scrollbar-track { background: #f1f5f9; }
+  ::-webkit-scrollbar-thumb { background: #94a3b8; border-radius: 5px; border: 2px solid #f1f5f9; } ::-webkit-scrollbar-thumb:hover { background: #64748b; }
 
   /* foldable sections: shown open on computers, collapsible on phones */
   .fold { display: none; }
@@ -158,6 +158,7 @@
   body.phone.land .sl input[type=range] { grid-column: 1 / -1; grid-row: 2; }
   body.phone.land .ctl h2 { font-size: 1.05rem; } body.phone.land .fixed { margin-top: 0; }
 </style>
+<style>/* Reserve the scroll bar's space so nothing shifts sideways when it appears or disappears */ html{scrollbar-gutter:stable} .side,body.phone.land .msg{scrollbar-gutter:stable}</style>
 </head>
 <body>
 <header>

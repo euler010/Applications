@@ -672,11 +672,11 @@
       gap: 8px;
       padding-bottom: 8px;
       scrollbar-width: thin;
-      scrollbar-color: #475569 #1e293b;
+      scrollbar-color: #94a3b8 #f1f5f9;
     }
     body.phone .side-col::-webkit-scrollbar { width: 8px; }
-    body.phone .side-col::-webkit-scrollbar-track { background: #1e293b; border-radius: 4px; }
-    body.phone .side-col::-webkit-scrollbar-thumb { background: #475569; border-radius: 4px; }
+    body.phone .side-col::-webkit-scrollbar-track { background: #f1f5f9; border-radius: 4px; }
+    body.phone .side-col::-webkit-scrollbar-thumb { background: #94a3b8; border-radius: 4px; }
 
     /* Scene on top, readouts underneath it so nothing covers the animation */
     body.phone .viewport {
@@ -814,6 +814,7 @@
     body.phone .slider::-moz-range-thumb { width: 22px; height: 22px; }
     body.phone .control-head { margin-bottom: 0; }
   </style>
+<style>/* Reserve the scroll bar's space so nothing shifts sideways when it appears or disappears */  body.phone .side-col{scrollbar-gutter:stable}</style>
 </head>
 <body>
   <script>

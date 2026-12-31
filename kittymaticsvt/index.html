@@ -74,8 +74,8 @@ figcaption small{font-family:var(--mono);font-weight:400;font-size:12px;color:va
 .ro.v strong{color:var(--v)} .ro.x strong{color:var(--x)} .ro.d strong{color:var(--a)}
 .status{margin:0;min-height:1.55em;color:var(--muted);font-size:14px}
 .hide{display:none}
-html{scrollbar-color:#5a6575 #1a2029}
-::-webkit-scrollbar{width:12px;height:12px;background:#1a2029}::-webkit-scrollbar-thumb{background:#5a6575;border-radius:6px;border:3px solid #1a2029}::-webkit-scrollbar-corner{background:#1a2029}
+html{scrollbar-color:var(--muted) var(--bg)}
+::-webkit-scrollbar{width:12px;height:12px;background:var(--bg)}::-webkit-scrollbar-thumb{background:var(--muted);border-radius:6px;border:3px solid var(--bg)}::-webkit-scrollbar-corner{background:var(--bg)}
 .more-tog{display:none}
 /* large screens: whole page scaled up from its 1072 px design width (never below 1) */
 #shell{position:relative}
@@ -121,6 +121,7 @@ html.scaled .status{min-height:3.1em}
 .land .readouts{grid-template-columns:minmax(0,1fr)}.land .ro{padding:5px 10px}
 </style>
 <script>(function(){var d=document.documentElement,W=d.clientWidth||innerWidth,H=innerHeight;if(W<760||(H<500&&W>H)){d.classList.add('phone');if(W>H&&W>=560)d.classList.add('land')}})()</script>
+<style>/* Reserve the scroll bar's space so nothing shifts sideways when it appears or disappears */ html{scrollbar-gutter:stable} html.scaled{scrollbar-gutter:auto} /* these layouts fit the window and never scroll */ .land .right{scrollbar-gutter:stable}</style>
 </head>
 <body>
 <div id="shell">

@@ -133,10 +133,10 @@
        Larger screens (SmartBoard, 4K): the whole page is scaled up in proportion,
        growing smoothly from 1600x900 until it fills the screen - see fitScreen().
        Phones (under 760px wide, or short landscape): the page is rearranged into #phone. */
-    html { scrollbar-color: #64748b #1e293b; }
+    html { scrollbar-color: #94a3b8 #f1f5f9; }
     ::-webkit-scrollbar { width: 10px; height: 10px; }
-    ::-webkit-scrollbar-track { background: #1e293b; }
-    ::-webkit-scrollbar-thumb { background: #64748b; border-radius: 5px; border: 2px solid #1e293b; }
+    ::-webkit-scrollbar-track { background: #f1f5f9; }
+    ::-webkit-scrollbar-thumb { background: #94a3b8; border-radius: 5px; border: 2px solid #f1f5f9; }
     html.scaled, html.scaled body { overflow: hidden; }
     html.scaled #fit-page { flex: none; }
     #phone[hidden] { display: none; }
@@ -483,6 +483,7 @@
       .lg\:text-xl { font-size:1.25rem;line-height:1.75rem }
     }
   </style>
+<style>/* Reserve the scroll bar's space so nothing shifts sideways when it appears or disappears */ html{scrollbar-gutter:stable} html.scaled{scrollbar-gutter:auto} /* these layouts fit the window and never scroll */ html.phone-land .p-panel{scrollbar-gutter:stable}</style>
 </head>
 <body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col selection:bg-blue-600 selection:text-white">
 

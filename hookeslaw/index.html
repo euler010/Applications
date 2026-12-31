@@ -197,7 +197,7 @@ button:hover { border-color: var(--steel); }
    Phones (narrow, or short landscape): larger touch targets and collapsible extras. */
 #stage { position: relative; }
 .wrap { transform-origin: top center; }
-.eq { scrollbar-color: #5b6673 #20262d; }
+.eq { scrollbar-color: var(--muted) var(--bg); }
 .more > summary { display: none; }
 @media (max-width: 760px), (max-height: 500px) {
   button, .tabs button, .pages button { min-height: 44px; }
@@ -232,6 +232,7 @@ button:hover { border-color: var(--steel); }
 
 button:focus-visible { outline: 2px solid var(--disp); outline-offset: 2px; }
 </style>
+<style>/* Reserve the scroll bar's space so nothing shifts sideways when it appears or disappears */ html{scrollbar-gutter:stable}</style>
 </head>
 <body>
 

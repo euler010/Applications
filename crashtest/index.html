@@ -23,7 +23,7 @@
   h1{margin:0;font-size:clamp(17px,calc(var(--u)*1.4),24px);letter-spacing:.2px}
   .fit{height:max(calc(var(--v)*100),520px);display:flex;flex-direction:column;transform-origin:0 0}
   .bar,#more{display:none}
-  * {scrollbar-color:#4b5568 #1d2433;scrollbar-width:thin}   /* dark scroll bars, if ever needed */
+  * {scrollbar-color:#94a3b8 #f1f5f9;scrollbar-width:thin}   /* light scroll bars, if ever needed */
   .stage{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1.36fr) minmax(0,1fr);gap:10px;padding:0 16px 10px;width:100%;margin:0 auto}
   .cars{display:grid;grid-template-rows:1fr 1fr;gap:0;min-height:0}
   /* the two car panels share an edge */
@@ -173,6 +173,7 @@
   @media (max-width:700px){.land .spd{width:100px;white-space:normal;line-height:1.25}}
   @media (max-width:640px){.land .graph-h .seg button{padding:4px 7px;font-size:12px}}
 </style>
+<style>/* Reserve the scroll bar's space so nothing shifts sideways when it appears or disappears */ html{scrollbar-gutter:stable} html:has(>body[style*="overflow"]){scrollbar-gutter:auto} /* these layouts fit the window and never scroll */ .phone.show-more #more{scrollbar-gutter:stable}</style>
 </head>
 <body>
 <div class="fit">
