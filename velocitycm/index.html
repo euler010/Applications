@@ -32,9 +32,7 @@
   canvas{position:absolute;top:0;left:0;width:100%;height:100%;display:block}
   /* the next-step button sits in the empty upper-right corner of the animation */
   #step{position:absolute;right:1.2rem;top:1.2rem;height:3rem;font-size:1.1rem;padding:0 1.4rem;border-radius:.6rem;background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.4);color:#fff;animation:pop .3s ease-out}
-  #step:hover,#zoom:hover{background:rgba(255,255,255,.22)}
-  /* after the full motion: zoom out to see where everything went */
-  #zoom{position:absolute;right:1.2rem;bottom:1.2rem;height:3rem;font-size:1.1rem;padding:0 1.4rem;border-radius:.6rem;background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.4);color:#fff;animation:pop .3s ease-out}
+  #step:hover{background:rgba(255,255,255,.22)}
   @keyframes pop{from{opacity:0;transform:translateY(.6rem)}}
   .math{height:6.4rem;flex:none;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;align-content:center;gap:.5rem 2.4rem;padding:.4rem 1rem;font-size:1.25rem;font-weight:600;font-variant-numeric:tabular-nums;text-align:center}
   .math>span{white-space:nowrap}
@@ -60,7 +58,6 @@
   .phone .controls button{flex:1 1 auto}
   .phone .slot{height:44px;flex:none}
   .phone #step{position:static;display:block;width:100%;height:44px;padding:0 .3rem;font-size:1.05rem;background:#eef1f6;border-color:#c3cad6;color:var(--ink)}
-  .phone #zoom{position:static;width:100%;height:44px;padding:0 .3rem;font-size:1.05rem;background:#eef1f6;border-color:#c3cad6;color:var(--ink)}
   .phone #mathBtn{display:block;border-radius:.6rem;color:var(--muted)}
   .phone .math{height:auto;gap:.35rem 1rem;padding:0 10px 10px;font-size:1.1rem}
   .phone:not(.math-on) .math{display:none}
@@ -81,11 +78,10 @@
   .land #new{order:-1;flex:1 0 100%;border-left:1px solid var(--line)}
   .land #play{border-color:transparent}
   .land .slot{order:5;margin-top:auto}
-  .land #zoom{order:6}
   .land #step{font-size:14px}
   .land .math{grid-column:1;grid-row:2;height:58px;padding:4px 8px;font-size:13px;gap:2px 1rem}
   [hidden]{display:none!important}
-  @media (prefers-reduced-motion:reduce){#step,#zoom{animation:none}}
+  @media (prefers-reduced-motion:reduce){#step{animation:none}}
 </style>
 </head>
 <body>
@@ -96,7 +92,7 @@
   </header>
   <section class="card">
     <div class="cv" id="box"><canvas id="cv" role="img" aria-label="A disk moves right, then explodes into three pieces whose momentum vectors are added head to tail"></canvas></div>
-    <div class="side" id="side"><div class="slot" id="slot"><button id="step" hidden></button></div><button id="zoom" hidden>Zoom to fit</button><button id="mathBtn" aria-controls="math"></button></div>
+    <div class="side" id="side"><div class="slot" id="slot"><button id="step" hidden></button></div><button id="mathBtn" aria-controls="math"></button></div>
     <div class="math" id="math" aria-live="polite"></div>
   </section>
 </div>
@@ -304,9 +300,7 @@ const vec = (s, n = '') => `<span class="v">${s}</span>${n && `<sub>${n}</sub>`}
 function ui() {
   const s = STEP[stage], timed = !!NEXT[stage];
   $('step').hidden = !s; if (s) $('step').textContent = s[0];
-  $('zoom').hidden = stage !== 'end';
   if (stage !== 'end' && (zoomed || cam.z !== 1)) { zoomed = false; camAnim = null; cam = { z: 1, ox: 0, oy: 0 }; }
-  if (!zoomed) $('zoom').textContent = 'Zoom to fit';
   const mode = stage === 'ready' ? 'play' : !timed ? 'replay' : running ? 'pause' : 'play';
   $('play').dataset.mode = mode;
   $('play').innerHTML = { play: ICON.play + 'Play', pause: ICON.pause + 'Pause', replay: ICON.replay + 'Replay' }[mode];
@@ -323,6 +317,7 @@ let keyStep = false;                                  // the step button was las
 function go(s) {
   const had = document.activeElement === $('step');
   stage = s; t = 0; running = !!NEXT[s]; ui(); draw();
+  if (s === 'end') { zoomed = true; zoomTo(fitView()); }   // the full motion is over: zoom out to show the CM and every piece
   if (had && $('step').hidden) $('play').focus({ preventScroll: true });   // don't drop focus while the button is away
   if (keyStep && !$('step').hidden) $('step').focus({ preventScroll: true });
 }
@@ -352,9 +347,9 @@ function frame(now) {
 /* ---------- drawing ---------- */
 const cv = $('cv'), ctx = cv.getContext('2d');
 let view = { W: 0, H: 0, k: 1, w: 16 }, stars = null;
-/* The camera: normally z = 1 and no offset. "Zoom to fit" changes it; drawings shrink, but text and line widths keep
+/* The camera: normally z = 1 and no offset. When the full motion ends it zooms out to fit everything; drawings shrink, but text and line widths keep
    their size so everything stays readable. */
-let cam = { z: 1, ox: 0, oy: 0 }, zoomed = false, camAnim = null;
+let cam = { z: 1, ox: 0, oy: 0 }, zoomed = false, camAnim = null;   // zoomed: fitted to the pieces after the full motion
 const X = x => (x - cam.ox) * cam.z * view.k, Y = y => view.H / 2 - ((y - cam.oy) * cam.z + .15) * view.k;
 const clamp = x => Math.max(0, Math.min(1, x)), ease = x => (x = clamp(x), x * x * (3 - 2 * x));
 const mix = (a, b, f) => [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f];
@@ -502,7 +497,7 @@ function fitView() {
   // keep clear of the buttons that sit on the scene (computers only; on phones they're outside it)
   const onScene = el => el.parentNode === $('box') && !el.hidden;
   const mT = Math.max(m + .9 * k, onScene($('step')) ? $('step').offsetTop + $('step').offsetHeight + 8 : 0);
-  const mB = Math.max(m, onScene($('zoom')) ? view.H - $('zoom').offsetTop + 8 : 0);
+  const mB = m;
   let z = 1, mR = m;
   for (let pass = 0; pass < 3; pass++) {                    // the CM's label needs room to its right, which depends on z
     mR = Math.max(m, lab + m - (x1 - x) * z * k);
@@ -524,10 +519,6 @@ function tick(now) {
   draw();
   if (camAnim.t < 1) requestAnimationFrame(tick); else { camAnim = null; tickLast = 0; }
 }
-$('zoom').onclick = () => {
-  zoomed = !zoomed; $('zoom').textContent = zoomed ? 'Zoom back' : 'Zoom to fit';
-  zoomTo(zoomed ? fitView() : { z: 1, ox: 0, oy: 0 });
-};
 
 function draw() {
   if (!stars || !EX) return;
@@ -593,7 +584,6 @@ function layout() {
   root.classList.toggle('phone', phone); root.classList.toggle('land', land); root.classList.toggle('math-on', open);
   const put = (el, home, first) => { if (el.parentNode !== home) first ? home.prepend(el) : home.append(el); };
   put($('step'), phone ? $('slot') : $('box'));
-  if (phone) { if ($('zoom').previousElementSibling !== $('slot')) $('slot').after($('zoom')); } else put($('zoom'), $('box'));
   if (phone) { if (controls.parentNode !== $('side')) $('mathBtn').before(controls); } else put(controls, document.querySelector('header'));
   put(title, land ? $('side') : document.querySelector('header'), true);
   $('mathBtn').textContent = open ? 'Hide math' : 'Show math';
