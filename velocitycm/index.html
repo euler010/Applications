@@ -439,21 +439,18 @@ function drawFull(time) {
   const x = X0 + V0 * time, te = time - (xe() - X0) / V0, f = ease(te / .35);   // te = time since the explosion
   if (te < 0) disk(x, false);
   else {
-    PIECES.forEach(p => {
-      const px = xe() + p.d[0] + p.v[0] * te, py = p.d[1] + p.v[1] * te;
-      piece(p, px, py);
-    });
+    PIECES.forEach(p => piece(p, xe() + p.d[0] + p.v[0] * te, p.d[1] + p.v[1] * te));
     blast(te);
+  }
+  // the vector starts at the center of the disk, which is the center of mass, so nothing moves at the explosion
+  arrow([x, 0], [V0 * V_SCALE, 0], VC);
+  ctx.save(); pen(VC); glyphs(X(x), Y(.62), fs(), ['', 'v', te < 0 ? '' : 'cm', ' = 2.0 m/s']); ctx.restore();
+  if (te >= 0) {
     ctx.save(); ctx.globalAlpha = f;
     ctx.beginPath(); ctx.arc(X(x), Y(0), Math.max(4, view.k * .15), 0, 7);
     ctx.fillStyle = '#fff'; ctx.fill(); ctx.strokeStyle = '#070b1a'; ctx.lineWidth = Math.max(1.5, view.k * .05); ctx.stroke();
     text('CM', x, -.55); ctx.restore();
   }
-  const edge = R + .1, v = V0 * V_SCALE;                // the vector slides from the disk's edge onto the CM
-  const tail = x + edge + (.2 - edge) * f;
-  arrow([tail, 0], [v, 0], VC);
-  // the label stays in the same place relative to the arrow, starting at its tail
-  ctx.save(); pen(VC); glyphs(X(tail), Y(.62), fs(), ['', 'v', te < 0 ? '' : 'cm', ' = 2.0 m/s']); ctx.restore();
 }
 
 function draw() {
