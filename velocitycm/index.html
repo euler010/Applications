@@ -288,6 +288,7 @@ const ORDER = ['ready', 'move', 'fly', 'paused', 'grow', 'vectors', 'add', 'adde
 const at = s => ORDER.indexOf(stage) >= ORDER.indexOf(s);
 const xe = () => view.w / 3;                          // explosion at 1/3 of the window width
 // the last step stops when the CM is near the right side, with room for its velocity label
+const FULL_SPEED = 1.5;                               // "Show full motion" plays 50% faster than real time
 const fullTime = () => (view.w - Math.max(2.4, glyphs(0, 0, fs(), ['', 'v', 'cm', ' = 2.0 m/s'], { ink: false }) / view.k + .5) - X0) / V0;
 const length = () => ({ move: (xe() - X0) / V0, fly: FLY, grow: .8, add: 3 * (MOVE + REST) + TOTAL, div: 1, full: fullTime() })[stage];
 
@@ -341,7 +342,7 @@ let last = 0;
 function frame(now) {
   const dt = Math.min(.05, (now - last) / 1000); last = now;
   if (running) {
-    t += dt;
+    t += stage === 'full' ? dt * FULL_SPEED : dt;
     if (t >= length()) { const over = t - length(); go(NEXT[stage]); if (running) t = over; }
     draw();
   }
