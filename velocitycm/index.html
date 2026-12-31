@@ -215,7 +215,7 @@ function fits(X, ghost) {
       [S[i].tip, S[i].pl].every(q => !near(q, .35) && !boxes.slice(-2).some(b => inBox(q, .3, b))) &&
       segs.every(([a, b]) => segDist(a, p.pos, S[i].tip) > .25 && segDist(b, p.pos, S[i].tip) > .25) &&
       tl.every(q => !onPiece(q, i, .45) && len(sub(q, S[i].pl)) > .8));
-    ok = ok && tl.every((q, i) => !near(q, .3) && tl.every((w, j) => i === j || len(sub(q, w)) > .65 * q0));
+    ok = ok && tl.every((q, i) => !near(q, .43) && tl.every((w, j) => i === j || len(sub(q, w)) > .65 * q0));
     if (!ok) continue;
     // 3. mass labels: behind each piece if there's room, otherwise to one side
     const placed = [], mls = [];
@@ -261,17 +261,20 @@ let EX = explosion(), PIECES = EX.P;
 
 /* ---------- stages ---------- */
 // timed stages run by themselves; the others wait for a button
-const NEXT = { move: 'fly', fly: 'paused', grow: 'vectors', add: 'added', div: 'done' };
+const NEXT = { move: 'fly', fly: 'paused', grow: 'vectors', add: 'added', div: 'done', full: 'end' };
 const STEP = {
   paused:  ['Show momentum vectors', 'grow'],
   vectors: ['Add vectors', 'add'],
-  added:   ['Divide by total mass', 'div']
+  added:   ['Divide by total mass', 'div'],
+  done:    ['Show full motion', 'full'],
+  end:     ['Show full motion', 'full']                  // can be watched again
 };
 let stage = 'ready', t = 0, running = false;
-const ORDER = ['ready', 'move', 'fly', 'paused', 'grow', 'vectors', 'add', 'added', 'div', 'done'];
+const ORDER = ['ready', 'move', 'fly', 'paused', 'grow', 'vectors', 'add', 'added', 'div', 'done', 'full', 'end'];
 const at = s => ORDER.indexOf(stage) >= ORDER.indexOf(s);
 const xe = () => view.w / 3;                          // explosion at 1/3 of the window width
-const length = () => ({ move: (xe() - X0) / V0, fly: FLY, grow: .8, add: 3 * (MOVE + REST) + TOTAL, div: 1 })[stage];
+const fullTime = () => (view.w - 2.4 - X0) / V0;       // the last step stops when the CM is near the right side
+const length = () => ({ move: (xe() - X0) / V0, fly: FLY, grow: .8, add: 3 * (MOVE + REST) + TOTAL, div: 1, full: fullTime() })[stage];
 
 // button symbols are drawn, not typed, so all the text in the app is Inter
 const svg = d => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
@@ -288,8 +291,9 @@ function ui() {
   $('play').dataset.mode = mode;
   $('play').innerHTML = { play: ICON.play + 'Play', pause: ICON.pause + 'Pause', replay: ICON.replay + 'Replay' }[mode];
   let h = '';
-  if (at('div')) h = `<span class="eq cv_"><span>${vec('v', 'cm')}</span> = <span class="fr"><span>Σ${vec('p', 'i')}</span><span>Σ<i>m</i><sub>i</sub></span></span> =
-      <span class="fr"><span>12.0 kg·m/s</span><span>${PIECES.map(p => `${p.m} kg`).join(' + ')}</span></span></span><span class="cv_" style="margin-left:-1.4em${stage === 'done' ? '' : ';visibility:hidden'}">= 2.0 m/s to the right</span>`;
+  if (at('full')) h = '';
+  else if (at('div')) h = `<span class="eq cv_"><span>${vec('v', 'cm')}</span> = <span class="fr"><span>Σ${vec('p', 'i')}</span><span>Σ<i>m</i><sub>i</sub></span></span> =
+      <span class="fr"><span>12.0 kg·m/s</span><span>${PIECES.map(p => `${p.m} kg`).join(' + ')}</span></span></span><span class="cv_" style="margin-left:-1.4em${at('done') ? '' : ';visibility:hidden'}">= 2.0 m/s to the right</span>`;
   else if (stage === 'added') h = `<span class="cs">Σ${vec('p', 'i')} = ${vec('p', '1')} + ${vec('p', '2')} + ${vec('p', '3')} = 12.0 kg·m/s to the right</span>`;
   else if (at('grow')) h = PIECES.map((p, i) => { const v = Math.hypot(...p.v);
       return `<span class="c${i + 1}"><i>p</i><sub>${i + 1}</sub> = (${p.m} kg)(${v.toFixed(2)} m/s) = ${(p.m * v).toFixed(2)} kg·m/s</span>`; }).join('');
@@ -408,12 +412,12 @@ function piece(p, x, y) {
   ctx.beginPath(); p.pts.forEach(([a, b], i) => ctx[i ? 'lineTo' : 'moveTo'](X(x + a), Y(y + b))); ctx.closePath();
   ctx.fillStyle = g; ctx.fill(); ctx.strokeStyle = 'rgba(255,255,255,.35)'; ctx.lineWidth = Math.max(1, view.k * .02); ctx.lineJoin = 'round'; ctx.stroke();
 }
-function disk(x) {
+function disk(x, label = true) {
   const r = R * view.k, g = ctx.createRadialGradient(X(x) - r * .3, Y(0) - r * .35, r * .1, X(x), Y(0), r * 1.05);
   g.addColorStop(0, '#cbd5e1'); g.addColorStop(.45, '#94a3b8'); g.addColorStop(1, '#3b4660');
   ctx.fillStyle = g; ctx.beginPath(); ctx.arc(X(x), Y(0), r, 0, 7); ctx.fill();
   ctx.strokeStyle = 'rgba(255,255,255,.35)'; ctx.lineWidth = Math.max(1, view.k * .02); ctx.stroke();
-  text(`${M} kg`, x, 0, '#0b1124');
+  if (label) text(`${M} kg`, x, 0, '#0b1124');
 }
 function blast(time) {
   const f = time / .45; if (f >= 1) return;
@@ -429,9 +433,34 @@ function blast(time) {
   ctx.restore();
 }
 
+/* Last step: the whole motion without stopping. The disk explodes, the pieces keep going, and the center of mass carries
+   on at the same velocity. The velocity vector rides on the disk, then on the center of mass. */
+function drawFull(time) {
+  const x = X0 + V0 * time, te = time - (xe() - X0) / V0, f = ease(te / .35);   // te = time since the explosion
+  if (te < 0) disk(x, false);
+  else {
+    PIECES.forEach(p => {
+      const px = xe() + p.d[0] + p.v[0] * te, py = p.d[1] + p.v[1] * te;
+      piece(p, px, py);
+    });
+    blast(te);
+    ctx.save(); ctx.globalAlpha = f;
+    ctx.beginPath(); ctx.arc(X(x), Y(0), Math.max(4, view.k * .15), 0, 7);
+    ctx.fillStyle = '#fff'; ctx.fill(); ctx.strokeStyle = '#070b1a'; ctx.lineWidth = Math.max(1.5, view.k * .05); ctx.stroke();
+    text('CM', x, -.55); ctx.restore();
+  }
+  const edge = R + .1, v = V0 * V_SCALE;                // the vector slides from the disk's edge onto the CM
+  arrow([x + edge + (.2 - edge) * f, 0], [v, 0], VC);
+  const s = fs(), sub = te < 0 ? '' : 'cm', parts = ['', 'v', sub, ' = 2.0 m/s'];
+  ctx.save(); pen(VC);
+  const w = glyphs(0, 0, s, parts, { ink: false }), l0 = X(x + edge), l1 = X(x) - w / 2;
+  glyphs(l0 + (l1 - l0) * f, Y(.62), s, parts); ctx.restore();
+}
+
 function draw() {
   if (!stars) return;
   ctx.drawImage(stars, 0, 0, view.W, view.H);
+  if (at('full')) return drawFull(stage === 'end' ? fullTime() : Math.min(t, fullTime()));
   if (!at('fly')) {
     const x = stage === 'move' ? Math.min(xe(), X0 + V0 * t) : X0;
     disk(x); arrow([x + R + .1, 0], [V0 * V_SCALE, 0], VC);
@@ -455,14 +484,14 @@ function draw() {
   if (!at('grow')) return;
 
   const grow = stage === 'grow' ? ease(t / .8) : 1, base = [E + EX.base[0], EX.base[1]];   // where the sum is built
-  let head = base;
+  let head = base; const labels = [];
   PIECES.forEach((p, i) => {
     const f = stage === 'add' ? ease((t - i * (MOVE + REST)) / MOVE) : at('added') ? 1 : 0;
     const tail = mix(pos[i], head, f), d = [p.p[0] * grow, p.p[1] * grow];
     if (f > 0) arrow(pos[i], p.p, p.ink, .3);          // faint original stays behind
     arrow(tail, d, p.ink);
     const pl = add(add(tail, d), p.pl), tl = [E + p.tl[0], p.tl[1]];
-    if (grow > .6) vlabel(...mix(pl, tl, f), p.ink, '', 'p', String(i + 1));
+    if (grow > .6) labels.push([...mix(pl, tl, f), p.ink, '', 'p', String(i + 1)]);   // drawn last, on top of every arrow
     head = [head[0] + p.p[0], head[1] + p.p[1]];
   });
   const f = stage === 'add' ? ease((t - 3 * (MOVE + REST)) / (TOTAL - .1)) : at('added') ? 1 : 0;
@@ -471,6 +500,7 @@ function draw() {
     arrow(base, [S[0] * f, S[1] * f], SUM);
     if (f > .7) vlabel(base[0] + S[0] / 2, base[1] + side * .55, SUM, 'Σ', 'p', 'i', ' = 12.0 kg·m/s');
   }
+  labels.forEach(a => vlabel(...a));
   if (fin) {
     equation(fin);
     arrow([base[0], base[1] + side * 1.3], [V0 * V_SCALE * fin, 0], VC);
